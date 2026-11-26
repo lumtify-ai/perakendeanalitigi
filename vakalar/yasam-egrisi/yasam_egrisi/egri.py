@@ -3,8 +3,9 @@
     e0_ham(k)                 -> naif yol: ham haftalık satış
     e1_bugunku(k)             -> sitenin bugünkü yöntemi (`markdown.ogrenme.yasam_egrileri`)
     e2a_katmanli(k, mar)      -> E1'in bağları, yalnız en alt maruziyet diliminden
-    e2b_regresyon(k, mar)     -> eşleşmiş bağın farkı: Δlog hız ~ hafta etkisi + Δmaruziyet
-    e2b_duzey(k, mar)         -> ablasyon (ana kol değil): düzey regresyonu, `ABLASYONLAR`
+    e2b_regresyon(k, mar)     -> dilim başına bağ, maruziyet 0'a doğrusal uzatma
+    e2b_fark(k, mar)          -> ablasyon: eşleşmiş bağın farkı (`ABLASYONLAR`)
+    e2b_duzey(k, mar)         -> ablasyon: düzey regresyonu (`ABLASYONLAR`)
     uret(ad, k, mar=None)     -> kol adından dağıtım (`E3` burada değil: `hakem`)
 
 Dördü de `Ogrenilen.yasam` ile **aynı şemayı** döner (`SUTUNLAR`) ki öğrenilene doğrudan enjekte
@@ -24,29 +25,30 @@ yetmezse **E1'in kısıtsız bağına** düşülür. `kaynak` sütunu hangisini 
 `alt_kategori`/`ust_kategori`/`line` katmanlı bağ, `e1_*` E1 yedeği, `yok` bağsız (1). Dilim
 sayısı ve eşik ablasyon parametresidir (öntanımlı spec değerleri; `e2a_katmanli`).
 
-**E2b (bağın farkı üstünde regresyon).** Aynı eşleşmiş çiftler, ama dilim süzgeci yerine sürekli
-eşdeğişken: çift başına `Δlog r = δ(hafta) + γ · Δmaruziyet`, ağırlık `M` (iki haftanın stoklu
-gününün küçüğü — E1'in bağ ağırlığı); bağ `exp(δ(w))`, yani maruziyet farkı 0'a sabitlenmiş bağ.
-Hücre düzeyi **farkla gider**, bu yüzden E1'in bileşim kaymasına karşı koruması korunur.
-Böylece E2a'nın attığı yüksek maruziyetli çiftler de bilgi verir. γ hafta içinde demeanlanmış
-ağırlıklı regresyondan (Frisch–Waugh); `Δmaruziyet` oynamıyorsa γ = 0 ve bağ E1'in geometrik
-eşdeğerine döner. Çiftin bir haftasında satış 0 ise `Δlog r` tanımsızdır ve çift düşer
-(sayısı `attrs`'te). Haftanın ağırlığı eşiğin altındaysa bağ E1 yedeğinden gelir.
+**E2b (dilimli bağ, maruziyet 0'a uzatma).** Aynı eşleşmiş bağ, dilim süzgeci yerine sürekli
+kullanım: her maruziyet diliminde bağ `Σ M·r(w+1) ÷ Σ M·r(w)`, sonra (grup, dalga, hafta) başına
+dilim bağlarına `M` ağırlıklı doğru uydurulup **maruziyet 0'a** uzatılır. Hücre başına **log
+alınmaz**: bağ E1'in ve E2a'nın toplamların-oranı yapısında kalır. E2a'dan farkı tek cümle: E2a en
+alt dilimi alır, E2b bütün dilimlerden sıfıra uzatır (E2a'nın attığı bağlar bilgi verir, maruziyet
+doysa bile düzeltme durmaz). En az iki dilim, `esik` eşleşmiş hücre-gün ve pozitif kesişim gerekir;
+yoksa E1 yedeği.
 
-**`E2b_duzey` (ablasyon, ana kol değil).** Spec §3.2'nin ilk yazımı: düzey regresyonu
-`log r = β(hafta) + γ · maruziyet`, bağ `exp(β(w+1) − β(w))`. Hücre sabit etkisi olmadığı için
-bileşim kayması geçer (ölçüldü: oyuncak sansür dünyasında eğri %29 aşağı, gerçek AW24'te geç
-fazda E1'in 2,2 katı, satırların %41,6'sı `log r` yüzünden dışarıda). Yazının "apaçık regresyon
-zincirden kötü, sebebi şu" sayısı bundan geldiği için koşulabilir kalıyor; `KOLLAR`'da değil,
-`ABLASYONLAR`'da.
+**Bırakılan iki regresyon biçimi** (`ABLASYONLAR`, ana kol değil; yazı "apaçık regresyon neden
+zincirden kötü" sayısını onlardan alacağı için koşulabilir kalıyorlar). İkisinin de kök sebebi
+**hücre başına log almak**: `E2b_duzey` (`log r = β(hafta) + γ·maruziyet`) hücre sabit etkisi
+olmadığı için bileşim kaymasını geçirir (oyuncak sansür dünyasında eğri %29 aşağı); `E2b_fark`
+(`Δlog r = δ(hafta) + γ·Δmaruziyet`) bileşim kaymasına dayanır ama çiftin iki haftasında da satış
+pozitif olmak zorunda olduğundan sonucun kendisine göre seçer (gerçek AW24'te çiftlerin %51'i,
+düzey biçiminde satırların %41,6'sı dışarıda) ve akışın yalnız değişimini görür.
 
 **Ölçülemeyen maruziyet.** `dilim == −1` (maruziyet NaN: hafta satırı bitişe ya da sonrasına
 düşüyor) satırlar iki E2 kolundan da **düşer**; sayısı `attrs["dislanan_olculemeyen"]`'dedir
 (yol 0 / AW24'te 0 ölçüldü, ama yol kapalı değil).
 
 **Raporlanan sayılar** (`DataFrame.attrs`): `kendi_bagi` (kolun kendi kestiriminden gelen bağ
-sayısı), `e1_yedegi`, `bagsiz`; E2'de `dislanan_olculemeyen`; E2a'da `dilim_sayisi` ve
-`katmanli_esik` (ablasyon etiketi); regresyon kollarında `dislanan_sifir_satis` ve
+sayısı), `e1_yedegi`, `bagsiz`; E2'de `dislanan_olculemeyen`; E2a ve E2b'de `dilim_sayisi` ve
+`katmanli_esik` (ablasyon etiketi); E2b'de `dislanan_cift` ve `maruziyet_katsayisi`
+((düzey, grup, dalga, hafta) → uzatma eğimi); iki log ablasyonunda `dislanan_sifir_satis` ve
 `maruziyet_katsayisi` ((düzey, grup, dalga) → γ).
 
 Karar modülüdür: `markdown.oyun`, `perakende_veri` ve ölçüm tarafı (`hakem`, `olcutler`, `oyun`)
@@ -72,8 +74,9 @@ SUTUNLAR = ["sezon_tipi", "duzey", "grup", "dalga", "hafta", "carpan", "kaynak"]
 DUZEYLER = ogrenme.YASAM_DUZEYLERI          # alt_kategori -> ust_kategori -> line
 LINE = markdown_sabitler.LINE
 E1_ONEK = "e1_"                             # `kaynak`ta E1 yedeğinin öneki
-# Ana kol olmayan, yalnız doğruluk ızgarasından çağrılan biçimler (`sabitler.KOLLAR`'a girmezler)
-ABLASYONLAR = ("E2b_duzey",)
+# Ana kol olmayan, yalnız doğruluk ızgarasından çağrılan biçimler (`sabitler.KOLLAR`'a girmezler):
+# E2b'nin denenip bırakılan iki regresyon biçimi (yazı ikisinin sayısını kullanacak)
+ABLASYONLAR = ("E2b_fark", "E2b_duzey")
 
 # Maruziyet tablosunun (E2'nin girdisi) taşıması gereken sütunlar
 _MARUZIYET_SUTUNLARI = ("hucre", "hafta", "A", "N", "dalga", "alt_kategori", "ust_kategori",
@@ -188,6 +191,7 @@ def _ciftler(kayit: pd.DataFrame, secim=None) -> pd.DataFrame:
         r0, r1 = A[i] / N[i], A[i + 1] / N[i + 1]
         c["dlog"] = np.log(np.where(r1 > 0, r1, np.nan)) - np.log(np.where(r0 > 0, r0, np.nan))
         mr = k["maruziyet"].to_numpy(float)
+        c["maruziyet"] = (mr[i] + mr[i + 1]) / 2       # bağın maruziyeti: iki haftanın ortalaması
         c["dmaruziyet"] = mr[i + 1] - mr[i]
     return c
 
@@ -256,7 +260,53 @@ def _kukla_regresyon(hafta, agirlik, y, x, esik: float) -> tuple[dict, float]:
     return {int(w): float(v) for w, v in etki.items()}, float(gama)
 
 
-def _fark_baglar(mar: pd.DataFrame, esik: int = ogrenme.YASAM_ESIGI) -> tuple[dict, dict, int]:
+def _binli_baglar(mar: pd.DataFrame, dilim_sayisi: int = sabitler.MARUZIYET_DILIM,
+                  esik: int = sabitler.MARUZIYET_ESIGI) -> tuple[dict, dict, dict]:
+    """E2b'nin bağları: **dilim başına eşleşmiş bağ** ve maruziyet 0'a doğrusal uzatma.
+
+    Hücre başına log **alınmaz** — iki regresyon ablasyonunu bozan şey oydu (`E2b_duzey`'de bileşim
+    kayması, `E2b_fark`'ta sıfır satışlı çiftlerin düşmesi, yani sonucun kendisine göre seçme).
+    Burada bağ E1'in ve E2a'nın yapısında kalır: her dilimde `Σ M·r(w+1) ÷ Σ M·r(w)` (toplamların
+    oranı, hücre düzeyinde bölme yok), sonra (grup, dalga, hafta) başına dilim bağları arasına `M`
+    ağırlıklı doğru uydurulur ve **maruziyet 0'a** uzatılır. E2a ile farkı temiz: E2a en alt dilimi
+    alır, E2b bütün dilimlerden sıfıra uzatır — böylece E2a'nın attığı bağlar da bilgi verir ve
+    maruziyetin doyduğu haftalarda düzeltme durmaz.
+
+    Dilim, **çiftin** maruziyetine göre (iki haftanın ortalaması) eşit kütleli kesilir; ölçülemeyen
+    çift düşer. Bir (grup, dalga, hafta) için en az iki dilim, toplam `esik` eşleşmiş hücre-gün ve
+    pozitif kesişim gerekir; yoksa bağ E1 yedeğinden gelir. Dilimler arası maruziyet oynaması yoksa
+    eğim 0 alınır ve bağ ağırlıklı ortalama dilim bağına (E1'in bağına) döner.
+
+    Döner: (bağlar, (düzey, grup, dalga, hafta) → eğim, {"dislanan_cift": ...})."""
+    c = _ciftler(mar)
+    d = maruziyet_modulu.dilim(c["maruziyet"], dilim_sayisi) if len(c) else pd.Series(dtype=np.int64)
+    bilgi = {"dislanan_cift": int((d < 0).sum())}
+    baglar, egimler = {duzey: {} for duzey in DUZEYLER}, {}
+    c = c[d.to_numpy() >= 0] if len(c) else c
+    if c.empty:
+        return baglar, egimler, bilgi
+    c = c.assign(dilim=d[d >= 0].to_numpy(), Mx=c["M"] * c["maruziyet"])
+    for duzey in DUZEYLER:
+        b = c.groupby([duzey, "dalga", "hafta", "dilim"])[["M", "Mx", "pay", "payda"]].sum()
+        b = b[(b["pay"] > 0) & (b["payda"] > 0) & (b["M"] > 0)]
+        if b.empty:
+            continue
+        x, y = b["Mx"] / b["M"], b["pay"] / b["payda"]
+        g = pd.DataFrame({"n": 1.0, "S": b["M"], "Sx": b["M"] * x, "Sxx": b["M"] * x * x,
+                          "Sy": b["M"] * y, "Sxy": b["M"] * x * y})
+        t = g.groupby(level=[0, 1, 2]).sum()
+        pay = t["S"] * t["Sxy"] - t["Sx"] * t["Sy"]
+        payda = t["S"] * t["Sxx"] - t["Sx"] ** 2
+        egim = np.where(payda > 1e-12 * np.maximum(t["S"] * t["Sxx"], 1.0), pay / payda.where(payda != 0), 0.0)
+        kesisim = (t["Sy"] - egim * t["Sx"]) / t["S"]
+        uygun = (t["n"] >= 2) & (t["S"] >= esik) & (kesisim > 0)
+        for (grup, dalga, hafta), bag, e in zip(t.index[uygun], kesisim[uygun], egim[uygun]):
+            baglar[duzey][(grup, int(dalga), int(hafta))] = float(bag)
+            egimler[(duzey, str(grup), int(dalga), int(hafta))] = float(e)
+    return baglar, egimler, bilgi
+
+
+def _fark_baglar(mar: pd.DataFrame, esik: int = ogrenme.YASAM_ESIGI) -> tuple[dict, dict, dict]:
     """E2b'nin bağları: **eşleşmiş bağın farkı** üstünde regresyon (Ruling: fark biçimi).
 
     Çift başına `Δlog r = δ(hafta) + γ · Δmaruziyet`, ağırlık `M` (iki haftanın stoklu gününün
@@ -265,11 +315,11 @@ def _fark_baglar(mar: pd.DataFrame, esik: int = ogrenme.YASAM_ESIGI) -> tuple[di
     kaymasına açık olan yeri budur. Aynı zamanda E2a'nın attığı bağları da kullanır — maruziyeti
     yüksek çiftler **sürekli eşdeğişken** olarak girer, dilim süzgeciyle atılmaz.
 
-    Döner: (bağlar, (düzey, grup, dalga) → γ, log alınamadığı için düşen çift sayısı)."""
+    Döner: (bağlar, (düzey, grup, dalga) → γ, {"dislanan_sifir_satis": log alınamayan çift})."""
     c = _ciftler(mar)
     olcul = c["dlog"].notna() & c["dmaruziyet"].notna()
     baglar, katsayi = {duzey: {} for duzey in DUZEYLER}, {}
-    dislanan = int((~olcul).sum())
+    dislanan = {"dislanan_sifir_satis": int((~olcul).sum())}
     c = c[olcul]
     if c.empty:
         return baglar, katsayi, dislanan
@@ -282,7 +332,7 @@ def _fark_baglar(mar: pd.DataFrame, esik: int = ogrenme.YASAM_ESIGI) -> tuple[di
     return baglar, katsayi, dislanan
 
 
-def _duzey_baglar(mar: pd.DataFrame, esik: int = ogrenme.YASAM_ESIGI) -> tuple[dict, dict, int]:
+def _duzey_baglar(mar: pd.DataFrame, esik: int = ogrenme.YASAM_ESIGI) -> tuple[dict, dict, dict]:
     """`E2b_duzey` ablasyonunun bağları: düzey regresyonu (`log r` ~ hafta etkisi + maruziyet).
 
     Spec §3.2'nin ilk yazımı; ana kol **değil** (hücre sabit etkisi yok, bileşim kayması geçer —
@@ -294,7 +344,7 @@ def _duzey_baglar(mar: pd.DataFrame, esik: int = ogrenme.YASAM_ESIGI) -> tuple[d
     t["_logr"] = np.log(t["A"].where(t["A"] > 0) / t["N"].where(t["N"] > 0))
     olcul = t["_logr"].notna() & t["maruziyet"].notna()
     baglar, katsayi = {duzey: {} for duzey in DUZEYLER}, {}
-    dislanan = int((~olcul).sum())
+    dislanan = {"dislanan_sifir_satis": int((~olcul).sum())}
     t = t[olcul]
     if t.empty:
         return baglar, katsayi, dislanan
@@ -348,28 +398,43 @@ def e2a_katmanli(k: Kayit, mar: pd.DataFrame, dilim_sayisi: int = sabitler.MARUZ
     return y
 
 
-def e2b_regresyon(k: Kayit, mar: pd.DataFrame) -> pd.DataFrame:
-    """E2b — eşleşmiş bağın farkı üstünde regresyon: `Δlog r` ~ hafta etkisi + `Δmaruziyet`."""
-    return _regresyon_kolu(k, mar, _fark_baglar, "E2b")
+def e2b_regresyon(k: Kayit, mar: pd.DataFrame, dilim_sayisi: int = sabitler.MARUZIYET_DILIM,
+                  esik: int = sabitler.MARUZIYET_ESIGI) -> pd.DataFrame:
+    """E2b — dilim başına eşleşmiş bağ, maruziyet 0'a doğrusal uzatma (`_binli_baglar`).
+
+    `dilim_sayisi` ve `esik` E2a'nınkiyle aynı ablasyon parametreleridir, aynı öntanımlılarla."""
+    return _maruziyet_kolu(k, mar, lambda t: _binli_baglar(t, dilim_sayisi, esik), "E2b",
+                           dilim_sayisi=int(dilim_sayisi), katmanli_esik=int(esik))
+
+
+def e2b_fark(k: Kayit, mar: pd.DataFrame) -> pd.DataFrame:
+    """`E2b_fark` **ablasyonu** — eşleşmiş bağın farkı: `Δlog r` ~ hafta etkisi + `Δmaruziyet`.
+
+    Bileşim kaymasına dayanır (hücre farkla gider) ama çiftin iki haftasının da satışı pozitif
+    olmak zorunda olduğu için **sonucun kendisine göre seçer**: geç haftalarda satışı sıfıra inen
+    hücreler düşer, kalan çiftler iyi satanlardır, eğri olduğundan yavaş söner (gerçek AW24'te
+    çiftlerin %51'i düştü). Ayrıca akışın yalnız **değişimini** görür, düzeyini göremez."""
+    return _maruziyet_kolu(k, mar, _fark_baglar, "E2b_fark")
 
 
 def e2b_duzey(k: Kayit, mar: pd.DataFrame) -> pd.DataFrame:
     """`E2b_duzey` **ablasyonu** — düzey regresyonu: `log r` ~ hafta etkisi + maruziyet.
 
-    Ana kol değil (`sabitler.KOLLAR`'da yok, `ABLASYONLAR`'da): yalnız doğruluk ızgarasından
-    çağrılır, çünkü yazı "apaçık regresyon neden zincirden kötü" sayısını ondan alır."""
-    return _regresyon_kolu(k, mar, _duzey_baglar, "E2b_duzey")
+    Spec §3.2'nin ilk yazımı; hücre sabit etkisi olmadığı için bileşim kayması geçer."""
+    return _maruziyet_kolu(k, mar, _duzey_baglar, "E2b_duzey")
 
 
-def _regresyon_kolu(k: Kayit, mar: pd.DataFrame, kestirim, kol: str) -> pd.DataFrame:
-    """İki regresyon biçiminin ortak gövdesi: ölçülemeyen maruziyeti dışla, bağları kur, E1'e yedek."""
+def _maruziyet_kolu(k: Kayit, mar: pd.DataFrame, kestirim, kol: str, **etiket) -> pd.DataFrame:
+    """E2b biçimlerinin ortak gövdesi: ölçülemeyen maruziyeti dışla, bağları kur, E1'e yedek.
+
+    `kestirim` (bağlar, katsayı, bilgi) döner; `bilgi` kola özgü sayılar (`attrs`'e girer)."""
     _maruziyet_denetle(k, mar)
     d = maruziyet_modulu.dilim(mar["maruziyet"])
-    baglar, katsayi, sifir = kestirim(mar[d.to_numpy() >= 0])
+    baglar, katsayi, bilgi = kestirim(mar[d.to_numpy() >= 0])
     katmanlar = (("", baglar), (E1_ONEK, _eslesmis_baglar(k.kayit)))
     y = _egri_kur(k.kayit, k.sezon[:2], katmanlar)
     y.attrs.update(_bag_sayilari(y, kol), dislanan_olculemeyen=int((d < 0).sum()),
-                   dislanan_sifir_satis=sifir, maruziyet_katsayisi=katsayi)
+                   maruziyet_katsayisi=katsayi, **bilgi, **etiket)
     return y
 
 
@@ -385,7 +450,8 @@ def uret(ad: str, k: Kayit, mar: pd.DataFrame | None = None, **secenek) -> pd.Da
     if ad in ("E2a", "E2b", *ABLASYONLAR):
         if mar is None:
             raise ValueError(f"{ad} maruziyet tablosunu ister (`maruziyet.maruziyet_tablosu`)")
-        uretici = {"E2a": e2a_katmanli, "E2b": e2b_regresyon, "E2b_duzey": e2b_duzey}[ad]
+        uretici = {"E2a": e2a_katmanli, "E2b": e2b_regresyon, "E2b_fark": e2b_fark,
+                   "E2b_duzey": e2b_duzey}[ad]
         return uretici(k, mar, **secenek)
     if ad == "E3":
         raise ValueError("E3 kahin eğrisi `hakem.e3_kahin`'de üretilir; `egri` yalnız yayımlanan "
