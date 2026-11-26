@@ -42,6 +42,18 @@ def _karakter(gun: int, online: bool) -> float:
     return float(hg[wd]) * ozel
 
 
+def _karakter_bagimsiz(takvim: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """Gerçek takvimde karakter çarpanı, hakemden bağımsız yeniden yazılmış (fiziksel, ONL); doğruluğu
+    motorun `magaza_gun` çarpanıyla sınanır (`test_aw24_yasam_orani`)."""
+    hg = np.asarray(v4_sabitler.HAFTA_GUNU_CARPANI, dtype=float)
+    gun = hg[pd.DatetimeIndex(takvim["tarih"]).weekday]
+    bf, tatil = takvim["black_friday_mi"].to_numpy(bool), takvim["tatil_mi"].to_numpy(bool)
+    fiz = np.array([g * (v4_sabitler.BLACK_FRIDAY_CARPANI if b else v4_sabitler.TATIL_CARPANI if t else 1.0)
+                    for g, b, t in zip(gun, bf, tatil)])
+    onl = np.array([hg.mean() * (v4_sabitler.BLACK_FRIDAY_CARPANI if b else 1.0) for b in bf])
+    return fiz, onl
+
+
 def oyuncak_dunya(yalniz_yasam: bool = False, dalga2_seviye: float = 1.0, kapali: bool = True,
                   tohum: int = 7) -> types.SimpleNamespace:
     """Dört test option'ı (iki dalga × Kazak/Mont), bir başka sezon option'ı; dört mağaza (biri outlet,
@@ -334,7 +346,8 @@ def test_e3_kahin_egilimden_gelir(monkeypatch, tmp_path):
     pd.testing.assert_frame_equal(e1.tablo, e2.tablo)
     assert e1.bilgi == e2.bilgi
     assert len(list((tmp_path / "hakem").glob("egilim_AW24_*.parquet"))) == 1
-    assert not list((tmp_path / "hakem").glob(".*yaziliyor*"))
+    ad = next((tmp_path / "hakem").glob("egilim_AW24_*.parquet")).stem      # geçici dosya adı `.egilim_*.<pid>.*`
+    assert sorted(p.name for p in (tmp_path / "hakem").iterdir()) == [f"{ad}.json", f"{ad}.parquet"]
     pd.testing.assert_frame_equal(hakem.e3_kahin(0, SEZON, o), hakem.gercek_egri(e1, "AW"))
 
     (next((tmp_path / "hakem").glob("egilim_AW24_*.parquet"))).write_bytes(b"bozuk")
@@ -401,19 +414,29 @@ def test_aw24_yasam_orani():
     ho, hm = np.asarray(w.hucre_option)[hu], np.asarray(w.hucre_magaza)[hu]
     ind_h, cik_h = (w.optionlar[c].to_numpy()[ho] for c in ("indirim_gun", "cikis_gun"))
     toplam = {k: [0.0, 0] for k in ("p", "e1", "e2")}
+    egilim_toplam = {k: [0.0, 0] for k in toplam}
+    kar_fiz, kar_onl = _karakter_bagimsiz(w.takvim)
+    onl_hucre = w.magazalar["tip"].astype(str).to_numpy()[hm] == "Online"
     for d in range(karar - 28, int(cik_h.max())):
         lam_d, acik = w.lam.gun(d)[hu], np.asarray(w.lam.magaza_gun[d])[hm] > 0
+        egilim_d = lam_d / np.where(onl_hucre, kar_onl[d], kar_fiz[d])
         pen = np.full(len(hu), karar - 28 <= d < karar)
         for k, m in (("p", pen), ("e1", (d >= karar + 3) & (d < ind_h)), ("e2", (d >= ind_h) & (d < cik_h))):
             m = m & acik
             toplam[k][0] += lam_d[m].sum()
             toplam[k][1] += int(m.sum())
+            egilim_toplam[k][0] += egilim_d[m].sum()
+            egilim_toplam[k][1] += int(m.sum())
     hiz = {k: s / n for k, (s, n) in toplam.items()}
     gun = (hiz["e1"] / hiz["p"], hiz["e2"] / hiz["p"])
+    hiz_e = {k: s_ / n for k, (s_, n) in egilim_toplam.items()}
+    gun_egilim = (hiz_e["e1"] / hiz_e["p"], hiz_e["e2"] / hiz_e["p"])    # motorun λ'sı ÷ bağımsız karakter
 
     assert gun == pytest.approx(GUN_ORANI, abs=TOLERANS)
     assert oran("lam0") == pytest.approx(TABLO_ORANI, abs=TOLERANS)
     assert oran("lam0_egilim") == pytest.approx(EGILIM_ORANI, abs=TOLERANS)
+    assert oran("lam0_egilim") == pytest.approx(gun_egilim, abs=0.03)    # hedefin bağımsız karşılığı
+    assert gun_egilim != pytest.approx(gun, abs=1e-4)                    # karakter çıkarımı bir şey değiştiriyor
     assert gun == pytest.approx(NOT_ORANI, abs=0.02)                  # notun ölçümüne yakın, birebir değil
     assert oran("lam0") == pytest.approx(gun, abs=0.03)               # tablo, yuvarlamaya kadar aynı şeyi ölçer
 
@@ -424,11 +447,28 @@ def test_aw24_yasam_orani():
     carpim = t["gun"] * np.prod([t[b] for b in hakem.BILESENLER], axis=0)
     np.testing.assert_allclose(carpim, t["lam0"], rtol=1e-12)
 
-    # karakter çıkarımı gerçek mağaza-gün çarpanına uyar: Black Friday günü kalan çarpan sıçramaz
-    karakter_fiz, _ = hakem._gun_karakteri(w.takvim)
-    fiziksel = np.flatnonzero(w.magazalar["tip"].astype(str).isin(["AVM", "Cadde"]).to_numpy())
-    kalan = np.asarray(w.lam.magaza_gun)[:, fiziksel] / karakter_fiz[:, None]
-    bf = np.flatnonzero(w.takvim["black_friday_mi"].to_numpy(dtype=bool))
-    for d in (bf[bf > 0][0], int(bf[bf > 0][0]) + 1):
-        ikisi_acik = (kalan[d] > 0) & (kalan[d - 1] > 0)           # kapalı mağaza 0 ÷ 0 olurdu
-        assert np.median(kalan[d][ikisi_acik] / kalan[d - 1][ikisi_acik]) == pytest.approx(1.0, abs=1e-9)
+    # karakter çıkarımı motorun gerçek mağaza-gün çarpanına uyar (hakemden bağımsız): karakter doğruysa
+    # `magaza_gun ÷ karakter` özel günde sıçramaz. ONL ve tatil dahil: ONL'de tatil yoktur, fiziksel mağazada var
+    bagimsiz_fiz, bagimsiz_onl = _karakter_bagimsiz(w.takvim)
+    karakter_fiz, karakter_onl = hakem._gun_karakteri(w.takvim)
+    np.testing.assert_allclose(karakter_fiz, bagimsiz_fiz, rtol=1e-14)
+    np.testing.assert_allclose(karakter_onl, bagimsiz_onl, rtol=1e-14)
+    tip = w.magazalar["tip"].astype(str).to_numpy()
+    mg = np.asarray(w.lam.magaza_gun)
+    bf = w.takvim["black_friday_mi"].to_numpy(dtype=bool)
+    tatil = w.takvim["tatil_mi"].to_numpy(dtype=bool)
+    ay = pd.DatetimeIndex(w.takvim["tarih"]).to_period("M").to_numpy()
+    for ad, magazalar, karakter in (("fiziksel", np.flatnonzero(np.isin(tip, ["AVM", "Cadde"])), bagimsiz_fiz),
+                                    ("ONL", np.flatnonzero(tip == "Online"), bagimsiz_onl)):
+        kalan = mg[:, magazalar] / karakter[:, None]
+        for tur, bayrak in (("BF", bf), ("tatil", tatil)):
+            # ay sınırı büyüme/turistik basamağı getirir; olay kayması da yalnız kendi günlerini bozar
+            gunler = [d for d in np.flatnonzero(bayrak) if d > 0 and ay[d] == ay[d - 1]]
+            assert gunler, (ad, tur)
+            oranlar = []
+            for d in gunler:
+                ikisi_acik = (kalan[d] > 0) & (kalan[d - 1] > 0)           # kapalı mağaza 0 ÷ 0 olurdu
+                oranlar.append(np.median(kalan[d][ikisi_acik] / kalan[d - 1][ikisi_acik]))
+            tol = 1e-9 if ad == "fiziksel" else 1e-4      # ONL: tadilat/kapanış kayması ~1e-6 kalıntı bırakır
+            assert np.median(oranlar) == pytest.approx(1.0, abs=tol), (ad, tur, oranlar)
+            assert np.max(np.abs(np.array(oranlar) - 1.0)) < 0.02, (ad, tur, oranlar)   # kayma kalıntısı sınırlı; yanlış karakter ≥ %20 sapar
