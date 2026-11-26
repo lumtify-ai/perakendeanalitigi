@@ -1,0 +1,116 @@
+{
+ "surum": "76fe745ada11",
+ "parametreler": [
+  {
+   "ad": "kol",
+   "etiket": "Eğri yöntemi",
+   "degerler": [
+    "E1",
+    "E2a",
+    "E2b",
+    "E3"
+   ],
+   "deger_etiketleri": {
+    "E1": "bugünkü yöntem",
+    "E2a": "katmanlı bağ",
+    "E2b": "regresyonla arındırma",
+    "E3": "kahin: gerçek eğri"
+   }
+  },
+  {
+   "ad": "sezon",
+   "etiket": "Sezon",
+   "degerler": [
+    "kis",
+    "yaz"
+   ],
+   "deger_etiketleri": {
+    "kis": "kış sezonu",
+    "yaz": "yaz sezonu"
+   }
+  }
+ ],
+ "ikizler": {},
+ "sonuclar": {
+  "E1|kis": {
+   "ozet": {
+    "wape": 0.26,
+    "simetrik_wape": 0.195,
+    "evre2_yanlilik": 1.501,
+    "kuyruk_ort": 1.111,
+    "katki_mtl": 417.87
+   },
+   "satirlar": []
+  },
+  "E1|yaz": {
+   "ozet": {
+    "wape": 0.169,
+    "simetrik_wape": 0.148,
+    "evre2_yanlilik": 1.07,
+    "kuyruk_ort": 0.607,
+    "katki_mtl": 473.28
+   },
+   "satirlar": []
+  },
+  "E2a|kis": {
+   "ozet": {
+    "wape": 0.234,
+    "simetrik_wape": 0.202,
+    "evre2_yanlilik": 1.123,
+    "kuyruk_ort": 0.583,
+    "katki_mtl": 417.73
+   },
+   "satirlar": []
+  },
+  "E2a|yaz": {
+   "ozet": {
+    "wape": 0.165,
+    "simetrik_wape": 0.154,
+    "evre2_yanlilik": 0.913,
+    "kuyruk_ort": 0.562,
+    "katki_mtl": 470.86
+   },
+   "satirlar": []
+  },
+  "E2b|kis": {
+   "ozet": {
+    "wape": 0.234,
+    "simetrik_wape": 0.182,
+    "evre2_yanlilik": 1.212,
+    "kuyruk_ort": 1.663,
+    "katki_mtl": 418.14
+   },
+   "satirlar": []
+  },
+  "E2b|yaz": {
+   "ozet": {
+    "wape": 0.143,
+    "simetrik_wape": 0.132,
+    "evre2_yanlilik": 1.042,
+    "kuyruk_ort": 0.747,
+    "katki_mtl": 473.5
+   },
+   "satirlar": []
+  },
+  "E3|kis": {
+   "ozet": {
+    "wape": 0.0,
+    "simetrik_wape": 0.0,
+    "evre2_yanlilik": 1.0,
+    "kuyruk_ort": 0.0,
+    "katki_mtl": 417.14
+   },
+   "satirlar": []
+  },
+  "E3|yaz": {
+   "ozet": {
+    "wape": 0.0,
+    "simetrik_wape": 0.0,
+    "evre2_yanlilik": 1.0,
+    "kuyruk_ort": 0.0,
+    "katki_mtl": 470.62
+   },
+   "satirlar": []
+  }
+ }
+}

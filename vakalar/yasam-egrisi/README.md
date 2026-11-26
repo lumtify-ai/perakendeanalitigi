@@ -26,6 +26,19 @@ değişirse bütün koşular yeniden simüle edilir. `allocation`, `kumeleme` ve
 koşulmuşsa yol-Lumoda koşuları, öğrenme önbelleği ve `kalibrasyon.json` oradan kopyalanır
 (`yasam_egrisi.ortam.onbellek_devral`); yoksa bu eksik raporlanır ve koşular sıfırdan simüle edilir.
 
+## Üretim sırası
+
+    PYTHONIOENCODING=utf-8 .venv/Scripts/python -m yasam_egrisi.oyun dogruluk  # cikti/oyun.json
+    PYTHONIOENCODING=utf-8 .venv/Scripts/python -m yasam_egrisi.oyun para      # cikti/oyun.json
+    PYTHONIOENCODING=utf-8 .venv/Scripts/python analiz.py                      # cikti/analiz.json
+    PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py                       # cikti/rapor.txt
+    PYTHONIOENCODING=utf-8 .venv/Scripts/python senaryolar.py                  # demo JSON (rapordan)
+    PYTHONIOENCODING=utf-8 .venv/Scripts/python sayi_denetimi.py               # yazıdaki sayılar
+
+`cikti/rapor.txt` dizinin tek doğruluk kaynağıdır: demo dosyası (`senaryolar.py`) ve yazılar
+sayılarını oradan alır, `sayi_denetimi.py` bunu zorlar. Hikâyenin sahnesi
+`yasam_egrisi.hikaye.sahne_adaylari()` ile seçilir (ölçüm tarafı: gizli gerçeği okur).
+
 ## Testler
 
     .venv/Scripts/python -m pytest tests -q -m "not veri"

@@ -31,6 +31,14 @@ const ONDALIK: Record<string, number> = {
   kirik_beden_farki: 0,
   saha_donus_yuzde: 1,
   etki_donus_yuzde: 1,
+  // Yaşam Eğrisi: rapor ölçüt oranlarını üç, parayı iki ondalıkla basar ve demo değerleri
+  // doğrudan o hücrelerden gelir (bkz. vakalar/yasam-egrisi/senaryolar.py). Hane raporunkinden
+  // ayrılırsa demo raporda bulunmayan bir sayı basar.
+  wape: 3,
+  simetrik_wape: 3,
+  evre2_yanlilik: 3,
+  kuyruk_ort: 3,
+  katki_mtl: 2,
 }
 
 /** Bir demo ölçütünün değerini Türkçe sayı biçimiyle basar. */

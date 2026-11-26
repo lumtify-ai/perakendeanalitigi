@@ -32,12 +32,14 @@ PAKET = Path(yasam_egrisi.__file__).resolve().parent
 KARAR_MODULLERI = ("sabitler", "tipler", "maruziyet", "egri")
 # Tesisat: motora uzanabilir (yolun yayımlanan bağlantısını açar), ama karar vermez.
 TESISAT_MODULLERI = ("__init__", "kayit", "ortam")
-# Ölçüm: gizli gerçeği bilerek okur (hakem, olcutler, oyun); karar modülleri bunları içe aktaramaz
-OLCUM_MODULLERI = ("hakem", "olcutler", "oyun")
+# Ölçüm: gizli gerçeği bilerek okur (hakem, olcutler, oyun, hikaye); karar modülleri bunları içe
+# aktaramaz. `hikaye` sahneyi seçerken gizli gerçeğin eğilimini (`hakem.egilim`) okur: cevap
+# tarafındadır, karar tarafında değil (Görev 9).
+OLCUM_MODULLERI = ("hakem", "hikaye", "olcutler", "oyun")
 
 # Karar modüllerinin içe aktarmadığı modüller (ölçüm tarafı)
-YASAK_MODULLER = ("perakende_veri", "markdown.oyun", "yasam_egrisi.hakem", "yasam_egrisi.olcutler",
-                  "yasam_egrisi.oyun")
+YASAK_MODULLER = ("perakende_veri", "markdown.oyun", "yasam_egrisi.hakem", "yasam_egrisi.hikaye",
+                  "yasam_egrisi.olcutler", "yasam_egrisi.oyun")
 # Gizli gerçeğin adları: motorun hücre yoğunluğu ve gizli tabloları
 YASAK_ADLAR = ("lam", "gercek")
 YASAK_ONEK = "gizli_"

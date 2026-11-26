@@ -457,13 +457,61 @@ describe('İndirim Takvimi dizisi', () => {
 describe('Yaşam Eğrisi dizisi', () => {
   const KOK = 'range-plan/yasam-egrisi/'
 
-  it('alan ve dizi kapağı üretilir, alan kapağı diziyi listeler', () => {
-    // Demo bağı burada yok: senaryo verisi gelince demo: true yapılır ve o
-    // görev kendi beklentisini ekler.
+  it('alan ve dizi kapağı üretilir, alan kapağı diziyi listeler, kapak demoya bağlanır', () => {
     const alan = oku('range-plan/index.html')
     expect(alan).toContain(`href="/${KOK}"`)
     const kapak = oku(KOK + 'index.html')
     expect(kapak).toContain('Yaşam Eğrisi')
+    expect(kapak).toContain(`href="/${KOK}demo/"`)
+  })
+
+  it('demo sayfası üretilir, kartların etiketi var ve ham anahtar sızmıyor', async () => {
+    // Kartlar (iki WAPE, evre 2 yanlılığı, kuyruk ortalaması, sezon katkısı)
+    // Demo.astro'nun ETIKETLER sözlüğünden, basamak demoBicim.ts'ten gelir;
+    // etiket eksikse okuyucu 'evre2_yanlilik' görür.
+    const { default: veri } = await import('../src/data/senaryolar/yasam-egrisi.json')
+    const ilk = Object.keys(veri.sonuclar)[0]
+    const olcutler = Object.keys(veri.sonuclar[ilk as keyof typeof veri.sonuclar].ozet)
+    expect([...olcutler].sort()).toEqual(['evre2_yanlilik', 'katki_mtl', 'kuyruk_ort', 'simetrik_wape', 'wape'])
+    const html = oku(KOK + 'demo/index.html')
+    for (const etiket of [
+      'Eğri hatası, WAPE',
+      'Eğri hatası, simetrik WAPE',
+      'İndirim döneminde yanlılık (tahmin ÷ gerçek)',
+      'Kuyrukta ortalama sapma',
+      'Sezon katkısı (milyon TL)',
+    ]) {
+      expect(html, etiket).toContain(`<dt>${etiket}</dt>`)
+    }
+    for (const olcut of olcutler) {
+      expect(html, olcut).not.toContain(`<dt>${olcut}</dt>`)
+    }
+    // Sayfada sezon kodu geçmez (yazım kuralı): kadran mevsim etiketleri taşır
+    expect(html).toContain('kış sezonu')
+    expect(html).not.toContain('AW24')
+  })
+
+  it('yaşam eğrisi senaryosu sözleşmeye uyar, oran kartları üç ondalıkla basılır', async () => {
+    const { default: veri } = await import('../src/data/senaryolar/yasam-egrisi.json')
+    const beklenen = veri.parametreler.reduce(
+      (carpim: number, p: { degerler: unknown[] }) => carpim * p.degerler.length,
+      1,
+    )
+    expect(Object.keys(veri.sonuclar).length).toBe(beklenen)
+    const html = oku(KOK + 'demo/index.html')
+    for (const [etiket, ondalik] of [
+      ['Eğri hatası, WAPE', 3],
+      ['Sezon katkısı (milyon TL)', 2],
+    ] as [string, number][]) {
+      const degerler = html
+        .split(`<dt>${etiket}</dt><dd>`)
+        .slice(1)
+        .map((parca) => parca.slice(0, parca.indexOf('</dd>')))
+      expect(degerler.length, etiket).toBe(beklenen)
+      for (const deger of degerler) {
+        expect(deger, etiket).toMatch(new RegExp(`^-?\\d{1,3}(\\.\\d{3})*,\\d{${ondalik}}$`))
+      }
+    }
   })
 
   it('range plan aşaması içerikten türeyen durumda: alan var, aktiflik yayındaki yazıdan gelir', () => {
@@ -480,7 +528,7 @@ describe('Yaşam Eğrisi dizisi', () => {
 
   it('demo devri: senaryo verisi geldiyse dizi demo: true olmalı', () => {
     // Tripwire: veri dosyası eklenip bayrak false bırakılırsa demo sayfası
-    // sessizce hiç üretilmez. Bugün dosya yok, bayrak false: yeşil.
+    // sessizce hiç üretilmez. Dosya geldi, bayrak true.
     const veri = existsSync(fileURLToPath(new URL('../src/data/senaryolar/yasam-egrisi.json', import.meta.url)))
     const dizi = diziler().find((d) => d.alan === 'range-plan' && d.dizi === 'yasam-egrisi')
     expect(dizi).toBeDefined()

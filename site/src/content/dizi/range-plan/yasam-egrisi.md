@@ -9,9 +9,7 @@ ozet: >-
   birkaç yolla kestirir, her birinin gerçeğe ne kadar yaklaştığını ve farkın
   parayla ne ettiğini ölçer. Sonuçta bir kazanan ilan etmez; hangi ölçütün
   hangi yöntemi öne çıkardığını olduğu gibi gösterir.
-# GEÇİCİ: demo verisi (src/data/senaryolar/yasam-egrisi.json) henüz yok; build onsuz
-# düşer. Dosyayı üreten görev bu satırı `demo: true` yapar.
-demo: false
+demo: true
 ---
 
 Bu dizi, bir ürünün yaşam eğrisinin satış verisinden nasıl kestirildiğini ve
