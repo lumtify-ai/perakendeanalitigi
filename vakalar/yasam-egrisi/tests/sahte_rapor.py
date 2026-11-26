@@ -31,6 +31,9 @@ ALTLAR = (("Kazak", "Üst Giyim", 1, 4.0), ("Kazak", "Üst Giyim", 2, 3.0),
           ("Gömlek", "Üst Giyim", 1, 2.0), ("Etek", "Alt Giyim", 1, 1.0))
 HAFTA = 24
 OLCUM_KODU = "a" * 64
+# Yol 0'ın Lumoda koşusu kalibrasyon sezonlarını da kapsar (ölçülen kayıt: AW23, SS24); öbür
+# yolların Lumoda'sı yalnız test sezonlarını taşır. `toplamlar` yalnız **test** sezonlarını toplar.
+KALIBRASYON_SEZONLARI = frozenset({"AW23", "SS24"})
 # Kol başına eğri tabanı: gerçek 0,85; E3 tam, E1 en fazla fazla tahmin eden, E2b en iyi (ızgaranın
 # ölçtüğü sıraya benzesin ki raporun okuma satırları sahte veride de anlamlı olsun)
 TABANLAR = {"E0": 0.78, "E1": 0.90, "E2a": 0.88, "E2b": 0.87, "E3": 0.85,
@@ -186,15 +189,22 @@ def _yan_etki(fark: float, lumoda_tabani: float) -> dict:
 
 
 def _kosu(ad: str, yol: int, kol: str, sezon: str | None, olcutler_: dict, *, egri: str | None = None,
-          yan: dict | None = None, alfa: float | None = None, lumoda_anahtar: str = "") -> dict:
+          yan: dict | None = None, alfa: float | None = None, lumoda_anahtar: str = "",
+          sezonlar: tuple | None = None) -> dict:
+    """Bir koşu kaydı. `sezon is None` (Lumoda) ise `olcutler` ve `option_tablosu` **sezon
+    anahtarlıdır** ve kayıt sözleşme (`korunum`) taşımaz — ölçülen kaydın şekli bu
+    (`test_lumoda_kaydi_sezon_anahtarli`). `sezonlar` Lumoda'nın kapsadığı sezonlar."""
+    sezon_kumesi = tuple(sezonlar or sabitler.TEST_SEZONLARI)
     r = {"ad": ad, "yol": int(yol), "kol": kol, "sezon": sezon, "deger": alfa, "kalibrasyon": False,
          "aciklama": kol, "parametreler": {"kol": kol} | ({"alfa": alfa} if alfa is not None else {}),
          "anahtar": f"anahtar_{ad}", "lumoda_anahtar": lumoda_anahtar, "olcum_kodu": OLCUM_KODU,
          "olcutler": olcutler_, "gecerli": True,
-         "korunum": {a: True for a in ("rpt_birebir", "ilk_dagitim_birebir", "arz_birebir", "merdiven",
-                                       "siglasmaz", "pencere", "takvim_tabani")},
          "option_tablosu": (f"olcum/{ad}.parquet" if sezon is not None
-                            else {s: f"olcum/{ad}_{s}.parquet" for s in sabitler.TEST_SEZONLARI})}
+                            else {s: f"olcum/{ad}_{s}.parquet" for s in sezon_kumesi})}
+    if sezon is not None:
+        # Sözleşmeler yalnız kol koşularında: Lumoda taban koşusudur, `kos_bir` ona `korunum` yazmaz
+        r["korunum"] = {a: True for a in ("rpt_birebir", "ilk_dagitim_birebir", "arz_birebir",
+                                         "merdiven", "siglasmaz", "pencere", "takvim_tabani")}
     if yan is not None:
         r["yan_etki"] = yan
     if egri is not None:
@@ -231,11 +241,17 @@ def para_kayitlari(yollar=sabitler.YOLLAR, sezonlar=sabitler.TEST_SEZONLARI,
                                 yan=_yan_etki(1e6 * -0.4, 223_347_449.5), alfa=1.0,
                                 lumoda_anahtar=lum_anahtar)
         ad = oyun.kosu_adi(yol, "lumoda")
-        ciro = 382_000_000.0 + 3_000_000 * yol + 11_000_000 * 1.5 + 1e6 * LUMODA_KAYMASI[yol]
-        kosular[ad] = _kosu(ad, yol, "lumoda", None,
-                            _olcutler(0.93 * ciro, 0.07 * ciro, 2 * 17_316_741.90 + 2_000_000 * yol,
-                                      2 * 1_284_310.0, 148_000.0, 62_000.0),
-                            lumoda_anahtar=lum_anahtar)
+        # Lumoda'nın ölçütleri **sezon başına**; yol 0 kalibrasyon sezonlarını da kapsar
+        lum_sezonlari = tuple(sezonlar) + (tuple(sorted(KALIBRASYON_SEZONLARI)) if yol == 0 else ())
+        lum_olcut = {}
+        for i, sezon in enumerate(lum_sezonlari, start=1):
+            ciro = 382_000_000.0 + 3_000_000 * yol + 11_000_000 * i + 1e6 * LUMODA_KAYMASI[yol]
+            lum_olcut[sezon] = _olcutler(0.93 * ciro, 0.07 * ciro,
+                                         17_316_741.90 + 1_000_000 * yol + 500_000 * i,
+                                         1_284_310.0 + 10_000 * yol + 5_000 * i,
+                                         74_000.0 + 10 * yol, 31_000.0 + 10 * i)
+        kosular[ad] = _kosu(ad, yol, "lumoda", None, lum_olcut, lumoda_anahtar=lum_anahtar,
+                            sezonlar=lum_sezonlari)
         kosular[ad]["anahtar"] = lum_anahtar
         yol_bilgisi[str(yol)] = {"yol": yol, "kaynak": "yayimlanan" if yol == 0 else "kosu",
                                  "lumoda": oyun.kosu_adi(yol, "lumoda"), "lumoda_anahtar": lum_anahtar,
@@ -246,6 +262,11 @@ def para_kayitlari(yollar=sabitler.YOLLAR, sezonlar=sabitler.TEST_SEZONLARI,
 def _topla(kosular: dict, adlar: list[str], alan: str) -> dict:
     ilk = kosular[adlar[0]][alan]
     return {a: sum(float(kosular[ad][alan][a]) for ad in adlar) for a in ilk}
+
+
+def _topla_bloklar(bloklar: list[dict]) -> dict:
+    """Birkaç ölçüt sözlüğünü toplar (Lumoda'nın sezon blokları gibi)."""
+    return {a: sum(float(b[a]) for b in bloklar) for a in bloklar[0]}
 
 
 def toplamlar(kosular: dict, yollar=sabitler.YOLLAR, sezonlar=sabitler.TEST_SEZONLARI,
@@ -265,13 +286,20 @@ def toplamlar(kosular: dict, yollar=sabitler.YOLLAR, sezonlar=sabitler.TEST_SEZO
             else:
                 adlar = [oyun.kosu_adi(yol, sabitler.TUKETICI, s, kol) for s in sezonlar]
                 yan = _topla(kosular, adlar, "yan_etki")
-            o = _topla(kosular, adlar, "olcutler")
             # `toplam_kaydi` iki sezonun option tablolarını **birleştirip** `ozetle` çağırır: adet ve
             # tutar toplanır (`option_sayisi` = birleşimin satır sayısı da toplanır), oran ve medyan
-            # ise yeniden hesaplanır. Sahte kayıt bu ayrımı korur.
+            # ise yeniden hesaplanır. Sahte kayıt bu ayrımı korur. Lumoda'nın blokları **tek koşunun
+            # içinde** sezon anahtarlı, bu yüzden toplamı oradan gelir (yalnız test sezonları).
+            if kol == "lumoda":
+                bloklar = [kosular[adlar[0]]["olcutler"][s] for s in sezonlar]
+                o = _topla_bloklar(bloklar)
+                ilk_blok = bloklar[0]
+            else:
+                o = _topla(kosular, adlar, "olcutler")
+                ilk_blok = kosular[adlar[0]]["olcutler"]
             for a in ("tam_fiyat_str", "son_str", "ilk_indirim_hafta_medyan", "ort_en_derin",
                       "muaf_str_ind", "bulunabilirlik", "kayip_orani"):
-                o[a] = float(kosular[adlar[0]]["olcutler"][a])
+                o[a] = float(ilk_blok[a])
             sonuc.setdefault(str(yol), {})[kol] = {
                 "olcutler": o, **({"yan_etki": yan} if yan is not None else {}),
                 "gecerli": True, "kosular": adlar}
@@ -533,6 +561,22 @@ BOZMALAR: dict = {
     "para_toplam_kol_kumesi": (lambda o, a, k: o["toplamlar"]["0"].update(
         E9=dict(o["toplamlar"]["0"]["E1"])), "PARA"),
     "para_toplam_kosulari": (lambda o, a, k: o["toplamlar"]["0"]["E1"].update(kosular=[]), "PARA"),
+    "para_lumoda_sezon_eksik": (lambda o, a, k: o["kosular"]["lumoda"]["olcutler"].pop("SS25"),
+                                "PARA"),
+    "para_lumoda_option_tablosu": (lambda o, a, k: o["kosular"]["lumoda"]["option_tablosu"]
+                                   .pop("AW24"), "PARA"),
+    "para_lumoda_sezon_katkisi": (lambda o, a, k: o["kosular"]["y2_lumoda"]["olcutler"]["AW24"]
+                                  .update(katki=1.0), "PARA"),
+    # Yalnız sezon toplamını bozar: blok kendi içinde TUTARLI kalır (ciro = sezon + outlet,
+    # katki = ciro − arz_alis), bu yüzden `ölçüt·…` korunumları susar ve sırayı
+    # `Lumoda·sezon katkıları toplamı` tek başına tutmak zorunda kalır
+    "para_lumoda_sezon_toplami": (lambda o, a, k: o["kosular"]["y2_lumoda"]["olcutler"]["AW24"]
+                                  .update(ciro_sezon=o["kosular"]["y2_lumoda"]["olcutler"]["AW24"]
+                                          ["ciro_sezon"] + 1.0,
+                                          ciro_toplam=o["kosular"]["y2_lumoda"]["olcutler"]["AW24"]
+                                          ["ciro_toplam"] + 1.0,
+                                          katki=o["kosular"]["y2_lumoda"]["olcutler"]["AW24"]
+                                          ["katki"] + 1.0), "PARA"),
     "para_yan_ayri_anahtar": (lambda o, a, k: o["bedel"]["AW24"].update(yan_etki=None), "PARA"),
     "para_yan_mansetle_ayni": (lambda o, a, k: o["bedel"]["AW24"]["yan_etki"]["e3_eksi_e1"].update(
         medyan=o["bedel"]["AW24"]["e3_eksi_e1"]["medyan"]), "PARA"),
@@ -541,8 +585,11 @@ BOZMALAR: dict = {
     "para_yan_medyani": (lambda o, a, k: o["bedel"]["toplam"]["yan_etki"]["e2a_eksi_e1"]
                          .update(medyan=1.0), "PARA"),
     "para_brut_kar": (lambda o, a, k: _opt(o, "E1")["olcutler"].update(brut_kar=1.0), "PARA"),
-    "para_arz_sifir": (lambda o, a, k: [x["olcutler"].update(arz_adet=0.0)
-                                        for x in o["kosular"].values()], "PARA"),
+    # Lumoda'nın ölçütleri sezon anahtarlı: bozma şekle uymalı, yoksa kaydı bozmaz **şeklini** bozar
+    "para_arz_sifir": (lambda o, a, k: [b.update(arz_adet=0.0)
+                                        for x in o["kosular"].values()
+                                        for b in (x["olcutler"].values() if x["kol"] == "lumoda"
+                                                  else [x["olcutler"]])], "PARA"),
     "kontrol_kalibrasyon_secilen": (lambda o, a, k: k["kural"].update(alfa=0.8), "KONTROL"),
     "kontrol_izgara_ucunda": (lambda o, a, k: k["kural"].update(izgara_ucunda=True), "KONTROL"),
     "kontrol_izgara_ucu_kaydi": (lambda o, a, k: k["tekduze"].update(izgara_ucunda=True), "KONTROL"),
@@ -574,22 +621,53 @@ BOZMALAR: dict = {
 }
 
 
-def olcutleri_ayristir(o: dict, yol: int = 0) -> None:
+def olcutleri_ayristir(o: dict, yol: int = 0, sezonlar=sabitler.TEST_SEZONLARI) -> None:
     """E2a'nın kuyruk ölçütünü E2b'nin altına indirir: birleşik ölçütlerin en iyisi E2b kalır, kuyruğun
     en iyisi E2a olur. Gerçek ölçümün karakteri bu (E2b birleşikte, E2a kuyrukta kazanıyor); sahte
     kayıtta bütün ölçütlerin en iyisi E2b olduğu için raporun okuma cümlesi orada sınanamıyordu.
 
     Yalnız satırın `kuyruk_ort_mutlak` alanına dokunur: o alanı başka bir basılan değere bağlayan
     korunum yok (kırılımın `kuyruk`u ayrı okunur), bu yüzden kayıt tutarlı kalır."""
-    for sezon in sabitler.TEST_SEZONLARI:
+    for sezon in sezonlar:
         e2b = _satir(o, "E2b", yol, sezon)["kuyruk_ort_mutlak"]
         _satir(o, "E2a", yol, sezon)["kuyruk_ort_mutlak"] = 0.5 * e2b
 
 
+def manseti_isaretle(o: dict, isaret: int, yan_sifir: bool = False) -> None:
+    """E3'ün katkı kaymasını `isaret` ile ölçekler: manşet medyanı pozitif (+1), **negatif** (−1) ya
+    da tam sıfır (0) olur. Gerçek ölçümde manşet **negatif** (E3, E1'den az para yapıyor), yani
+    raporun okuma cümlesi üç durumu da doğru söylemek zorunda.
+
+    `yan_sifir` ayrıca yan etki farklarını da sıfırlar: o zaman bir sezonun manşet medyanı ile yan
+    etki medyanı **ikisi de tam 0** olur ve `yan etki·manşetten ayrı` korunumu o hücre için
+    sağlanamaz (eşitsizlik iddiası). Rapor o hücreyi **düşürmek** zorunda, eşiği gevşetmek değil.
+    Ölçütler kaydın kendi içinde tutarlı kalsın diye ciro da aynı oranda kaydırılır."""
+    for yol in sabitler.YOLLAR:
+        for sezon in sabitler.TEST_SEZONLARI:
+            for kol in sabitler.PARA_KOLLARI:
+                r = _opt(o, kol, int(yol), sezon)
+                if kol == "E3":
+                    taban = _opt(o, "E1", int(yol), sezon)["olcutler"]
+                    kayma = isaret * (r["olcutler"]["ciro_toplam"] - taban["ciro_toplam"])
+                    ciro = taban["ciro_toplam"] + kayma
+                    r["olcutler"].update(_olcutler(0.93 * ciro, 0.07 * ciro,
+                                                   r["olcutler"]["arz_alis"],
+                                                   r["olcutler"]["arz_adet"],
+                                                   r["olcutler"]["cikis_kalan_magaza_adet"],
+                                                   r["olcutler"]["cikis_kalan_depo_adet"]))
+                if yan_sifir:
+                    r["yan_etki"]["ciro_farki_test_disi"] = float(
+                        _opt(o, "E1", int(yol), sezon)["yan_etki"]["ciro_farki_test_disi"])
+    top = toplamlar(o["kosular"], sabitler.YOLLAR, sabitler.TEST_SEZONLARI)
+    o["toplamlar"] = top
+    o["bedel"] = bedel(o["kosular"], top, sabitler.YOLLAR, sabitler.TEST_SEZONLARI)
+
+
 def yaz(cikti: Path, bozuk: str | None = None, yollar=sabitler.YOLLAR,
         sezonlar=sabitler.TEST_SEZONLARI, olcek: str = "tam", analiz_kodu: str = "analizkodu",
-        kalibrasyon: dict | None = None, olcut_ayrisir: bool = False,
-        sezon_ayrisir: bool = False) -> dict:
+        kalibrasyon: dict | None = None, olcut_ayrisir=False,
+        sezon_ayrisir: bool = False, manset_isareti: int | None = None,
+        yan_sifir: bool = False) -> dict:
     """Sahte `oyun.json`, `analiz.json` ve `kalibrasyon.json`'u `cikti`ya yazar; `bozuk` verilirse
     `BOZMALAR[bozuk]` uygulanır. **Yalnız** verilen dizine yazar (testte `tmp_path`)."""
     cikti = Path(cikti)
@@ -598,7 +676,12 @@ def yaz(cikti: Path, bozuk: str | None = None, yollar=sabitler.YOLLAR,
     a = analiz_kaydi(0, sezonlar, olcek, analiz_kodu)
     k = kalibrasyon if kalibrasyon is not None else kalibrasyon_kaydi()
     if olcut_ayrisir:
-        olcutleri_ayristir(o)
+        # `olcut_ayrisir="AW24"` yalnız o sezonu ayrıştırır: SINIRLAR'ın "bir hücre ayrışıyor, öbürü
+        # hemfikir" dalı (mesajın sezon listesi) ancak böyle koşulur
+        olcutleri_ayristir(o, sezonlar=((olcut_ayrisir,) if isinstance(olcut_ayrisir, str)
+                                        else sabitler.TEST_SEZONLARI))
+    if manset_isareti is not None or yan_sifir:
+        manseti_isaretle(o, 1 if manset_isareti is None else manset_isareti, yan_sifir)
     if bozuk is not None:
         BOZMALAR[bozuk][0](o, a, k)
     for ad, icerik in (("oyun.json", o), ("analiz.json", a), ("kalibrasyon.json", k)):

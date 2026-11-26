@@ -12,6 +12,7 @@ her test `tmp_path`e yazar.
 """
 
 import json
+import shutil
 import re
 import sys
 from pathlib import Path
@@ -24,7 +25,7 @@ import analiz
 import rapor
 import sahte_rapor as sr
 import sayi_denetimi
-from yasam_egrisi import sabitler
+from yasam_egrisi import oyun, sabitler
 
 KORUNUM_SATIRI = re.compile(r"([\d.]+) denetim tuttu \(([\d.]+) ayrık korunum türü, ([\d.]+) örnek\)")
 
@@ -178,8 +179,13 @@ def _en_iyi_tablosu(metin: str, sezon: str) -> dict:
     cikti = {}
     for satir in blok.splitlines():
         p = satir.split()
-        if len(p) >= 3 and p[-2] in rapor.KOLLAR:
-            cikti[" ".join(p[:-2])] = p[-2]
+        if len(p) >= 3 and p[-2].split("=")[-1].strip() in rapor.KOLLAR:
+            # Hücre eşitlikte "E2a = E2b" olabilir: etiket son sayıdan öncesinin tamamı değil
+            kol_parcasi = []
+            while p and (p[-1] == "=" or p[-1] in rapor.KOLLAR or
+                         re.fullmatch(r"[+−]?[\d.]*,?\d+", p[-1])):
+                kol_parcasi.insert(0, p.pop())
+            cikti[" ".join(p)] = " ".join(kol_parcasi[:-1])
     return cikti
 
 
@@ -210,6 +216,14 @@ def test_okuma_cumlesi_sayilardan_turetiliyor(ortam):
         "sezon": ("her hücrede dört ölçüt aynı kolu seçiyor, ama hücreler farklı kolları seçiyor", True),
         "olcut": ("ölçütler onları aynı sıraya koymuyor", False),
     }
+    # Dördüncü hücre ayrı sınanır: yalnız BİR sezon ayrışıyor, öbürü hemfikir. SINIRLAR'ın mesajı
+    # yalnız ayrışan sezonu adlandırmalı (tur 3'te eklenen, daha önce hiçbir hücrenin koşmadığı dal).
+    sr.yaz(Path(ortam.cikti), analiz_kodu=analiz.kod_ozeti(), olcut_ayrisir="AW24")
+    karisik = rapor.yaz(ortam)
+    assert len(set(_en_iyi_tablosu(karisik, "AW24").values())) > 1
+    assert len(set(_en_iyi_tablosu(karisik, "SS25").values())) == 1
+    madde = [x for x in karisik.split("=== SINIRLAR ===")[1].splitlines() if x.startswith("3.")][0]
+    assert "aynı sıraya koymuyor" in madde and "AW24" in madde and "SS25" not in madde, madde
     for hucre, (ek, hucre_ici_tek) in beklenen.items():
         sr.yaz(Path(ortam.cikti), analiz_kodu=analiz.kod_ozeti(),
                olcut_ayrisir=(hucre == "olcut"), sezon_ayrisir=(hucre == "sezon"))
@@ -275,11 +289,13 @@ def test_korunum_sayimi_siniflari(kurulu, monkeypatch):
     # Sınıf kümelerinde **hayalet ad** olmamalı: yazım hatası bir denetimi sessizce `kimlik` yapar
     kosan = {t for t, _m, _o, _s in ek}
     for ad, kume in (("TRIPWIRE", rapor.TRIPWIRE), ("KAYIT_SAGLAMASI", rapor.KAYIT_SAGLAMASI),
-                     ("BULGU", rapor.BULGU)):
+                     ("BULGU", rapor.BULGU), ("PEKISTIRME", rapor.PEKISTIRME)):
         hayalet = kume - kosan - {"AYRIŞTIRMA/log payı·düşüş yoksa pay yok"}
         assert not hayalet, f"{ad} kümesinde koşmayan tür: {sorted(hayalet)}"
-    assert not (rapor.TRIPWIRE & rapor.KAYIT_SAGLAMASI) and not (rapor.TRIPWIRE & rapor.BULGU)
-    assert not (rapor.KAYIT_SAGLAMASI & rapor.BULGU)
+    kumeler = (rapor.TRIPWIRE, rapor.KAYIT_SAGLAMASI, rapor.BULGU, rapor.PEKISTIRME)
+    for i, a in enumerate(kumeler):
+        for b in kumeler[i + 1:]:
+            assert not (a & b), sorted(a & b)
     metin = (Path(ortam.cikti) / rapor.RAPOR_ADI).read_text(encoding="utf-8")
     tur_sayisi = len({t for t, _m, _o, _s in ek})
     sinif_turleri = {}
@@ -294,8 +310,8 @@ def test_korunum_sayimi_siniflari(kurulu, monkeypatch):
     assert len(sinif_turleri["tripwire"]) == len(rapor.TRIPWIRE & kosan)
     assert len(sinif_turleri["kayit"]) == len(rapor.KAYIT_SAGLAMASI & kosan)
     assert len(sinif_turleri["bulgu"]) == len(rapor.BULGU & kosan)
-    assert len(sinif_turleri["kimlik"]) == tur_sayisi - sum(
-        len(k & kosan) for k in (rapor.TRIPWIRE, rapor.KAYIT_SAGLAMASI, rapor.BULGU))
+    assert len(sinif_turleri["pekistirme"]) == len(rapor.PEKISTIRME & kosan)
+    assert len(sinif_turleri["kimlik"]) == tur_sayisi - sum(len(k & kosan) for k in kumeler)
     # "bağımsız kimlik" sayısı türlerin tamamı DEĞİL: rapor bunu açıkça söylemeli
     assert "bağımsız kimlik olarak okunmamalı" in metin
     assert len(sinif_turleri["kimlik"]) < tur_sayisi
@@ -428,6 +444,48 @@ def _manset_farki(metin: str) -> float:
 # ---------------------------------------------------------------------------
 
 
+def _mini_veri(degerler: dict, alan: str = "wape") -> rapor.Veri:
+    """Yalnız `_en_iyi`yi beslemeye yeten en küçük `Veri`: tek (yol, sezon) için kol → değer."""
+    satirlar = [{"yol": 0, "sezon": "AW24", "kol": kol, alan: d} for kol, d in degerler.items()]
+    return rapor.Veri(oyun={"dogruluk": {"satirlar": satirlar}}, analiz=None, kalibrasyon=None,
+                      cikti=Path("."))
+
+
+def test_en_iyi_esitlikte_kol_secmiyor():
+    """**Tur 3'ün ölçüm bulgusu.** AW24 WAPE'inde E2a 0,233908 ve E2b 0,234169: **ikisi de 0,234**
+    basılıyor. Ham değere göre sıralamak basılan sayılardan okunamayan bir sıra kurar ("E2a'nın WAPE'i
+    en düşük" cümlesi raporun kendi tablosundan doğrulanamaz). Basılan hanede eşit olanlar bu yüzden
+    **birlikte** verilir."""
+    kollar = ("E0", "E1", "E2a", "E2b")
+    v = _mini_veri({"E0": 0.42, "E1": 0.26, "E2a": 0.233908, "E2b": 0.234169})
+    esit, deg = rapor._en_iyi(v, 0, "AW24", kollar, "wape")
+    assert esit == ["E2a", "E2b"], esit
+    assert rapor.oran3(deg) == "0,234"
+    # Ayrışan değerlerde tek kol
+    v2 = _mini_veri({"E0": 0.42, "E1": 0.26, "E2a": 0.2341, "E2b": 0.2300})
+    assert rapor._en_iyi(v2, 0, "AW24", kollar, "wape")[0] == ["E2b"]
+    # Yanlılıkta ölçü 1'e uzaklık; 1'in iki yanında eşit uzaklık da eşitliktir
+    v3 = _mini_veri({"E0": 1.4, "E1": 1.3, "E2a": 0.9, "E2b": 1.1}, alan="yanlilik_evre2")
+    esit3, _ = rapor._en_iyi(v3, 0, "AW24", kollar, "yanlilik_evre2", True)
+    assert esit3 == ["E2a", "E2b"], esit3
+
+
+def test_esit_kollar_raporda_birlikte_basiliyor(kurulu, monkeypatch):
+    """Eşitlik tabloya ve cümleye `E2a = E2b` olarak girer ve o hücre **hemfikir sayılmaz**: ölçüt
+    iki kolu ayırmıyorsa "dört ölçütün en iyisi de aynı kol" denemez."""
+    ortam, _ = kurulu
+    asil = rapor._en_iyi
+
+    def esitleyen(v, yol, sezon, kollar, alan, birden_uzaklik=False):
+        kol, deg = asil(v, yol, sezon, kollar, alan, birden_uzaklik)
+        return (["E2a", "E2b"], deg) if alan == "wape" else (kol, deg)
+
+    monkeypatch.setattr(rapor, "_en_iyi", esitleyen)
+    metin = rapor.yaz(ortam)
+    assert "WAPE → E2a = E2b" in metin, metin.split("en iyi kol — AW24")[1][:600]
+    assert "dört ölçütün en iyisi de aynı kol" not in metin
+
+
 def test_yan_etki_ayri_satir(kurulu):
     """K6: test dışı option'lara akan ciro **ayrı satırdır** ve manşetin hiçbir yerine girmez.
     Sahte kayıtta yan etki ile katkı yayılımları bilerek farklıdır, bu yüzden manşet yan etkiyi
@@ -444,6 +502,39 @@ def test_yan_etki_ayri_satir(kurulu):
     # yan etki değeri yalnız YAN ETKİ bloğunda
     blok = metin.split("--- YAN ETKİ")[1]
     assert rapor.s(rapor.mtl(yan), 2) in blok
+
+
+def test_manset_okumasi_sayidan_turetiliyor(ortam):
+    """**Tur 3'ün ölçüm bulgusu.** Gerçek kayıtta E3 − E1 medyanı **negatif** (iki sezonda da, beş
+    yolun beşinde): gerçeğin eğrisini bilmek bu karar zincirinde para **kaybettiriyor**. "Eğriyi
+    yanlış okumanın bedeli" diye sabit basılan bir manşet bu veride yanlış işareti anlatır.
+
+    Manşetin okuması bu yüzden sayıdan türetiliyor; üç durum da sınanır."""
+    beklenen = {1: "kazandırıyor", -1: "kaybettiriyor", 0: "ayırt edilemiyor"}
+    for isaret, kelime in beklenen.items():
+        sr.yaz(Path(ortam.cikti), analiz_kodu=analiz.kod_ozeti(), manset_isareti=isaret)
+        metin = rapor.yaz(ortam)
+        satir = [x for x in metin.splitlines() if x.startswith("MANŞET")]
+        assert len(satir) == 1, satir
+        assert kelime in satir[0], (isaret, satir[0])
+        for oteki, baska in beklenen.items():
+            if oteki != isaret:
+                assert baska not in satir[0], (isaret, oteki)
+        # İşaret basılan medyanla uyumlu
+        sayi = float(re.search(r"[+−]?[\d.]+,\d+", satir[0]).group(0)
+                     .replace("−", "-").replace(".", "").replace(",", "."))
+        assert (sayi > 0) is (isaret > 0) and (sayi < 0) is (isaret < 0), (isaret, sayi)
+
+
+def test_yan_etki_sifir_hucresi_dusurulur(ortam):
+    """**İnceleyicinin adlandırdığı kenar.** `PARA/yan etki·manşetten ayrı` bir eşitsizlik iddiası:
+    bir sezonun manşet medyanı ile yan etki medyanı **ikisi de tam 0** ise sağlanamaz. Kural, eşiği
+    gevşetmek değil o **hücrenin** denetimini düşürmek — ve rapor düşürdüğünü söylemek."""
+    sr.yaz(Path(ortam.cikti), analiz_kodu=analiz.kod_ozeti(), manset_isareti=0, yan_sifir=True)
+    metin = rapor.yaz(ortam)                     # düşmemeli
+    assert "ikisi de tam sıfır" in metin, metin.split("=== PARA ===")[1][:3000]
+    # Düşürülen hücre dışında korunum hâlâ koşuyor
+    assert "denetim tuttu" in metin
 
 
 def test_tek_olcutle_siralama_yok(kurulu):
@@ -684,3 +775,142 @@ def test_analiz_yayimlanan_veriden(tmp_path):
     kayit = analiz.yaz(ortam=o, sezonlar=("AW24",))
     assert kayit["sezonlar"]["AW24"]["kayit"]["satir"] > 0
     assert (Path(o.cikti) / "analiz.json").is_file()
+
+
+# ---------------------------------------------------------------------------
+# Fikstürün gerçeğe sadakati
+# ---------------------------------------------------------------------------
+
+GERCEK_KAYIT = Path(__file__).resolve().parents[1] / "cikti" / "oyun.json"
+
+
+def _sekil(x, derinlik: int = 2):
+    """Bir JSON değerinin **şekli**: sözlükte anahtar kümesi, listede ilk öğenin şekli, yoksa tip."""
+    if derinlik == 0:
+        return type(x).__name__
+    if isinstance(x, dict):
+        return {a: _sekil(v, derinlik - 1) for a, v in x.items()}
+    if isinstance(x, list):
+        return ["liste", _sekil(x[0], derinlik - 1) if x else "bos"]
+    return type(x).__name__
+
+
+def test_lumoda_kaydi_sezon_anahtarli():
+    """**Tur 3'ün kök bulgusu.** Gerçek Lumoda koşusunun `olcutler`ı **sezon anahtarlıdır**
+    (`{"AW24": {...}, "SS25": {...}}`), kol koşularınınki düzdür; yol 0'ınki iki kalibrasyon sezonunu
+    da taşır, çünkü o koşu onları da kapsıyor. `option_tablosu` da sezon → dosya sözlüğü. Lumoda
+    sözleşme (`korunum`) ve `yan_etki` **taşımaz**: taban koşusudur.
+
+    Fikstür bunların hepsini düz kurduğu için 272 test, gerçeğin benzemediği bir kayıt üstünde
+    geçmişti — ilk incelemenin `sahte_rapor.py` için uyardığı tam kusur."""
+    o = sr.oyun_kaydi()
+    for yol in sabitler.YOLLAR:
+        r = o["kosular"][oyun.kosu_adi(int(yol), "lumoda")]
+        beklenen = set(sabitler.TEST_SEZONLARI) | (sr.KALIBRASYON_SEZONLARI if int(yol) == 0 else set())
+        assert set(r["olcutler"]) == beklenen, (yol, list(r["olcutler"]))
+        for sezon, blok in r["olcutler"].items():
+            assert "ciro_toplam" in blok and "katki" in blok, (yol, sezon)
+        assert set(r["option_tablosu"]) == beklenen
+        assert "korunum" not in r and r.get("korunum") is None
+        assert "yan_etki" not in r
+        assert r["lumoda_anahtar"] == r["anahtar"]
+    # Kol koşuları düz kalmalı
+    duz = o["kosular"][oyun.kosu_adi(0, sabitler.TUKETICI, "AW24", "E1")]
+    assert "ciro_toplam" in duz["olcutler"] and isinstance(duz["option_tablosu"], str)
+    # `toplamlar` her kolda DÜZ (iki sezonun option tabloları birleştirilip yeniden ölçülüyor)
+    for kol in ("lumoda", sabitler.KONTROL, *sabitler.PARA_KOLLARI):
+        assert "ciro_toplam" in o["toplamlar"]["0"][kol]["olcutler"], kol
+
+
+def test_lumoda_sezon_katkilari_toplami_toplamlarla_ayni():
+    """Ölçülen kayıtta Lumoda'nın **test sezonlarının** katkı toplamı `toplamlar`ın katkısına birebir
+    eşit (ölçüldü: beş yolda fark 0,0). Kalibrasyon sezonları toplama **girmez**."""
+    o = sr.oyun_kaydi()
+    for yol in sabitler.YOLLAR:
+        r = o["kosular"][oyun.kosu_adi(int(yol), "lumoda")]["olcutler"]
+        sezonluk = sum(r[s]["katki"] for s in sabitler.TEST_SEZONLARI)
+        assert sezonluk == pytest.approx(o["toplamlar"][str(int(yol))]["lumoda"]["olcutler"]["katki"])
+
+
+@pytest.mark.skipif(not GERCEK_KAYIT.is_file(), reason="cikti/oyun.json yok (ızgara koşulmamış)")
+def test_sahte_kayit_gercegin_sekliyle_ayni():
+    """Fikstür **ölçülen** kaydın şekliyle aynı olmalı: anahtar kümeleri ve tipleri. Bu test gerçek
+    `cikti/oyun.json`'u yalnız **şekil** için okur (hiçbir sayıya bakmaz), çünkü fikstürün gerçeğe
+    benzemediği yerde 124 korunumun hiçbiri bir şey söylemez."""
+    gercek = json.loads(GERCEK_KAYIT.read_text(encoding="utf-8"))
+    sahte = sr.oyun_kaydi()
+    assert set(sahte) <= set(gercek) | {"ozet_hatasi"}, set(sahte) - set(gercek)
+    for ad in ("olcek", "kosular", "yollar", "toplamlar", "dogruluk", "bedel", "egri_cakismasi"):
+        assert ad in sahte, ad
+    ornekler = [oyun.kosu_adi(0, "lumoda"), oyun.kosu_adi(1, "lumoda"),
+                oyun.kosu_adi(0, sabitler.TUKETICI, "AW24", "E1"),
+                oyun.kosu_adi(0, sabitler.KONTROL, "AW24")]
+    for kosu in ornekler:
+        g, s_ = gercek["kosular"][kosu], sahte["kosular"][kosu]
+        eksik = {a for a in g if a not in s_} - {"ceyrek", "isabet", "talep_tohumu", "motor_sn",
+                                                 "kosu_sn", "tepe_bellek_gb", "olcum_sn",
+                                                 "surec_tepe_gb"}
+        assert not eksik, (kosu, sorted(eksik))
+        assert set(s_["olcutler"]) == set(g["olcutler"]), (kosu, "olcutler şekli")
+        assert type(s_["option_tablosu"]) is type(g["option_tablosu"]), (kosu, "option_tablosu")
+        for a in ("korunum", "yan_etki", "egri"):
+            assert (a in s_ and s_[a] is not None) == (a in g and g[a] is not None), (kosu, a)
+    assert set(sahte["toplamlar"]["0"]) == set(gercek["toplamlar"]["0"])
+    assert set(sahte["toplamlar"]["0"]["lumoda"]["olcutler"]) == set(
+        gercek["toplamlar"]["0"]["lumoda"]["olcutler"])
+    assert set(sahte["bedel"]) == set(gercek["bedel"])
+    assert set(sahte["bedel"]["toplam"]) == set(gercek["bedel"]["toplam"])
+    assert set(sahte["dogruluk"]) == set(gercek["dogruluk"])
+    assert set(sahte["dogruluk"]["satirlar"][0]) == set(gercek["dogruluk"]["satirlar"][0])
+    assert set(sahte["dogruluk"]["ayrinti"]["0_AW24"]) == set(gercek["dogruluk"]["ayrinti"]["0_AW24"])
+
+
+GERCEK_RAPOR = Path(__file__).resolve().parents[1] / "cikti" / "rapor.txt"
+GERCEK_ANALIZ = Path(__file__).resolve().parents[1] / "cikti" / "analiz.json"
+GERCEK_KALIBRASYON = Path(__file__).resolve().parents[1] / "cikti" / "kalibrasyon.json"
+# Yayımlanacak manşet sayıları (ölçülen kayıttan; yazılar bunları alıntılayacak). Izgara yeniden
+# koşulup bu sayılar değişirse test **yüksek sesle** düşsün: yazıdaki sayı sessizce eskimesin.
+MANSET_PINLERI = {"AW24": "−1,14", "SS25": "−2,38", "toplam": "−2,72"}
+
+
+@pytest.mark.skipif(not (GERCEK_KAYIT.is_file() and GERCEK_ANALIZ.is_file()),
+                    reason="cikti/oyun.json ya da analiz.json yok (ızgara / analiz koşulmamış)")
+def test_gercek_rapor_korunumlari_gecer(tmp_path):
+    """**Izgara bitti: ölçülen kayıtla rapor gerçekten basılabiliyor.** Girdiler `tmp_path`e
+    kopyalanır (test gerçek `cikti/rapor.txt`'i ezmesin) ve rapor orada üretilir: bütün korunumlar
+    tutmalı, taban dolmalı ve yayımlanacak manşet sayıları kayıttakilerle aynı çıkmalı."""
+    cikti = tmp_path / "cikti"
+    cikti.mkdir()
+    for ad in ("oyun.json", "analiz.json", "kalibrasyon.json"):
+        shutil.copy2(GERCEK_KAYIT.parent / ad, cikti / ad)
+    ortam = md_oyun.Ortam(olcek="tam", onbellek=tmp_path / "k", cikti=cikti,
+                          ogrenme=tmp_path / "o")
+    metin = rapor.yaz(ortam)
+    assert (cikti / rapor.RAPOR_ADI).is_file()
+    m = KORUNUM_SATIRI.search(metin)
+    assert m, "korunum sayımı basılmamış"
+    _tuttu, tur, ornek = (_tam(x) for x in m.groups())
+    assert tur >= rapor.KORUNUM_TUR_TABANI and ornek >= rapor.KORUNUM_TABANI, (tur, ornek)
+    # Manşet: kayıttaki medyanlar basılanla aynı (yazıların alıntılayacağı sayılar)
+    kayit = json.loads(GERCEK_KAYIT.read_text(encoding="utf-8"))
+    for sezon, pin in MANSET_PINLERI.items():
+        ham = rapor.yuv(rapor.mtl(kayit["bedel"][sezon]["e3_eksi_e1"]["medyan"]), 2)
+        assert rapor.isaretli(ham, 2) == pin, (sezon, ham, pin)
+        assert pin in metin, (sezon, pin)
+    # Ölçülen manşet NEGATİF: okuma cümlesi bunu söylemeli (bulgunun kendisi)
+    manset = [x for x in metin.splitlines() if x.startswith("MANŞET")][0]
+    assert "kaybettiriyor" in manset, manset
+
+
+@pytest.mark.skipif(not GERCEK_RAPOR.is_file(), reason="cikti/rapor.txt yok (rapor üretilmemiş)")
+def test_korunum_tabani_gercek_sayimdan():
+    """Taban **ölçülen** sayıdan gelmeli, tahminden değil: gerçek raporun bastığı tür sayısına en çok
+    iki tür payla yakın olmalı. Pay neden küçük: doğru bir kayıtta meşru olarak yok olabilecek tek
+    tür `PARA/yan etki·manşetten ayrı` (bütün hücrelerinde iki medyan da tam sıfırsa düşer)."""
+    m = KORUNUM_SATIRI.search(GERCEK_RAPOR.read_text(encoding="utf-8"))
+    assert m, "gerçek raporda korunum sayımı yok"
+    _tuttu, tur, ornek = (_tam(x) for x in m.groups())
+    assert rapor.KORUNUM_TUR_TABANI <= tur, (rapor.KORUNUM_TUR_TABANI, tur)
+    assert tur - rapor.KORUNUM_TUR_TABANI <= 2, f"tür tabanı ölçülenden {tur - rapor.KORUNUM_TUR_TABANI} eksik"
+    assert rapor.KORUNUM_TABANI <= ornek, (rapor.KORUNUM_TABANI, ornek)
+    assert (ornek - rapor.KORUNUM_TABANI) / ornek <= 0.10, "örnek tabanı ölçülenin çok altında"
