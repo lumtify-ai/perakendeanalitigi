@@ -172,32 +172,70 @@ def test_rapor_atomik_yazilir(kurulu, monkeypatch):
     assert hedef.read_text(encoding="utf-8") == once, "kesilen yazım önceki raporu bozdu"
 
 
+def _en_iyi_tablosu(metin: str, sezon: str) -> dict:
+    """Raporun "ölçüt başına en iyi kol" tablosu: ölçüt etiketi → kol (basılan hâliyle)."""
+    blok = _blok(metin, "DOĞRULUK", f"ölçüt başına en iyi kol — {sezon}")
+    cikti = {}
+    for satir in blok.splitlines():
+        p = satir.split()
+        if len(p) >= 3 and p[-2] in rapor.KOLLAR:
+            cikti[" ".join(p[:-2])] = p[-2]
+    return cikti
+
+
+def _en_iyi_cumlesi(metin: str, sezon: str) -> dict:
+    """Aynı bloğun **cümlesindeki** `etiket → kol` çiftleri."""
+    blok = _blok(metin, "DOĞRULUK", f"ölçüt başına en iyi kol — {sezon}")
+    satir = [x for x in blok.splitlines() if "Ölçüt başına en iyi kol:" in x]
+    assert satir, blok
+    govde = satir[0].split("Ölçüt başına en iyi kol:", 1)[1].split(".")[0]
+    return {p.split(" → ")[0].strip(): p.split(" → ")[1].strip() for p in govde.split(" · ")}
+
+
 def test_okuma_cumlesi_sayilardan_turetiliyor(ortam):
-    """**Bulgu 2.** "Sıralama ölçüte göre değişiyor" ve "iki düzeltme birbirine baskın değil"
-    cümleleri bugünkü gerçek ölçüm için doğru, ama **sabit metin** olarak basılırlarsa veriden
-    gelmiyor demektir — kurgu gereği düşemeyen bir korunumla aynı kusur. Burada iki hücre koşulur:
+    """**Bulgu 2 (tur 1) + bulgu 1 (tur 2).** "Sıralama ölçüte göre değişiyor" ve "iki düzeltme
+    birbirine baskın değil" cümleleri bugünkü gerçek ölçüm için doğru, ama **sabit metin** olarak
+    basılırlarsa veriden gelmiyor demektir — düşemeyen bir korunumla aynı kusur.
 
-    (a) dört ölçütün en iyisi aynı kol → rapor bunu söyler, "değişiyor" demez;
-    (b) kuyruk ölçütünün en iyisi başka kol → rapor ayrıştığını söyler.
+    Üç hücre koşulur ve her birinde DOĞRULUK'un hücre cümlesi ile SINIRLAR'ın 3. maddesi **birbiriyle
+    uyumlu** olmalı:
 
-    Cümle her iki durumda da raporun **kendi** "ölçüt başına en iyi kol" tablosuyla uyumlu olmalı."""
-    for ayrisir in (False, True):
-        sr.yaz(Path(ortam.cikti), analiz_kodu=analiz.kod_ozeti(), olcut_ayrisir=ayrisir)
+    (a) her hücrede dört ölçütün en iyisi aynı kol ve iki sezon **aynı** kolu seçiyor;
+    (b) her hücre kendi içinde hemfikir ama iki sezon **farklı** kolu seçiyor (tur 2'nin bulgusu:
+        eski kod burada SINIRLAR'a "ölçütler aynı sıraya koymuyor" bastırıyordu, DOĞRULUK ise iki
+        hücrede de "dört ölçütün en iyisi de aynı kol" diyordu — tek raporda iki çelişen cümle);
+    (c) bir hücrede ölçütler ayrışıyor."""
+    beklenen = {
+        "ayni": ("ölçülen bütün hücrelerde dört ölçütün de en iyisi aynı kol", True),
+        "sezon": ("her hücrede dört ölçüt aynı kolu seçiyor, ama hücreler farklı kolları seçiyor", True),
+        "olcut": ("ölçütler onları aynı sıraya koymuyor", False),
+    }
+    for hucre, (ek, hucre_ici_tek) in beklenen.items():
+        sr.yaz(Path(ortam.cikti), analiz_kodu=analiz.kod_ozeti(),
+               olcut_ayrisir=(hucre == "olcut"), sezon_ayrisir=(hucre == "sezon"))
         metin = rapor.yaz(ortam)
-        iyi = _blok(metin, "DOĞRULUK", "ölçüt başına en iyi kol — AW24")
-        kollar = {x.split()[-2] for x in iyi.splitlines()
-                  if len(x.split()) >= 3 and x.split()[-2] in rapor.KOLLAR}
-        assert kollar, iyi
-        tek = len(kollar) == 1
-        assert tek is not ayrisir, (ayrisir, kollar)       # fikstür gerçekten ayrıştırıyor
-        if tek:
-            assert "dört ölçütün en iyisi de aynı kol" in metin, metin[-2000:]
-            assert "Sıralama ölçüte göre değişiyor" not in metin
-            assert "ölçütler onları aynı sıraya koymuyor" not in metin
-        else:
-            assert "Sıralama ölçüte göre değişiyor" in metin
-            assert "ölçütler onları aynı sıraya koymuyor" in metin
-            assert "dört ölçütün en iyisi de aynı kol" not in metin
+        secimler = {}
+        for sezon in ("AW24", "SS25"):
+            tablo = _en_iyi_tablosu(metin, sezon)
+            assert len(tablo) == len(rapor.EN_IYI_KRITERLERI), (sezon, tablo)
+            # Cümlenin çiftleri tablonun satırlarıyla BİREBİR: etiketler konuma göre değil
+            # adlarına göre eşleşmeli (ölçüt sırası değişirse burada kopar)
+            assert _en_iyi_cumlesi(metin, sezon) == tablo, (hucre, sezon, tablo)
+            secimler[sezon] = tablo
+            tek = len(set(tablo.values())) == 1
+            assert tek is hucre_ici_tek, (hucre, sezon, tablo)
+            cumle = _blok(metin, "DOĞRULUK", f"ölçüt başına en iyi kol — {sezon}")
+            assert ("dört ölçütün en iyisi de aynı kol" in cumle) is tek, (hucre, sezon)
+            assert ("Sıralama ölçüte göre değişiyor" in cumle) is not tek, (hucre, sezon)
+        # Fikstür gerçekten istenen hücreyi kuruyor
+        kol_kumesi = {k for x in secimler.values() for k in x.values()}
+        assert (len(kol_kumesi) == 1) is (hucre == "ayni"), (hucre, kol_kumesi)
+        # SINIRLAR 3. maddesi hücre başına hemfikirliği söylüyor, sezonlar arası farkı değil
+        sinirlar = metin.split("=== SINIRLAR ===")[1].lower()
+        assert ek in sinirlar, (hucre, sinirlar[:1200])
+        for oteki, (metin_, _h) in beklenen.items():
+            if oteki != hucre:
+                assert metin_ not in sinirlar, (hucre, oteki)
 
 
 def _korunum_listesi(ortam, monkeypatch) -> list:
@@ -557,6 +595,27 @@ def test_sayi_denetimi_yazi_yoksa_gecer(tmp_path, monkeypatch, capsys):
     err = capsys.readouterr().err
     assert "yazı yok" in err
     assert str(yama) in err, "sarmalayıcı yamalanan dizini kullanmıyor (test depo durumuna bağlı)"
+
+
+def test_sayi_denetimi_esitli_argv(tmp_path, monkeypatch, capsys):
+    """**Bulgu 3 (tur 2).** `--rapor=DOSYA` argparse'ın geçerli biçimi; eski kapı `"--rapor" in argv`
+    diye baktığı için bu biçim kapıyı **atlıyordu**: taslak rapor denetlenirdi. Aynı kör nokta
+    `--yazi=DIZIN`de de vardı. Yollar artık argparse ile çözülüyor."""
+    monkeypatch.setattr(sayi_denetimi, "YAZI_DIZINI", tmp_path / "olmayan")
+    taslak = tmp_path / "rapor-taslak.txt"
+    taslak.write_text("deger 123.456,78\n\nTASLAK: 1 eksik girdi\n", encoding="utf-8")
+    yazi = _yazi_yaz(tmp_path / "yazi", "Ölçülen değer 123.456,78 oldu.")
+    # `=` biçimi: taslak reddedilmeli
+    kod = sayi_denetimi.main([f"--yazi={yazi}", f"--rapor={taslak}"])
+    assert kod == 2, capsys.readouterr()
+    assert "TASLAK" in capsys.readouterr().err
+    # `=` biçimi: kesin rapor geçmeli ve verilen yazı dizini kullanılmalı (varsayılana düşmemeli)
+    temiz = tmp_path / "rapor.txt"
+    temiz.write_text("deger 123.456,78\n", encoding="utf-8")
+    kod = sayi_denetimi.main([f"--yazi={yazi}", f"--rapor={temiz}"])
+    cikti = capsys.readouterr()
+    assert kod == 0, cikti
+    assert "yazı yok" not in cikti.err, "`--yazi=` biçimi görülmedi, varsayılana düşüldü"
 
 
 def test_sayi_denetimi_vakanin_yollarini_baglar():

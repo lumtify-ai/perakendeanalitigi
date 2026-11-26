@@ -227,6 +227,10 @@ SINIFLAR = {"kimlik": "kimlik", "tripwire": "tek yanlı tripwire",
 TRIPWIRE = frozenset({
     "KEŞİF/kayıt·hücre satırdan küçük", "KEŞİF/kayıt·option ve mağaza hücreden küçük",
     "KEŞİF/maruziyet·aralık", "KEŞİF/maruziyet·kardeşsiz satır satırın altında",
+    # İki ölçülen ortalama arasında tek yanlı eşitsizlik (kimlik değil; tur 2 incelemesi)
+    "KEŞİF/maruziyet·DEVAMLI kardeşin alt kümesi",
+    # İki yanlı sınır (min < seçilen < max); yanındaki `·ızgara ucu kaydıyla uyumlu` kimliktir
+    "KONTROL/kalibrasyon·ızgara ucunda değil",
     "KEŞİF/hakem·ölçülen düşenden büyük", "KEŞİF/pencere·grup sayısı",
     "KEŞİF/pencere·boş pencere payı maddi değil", "KEŞİF/pencere·payların toplamı 1'den küçük",
     "DOĞRULUK/satır·ölçütler negatif değil", "DOĞRULUK/satır·eğri boyu sıralı",
@@ -707,6 +711,13 @@ def _olcut_satiri(r: dict) -> list[str]:
             s(int(r["kuyruk_n"])), oran3(r["kapsam"])]
 
 
+# "Ölçüt başına en iyi kol"un **tek** doğruluk kaynağı: (alan, etiket, 1'e uzaklıkla mı).
+# `dogruluk_bolumu` tabloyu, `_en_iyi_kollar` SINIRLAR'ın maddesini bundan kuruyor; cümledeki
+# etiketler de buradan geldiği için sıra değişse bile etiket–kol eşleşmesi kaymaz (tur 2 bulgu 2).
+EN_IYI_KRITERLERI = (("wape", "WAPE", False), ("simetrik_wape", "simetrik WAPE", False),
+                     ("yanlilik_evre2", "evre 2 yanlılığı (1'e en yakın)", True),
+                     ("kuyruk_ort_mutlak", "kuyruk ort |c÷t−1|", False))
+
 OLCUT_BASLIKLARI = ["WAPE", "simetrik WAPE", "evre 1 yanlılığı", "evre 2 yanlılığı",
                     "kuyruk ort |c÷t−1|", "kuyruk medyan", "kuyruk n", "kapsam"]
 
@@ -780,21 +791,25 @@ def _en_iyi(v: Veri, yol: int, sezon: str, kollar, alan: str,
     return kol, deg
 
 
-def okuma_cumlesi(kollar: list[str]) -> str:
-    """Ölçüt başına en iyi kol listesinden (WAPE, simetrik WAPE, evre 2 yanlılığı, kuyruk) o hücrenin
-    okuma cümlesi. **Sabit metin değil:** dört ölçütün en iyisi aynı kolsa rapor bunu söyler, ayrıysa
-    hangi ölçütün hangi kolu seçtiğini söyler. Her iki durumda da tek bir üstünlük satırı kurulmaz.
+def okuma_cumlesi(secim: list[tuple[str, str]]) -> str:
+    """Bir hücrenin okuma cümlesi. `secim`: `(ölçüt etiketi, en iyi kol)` çiftleri,
+    `EN_IYI_KRITERLERI` sırasında. **Sabit metin değil:** dört ölçütün en iyisi aynı kolsa rapor bunu
+    söyler, ayrıysa sıralamanın ölçüte göre değiştiğini söyler. İkisinde de tek bir üstünlük satırı
+    kurulmaz.
+
+    Etiketler çiftin **içinden** geliyor, konumdan değil: `EN_IYI_KRITERLERI`'nin sırası değişse bile
+    "WAPE → …" yanlış kola bağlanamaz (tur 2 bulgu 2).
 
     Neden türetiliyor: "sıralama ölçüte göre değişiyor" bugünkü ölçüm için doğru ama bir **bulgu**;
     sayılardan bağımsız basılırsa düşemeyen bir korunumla aynı kusur olur (K-A)."""
-    wape, simetrik, yanlilik, kuyruk = kollar
-    govde = (f"İki birleşik ölçütün en iyisi: WAPE → {wape}, simetrik WAPE → {simetrik}; "
-             f"evre 2 yanlılığının en iyisi {yanlilik}, kuyruğun en iyisi {kuyruk}. ")
+    kollar = [k for _e, k in secim]
+    govde = ("Ölçüt başına en iyi kol: "
+             + " · ".join(f"{etiket} → {kol}" for etiket, kol in secim) + ". ")
     if len(set(kollar)) == 1:
-        return govde + (f"Bu hücrede dört ölçütün en iyisi de aynı kol ({wape}): ölçütler burada aynı "
-                        "sıraya koyuyor. Rapor yine tek bir üstünlük satırı kurmuyor — sıra ölçüte "
-                        "göre değişebilir ve öbür hücrelerde değişiyor olabilir; sütunlar birlikte "
-                        "okunur.")
+        return govde + (f"Bu hücrede dört ölçütün en iyisi de aynı kol ({kollar[0]}): ölçütler burada "
+                        "aynı sıraya koyuyor. Rapor yine tek bir üstünlük satırı kurmuyor — sıra "
+                        "ölçüte göre değişebilir ve öbür hücrelerde değişiyor olabilir; sütunlar "
+                        "birlikte okunur.")
     return govde + ("Sıralama ölçüte göre değişiyor, bu yüzden raporda tek bir sıra kurulmuyor; "
                     "sütunlar birlikte okunur.")
 
@@ -819,7 +834,6 @@ def dogruluk_bolumu(v: Veri, ek: list) -> None:
         tuple(d["sezonlar"]) == tuple(SEZONLAR))
     kor(ek, "DOĞRULUK/ızgara·ölçek", "doğruluk bloğu raporun ölçeğinde", d["olcek"] == v.olcek)
 
-    en_iyi_kollar: dict = {}
     for sezon in v.sezonlar:
         alt(f"kol × ölçüt — {SEZON_ADLARI[sezon]}, yol {s(ANA_YOL)} (dalga toplanarak)")
         sat = []
@@ -830,15 +844,11 @@ def dogruluk_bolumu(v: Veri, ek: list) -> None:
 
         alt(f"ölçüt başına en iyi kol — {SEZON_ADLARI[sezon]}, yol {s(ANA_YOL)}")
         iyiler = []
-        for alan, etiket, uzaklik in (("wape", "WAPE", False),
-                                      ("simetrik_wape", "simetrik WAPE", False),
-                                      ("yanlilik_evre2", "evre 2 yanlılığı (1'e en yakın)", True),
-                                      ("kuyruk_ort_mutlak", "kuyruk ort |c÷t−1|", False)):
+        for alan, etiket, uzaklik in EN_IYI_KRITERLERI:
             kol, deg = _en_iyi(v, ANA_YOL, sezon, [k for k in KOLLAR if k != "E3"], alan, uzaklik)
             iyiler.append([etiket, kol, oran3(deg)])
         tablo(["ölçüt", "en iyi kol (E3 hariç)", "değer"], iyiler)
-        en_iyi_kollar[sezon] = [k for _e, k, _d in iyiler]
-        print("  " + okuma_cumlesi(en_iyi_kollar[sezon]))
+        print("  " + okuma_cumlesi([(etiket, kol) for etiket, kol, _d in iyiler]))
 
     alt("kahin (E3) hatasızlığı")
     sat = []
@@ -1416,10 +1426,10 @@ def kontrol_bolumu(v: Veri, ek: list) -> None:
 
 
 def _en_iyi_kollar(v: Veri, sezon: str) -> list[str]:
-    """Bir sezonun ölçüt başına en iyi kolları (DOĞRULUK'un bastığı tabloyla **aynı** hesap)."""
+    """Bir sezonun ölçüt başına en iyi kolları (DOĞRULUK'un bastığı tabloyla **aynı** hesap: ölçüt
+    listesi `EN_IYI_KRITERLERI`, tek kaynak)."""
     return [_en_iyi(v, ANA_YOL, sezon, [k for k in KOLLAR if k != "E3"], alan, uzaklik)[0]
-            for alan, uzaklik in (("wape", False), ("simetrik_wape", False),
-                                  ("yanlilik_evre2", True), ("kuyruk_ort_mutlak", False))]
+            for alan, _etiket, uzaklik in EN_IYI_KRITERLERI]
 
 
 def sinirlar_bolumu(v: Veri, ek: list) -> None:
@@ -1436,16 +1446,29 @@ def sinirlar_bolumu(v: Veri, ek: list) -> None:
           "E0 karşılaştırması simetrik sütunla **birlikte** okunur "
           f"(E0 {oran3(e0['wape'])} | {oran3(e0['simetrik_wape'])}, "
           f"E1 {oran3(e1['wape'])} | {oran3(e1['simetrik_wape'])}).")
-    kume = sorted({k for z in v.sezonlar for k in _en_iyi_kollar(v, z)})
-    if len(kume) == 1:
-        print(f"3. **Ölçülen hücrelerde dört ölçütün de en iyisi aynı kol ({kume[0]})**: bu veride "
-              "ölçütler aynı sıraya koyuyor. Rapor yine tek ölçütle bir üstünlük satırı kurmuyor — "
-              "ölçütlerin karakteri farklı (biri asimetrik, biri simetrik, biri geç evre, biri "
-              "kuyruk) ve sıra başka bir veride ayrışabilir; DOĞRULUK'taki sütunlar birlikte okunur.")
+    # İddia **hücre başına** hemfikirlik: sezonların birleşimine bakmak, her hücresi hemfikir ama
+    # sezonları farklı kol seçen bir ölçümde "ölçütler aynı sıraya koymuyor" bastırırdı — DOĞRULUK o
+    # hücrelerde tersini söylerken (tur 2 bulgu 1).
+    hucreler = {z: _en_iyi_kollar(v, z) for z in v.sezonlar}
+    hepsi_hemfikir = all(len(set(x)) == 1 for x in hucreler.values())
+    kollar = sorted({k for x in hucreler.values() for k in x})
+    if hepsi_hemfikir and len(kollar) == 1:
+        print(f"3. **Ölçülen bütün hücrelerde dört ölçütün de en iyisi aynı kol ({kollar[0]})**: bu "
+              "veride ölçütler aynı sıraya koyuyor. Rapor yine tek ölçütle bir üstünlük satırı "
+              "kurmuyor — ölçütlerin karakteri farklı (biri asimetrik, biri simetrik, biri geç evre, "
+              "biri kuyruk) ve sıra başka bir veride ayrışabilir; DOĞRULUK'taki sütunlar birlikte "
+              "okunur.")
+    elif hepsi_hemfikir:
+        secim = " · ".join(f"{SEZON_ADLARI[z]} → {x[0]}" for z, x in hucreler.items())
+        print(f"3. **Her hücrede dört ölçüt aynı kolu seçiyor, ama hücreler farklı kolları seçiyor** "
+              f"({secim}): ölçütler bir hücre içinde ayrışmıyor, hücreler arasında ayrışıyor. Rapor "
+              "yine tek ölçütle bir üstünlük satırı kurmuyor; DOĞRULUK'taki sütunlar birlikte okunur.")
     else:
+        ayrisan = ", ".join(SEZON_ADLARI[z] for z, x in hucreler.items() if len(set(x)) > 1)
         print("3. **İki düzeltme birbirine baskın değil**: ölçütler onları aynı sıraya koymuyor "
-              f"(ölçülen hücrelerde en iyi çıkan kollar: {', '.join(kume)}). Rapor ölçüt başına en "
-              "iyi kolu ayrı basar; tek ölçütle kurulmuş bir üstünlük satırı yok.")
+              f"({ayrisan} hücresinde ölçütler ayrı kolları seçiyor; ölçülen hücrelerde en iyi çıkan "
+              f"kollar: {', '.join(kollar)}). Rapor ölçüt başına en iyi kolu ayrı basar; tek ölçütle "
+              "kurulmuş bir üstünlük satırı yok.")
     print("4. **Ayrıştırma gerçeğin bileşimidir**, kolun hatasının yeri değil (Görev 6 bulgusu): "
           "kollar tek eğri üretir, hatayı bileşenlere paylaştırmanın dürüst yolu yok.")
     print("5. **Evre ÷ pencere kuralı** tanı notunun AW24 karar gününden türetildi ve SS25'e "

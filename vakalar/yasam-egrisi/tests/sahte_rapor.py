@@ -90,15 +90,32 @@ def girdi_bilgisi(yol: int, sezon: str) -> dict:
 # ---------------------------------------------------------------------------
 
 
+# Sezon başına farklı en iyi kol: SS25'te E2a gerçeğe (0,85) en yakın taban, E2b en uzak. Sayılar
+# **hesaplanır** (gerçek `olcutler.dogruluk`), elle konmaz: hücre içinde dört ölçüt yine hemfikir ama
+# iki sezon farklı kolu seçer. Bulgu 1'in dalı budur.
+# `E2a_d4_e200` süpürmenin **varsayılan hücresi**, yani tanım gereği E2a'nın kendisi: raporun
+# `süpürme·varsayılan hücre E2a ile aynı` korunumu bunu sınıyor, ikisi birlikte kaydırılmalı.
+SEZON_TABANLARI = {"SS25": {"E2a": 0.86, "E2a_d4_e200": 0.86, "E2b": 0.90}}
+
+
+def tabanlar(sezon: str, sezon_ayrisir: bool = False) -> dict:
+    """Kol → eğri tabanı; `sezon_ayrisir` ise `SEZON_TABANLARI`'nın sezon kaymasıyla."""
+    if not sezon_ayrisir:
+        return TABANLAR
+    return {**TABANLAR, **SEZON_TABANLARI.get(sezon, {})}
+
+
 def dogruluk_kaydi(yollar=sabitler.YOLLAR, sezonlar=sabitler.TEST_SEZONLARI,
-                   kollar=oyun.DOGRULUK_KOLLARI, olcek: str = "tam") -> dict:
+                   kollar=oyun.DOGRULUK_KOLLARI, olcek: str = "tam",
+                   sezon_ayrisir: bool = False) -> dict:
     """`oyun.dogruluk_izgarasi`'nın `oyun.json`'a yazdığı blok, oyuncak dünyada **gerçek** ölçütlerle."""
     satirlar, ayrinti = [], {}
     for yol in yollar:
         for sezon in sezonlar:
             e = egilim(sezon, yol)
             gercek = hakem.gercek_egri(e, sezon[:2])
-            egriler = {ad: egri_tablosu(TABANLAR[ad], sezon[:2]) for ad in kollar}
+            taban = tabanlar(sezon, sezon_ayrisir)
+            egriler = {ad: egri_tablosu(taban[ad], sezon[:2]) for ad in kollar}
             if "E3" in egriler:
                 # Kahin gerçeğin kendisidir (`hakem.e3_kahin`): eğrisi gerçek eğrinin **aynısı**,
                 # yoksa raporun "E3 hatasız" korunumu sahte veride kurgu gereği düşerdi
@@ -335,17 +352,19 @@ def kalibrasyon_kaydi(olcum_kodu: str = OLCUM_KODU) -> dict:
 _ONBELLEK: dict = {}
 
 
-def oyun_kaydi(yollar=sabitler.YOLLAR, sezonlar=sabitler.TEST_SEZONLARI, olcek: str = "tam") -> dict:
+def oyun_kaydi(yollar=sabitler.YOLLAR, sezonlar=sabitler.TEST_SEZONLARI, olcek: str = "tam",
+               sezon_ayrisir: bool = False) -> dict:
     """Tam `oyun.json` kaydı. **Önbellekli** ve her çağrıda derin kopya döner: doğruluk bloğu 5 yol ×
     2 sezon × 11 kol için gerçek `olcutler.dogruluk`u koşuyor (saniyeler) ve 34 bozma testi bunu
     yeniden kurmamalı. Kopya olmadan bir testin bozması öbürüne sızardı."""
-    anahtar = (tuple(int(y) for y in yollar), tuple(sezonlar), olcek)
+    anahtar = (tuple(int(y) for y in yollar), tuple(sezonlar), olcek, sezon_ayrisir)
     if anahtar not in _ONBELLEK:
         kosular, yol_bilgisi = para_kayitlari(yollar, sezonlar)
         top = toplamlar(kosular, yollar, sezonlar)
         _ONBELLEK[anahtar] = {"olcek": olcek, "kosular": kosular, "yollar": yol_bilgisi,
                               "toplamlar": top,
-                              "dogruluk": dogruluk_kaydi(yollar, sezonlar, olcek=olcek),
+                              "dogruluk": dogruluk_kaydi(yollar, sezonlar, olcek=olcek,
+                                                         sezon_ayrisir=sezon_ayrisir),
                               "bedel": bedel(kosular, top, yollar, sezonlar), "egri_cakismasi": []}
     return copy.deepcopy(_ONBELLEK[anahtar])
 
@@ -569,12 +588,13 @@ def olcutleri_ayristir(o: dict, yol: int = 0) -> None:
 
 def yaz(cikti: Path, bozuk: str | None = None, yollar=sabitler.YOLLAR,
         sezonlar=sabitler.TEST_SEZONLARI, olcek: str = "tam", analiz_kodu: str = "analizkodu",
-        kalibrasyon: dict | None = None, olcut_ayrisir: bool = False) -> dict:
+        kalibrasyon: dict | None = None, olcut_ayrisir: bool = False,
+        sezon_ayrisir: bool = False) -> dict:
     """Sahte `oyun.json`, `analiz.json` ve `kalibrasyon.json`'u `cikti`ya yazar; `bozuk` verilirse
     `BOZMALAR[bozuk]` uygulanır. **Yalnız** verilen dizine yazar (testte `tmp_path`)."""
     cikti = Path(cikti)
     cikti.mkdir(parents=True, exist_ok=True)
-    o = oyun_kaydi(yollar, sezonlar, olcek)
+    o = oyun_kaydi(yollar, sezonlar, olcek, sezon_ayrisir)
     a = analiz_kaydi(0, sezonlar, olcek, analiz_kodu)
     k = kalibrasyon if kalibrasyon is not None else kalibrasyon_kaydi()
     if olcut_ayrisir:
