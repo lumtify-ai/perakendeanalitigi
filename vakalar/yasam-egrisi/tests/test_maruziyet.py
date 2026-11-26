@@ -206,6 +206,22 @@ def test_bitisten_sonrasi_okunmaz():
     assert son["maruziyet"].isna().all() and (son["kardes_sayisi"] == 0).all()
 
 
+def test_bitis_pazartesisi_ayni_kesimi_kullanir():
+    # bitis bir pazartesi (gerçek kesimler gibi): tarihi bitis olan stok satırı (düzeyi bitiş sabahı)
+    # okunmaz; ondan önceki hafta satırı okunur. Bitiş satırının değeri sonucu etkilemez.
+    bitis = _gun(28)
+    kardesler = {"B": ("Collection", "AW23", [7, 0, 7, 7, 0], 2), "C": ("Collection", "AW23", TAM + [7], 2)}
+    temel, oynak = _dunya(kardesler), _dunya(kardesler)
+    oynak.execute("update stok set adet = 9999, stoklu_gun = 0 where tarih = ?", [pd.Timestamp(bitis)])
+    k = _kayit("O-M", [1, 2, 3])                              # t = gün 14, 21, 28 (= bitis)
+    a = maruziyet.maruziyet_tablosu(temel, k, bitis)
+    b = maruziyet.maruziyet_tablosu(oynak, k, bitis)
+    assert a["maruziyet"].iloc[:2].notna().all() and a["maruziyet"].iloc[0] > 0
+    assert np.isnan(a["maruziyet"].iloc[2]) and a["kardes_sayisi"].iloc[2] == 0
+    assert a["maruziyet"].iloc[:2].tolist() == b["maruziyet"].iloc[:2].tolist()
+    assert np.isnan(b["maruziyet"].iloc[2])
+
+
 def test_ciktisi_kayit_sirasini_ve_sutunlarini_korur():
     con = _dunya({"B": ("Collection", "AW23", TAM + [4], 3)})
     k = _kayit("O-M", [4, 2, 3])

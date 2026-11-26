@@ -43,6 +43,15 @@ Bitiş kesimi: her sorgu `< bitis` süzer (`stok` satırı `tarih < bitis`; taba
 fazla son kullanılan stok satırının haftasına kadar). Hafta satırı `bitis` ya da sonrasına düşen kayıt
 satırının maruziyeti **ölçülemez**: `NaN` (0 değil; en güvenilir dilime sessizce sokmamak için) ve
 `dilim` onu −1 yapar.
+
+**Pazartesi kesimi (ölçüldü).** Gerçekte `bitis` pazartesidir (`OGRENME_BITIS`) ve o tarihli `stok`
+satırının `stoklu_gun`'ü [bitis−7, bitis) gününü anlatır; ama aynı satırın stok **düzeyi** bitiş
+sabahının fotoğrafıdır (`ogrenme`: görünmez). Satırı bu yüzden bütünüyle okumuyoruz (`<`, `<=` değil).
+Bunun bir kaybı yok: yol 0, AW24 `Kayit.kayit`'ında (358.957 satır, öğrenilen sezon AW23) en geç
+kayıt haftası `tarih = 2024-02-26`'ya karşılık gelir; `bitis` (2024-11-11) satırına düşen ya da
+sonrası hiçbir satır yoktur, NaN ve `dilim == −1` sayısı 0. Öğrenilen sezonlar kapanmıştır
+(çıkış + 84 gün < bitiş), bu yüzden yapısaldır. Gerekirse (`<=`) düzey okunmadan yalnız
+`stoklu_gun` kullanılabilir; şimdilik gerekmediği için açılmadı.
 """
 
 from datetime import date
