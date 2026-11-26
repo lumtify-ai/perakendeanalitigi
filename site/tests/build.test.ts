@@ -454,6 +454,46 @@ describe('İndirim Takvimi dizisi', () => {
   })
 })
 
+describe('Yaşam Eğrisi dizisi', () => {
+  const KOK = 'range-plan/yasam-egrisi/'
+
+  it('alan ve dizi kapağı üretilir, alan kapağı diziyi listeler', () => {
+    // Demo bağı burada yok: senaryo verisi gelince demo: true yapılır ve o
+    // görev kendi beklentisini ekler.
+    const alan = oku('range-plan/index.html')
+    expect(alan).toContain(`href="/${KOK}"`)
+    const kapak = oku(KOK + 'index.html')
+    expect(kapak).toContain('Yaşam Eğrisi')
+  })
+
+  it('range plan aşaması içerikten türeyen durumda: alan var, aktiflik yayındaki yazıdan gelir', () => {
+    // Durum elle yazılmaz: yazı yayına girince aşama kendiliğinden aktif olur
+    // ve bu beklenti de kendiliğinden onu bekler (tests/yardimci/icerikDurumu.ts).
+    const asama = asamalar().find((a) => a.slug === 'range-plan')
+    expect(asama?.alanVar).toBe(true)
+    const yayinda = yayindakiYaziSayisi('range-plan', 'yasam-egrisi') > 0
+    expect(asama?.aktif).toBe(yayinda)
+    const harita = oku('sezon-oncesi/index.html')
+    expect(harita.includes('href="/range-plan/"')).toBe(yayinda)
+    expect(oku('range-plan/index.html').includes(NOINDEX)).toBe(!yayinda)
+  })
+
+  it('sözlük bağları çift yönlü: yaşam eğrisi ikame ve sansürlü talebe, onlar da ona bakar', () => {
+    const sozluk = oku('sozluk/index.html')
+    const madde = (id: string) => {
+      const bas = sozluk.indexOf(`id="${id}"`)
+      expect(bas, id).toBeGreaterThan(-1)
+      const son = sozluk.indexOf('</section>', bas)
+      return sozluk.slice(bas, son).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+    }
+    const yasam = madde('yasam-egrisi')
+    expect(yasam).toContain('bkz. ikame')
+    expect(yasam).toContain('bkz. sansürlü talep')
+    expect(madde('ikame')).toContain('bkz. yaşam eğrisi')
+    expect(madde('sansurlu-talep')).toContain('bkz. yaşam eğrisi')
+  })
+})
+
 describe('dizi sayfası', () => {
   it('altı yazıyı sırayla listeler', () => {
     const html = oku('transfer/blok-transfer/index.html')

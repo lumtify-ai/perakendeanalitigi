@@ -13,3 +13,6 @@ Bu fark satış kaybının büyüklüğünü değiştirir. Karşılanmayan taleb
 kısmı ikameyle kurtulur, kalanı gerçek kayıptır. Ama müşteri sahada hangisini
 yapacağını söylemez; satış verisinde ikameyle gelen satış, normal satıştan
 ayırt edilemez.
+
+Yaşam eğrisini satıştan kestirirken ikame de hesaba girer: yan ürün bir
+ürünün boş haftasında onun satışını kısmen üstlenir (bkz. yaşam eğrisi).
