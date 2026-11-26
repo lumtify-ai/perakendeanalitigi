@@ -32,8 +32,10 @@ PAKET = Path(yasam_egrisi.__file__).resolve().parent
 KARAR_MODULLERI = ("sabitler", "tipler", "maruziyet", "egri")
 # Tesisat: motora uzanabilir (yolun yayımlanan bağlantısını açar), ama karar vermez.
 TESISAT_MODULLERI = ("__init__", "kayit", "ortam")
+# Ölçüm: gizli gerçeği bilerek okur (hakem; Görev 6–7'de olcutler, oyun); karar modülleri bunları içe aktaramaz
+OLCUM_MODULLERI = ("hakem",)
 
-# Karar modüllerinin içe aktarmadığı modüller (ölçüm tarafı Görev 5–7'de gelir)
+# Karar modüllerinin içe aktarmadığı modüller (ölçüm tarafı)
 YASAK_MODULLER = ("perakende_veri", "markdown.oyun", "yasam_egrisi.hakem", "yasam_egrisi.olcutler",
                   "yasam_egrisi.oyun")
 # Gizli gerçeğin adları: motorun hücre yoğunluğu ve gizli tabloları
@@ -124,6 +126,6 @@ def test_ast_kilidi_yasagi_gercekten_yakalar(tmp_path):
 def test_karar_modulu_listesi_tam():
     """Pakete yeni modül eklenince kilit kapsamı kendiliğinden genişlemez: liste tutmak zorunda."""
     diskte = {y.stem for y in PAKET.glob("*.py")}
-    listede = set(KARAR_MODULLERI) | set(TESISAT_MODULLERI)
+    listede = set(KARAR_MODULLERI) | set(TESISAT_MODULLERI) | set(OLCUM_MODULLERI)
     assert diskte == listede, (f"kilit listesi eksik ya da fazla: yalnız diskte {diskte - listede}, "
                                f"yalnız listede {listede - diskte}")
