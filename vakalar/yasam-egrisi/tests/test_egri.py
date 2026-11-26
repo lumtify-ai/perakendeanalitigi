@@ -159,9 +159,9 @@ def test_sansursuz_dunyada_e1_egriyi_geri_kazanir():
 
 
 def test_sansursuz_dunyada_e2_de_geri_kazanir():
-    """İkame yokken maruziyet bilgisi eğriyi bozmamalı: E2a ve E2b de doğruyu verir."""
+    """İkame yokken maruziyet bilgisi eğriyi bozmamalı: E2a, E2b ve ablasyon da doğruyu verir."""
     k, mar = oyuncak()
-    for y in (egri.e2a_katmanli(k, mar), egri.e2b_regresyon(k, mar)):
+    for y in (egri.e2a_katmanli(k, mar), egri.e2b_regresyon(k, mar), egri.e2b_duzey(k, mar)):
         assert len(_carpanlar(y)) == HAFTA
         assert _sapma(y) < 0.02
         assert _sapma(y, "Mont", 1) < 0.02
@@ -194,18 +194,18 @@ def test_stoksuz_gun_e0u_bozar_e1i_bozmaz():
     assert c[-1] / d[-1] < 0.7
 
 
-def test_e2b_bilesim_kaymasina_dayanmaz():
-    """E2b'nin **sınırı**: düzey regresyonunda hücre sabit etkisi yok, bileşim kayması geçer.
+def test_e2b_duzey_ablasyonu_bilesim_kaymasina_dayanmaz():
+    """E2b'nin **düzey** biçiminin (ablasyon) sınırı: hücre sabit etkisi yok, bileşim kayması geçer.
 
-    Spec §3.2 E2b'yi "`log r` üstünde hafta sabit etkisi + maruziyet" diye tanımlıyor; o tanımda
-    hücre boyutu yoktur, yani hızlı satanın erken tükenip tablodan düşmesi hafta etkisini aşağı
-    çeker. Aynı dünyada E1 (eşleşmiş zincir) ve E2a (aynı zincirin katmanlısı) doğruyu tutuyor.
-    Bu test ölçülen bir eksiği belgeler, bir hedefi değil: E2b bir gün farklanmış biçimde
-    (hücre sabit etkisi = eşleşmiş bağ üstünde regresyon) kurulursa düşer ve düşmesi doğrudur."""
+    Spec §3.2'nin ilk yazımı "`log r` üstünde hafta sabit etkisi + maruziyet"di; o tanımda hücre
+    boyutu yoktur, yani hızlı satanın erken tükenip tablodan düşmesi hafta etkisini aşağı çeker.
+    Aynı dünyada eşleşmiş çift kullanan üç biçim (E1, E2a ve E2b'nin fark biçimi) doğruyu tutuyor;
+    yazının "apaçık regresyon neden zincirden kötü" sayısı tam bu farktır."""
     k, mar = oyuncak(stoksuz_tabandan=1.5)
     assert _sapma(egri.e1_bugunku(k)) < 0.02
     assert _sapma(egri.e2a_katmanli(k, mar)) < 0.02
-    assert _son_oran(egri.e2b_regresyon(k, mar)) < 0.8
+    assert _sapma(egri.e2b_regresyon(k, mar)) < 0.02
+    assert _son_oran(egri.e2b_duzey(k, mar)) < 0.8
 
 
 # ---------------------------------------------------------------------------
@@ -228,6 +228,9 @@ def test_ikame_akisi_e1i_yukari_kaydirir_e2_azaltir():
     assert _sapma(y2a) < 0.02, f"E2a akışı götürmedi: son oran {e2a:.3f} (E1 {e1:.3f})"
     # E2b log-doğrusal yaklaşımdır (akış toplanır, çarpılmaz): yanlılığın en az yarısını götürmeli
     assert abs(e2b - 1) < 0.5 * abs(e1 - 1), f"E2b yanlılığı azaltmadı: E1 {e1:.3f}, E2b {e2b:.3f}"
+    # ablasyonun da düzelttiği (sorunu akış değil, sansür): yazı ikisini yan yana koyacak
+    e2bd = _son_oran(egri.e2b_duzey(k, mar))
+    assert abs(e2bd - 1) < 0.5 * abs(e1 - 1), f"E2b_duzey: {e2bd:.3f}"
 
 
 def test_maruziyetten_bagimsiz_akis_e2yi_de_bozar():
@@ -239,7 +242,8 @@ def test_maruziyetten_bagimsiz_akis_e2yi_de_bozar():
     k, mar = oyuncak(akis=AKIS, akis_maruziyetten=False)
     e1 = _son_oran(egri.e1_bugunku(k))
     assert e1 > 1.35
-    for ad, y in (("E2a", egri.e2a_katmanli(k, mar)), ("E2b", egri.e2b_regresyon(k, mar))):
+    for ad, y in (("E2a", egri.e2a_katmanli(k, mar)), ("E2b", egri.e2b_regresyon(k, mar)),
+                  ("E2b_duzey", egri.e2b_duzey(k, mar))):
         oran = _son_oran(y)
         assert oran - 1 > 0.7 * (e1 - 1), f"{ad} açıklanamayan akışı götürdü (olamaz): {oran:.3f}"
 
@@ -255,7 +259,8 @@ def test_bos_alt_kategori_yedek_zincir():
     `kaynak` sütunu hangi haftanın hangi düzeyden geldiğini söyler; eğri de line eğrisidir."""
     k, mar = oyuncak()
     for ad, y in (("E0", egri.e0_ham(k)), ("E1", egri.e1_bugunku(k)),
-                  ("E2a", egri.e2a_katmanli(k, mar)), ("E2b", egri.e2b_regresyon(k, mar))):
+                  ("E2a", egri.e2a_katmanli(k, mar)), ("E2b", egri.e2b_regresyon(k, mar)),
+                  ("E2b_duzey", egri.e2b_duzey(k, mar))):
         s = y[(y["duzey"] == "alt_kategori") & (y["grup"] == KUCUK) & (y["dalga"] == 0)]
         s = s.sort_values("hafta")
         assert len(s) == HAFTA, ad
@@ -306,13 +311,14 @@ def test_olculemeyen_maruziyet_dislanir_ve_sayilir():
     nan.loc[nan["magaza_id"] == "M00", "maruziyet"] = np.nan
     n = int((nan["magaza_id"] == "M00").sum())
     assert n > 0
-    for y in (egri.e2a_katmanli(k, nan), egri.e2b_regresyon(k, nan)):
+    for y in (egri.e2a_katmanli(k, nan), egri.e2b_regresyon(k, nan), egri.e2b_duzey(k, nan)):
         assert y.attrs["dislanan_olculemeyen"] == n
     # hepsi ölçülemezse iki kol da bütün bağları E1'in yedeğinden alır
     hepsi = mar.copy()
     hepsi["maruziyet"] = np.nan
     e1 = egri.e1_bugunku(k)
-    for y in (egri.e2a_katmanli(k, hepsi), egri.e2b_regresyon(k, hepsi)):
+    for y in (egri.e2a_katmanli(k, hepsi), egri.e2b_regresyon(k, hepsi),
+              egri.e2b_duzey(k, hepsi)):
         assert y.attrs["dislanan_olculemeyen"] == len(hepsi)
         assert np.allclose(y["carpan"].to_numpy(float), e1["carpan"].to_numpy(float))
 
@@ -320,7 +326,7 @@ def test_olculemeyen_maruziyet_dislanir_ve_sayilir():
 def test_kisa_egri_son_deger_tasinir():
     """Eğri tahmin ufkundan kısaysa `yasam_orani` son değeri taşır; kol hata vermez (Review Focus)."""
     k, mar = oyuncak(hafta=5)
-    for ad in ("E0", "E1", "E2a", "E2b"):
+    for ad in ("E0", "E1", "E2a", "E2b", *egri.ABLASYONLAR):
         y = egri.uret(ad, k, mar)
         og = dataclasses.replace(k.ogrenilen, yasam=y)
         e = og.yasam_egrisi("Kazak", "Ust Giyim", 0)
@@ -340,7 +346,7 @@ def test_sema_ogrenilen_ile_ayni():
     k, mar = oyuncak()
     referans = ogrenme.yasam_egrileri(k.kayit, "SS")      # sitenin bugünkü tablosu = şema tanımı
     assert list(referans.columns) == egri.SUTUNLAR
-    for ad in ("E0", "E1", "E2a", "E2b"):
+    for ad in ("E0", "E1", "E2a", "E2b", *egri.ABLASYONLAR):
         y = egri.uret(ad, k, mar)
         assert list(y.columns) == list(referans.columns), ad
         assert y.dtypes.astype(str).tolist() == referans.dtypes.astype(str).tolist(), ad
@@ -367,13 +373,44 @@ def test_uret_kollari_dagitir():
     with pytest.raises(ValueError, match="E2a"):
         egri.uret("E9", k, mar)
     assert set(sabitler.KOLLAR) == {"E0", "E1", "E2a", "E2b", "E3"}
+    # ablasyon ızgaradan çağrılabilir ama ana kol değildir: `KOLLAR`'a girmez
+    assert egri.ABLASYONLAR == ("E2b_duzey",)
+    assert not set(egri.ABLASYONLAR) & set(sabitler.KOLLAR)
+    assert egri.uret("E2b_duzey", k, mar).equals(egri.e2b_duzey(k, mar))
+    with pytest.raises(ValueError, match="maruziyet"):
+        egri.uret("E2b_duzey", k)
+
+
+def test_e2a_ablasyon_parametreleri():
+    """E2a'nın dilim sayısı ve eşiği ızgaranın süpüreceği parametrelerdir; öntanımlı = spec değeri.
+
+    Ruling: ölç, ayarlama — öntanımlı kol spec'in değerleriyle (`4`, `200`) koşar, ızgara
+    {2, 4} × {200, 50}'yi yan yana raporlar. Parametre gerçekten etkili olmalı (yoksa ablasyon
+    boş bir rapor satırı olurdu) ve kullanılan değer `attrs`'te etiketlenmeli."""
+    k, mar = oyuncak(akis=AKIS)
+    ontanimli = egri.e2a_katmanli(k, mar)
+    assert ontanimli.attrs["dilim_sayisi"] == sabitler.MARUZIYET_DILIM == 4
+    assert ontanimli.attrs["katmanli_esik"] == sabitler.MARUZIYET_ESIGI == 200
+    assert egri.uret("E2a", k, mar).equals(ontanimli)
+    # iki dilim: en alt dilim satırların yarısı (maruziyeti sıfır olmayan hücreler de girer)
+    iki = egri.e2a_katmanli(k, mar, dilim_sayisi=2)
+    assert iki.attrs["dilim_sayisi"] == 2
+    assert egri.uret("E2a", k, mar, dilim_sayisi=2).equals(iki)
+    assert _son_oran(iki) > _son_oran(ontanimli)          # akış sızar: düzeltme zayıflar
+    # düşük eşik: küçük dünyada E1 yedeğine düşmeyi durdurur
+    k2, mar2 = oyuncak(n_magaza=8, n_urun=5, akis=AKIS)
+    kucuk = mar2.copy()
+    kucuk["maruziyet"] = 0.1 * kucuk["magaza_id"].str[1:].astype(int)
+    assert egri.e2a_katmanli(k2, kucuk).attrs["kendi_bagi"] == 0
+    gevsek = egri.e2a_katmanli(k2, kucuk, esik=50)
+    assert gevsek.attrs["katmanli_esik"] == 50 and gevsek.attrs["kendi_bagi"] > 0
 
 
 def test_maruziyet_kayitla_hizalanmali():
     """E2'nin dilim süzgeci konum üstünden çalışır: hizası bozuk tablo sessizce kabul edilmez."""
     k, mar = oyuncak(hafta=6)
     for bozuk in (mar.drop(columns=["maruziyet"]), mar.iloc[:-1], mar.sort_values("hafta")):
-        for ad in ("E2a", "E2b"):
+        for ad in ("E2a", "E2b", *egri.ABLASYONLAR):
             with pytest.raises(ValueError):
                 egri.uret(ad, k, bozuk)
 
@@ -385,7 +422,7 @@ def test_bos_kayit_bos_tablo():
               ogrenilen=_ogrenilen(pd.DataFrame(columns=egri.SUTUNLAR)), kayit=bos, ham=bos)
     mar = bos.assign(maruziyet=pd.Series(dtype=float), kardes_sayisi=pd.Series(dtype=int),
                      devamli_kardes=pd.Series(dtype=int))
-    for ad in ("E0", "E1", "E2a", "E2b"):
+    for ad in ("E0", "E1", "E2a", "E2b", *egri.ABLASYONLAR):
         y = egri.uret(ad, k, mar)
         assert y.empty and list(y.columns) == egri.SUTUNLAR, ad
 
@@ -394,7 +431,7 @@ def test_uyari_yukseltmez(caplog):
     """Olağan koşuda kol uyarı (WARNING) yükseltmez; raporlanacak sayılar `attrs`'tedir."""
     k, mar = oyuncak(hafta=6)
     with caplog.at_level(logging.WARNING):
-        for ad in ("E0", "E1", "E2a", "E2b"):
+        for ad in ("E0", "E1", "E2a", "E2b", *egri.ABLASYONLAR):
             egri.uret(ad, k, mar)
     assert caplog.records == []
 
@@ -421,7 +458,7 @@ def test_gercek_veri_kollar_ayrisir():
         con.close()
     assert (maruziyet.dilim(mar["maruziyet"]) >= 0).all()   # ölçülemeyen satır yok (Görev 3 ölçtü)
     e1 = egri.e1_bugunku(k)
-    for ad in ("E0", "E2a", "E2b"):
+    for ad in ("E0", "E2a", "E2b", *egri.ABLASYONLAR):
         y = egri.uret(ad, k, mar)
         assert list(y.columns) == egri.SUTUNLAR and len(y) > 0, ad
         assert y["carpan"].gt(0).all() and np.isfinite(y["carpan"].to_numpy(float)).all(), ad
