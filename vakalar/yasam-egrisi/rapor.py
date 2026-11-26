@@ -1,0 +1,1438 @@
+"""Ürün Yaşam Eğrisi dizisinin (6 yazı, `/range-plan/yasam-egrisi/`) yayımlanacak BÜTÜN sayıları
+buradan basılır (v4).
+
+    cd vakalar/yasam-egrisi
+    PYTHONIOENCODING=utf-8 .venv/Scripts/python -m yasam_egrisi.oyun dogruluk   # cikti/oyun.json: dogruluk
+    PYTHONIOENCODING=utf-8 .venv/Scripts/python -m yasam_egrisi.oyun para       # cikti/oyun.json: kosular, bedel
+    PYTHONIOENCODING=utf-8 .venv/Scripts/python analiz.py                       # cikti/analiz.json (koşusuz)
+    PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py                        # cikti/rapor.txt
+    PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py --taslak               # eksik girdiyle biçim denetimi
+    PYTHONIOENCODING=utf-8 .venv/Scripts/python sayi_denetimi.py                # yazılardaki sayılar burada mı
+
+Kalıcı kural: yazıya yeni bir sayı girmeden önce buraya eklenir; `sayi_denetimi.py` yazılardaki her
+sayının bu çıktıda geçtiğini denetler. Sayılar Türkçe basılır (binlik nokta, ondalık virgül, `%12,34`,
+`−0,32`). Uydurma sayı yasaktır. **Rapor** takvim tarihi, yıl ve sezon kodu basabilir; yazılar basamaz
+(denetimin işi yazılar).
+
+Bölümler (`BOLUMLER`, bu sırayla):
+
+    KEŞİF        kayıt tablosu ve kardeş maruziyeti sayıları (yayımlanan veri), ızgaranın gördüğü kayıt,
+                 gizli gerçeğin ölçüm kapsamı, evre ÷ pencere kuralının gördüğü talep
+    DOĞRULUK     kol × sezon ve kol × alt kategori (dalga **toplanarak**, F3); iki birleşik ölçüt
+                 (WAPE ve simetrik WAPE) **yan yana**; ablasyon ve süpürme; yol medyanları
+    AYRIŞTIRMA   GERÇEĞİN eğiliminin bileşimi (bileşen oranları, log payları, yaşam dışı çarpan) ve kol
+                 başına yanlılık; bu bölüm kolun hatasının **nerede** olduğunu söylemez
+    PARA         `opt` kolunun sezon katkısı, `bedel` (manşet E3 − E1), YAN ETKİ **ayrı satır**
+    KONTROL      `kural` kolu ve kalibrasyon tablosu (tablo düz: "α bulundu" denmez)
+    SINIRLAR     ölçümün ve okumanın sınırları; sonda korunum sayımı
+
+**Neden iki ölçüt yan yana basılır.** İki düzeltme adayını (E2a katmanlı bağ, E2b regresyonla
+arındırma) ölçütler **aynı sıraya koymuyor**: E2b iki birleşik ölçütte de (WAPE, simetrik WAPE) daha
+iyi, E2a geç evre yanlılığında ve kuyrukta daha iyi. Bu yüzden rapor iki sütunu birlikte basar,
+ölçüt başına en iyi kolu ayrı ayrı yazar ve **tek bir üstün kol satırı kurmaz**.
+
+**Korunumlar.** Her bölümde basılan değerlerin kendi içinde tutarlılığı denetlenir (toplamlar, oranlar,
+çapraz kaynaklar) ve her fark **basılan değerlerden** hesaplanır (`fark`, `fark1`): bir fark satırı aynı
+raporda basılı iki sayıdan elle yeniden kurulabilir. Korunum tutmazsa stdout'a tek satır gitmez,
+`cikti/rapor.txt` **yazılmaz**, mesaj stderr'e ve çıkış kodu 1 olur. `--taslak` eksik girdiye dayanan
+bölümleri "[eksik: …]" diye geçer (çıkış 2; o çıktı yazılara kaynak olamaz).
+
+Korunum sayımı iki sayıdır: **ayrık tür** (yanlışlanabilir ayrı bir denetim) ve **örnek** (o denetimin
+kaç hücrede koştuğu). 110 doğruluk satırında aynı kimliği sınayan döngü bir türdür, 110 örnektir.
+
+Para milyon TL'dir (iki ondalık), ölçüt değerleri üç ondalık, yüzdeler iki ondalık, adetler tam sayı.
+Tanımlar `yasam_egrisi/olcutler.py`'nin, `analiz.py`'nin ve markdown'ın `olcutler.py`'sinin notlarındadır.
+Bu dosya veriyi okumaz ve simülasyon koşmaz.
+"""
+
+import argparse
+import contextlib
+import io
+import json
+import math
+import statistics
+import sys
+from dataclasses import dataclass, field
+from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
+
+import analiz
+from yasam_egrisi import hakem, olcutler, ortam as ortam_modulu, oyun, sabitler
+
+KOK = Path(__file__).resolve().parent
+RAPOR_ADI = "rapor.txt"
+KORUNUM_TABANI = 120            # en az bu kadar korunum **örneği** (planın tabanı)
+SEZONLAR = sabitler.TEST_SEZONLARI
+TOPLAM = "toplam"
+SEZON_ADLARI = {"AW24": "AW24 (kış)", "SS25": "SS25 (yaz)", TOPLAM: "iki sezon"}
+LUMODA = "lumoda"
+ANA_YOL = 0                     # yazıların sahnesi; öbür yollar yol medyanı satırında
+KOLLAR = sabitler.KOLLAR
+PARA_KOLLARI = sabitler.PARA_KOLLARI
+ABLASYONLAR = ("E2b_fark", "E2b_duzey")
+SWEEP = tuple(oyun.sweep_etiketi(d, e) for d, e in oyun.E2A_SWEEP)
+KORUNUM_ALANLARI = ("rpt_birebir", "ilk_dagitim_birebir", "arz_birebir", "merdiven", "siglasmaz",
+                    "pencere", "takvim_tabani")
+# `toplamlar` iki koşunun **toplamı**dır: yalnız toplamsal ölçütler oradan okunur
+TOPLAMSAL = ("katki", "ciro_sezon", "ciro_outlet", "ciro_toplam", "brut_kar", "arz_adet", "arz_alis",
+             "markdown_tl", "cikis_kalan_adet", "cikis_kalan_magaza_adet", "cikis_kalan_depo_adet",
+             "olu_stok_adet", "olu_stok_alis")
+KOL_ACIKLAMALARI = {
+    "E0": "ham satış (stoksuzluk ve karakter düzeltmesi yok)",
+    "E1": "bugünkü yöntem (sitenin öğrenmesi: stoklu gün + karakter bölmesi)",
+    "E2a": "katmanlı bağ (kardeş stoksuzluğunun en düşük dilimi)",
+    "E2b": "regresyonla arındırma (maruziyet sürekli değişken)",
+    "E3": "kahin (gizli gerçeğin eğilimi)",
+    "E2b_fark": "ablasyon: E2b'nin fark terimi",
+    "E2b_duzey": "ablasyon: E2b'nin düzey terimi",
+}
+ANLATI_VARSAYIMLARI = {
+    "kadro": "Pelin planner ve yaşam eğrisinin sahibi (K10); Ali ve Veli allocator, Pars veriyi açan "
+             "analist — kadro anlatıdır, ölçümden gelmez",
+    "evre": "\"evre 1\" tam fiyat, \"evre 2\" indirim dönemi; \"pencere\" karardan önceki 28 gün "
+            "(`olcutler.evre_haftalari`; haftalar lansmandan sayılır)",
+    "kuyruk": f"\"kuyruk\" lansmandan {olcutler.KUYRUK_HAFTASI}. hafta ve sonrası (R6)",
+    "ayni_mal": "kollar aynı malı satar: arz (adet ve alış değeri) bütün kollarda birebir aynıdır "
+                "(markdown R4), bu yüzden katkı farkı = ciro farkıdır",
+}
+
+
+class Eksik(Exception):
+    """Raporun dayandığı bir girdi yok ya da eski (stderr, çıkış 1; taslakta bölüm atlanır)."""
+
+    def __init__(self, *neler: str):
+        super().__init__("; ".join(neler))
+        self.neler = list(neler)
+
+
+# ---------------------------------------------------------------------------
+# Biçim (İndirim Takvimi raporunun kuralları)
+# ---------------------------------------------------------------------------
+
+
+def _yok(x) -> bool:
+    return x is None or (isinstance(x, float) and math.isnan(x))
+
+
+def _sifir_mi(metin: str) -> bool:
+    return metin.lstrip("-−").replace(".", "").replace(",", "").strip("0") == ""
+
+
+def yuv(x, ondalik: int = 0) -> float:
+    """`s(x, ondalik)`'ın bastığı değer (yarım yukarı, ondalık aritmetikle)."""
+    q = Decimal(1).scaleb(-ondalik)
+    return float(Decimal(repr(float(x))).quantize(q, rounding=ROUND_HALF_UP))
+
+
+def s(x, ondalik: int = 0) -> str:
+    """Türkçe sayı: 1.234.567 · 0,55 · −3,2 (yuvarlanınca sıfır olan negatif işaretsiz)."""
+    if _yok(x):
+        return "—"
+    if isinstance(x, int) and not isinstance(x, bool) and ondalik == 0:
+        metin = f"{x:,}"
+    else:
+        metin = f"{yuv(x, ondalik):,.{ondalik}f}"
+    metin = metin.replace(",", "_").replace(".", ",").replace("_", ".")
+    if _sifir_mi(metin):
+        metin = metin.lstrip("-")
+    return metin.replace("-", "−")
+
+
+def yd(x, ondalik: int = 2) -> str:
+    """Yüzde, x zaten yüzde: 65,102 → %65,10; negatif → −%3,20."""
+    if _yok(x):
+        return "—"
+    govde = s(abs(float(x)), ondalik)
+    return ("−%" if x < 0 and not _sifir_mi(govde) else "%") + govde
+
+
+def y(x, ondalik: int = 2) -> str:
+    """Yüzde, x oran: 0,1234 → %12,34."""
+    return "—" if _yok(x) else yd(100 * float(x), ondalik)
+
+
+def isaretli(x, ondalik: int = 0) -> str:
+    metin = s(x, ondalik)
+    return metin if metin.startswith("−") or metin == "—" or _sifir_mi(metin) else "+" + metin
+
+
+def fark(a, b, ondalik: int = 0) -> float:
+    """b − a, ikisi de `ondalik` hanede **basıldığı gibi** (fark basılan değerlerden hesaplanır)."""
+    return yuv(yuv(b, ondalik) - yuv(a, ondalik), ondalik)
+
+
+def bolum(a, b, ondalik_a: int = 0, ondalik_b: int = 0) -> float | None:
+    """a ÷ b, ikisi de basıldığı gibi (payda basıldığı hâliyle sıfırsa None)."""
+    payda = yuv(b, ondalik_b)
+    return yuv(a, ondalik_a) / payda if payda else None
+
+
+def mtl(x) -> float:
+    return float(x) / 1e6
+
+
+def oran3(x) -> str:
+    """Ölçüt oranı (WAPE, yanlılık, çarpan): üç ondalık."""
+    return "—" if _yok(x) else s(x, 3)
+
+
+def yon(x, arti: str, eksi: str, esit: str = "aynı") -> str:
+    return arti if x > 0 else eksi if x < 0 else esit
+
+
+def baslik(metin: str) -> None:
+    print(f"\n=== {metin} ===")
+
+
+def alt(metin: str) -> None:
+    print(f"\n--- {metin} ---")
+
+
+def tablo(basliklar: list[str], satirlar: list[list[str]]) -> None:
+    if not satirlar:
+        print("  " + "  ".join(basliklar))
+        return
+    gen = [max(len(b), *(len(r[i]) for r in satirlar)) for i, b in enumerate(basliklar)]
+    print("  " + "  ".join(b.ljust(g) for b, g in zip(basliklar, gen)))
+    for r in satirlar:
+        print("  " + "  ".join(c.ljust(g) for c, g in zip(r, gen)))
+
+
+# ---------------------------------------------------------------------------
+# Korunum
+# ---------------------------------------------------------------------------
+
+
+def kor(ek: list, tur: str, metin: str, ok) -> None:
+    """Bir korunum örneği: `tur` yanlışlanabilir denetimin adı (bölüm adıyla başlar), `metin` hangi
+    hücrede koştuğu. Aynı `tur` birçok hücrede koşabilir: sayımda bir **tür**, çok **örnek**."""
+    ek.append((tur, metin, bool(ok)))
+
+
+def bant(parca: int, ondalik: int = 2) -> float:
+    """`parca` tane basılan değerin toplamı ile basılan toplamın arasındaki izinli yuvarlama bandı:
+    her basım en çok yarım hane kaydırır, toplamın kendi basımı da bir yarım hane ekler."""
+    return 0.5 * 10.0 ** -ondalik * (parca + 1)
+
+
+def oran_bandi(pay, payda, ondalik: int = 3) -> float:
+    """Basılan `pay` ÷ basılan `payda` oranının yuvarlama bandı (hata yayılımı: payda küçükse geniş).
+    Oranın kendi basımı da bir yarım hane ekler."""
+    adim = 0.5 * 10.0 ** -ondalik
+    q = yuv(payda, ondalik)
+    if q == 0:
+        return float("inf")
+    return adim + adim * (1.0 + abs(yuv(pay, ondalik) / q)) / abs(q)
+
+
+def oran_tutuyor(oran, pay, payda, ondalik: int = 3) -> bool:
+    """Basılan oran, basılan pay ve paydadan yeniden kurulabiliyor mu (bandı `oran_bandi`)."""
+    if _yok(oran) or _yok(pay) or _yok(payda) or yuv(payda, ondalik) == 0:
+        return False
+    return abs(yuv(oran, ondalik) - yuv(pay, ondalik) / yuv(payda, ondalik)) <= oran_bandi(
+        pay, payda, ondalik)
+
+
+def isaret(x) -> str:
+    """`olcutler._isaret` ile aynı alfabe (ASCII): kayıttaki `yon` ile karşılaştırılabilir olmalı."""
+    return "+" if x > 0 else "-" if x < 0 else "0"
+
+
+def yakin(a, b, rtol: float = 1e-9, atol: float = 1e-12) -> bool:
+    """İki sayı (ya da None) eşit mi; None'lar yalnız birbirine eşittir."""
+    if a is None or b is None:
+        return a is None and b is None
+    if _yok(a) or _yok(b):
+        return False
+    return abs(float(a) - float(b)) <= atol + rtol * max(abs(float(a)), abs(float(b)))
+
+
+def korunum(ek: list) -> tuple[int, int]:
+    """Bütün denetimler tutmalı; tutmayan varsa `AssertionError` (türü ve hücresi adıyla).
+    Döner: (örnek sayısı, ayrık tür sayısı)."""
+    if not ek:
+        raise AssertionError("korunum: hiç denetim yok")
+    hatalar = [f"{tur} · {metin}" for tur, metin, ok in ek if not ok]
+    if hatalar:
+        n = len(hatalar)
+        raise AssertionError(f"korunum bozuldu ({s(n)} denetim):\n  " + "\n  ".join(hatalar[:40]))
+    return len(ek), len({tur for tur, _, _ in ek})
+
+
+def tamponla(govde_) -> tuple[int, str]:
+    """`govde_()`yi stdout'u tamponlayarak koşar: (0, metin) ya da korunum bozulursa (1, "")."""
+    tampon = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(tampon):
+            govde_()
+    except AssertionError as e:
+        print(e, file=sys.stderr)
+        return 1, ""
+    except Eksik as e:
+        print("Eksik: " + "\n  ".join(e.neler), file=sys.stderr)
+        return 1, ""
+    return 0, tampon.getvalue()
+
+
+# ---------------------------------------------------------------------------
+# Girdiler
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Veri:
+    oyun: dict
+    analiz: dict | None
+    kalibrasyon: dict | None
+    cikti: Path
+    olcek: str = "tam"
+    taslak: bool = False
+    eksik: list = field(default_factory=list)
+    yollar: tuple = sabitler.YOLLAR
+    sezonlar: tuple = SEZONLAR
+
+
+def _json(yol: Path) -> dict | None:
+    yol = Path(yol)
+    return json.loads(yol.read_text(encoding="utf-8")) if yol.is_file() else None
+
+
+def izgara_adlari(yollar=sabitler.YOLLAR, sezonlar=SEZONLAR) -> list[str]:
+    """Raporun beklediği bütün para koşuları (`oyun.izgara_listesi`: 5 × (1 + 2 × 5) = 55)."""
+    return [pk.kosum.ad for pk in oyun.izgara_listesi(yollar, sezonlar, PARA_KOLLARI, kontrol=True)]
+
+
+def hazirla(ortam=None, taslak: bool = False, analiz_kodu: str | None = None) -> Veri:
+    """`cikti/`'daki girdileri okur ve tazeliklerini denetler. Kesin kipte eksik ya da eski girdi
+    `Eksik`; taslakta `Veri.eksik`'e yazılır. `oyun.json` her iki kipte de gerekir."""
+    ortam = ortam or ortam_modulu.kur()
+    cikti = Path(ortam.cikti)
+    o = _json(cikti / "oyun.json")
+    if o is None:
+        raise Eksik(f"{cikti / 'oyun.json'} yok: önce python -m yasam_egrisi.oyun hepsi")
+    sorun = []
+    if o.get("olcek") != ortam.olcek:
+        sorun.append(f"oyun.json {o.get('olcek')} ölçeğinde (beklenen {ortam.olcek})")
+    if "dogruluk" not in o:
+        sorun.append("oyun.json'da doğruluk ızgarası yok (python -m yasam_egrisi.oyun dogruluk)")
+    if o.get("ozet_hatasi"):
+        sorun.append(f"oyun.json özet hatası taşıyor: {o['ozet_hatasi']} "
+                     "(özetler yeniden kurulmalı: --sadece-onbellek --zorla)")
+    kosular = o.get("kosular") or {}
+    yok = [ad for ad in izgara_adlari() if ad not in kosular or "olcutler" not in kosular[ad]]
+    if yok:
+        sorun.append(f"oyun.json: {s(len(yok))} para koşusu yok ya da ölçülmemiş ({', '.join(yok[:6])}"
+                     f"{'…' if len(yok) > 6 else ''}; python -m yasam_egrisi.oyun para)")
+    if (o.get("bedel") or {}).get(TOPLAM) is None:
+        sorun.append("oyun.json: bedel toplamı yok (yarım ızgara; python -m yasam_egrisi.oyun para)")
+    a = _json(cikti / "analiz.json")
+    beklenen_kod = analiz.kod_ozeti() if analiz_kodu is None else analiz_kodu
+    if a is None:
+        sorun.append(f"{cikti / 'analiz.json'} yok (python analiz.py)")
+    else:
+        if a.get("kod") != beklenen_kod:
+            sorun.append("analiz.json bugünkü analiz.py ile yazılmamış (python analiz.py)")
+        if a.get("olcek") != ortam.olcek:
+            sorun.append(f"analiz.json {a.get('olcek')} ölçeğinde")
+    k = _json(cikti / "kalibrasyon.json")
+    if k is None:
+        sorun.append(f"{cikti / 'kalibrasyon.json'} yok (python -m yasam_egrisi.oyun para)")
+    if sorun and not taslak:
+        raise Eksik(*sorun)
+    return Veri(oyun=o, analiz=a, kalibrasyon=k, cikti=cikti, olcek=ortam.olcek, taslak=taslak,
+                eksik=sorun)
+
+
+# ---------------------------------------------------------------------------
+# Kısayollar
+# ---------------------------------------------------------------------------
+
+
+def D(v: Veri) -> dict:
+    d = v.oyun.get("dogruluk")
+    if not d:
+        raise Eksik("doğruluk ızgarası (python -m yasam_egrisi.oyun dogruluk)")
+    return d
+
+
+def satirlar(v: Veri) -> list:
+    return D(v)["satirlar"]
+
+
+def SAT(v: Veri, yol: int, sezon: str, kol: str) -> dict:
+    for r in satirlar(v):
+        if r["yol"] == int(yol) and r["sezon"] == sezon and r["kol"] == kol:
+            return r
+    raise Eksik(f"doğruluk satırı yok: yol {yol} {sezon} {kol}")
+
+
+def AYR(v: Veri, yol: int, sezon: str) -> dict:
+    a = D(v)["ayrinti"].get(f"{int(yol)}_{sezon}")
+    if a is None:
+        raise Eksik(f"doğruluk kırılımı yok: yol {yol} {sezon}")
+    return a
+
+
+def KOL(v: Veri, yol: int, sezon: str, kol: str) -> dict:
+    k = AYR(v, yol, sezon)["kollar"].get(kol)
+    if k is None:
+        raise Eksik(f"doğruluk kırılımı yok: yol {yol} {sezon} {kol}")
+    return k
+
+
+def KOSU(v: Veri, ad: str) -> dict:
+    r = (v.oyun.get("kosular") or {}).get(ad)
+    if not r or "olcutler" not in r:
+        raise Eksik(f"koşu {ad}")
+    return r
+
+
+def OPT(v: Veri, yol: int, sezon: str, kol: str) -> dict:
+    return KOSU(v, oyun.kosu_adi(int(yol), sabitler.TUKETICI, sezon, kol))
+
+
+def KURAL(v: Veri, yol: int, sezon: str) -> dict:
+    return KOSU(v, oyun.kosu_adi(int(yol), sabitler.KONTROL, sezon))
+
+
+def TOP(v: Veri, yol: int, kol: str) -> dict:
+    t = ((v.oyun.get("toplamlar") or {}).get(str(int(yol))) or {}).get(kol)
+    if t is None or "olcutler" not in t:
+        raise Eksik(f"toplam yol {yol} {kol}")
+    return t
+
+
+def katki_mtl(v: Veri, yol: int, sezon: str, kol: str) -> float:
+    """Kolun (yol, sezon) katkısı, M TL. `sezon == TOPLAM` ise iki sezonun toplamı (`toplamlar`)."""
+    if sezon == TOPLAM:
+        return mtl(TOP(v, yol, kol)["olcutler"]["katki"])
+    r = KURAL(v, yol, sezon) if kol == sabitler.KONTROL else (
+        KOSU(v, oyun.kosu_adi(int(yol), LUMODA)) if kol == LUMODA else OPT(v, yol, sezon, kol))
+    return mtl(r["olcutler"]["katki"])
+
+
+def yan_mtl(v: Veri, yol: int, sezon: str, kol: str) -> float:
+    """Kolun test dışı option ciro farkı, M TL (YAN ETKİ; manşete girmez)."""
+    if sezon == TOPLAM:
+        return mtl(TOP(v, yol, kol)["yan_etki"]["ciro_farki_test_disi"])
+    r = KURAL(v, yol, sezon) if kol == sabitler.KONTROL else OPT(v, yol, sezon, kol)
+    return mtl(r["yan_etki"]["ciro_farki_test_disi"])
+
+
+def medyan(degerler: list[float], ondalik: int = 2) -> float:
+    """Basılan değerlerin medyanı (önce basıldığı haneye yuvarlanır)."""
+    return yuv(statistics.median([yuv(x, ondalik) for x in degerler]), ondalik)
+
+
+# ---------------------------------------------------------------------------
+# KEŞİF
+# ---------------------------------------------------------------------------
+
+
+def _analiz(v: Veri) -> dict:
+    if v.analiz is None:
+        raise Eksik("analiz.json (python analiz.py)")
+    return v.analiz
+
+
+def kesif_bolumu(v: Veri, ek: list) -> None:
+    a = _analiz(v)
+    print(f"Yayımlanan veriden (yol {s(a['yol'])}, kaynak: {a['kaynak']}); kayıt tablosu "
+          "`markdown.ogrenme.yasam_kayitlari`'nın çıktısı (yalnız stoklu gün, karakter bölünmüş), "
+          "ham tablo aynı hücre × haftanın stoksuz günleri dahil ham brüt satışı.")
+
+    alt("kayıt tablosu")
+    bas = ["sezon", "satır", "hücre", "option", "mağaza", "alt kat.", "en geç hafta", "stoklu gün",
+           "düzeltilmiş satış", "ham satır", "ham ÷ kayıt"]
+    sat = []
+    for sezon in v.sezonlar:
+        k, h = a["sezonlar"][sezon]["kayit"], a["sezonlar"][sezon]["ham"]
+        pay = bolum(h["satir"], k["satir"])
+        sat.append([sezon, s(int(k["satir"])), s(int(k["hucre"])), s(int(k["option"])),
+                    s(int(k["magaza"])), s(int(k["alt_kategori"])), s(int(k["hafta_maks"])),
+                    s(k["stoklu_gun"]), s(k["duzeltilmis_satis"]), s(int(h["satir"])), oran3(pay)])
+        kor(ek, "KEŞİF/kayıt·alt satır toplamı", f"{sezon}: Σ alt kategori satırı = kayıt satırı",
+            sum(x["satir"] for x in k["alt"].values()) == k["satir"])
+        kor(ek, "KEŞİF/kayıt·alt stoklu gün toplamı", f"{sezon}: Σ alt stoklu gün = kayıt stoklu günü",
+            yakin(sum(x["stoklu_gun"] for x in k["alt"].values()), k["stoklu_gun"]))
+        kor(ek, "KEŞİF/kayıt·alt satış toplamı", f"{sezon}: Σ alt düzeltilmiş satış = kayıt toplamı",
+            yakin(sum(x["duzeltilmis_satis"] for x in k["alt"].values()), k["duzeltilmis_satis"]))
+        kor(ek, "KEŞİF/kayıt·alt kategori sayısı", f"{sezon}: alt kategori sayısı = kırılım satırı",
+            k["alt_kategori"] == len(k["alt"]))
+        kor(ek, "KEŞİF/kayıt·hücre satırdan küçük", f"{sezon}: hücre ≤ satır (hücre × hafta)",
+            k["hucre"] <= k["satir"])
+        kor(ek, "KEŞİF/kayıt·option ve mağaza hücreden küçük",
+            f"{sezon}: option ve mağaza sayısı hücre sayısını aşmaz",
+            k["option"] <= k["hucre"] and k["magaza"] <= k["hucre"])
+    tablo(bas, sat)
+
+    alt("alt kategori kırılımı (kayıt tablosu)")
+    bas = ["sezon", "alt kategori", "satır", "satır payı", "stoklu gün", "stoklu gün payı",
+           "düzeltilmiş satış"]
+    sat = []
+    for sezon in v.sezonlar:
+        k = a["sezonlar"][sezon]["kayit"]
+        paylar = []
+        for ad, x in sorted(k["alt"].items()):
+            p = bolum(x["satir"], k["satir"])
+            paylar.append(p)
+            sat.append([sezon, ad, s(int(x["satir"])), y(p), s(x["stoklu_gun"]),
+                        y(bolum(x["stoklu_gun"], k["stoklu_gun"])), s(x["duzeltilmis_satis"])])
+        kor(ek, "KEŞİF/kayıt·satır payları toplamı", f"{sezon}: Σ alt satır payı = 1",
+            yakin(sum(paylar), 1.0, rtol=1e-6))
+    tablo(bas, sat)
+
+    alt("kardeş stoksuzluğu maruziyeti")
+    print("  Maruziyet: kardeşin taban penceresindeki stoklu gün hızıyla ağırlıklı stoksuz gün payı "
+          "(0–1; ölçülemeyen NaN). DEVAMLI kardeşler kümededir, ayrıca sayılır.")
+    bas = ["sezon", "satır", "ölçülemeyen", "ölç.yen payı", "ortalama", "p10", "p50", "p90",
+           "dilim kenarları", "kardeş ort.", "DEVAMLI ort.", "kardeşsiz satır"]
+    sat = []
+    for sezon in v.sezonlar:
+        m = a["sezonlar"][sezon]["maruziyet"]
+        kenar = " · ".join(oran3(x) for x in m["dilim_kenarlari"])
+        sat.append([sezon, s(int(m["satir"])), s(int(m["olculemeyen"])), y(m["olculemeyen_payi"]),
+                    oran3(m["ortalama"]), oran3(m["p10"]), oran3(m["p50"]), oran3(m["p90"]), kenar,
+                    oran3(m["kardes_ortalama"]), oran3(m["devamli_ortalama"]),
+                    s(int(m["kardessiz_satir"]))])
+        kor(ek, "KEŞİF/maruziyet·satır kayıtla aynı", f"{sezon}: maruziyet satırı = kayıt satırı",
+            m["satir"] == a["sezonlar"][sezon]["kayit"]["satir"])
+        kor(ek, "KEŞİF/maruziyet·ölçülemeyen payı basılan değerlerden",
+            f"{sezon}: ölçülemeyen payı = ölçülemeyen ÷ satır",
+            yakin(m["olculemeyen_payi"], m["olculemeyen"] / m["satir"]))
+        kor(ek, "KEŞİF/maruziyet·yüzdelikler sıralı", f"{sezon}: p10 ≤ p50 ≤ p90",
+            m["p10"] <= m["p50"] <= m["p90"])
+        kor(ek, "KEŞİF/maruziyet·dilim kenarları artan", f"{sezon}: dilim kenarları artan",
+            list(m["dilim_kenarlari"]) == sorted(m["dilim_kenarlari"]))
+        kor(ek, "KEŞİF/maruziyet·aralık", f"{sezon}: 0 ≤ ortalama ≤ 1 ve p90 ≤ 1",
+            0.0 <= m["ortalama"] <= 1.0 and m["p90"] <= 1.0)
+        kor(ek, "KEŞİF/maruziyet·DEVAMLI kardeşin alt kümesi",
+            f"{sezon}: DEVAMLI kardeş ortalaması ≤ kardeş ortalaması",
+            m["devamli_ortalama"] <= m["kardes_ortalama"])
+        kor(ek, "KEŞİF/maruziyet·dilim sayısı", f"{sezon}: dilim kenarı sayısı = dilim − 1",
+            len(m["dilim_kenarlari"]) == sabitler.MARUZIYET_DILIM - 1)
+        kor(ek, "KEŞİF/maruziyet·kardeşsiz satır satırın altında",
+            f"{sezon}: kardeşi olmayan satır sayısı toplam satırı aşmaz",
+            0 <= m["kardessiz_satir"] <= m["satir"])
+    tablo(bas, sat)
+
+    alt("maruziyet dilimlerinin satırları (E2a en düşük dilimi kullanır)")
+    bas = ["sezon"] + [f"dilim {s(i)}" for i in range(sabitler.MARUZIYET_DILIM)] + ["ölçülemeyen (−1)",
+                                                                                   "toplam"]
+    sat = []
+    for sezon in v.sezonlar:
+        m = a["sezonlar"][sezon]["maruziyet"]
+        d = m["dilim_satirlari"]
+        hucreler = [int(d[str(i)]) for i in range(sabitler.MARUZIYET_DILIM)]
+        sat.append([sezon] + [s(x) for x in hucreler] + [s(int(d["-1"])), s(sum(d.values()))])
+        kor(ek, "KEŞİF/maruziyet·dilim satırları toplamı", f"{sezon}: Σ dilim satırı = maruziyet satırı",
+            sum(int(x) for x in d.values()) == m["satir"])
+        kor(ek, "KEŞİF/maruziyet·ölçülemeyen dilim −1", f"{sezon}: dilim −1 = ölçülemeyen",
+            int(d["-1"]) == m["olculemeyen"])
+    tablo(bas, sat)
+
+    alt("ızgaranın gördüğü kayıt (bütün yollar; `oyun.json` eğri girdisi)")
+    bas = ["yol", "sezon", "kayıt satırı", "hücre", "ham satır", "maruziyet ort.", "ölçülemeyen payı"]
+    sat = []
+    for yol in v.yollar:
+        for sezon in v.sezonlar:
+            g = AYR(v, yol, sezon)["girdi"]
+            if g is None:
+                raise Eksik(f"eğri girdisi yok: yol {yol} {sezon} (doğruluk ızgarası önbellekten koştu)")
+            sat.append([s(int(yol)), sezon, s(int(g["kayit_satiri"])), s(int(g["hucre"])),
+                        s(int(g["ham_satiri"])), oran3(g["maruziyet_ortalama"]),
+                        y(g["maruziyet_nan_payi"])])
+            if int(yol) == a["yol"]:
+                k = a["sezonlar"][sezon]
+                kor(ek, "KEŞİF/çapraz·kayıt satırı", f"{sezon}: analiz.json = oyun.json kayıt satırı",
+                    k["kayit"]["satir"] == g["kayit_satiri"])
+                kor(ek, "KEŞİF/çapraz·hücre", f"{sezon}: analiz.json = oyun.json hücre sayısı",
+                    k["kayit"]["hucre"] == g["hucre"])
+                kor(ek, "KEŞİF/çapraz·ham satırı", f"{sezon}: analiz.json = oyun.json ham satırı",
+                    k["ham"]["satir"] == g["ham_satiri"])
+                kor(ek, "KEŞİF/çapraz·maruziyet ortalaması",
+                    f"{sezon}: analiz.json = oyun.json maruziyet ortalaması",
+                    yakin(k["maruziyet"]["ortalama"], g["maruziyet_ortalama"], rtol=1e-6))
+                kor(ek, "KEŞİF/çapraz·öğrenilen kimliği",
+                    f"{sezon}: analiz.json = oyun.json `Ogrenilen` içerik kimliği",
+                    k["ogrenilen"] == g["ogrenilen"])
+                kor(ek, "KEŞİF/çapraz·ölçülemeyen payı",
+                    f"{sezon}: analiz.json = oyun.json ölçülemeyen payı",
+                    yakin(k["maruziyet"]["olculemeyen_payi"], g["maruziyet_nan_payi"], rtol=1e-6))
+    tablo(bas, sat)
+
+    alt("gizli gerçeğin ölçüm kapsamı (hakem; ölçümden düşen hücre-gün)")
+    bas = ["yol", "sezon", "ölçülen hücre-gün", "düşen", "kapalı mağaza", "lansman öncesi", "düşen payı"]
+    sat = []
+    for yol in v.yollar:
+        for sezon in v.sezonlar:
+            h = AYR(v, yol, sezon)["hakem_bilgi"]
+            pay = bolum(h["dusen_hucre_gun"], h["olculen_hucre_gun"])
+            sat.append([s(int(yol)), sezon, s(int(h["olculen_hucre_gun"])), s(int(h["dusen_hucre_gun"])),
+                        s(int(h["kapali_hucre_gun"])), s(int(h["lansman_oncesi_hucre_gun"])), y(pay)])
+            kor(ek, "KEŞİF/hakem·düşen hücre-gün toplamı",
+                f"yol {yol} {sezon}: düşen = kapalı mağaza + lansman öncesi",
+                h["dusen_hucre_gun"] == h["kapali_hucre_gun"] + h["lansman_oncesi_hucre_gun"])
+            kor(ek, "KEŞİF/hakem·ölçülen düşenden büyük", f"yol {yol} {sezon}: ölçülen > düşen",
+                h["olculen_hucre_gun"] > h["dusen_hucre_gun"])
+            kor(ek, "KEŞİF/hakem·sezon etiketi", f"yol {yol} {sezon}: hakem kaydı bu sezonun",
+                h["sezon"] == sezon)
+    tablo(bas, sat)
+
+    alt("evre ÷ pencere kuralının gördüğü talep (λ0 payı)")
+    print("  Kural tanı notunun AW24 karar gününden türetildi ve SS25'e **ölçülmeden** uygulandı; "
+          "aşağıdaki paylar onu ölçer. \"boş pencere\" penceresinde hiç talebi olmayan grup sayısıdır "
+          "(o grup havuz oranına girmez).")
+    bas = ["yol", "sezon", "grup", "λ0", "pencere payı", "evre 1 payı", "evre 2 payı", "üç payın toplamı",
+           "boş pencere", "en geç hafta"]
+    sat = []
+    for yol in v.yollar:
+        for sezon in v.sezonlar:
+            p = AYR(v, yol, sezon)["pencere_agirligi"]
+            toplam_pay = yuv(p["pencere_payi"], 4) + yuv(p["evre1_payi"], 4) + yuv(p["evre2_payi"], 4)
+            sat.append([s(int(yol)), sezon, s(int(p["grup_sayisi"])), s(p["lam0"]),
+                        y(p["pencere_payi"]), y(p["evre1_payi"]), y(p["evre2_payi"]), y(toplam_pay),
+                        s(int(p["bos_pencere"])), s(int(p["son_hafta_maks"]))])
+            kor(ek, "KEŞİF/pencere·payların toplamı 1'den küçük",
+                f"yol {yol} {sezon}: pencere + evre 1 + evre 2 payı ≤ 1", toplam_pay <= 1.0)
+            kor(ek, "KEŞİF/pencere·λ0 doğruluk satırıyla aynı",
+                f"yol {yol} {sezon}: pencere λ0 = doğruluk satırının λ0'ı",
+                yakin(p["lam0"], SAT(v, yol, sezon, "E1")["lam0"], rtol=1e-9))
+            kor(ek, "KEŞİF/pencere·boş pencere yok",
+                f"yol {yol} {sezon}: penceresinde talebi olmayan grup yok", int(p["bos_pencere"]) == 0)
+            kor(ek, "KEŞİF/pencere·grup sayısı", f"yol {yol} {sezon}: ölçülen grup var",
+                int(p["grup_sayisi"]) > 0)
+    tablo(bas, sat)
+
+
+# ---------------------------------------------------------------------------
+# DOĞRULUK
+# ---------------------------------------------------------------------------
+
+# Ölçüt → (etiket, yönü: True = küçük iyi)
+OLCUT_SUTUNLARI = (("wape", "WAPE", True), ("simetrik_wape", "simetrik WAPE", True))
+
+
+def _olcut_satiri(r: dict) -> list[str]:
+    return [oran3(r["wape"]), oran3(r["simetrik_wape"]), oran3(r["yanlilik_evre1"]),
+            oran3(r["yanlilik_evre2"]), oran3(r["kuyruk_ort_mutlak"]), oran3(r["kuyruk_medyan"]),
+            s(int(r["kuyruk_n"])), oran3(r["kapsam"])]
+
+
+OLCUT_BASLIKLARI = ["WAPE", "simetrik WAPE", "evre 1 yanlılığı", "evre 2 yanlılığı",
+                    "kuyruk ort |c÷t−1|", "kuyruk medyan", "kuyruk n", "kapsam"]
+
+
+def _satir_korunumlari(v: Veri, ek: list, yol: int, sezon: str, kol: str) -> None:
+    """Bir doğruluk satırının kendi içinde tutarlılığı (her satırda koşar: bir tür, çok örnek)."""
+    r = SAT(v, yol, sezon, kol)
+    etiket = f"yol {yol} {sezon} {kol}"
+    kor(ek, "DOĞRULUK/satır·kapsam tam", f"{etiket}: ölçülen ağırlık payı = 1",
+        yakin(r["kapsam"], 1.0, rtol=1e-9))
+    kor(ek, "DOĞRULUK/satır·evre 1 yanlılığı basılan değerlerden",
+        f"{etiket}: evre 1 yanlılığı = basılan tahmin ÷ basılan gerçek (yuvarlama bandı içinde)",
+        oran_tutuyor(r["yanlilik_evre1"], r["evre1_tahmin"], r["evre1_gercek"]))
+    kor(ek, "DOĞRULUK/satır·evre 2 yanlılığı basılan değerlerden",
+        f"{etiket}: evre 2 yanlılığı = basılan tahmin ÷ basılan gerçek (yuvarlama bandı içinde)",
+        oran_tutuyor(r["yanlilik_evre2"], r["evre2_tahmin"], r["evre2_gercek"]))
+    kor(ek, "DOĞRULUK/satır·ölçütler negatif değil", f"{etiket}: WAPE ve simetrik WAPE ≥ 0",
+        r["wape"] >= 0 and r["simetrik_wape"] >= 0)
+    kor(ek, "DOĞRULUK/satır·eğri boyu sıralı",
+        f"{etiket}: en kısa ≤ medyan ≤ en uzun eğri son haftası",
+        r["son_hafta_min"] <= r["son_hafta_medyan"] <= r["son_hafta_maks"])
+    kor(ek, "DOĞRULUK/satır·eğri grubu var", f"{etiket}: eğri grup sayısı > 0",
+        int(r["egri_grup_sayisi"]) > 0)
+    kor(ek, "DOĞRULUK/satır·süpürme etiketi", f"{etiket}: `uret` adı ve seçenekleri kol etiketiyle uyumlu",
+        (r["uret"], r["dilim_sayisi"], r["esik"]) == (
+            (lambda c: (c[0], c[1].get("dilim_sayisi"), c[1].get("esik")))(oyun.kol_coz(kol))))
+
+
+def _kol_kirilim_korunumlari(v: Veri, ek: list, yol: int, sezon: str, kol: str) -> None:
+    k = KOL(v, yol, sezon, kol)
+    etiket = f"yol {yol} {sezon} {kol}"
+    alt_ = k["alt"]
+    kor(ek, "DOĞRULUK/kırılım·alt λ0 toplamı", f"{etiket}: Σ alt kategori λ0 = kümenin λ0'ı",
+        yakin(sum(x["lam0"] for x in alt_.values()), k["lam0"], rtol=1e-9))
+    kor(ek, "DOĞRULUK/kırılım·alt ağırlık toplamı", f"{etiket}: Σ alt kategori ağırlığı = 1",
+        yakin(sum(x["agirlik"] for x in alt_.values()), 1.0, rtol=1e-9))
+    kor(ek, "DOĞRULUK/kırılım·alt ağırlık pozitif", f"{etiket}: her alt kategorinin ağırlığı > 0",
+        all(x["agirlik"] > 0 for x in alt_.values()))
+    kor(ek, "DOĞRULUK/kırılım·WAPE ağırlıklı ortalama",
+        f"{etiket}: toplu WAPE = Σ ağırlık × alt WAPE (kapsam 1 olduğu için tam)",
+        yakin(sum(x["agirlik"] * x["wape"] for x in alt_.values()), k["wape"], rtol=1e-9))
+    kor(ek, "DOĞRULUK/kırılım·simetrik WAPE ağırlıklı ortalama",
+        f"{etiket}: toplu simetrik WAPE = Σ ağırlık × alt simetrik WAPE",
+        yakin(sum(x["agirlik"] * x["simetrik_wape"] for x in alt_.values()), k["simetrik_wape"],
+              rtol=1e-9))
+    kor(ek, "DOĞRULUK/kırılım·haftalık ağırlık payı toplamı", f"{etiket}: Σ haftalık ağırlık payı = 1",
+        yakin(sum(x["agirlik_payi"] for x in k["haftalik"].values()), 1.0, rtol=1e-9))
+    kuy = k["kuyruk"]
+    gec = {h: x for h, x in k["haftalik"].items() if int(h) >= int(kuy["baslangic"])}
+    kor(ek, "DOĞRULUK/kırılım·kuyruk ağırlık payı", f"{etiket}: kuyruk payı = Σ geç hafta payı",
+        yakin(kuy.get("agirlik_payi"), sum(x["agirlik_payi"] for x in gec.values()), rtol=1e-9))
+    kor(ek, "DOĞRULUK/kırılım·kuyruk n", f"{etiket}: kuyruk n = Σ geç hafta n",
+        int(kuy["n"]) == sum(int(x["n"]) for x in gec.values()))
+    kor(ek, "DOĞRULUK/kırılım·kuyruk başlangıcı", f"{etiket}: kuyruk haftası sabitle aynı",
+        int(kuy["baslangic"]) == olcutler.KUYRUK_HAFTASI)
+    kor(ek, "DOĞRULUK/kırılım·satır kırılımla aynı", f"{etiket}: satırın WAPE'si kırılımın WAPE'si",
+        yakin(SAT(v, yol, sezon, kol)["wape"], k["wape"]))
+    kor(ek, "DOĞRULUK/kırılım·evre yanlılığı kırılımla aynı",
+        f"{etiket}: satırın evre 2 yanlılığı kırılımın `egilim_yanliligi`'ı",
+        yakin(SAT(v, yol, sezon, kol)["yanlilik_evre2"], k["egilim_yanliligi"]["evre2"]))
+
+
+def _en_iyi(v: Veri, yol: int, sezon: str, kollar, alan: str,
+            birden_uzaklik: bool = False) -> tuple[str, float]:
+    """Basılan değerler arasında en iyisi. Hata ölçütleri (WAPE, kuyruk) "küçük iyi"; **yanlılık**
+    1'e yakın iyi (`birden_uzaklik`): en küçük yanlılık eksik tahmin eden kolu ödüllendirirdi
+    (E0'ın evre 2 yanlılığı 1'in çok altında ve bu bir başarı değil)."""
+    çiftler = [(kol, yuv(SAT(v, yol, sezon, kol)[alan], 3)) for kol in kollar]
+    anahtar = (lambda c: (abs(c[1] - 1.0), c[0])) if birden_uzaklik else (lambda c: (c[1], c[0]))
+    kol, deg = min(çiftler, key=anahtar)
+    return kol, deg
+
+
+def dogruluk_bolumu(v: Veri, ek: list) -> None:
+    d = D(v)
+    print(f"Doğruluk ızgarası: {s(len(d['yollar']))} yol × {s(len(d['sezonlar']))} sezon × "
+          f"{s(len(d['kollar']))} kol = {s(len(d['satirlar']))} satır; dalgalar **toplanarak** (F3), "
+          "ölçüm birimi (alt kategori × dalga) grubu, ağırlık gizli gerçeğin λ0'ı.")
+    print("  WAPE = Σ w·|c÷t − 1| ÷ Σ w (asimetrik: fazla tahmin sınırsız, eksik tahmin en çok 1), "
+          "simetrik WAPE = Σ w·|log(c÷t)| ÷ Σ w (k kat fazla ve k kat eksik eşit). "
+          "İki sütun **birlikte** okunur; tek ölçütle kol sıralaması kurulmaz.")
+    kor(ek, "DOĞRULUK/ızgara·satır sayısı", "satır sayısı = yol × sezon × kol",
+        len(d["satirlar"]) == len(d["yollar"]) * len(d["sezonlar"]) * len(d["kollar"]))
+    kor(ek, "DOĞRULUK/ızgara·satır kümesi tekil", "her (yol, sezon, kol) bir kez",
+        len({(r["yol"], r["sezon"], r["kol"]) for r in d["satirlar"]}) == len(d["satirlar"]))
+    kor(ek, "DOĞRULUK/ızgara·kol kümesi", "ızgaranın kolları `oyun.DOGRULUK_KOLLARI`",
+        tuple(d["kollar"]) == tuple(oyun.DOGRULUK_KOLLARI))
+    kor(ek, "DOĞRULUK/ızgara·yol kümesi", "ızgaranın yolları `sabitler.YOLLAR`",
+        tuple(d["yollar"]) == tuple(int(x) for x in sabitler.YOLLAR))
+    kor(ek, "DOĞRULUK/ızgara·sezon kümesi", "ızgaranın sezonları test sezonları",
+        tuple(d["sezonlar"]) == tuple(SEZONLAR))
+    kor(ek, "DOĞRULUK/ızgara·ölçek", "doğruluk bloğu raporun ölçeğinde", d["olcek"] == v.olcek)
+
+    for sezon in v.sezonlar:
+        alt(f"kol × ölçüt — {SEZON_ADLARI[sezon]}, yol {s(ANA_YOL)} (dalga toplanarak)")
+        sat = []
+        for kol in KOLLAR:
+            r = SAT(v, ANA_YOL, sezon, kol)
+            sat.append([kol, KOL_ACIKLAMALARI[kol]] + _olcut_satiri(r))
+        tablo(["kol", "ne yapıyor"] + OLCUT_BASLIKLARI, sat)
+
+        alt(f"ölçüt başına en iyi kol — {SEZON_ADLARI[sezon]}, yol {s(ANA_YOL)}")
+        iyiler = []
+        for alan, etiket, uzaklik in (("wape", "WAPE", False),
+                                      ("simetrik_wape", "simetrik WAPE", False),
+                                      ("yanlilik_evre2", "evre 2 yanlılığı (1'e en yakın)", True),
+                                      ("kuyruk_ort_mutlak", "kuyruk ort |c÷t−1|", False)):
+            kol, deg = _en_iyi(v, ANA_YOL, sezon, [k for k in KOLLAR if k != "E3"], alan, uzaklik)
+            iyiler.append([etiket, kol, oran3(deg)])
+        tablo(["ölçüt", "en iyi kol (E3 hariç)", "değer"], iyiler)
+        kollar_wape = {a: k for a, k, _ in iyiler[:2]}
+        print(f"  İki birleşik ölçütün en iyisi: WAPE → {kollar_wape['WAPE']}, simetrik WAPE → "
+              f"{kollar_wape['simetrik WAPE']}; geç evre ve kuyruk sütunlarının en iyisi ayrı "
+              f"({iyiler[2][1]} ve {iyiler[3][1]}). Sıralama ölçüte göre değişiyor, bu yüzden "
+              "raporda tek bir sıra kurulmuyor.")
+
+    alt("kahin (E3) hatasızlığı")
+    sat = []
+    for yol in v.yollar:
+        for sezon in v.sezonlar:
+            r = SAT(v, yol, sezon, "E3")
+            sat.append([s(int(yol)), sezon, oran3(r["wape"]), oran3(r["simetrik_wape"]),
+                        oran3(r["yanlilik_evre1"]), oran3(r["yanlilik_evre2"])])
+            etiket = f"yol {yol} {sezon}"
+            kor(ek, "DOĞRULUK/kahin·WAPE sıfır", f"{etiket}: E3 WAPE = 0 ve simetrik WAPE = 0",
+                yuv(r["wape"], 3) == 0.0 and yuv(r["simetrik_wape"], 3) == 0.0)
+            kor(ek, "DOĞRULUK/kahin·yanlılık bir", f"{etiket}: E3 evre yanlılıkları = 1",
+                yuv(r["yanlilik_evre1"], 3) == 1.0 and yuv(r["yanlilik_evre2"], 3) == 1.0)
+            kor(ek, "DOĞRULUK/kahin·tahmin gerçeğe eşit", f"{etiket}: E3 tahmini = gerçek",
+                yakin(r["evre1_tahmin"], r["evre1_gercek"], rtol=1e-9)
+                and yakin(r["evre2_tahmin"], r["evre2_gercek"], rtol=1e-9))
+    tablo(["yol", "sezon", "WAPE", "simetrik WAPE", "evre 1 yanlılığı", "evre 2 yanlılığı"], sat)
+
+    alt("gerçeğin evre ÷ pencere oranı kollardan bağımsız (aynı hücrede bütün kollarda aynı)")
+    sat = []
+    for sezon in v.sezonlar:
+        r = SAT(v, ANA_YOL, sezon, "E1")
+        sat.append([sezon, oran3(r["evre1_gercek"]), oran3(r["evre2_gercek"]), s(r["lam0"])])
+        for yol in v.yollar:
+            taban = SAT(v, yol, sezon, KOLLAR[0])
+            for kol in d["kollar"]:
+                o = SAT(v, yol, sezon, kol)
+                kor(ek, "DOĞRULUK/gerçek·kollar arası aynı",
+                    f"yol {yol} {sezon} {kol}: gerçek evre oranları E0'ınkiyle aynı",
+                    yakin(o["evre1_gercek"], taban["evre1_gercek"], rtol=1e-9)
+                    and yakin(o["evre2_gercek"], taban["evre2_gercek"], rtol=1e-9))
+                kor(ek, "DOĞRULUK/gerçek·λ0 kollar arası aynı",
+                    f"yol {yol} {sezon} {kol}: λ0 E0'ınkiyle aynı",
+                    yakin(o["lam0"], taban["lam0"], rtol=1e-9))
+    tablo(["sezon", "gerçek evre 1 ÷ pencere", "gerçek evre 2 ÷ pencere", "λ0"], sat)
+
+    alt("E1'e göre fark (basılan iki değerden; yol 0)")
+    bas = ["sezon", "kol", "WAPE farkı", "simetrik WAPE farkı", "evre 2 yanlılığı farkı",
+           "kuyruk farkı"]
+    sat = []
+    for sezon in v.sezonlar:
+        e1 = SAT(v, ANA_YOL, sezon, "E1")
+        for kol in ("E0", "E2a", "E2b", "E3"):
+            o = SAT(v, ANA_YOL, sezon, kol)
+            farklar = [fark(e1[a], o[a], 3) for a in ("wape", "simetrik_wape", "yanlilik_evre2",
+                                                      "kuyruk_ort_mutlak")]
+            sat.append([sezon, f"{kol} − E1"] + [isaretli(x, 3) for x in farklar])
+    tablo(bas, sat)
+
+    for sezon in v.sezonlar:
+        alt(f"kol × alt kategori — {SEZON_ADLARI[sezon]}, yol {s(ANA_YOL)} (dalga toplanarak)")
+        altlar = sorted(KOL(v, ANA_YOL, sezon, "E1")["alt"])
+        bas = ["alt kategori", "λ0 ağırlığı"] + [f"{k} WAPE | sim." for k in KOLLAR]
+        sat = []
+        for ad in altlar:
+            satir = [ad, y(KOL(v, ANA_YOL, sezon, "E1")["alt"][ad]["agirlik"])]
+            for kol in KOLLAR:
+                x = KOL(v, ANA_YOL, sezon, kol)["alt"][ad]
+                satir.append(f"{oran3(x['wape'])} | {oran3(x['simetrik_wape'])}")
+            sat.append(satir)
+        tablo(bas, sat)
+        kor(ek, "DOĞRULUK/kırılım·alt kategori kümesi kollar arası aynı",
+            f"{sezon}: bütün kollarda aynı alt kategori kümesi",
+            all(sorted(KOL(v, ANA_YOL, sezon, k)["alt"]) == altlar for k in d["kollar"]))
+        a = _analiz(v)
+        kor(ek, "DOĞRULUK/kırılım·alt kategori sayısı analizle aynı",
+            f"{sezon}: ölçülen alt kategori sayısı keşifteki kayıt tablosunun sayısı",
+            len(altlar) == a["sezonlar"][sezon]["kayit"]["alt_kategori"])
+
+        alt(f"evre 2 yanlılığı × alt kategori — {SEZON_ADLARI[sezon]}, yol {s(ANA_YOL)}")
+        sat = []
+        for ad in altlar:
+            satir = [ad]
+            for kol in KOLLAR:
+                x = KOL(v, ANA_YOL, sezon, kol)["alt"][ad]
+                satir.append(oran3(x["egilim_yanliligi"]["evre2"]))
+                kor(ek, "DOĞRULUK/kırılım·alt evre 2 yanlılığı basılan değerlerden",
+                    f"{sezon} {kol} {ad}: evre 2 yanlılığı = basılan tahmin ÷ basılan gerçek",
+                    oran_tutuyor(x["egilim_yanliligi"]["evre2"], x["evre2_pencere"]["tahmin"],
+                                 x["evre2_pencere"]["gercek"]))
+            sat.append(satir)
+        tablo(["alt kategori"] + list(KOLLAR), sat)
+
+    alt("yol medyanı (5 yol; basılan yol değerlerinden)")
+    bas = ["sezon", "kol", "WAPE yol 0", "WAPE medyanı", "simetrik yol 0", "simetrik medyanı",
+           "evre 2 yanlılığı medyanı", "kuyruk medyanı"]
+    sat = []
+    for sezon in v.sezonlar:
+        for kol in KOLLAR:
+            degerler = {a: [SAT(v, p, sezon, kol)[a] for p in v.yollar]
+                        for a in ("wape", "simetrik_wape", "yanlilik_evre2", "kuyruk_ort_mutlak")}
+            med = {a: medyan(x, 3) for a, x in degerler.items()}
+            sat.append([sezon, kol, oran3(SAT(v, ANA_YOL, sezon, kol)["wape"]), oran3(med["wape"]),
+                        oran3(SAT(v, ANA_YOL, sezon, kol)["simetrik_wape"]),
+                        oran3(med["simetrik_wape"]), oran3(med["yanlilik_evre2"]),
+                        oran3(med["kuyruk_ort_mutlak"])])
+    tablo(bas, sat)
+
+    alt("ablasyon (R1: E2b'nin iki terimi ayrı ayrı) ve E2a süpürmesi (R3: varsayılan değişmez)")
+    sat = []
+    for sezon in v.sezonlar:
+        for kol in (*ABLASYONLAR, *SWEEP):
+            r = SAT(v, ANA_YOL, sezon, kol)
+            sat.append([sezon, kol, s(r["dilim_sayisi"]) if r["dilim_sayisi"] else "—",
+                        s(r["esik"]) if r["esik"] else "—", oran3(r["wape"]),
+                        oran3(r["simetrik_wape"]), oran3(r["yanlilik_evre2"]),
+                        isaretli(fark(SAT(v, ANA_YOL, sezon, "E1")["wape"], r["wape"], 3), 3)])
+    tablo(["sezon", "kol", "dilim", "eşik", "WAPE", "simetrik WAPE", "evre 2 yanlılığı",
+           "WAPE − E1"], sat)
+    for sezon in v.sezonlar:
+        kor(ek, "DOĞRULUK/süpürme·varsayılan hücre E2a ile aynı",
+            f"{sezon}: E2a = E2a_d{s(sabitler.MARUZIYET_DILIM)}_e{s(sabitler.MARUZIYET_ESIGI)}",
+            yakin(SAT(v, ANA_YOL, sezon, "E2a")["wape"],
+                  SAT(v, ANA_YOL, sezon,
+                      oyun.sweep_etiketi(sabitler.MARUZIYET_DILIM, sabitler.MARUZIYET_ESIGI))["wape"],
+                  rtol=1e-12))
+        kor(ek, "DOĞRULUK/süpürme·hücre kümesi",
+            f"{sezon}: süpürmenin bütün hücreleri ızgarada ({', '.join(SWEEP)})",
+            set(SWEEP) <= set(d["kollar"]) and set(ABLASYONLAR) <= set(d["kollar"]))
+
+    for yol in v.yollar:
+        for sezon in v.sezonlar:
+            for kol in d["kollar"]:
+                _satir_korunumlari(v, ek, yol, sezon, kol)
+            for kol in KOLLAR:
+                _kol_kirilim_korunumlari(v, ek, yol, sezon, kol)
+
+
+# ---------------------------------------------------------------------------
+# AYRIŞTIRMA
+# ---------------------------------------------------------------------------
+
+EVRELER = ("evre1", "evre2")
+EVRE_ADLARI = {"evre1": "evre 1 (tam fiyat)", "evre2": "evre 2 (indirim)"}
+
+
+def ayristirma_bolumu(v: Veri, ek: list) -> None:
+    print("Bu bölüm **gerçeğin eğiliminin neyden yapıldığını** söyler: geç sezon düşüşünün ne kadarı "
+          "ürünün kendi yaşam eğrisi, ne kadarı mevsim, mağaza-günü, kanibalizasyon. Kolun hatasının "
+          "hangi bileşende olduğunu **söylemez** ve söyleyemez: kollar tek bir eğri üretir (yaşam, "
+          "mevsim ve takvimi birlikte taşımak zorunda), hatayı bileşenlere paylaştırmanın dürüst yolu "
+          "yok (Görev 6 bulgusu). Bileşim kola bağlı değildir; kola bağlı olan tek sayı yanlılıktır.")
+    bilesen = list(hakem.EGILIM_BILESENLERI)
+    print(f"  Bileşen sırası: {', '.join(bilesen)} (`hakem.EGILIM_BILESENLERI`); basamaklı oranların "
+          "çarpımı gerçek oranın **kendisi**dir, artık terim yok.")
+
+    alt(f"gerçeğin bileşimi — yol {s(ANA_YOL)} (evre ÷ pencere oranları)")
+    bas = ["sezon", "evre", "gerçek oran"] + bilesen + ["çarpım", "yaşam dışı çarpan"]
+    sat = []
+    for sezon in v.sezonlar:
+        ayr = AYR(v, ANA_YOL, sezon)
+        kor(ek, "AYRIŞTIRMA/kaynak·ayrıştırma kolu", f"{sezon}: ayrıştırma E1 kolundan hesaplanmış",
+            ayr["ayristirma_kol"] == "E1")
+        for evre in EVRELER:
+            a = ayr["ayristirma"][evre]
+            if a["bilesenler"] is None:
+                raise Eksik(f"ayrıştırma {sezon} {evre}: bileşenler yok (pencerede talep yok)")
+            # küme denetimi çarpımdan ÖNCE: eksik ya da yeniden adlandırılmış bileşen korunum
+            # olarak düşmeli, çarpımda `KeyError` olarak değil
+            kor(ek, "AYRIŞTIRMA/bileşim·bileşen kümesi",
+                f"{sezon} {evre}: bileşenler `hakem.EGILIM_BILESENLERI` (sırasıyla)",
+                list(a["bilesenler"]) == bilesen)
+            if list(a["bilesenler"]) != bilesen:
+                continue
+            carpim = math.prod(a["bilesenler"][ad] for ad in bilesen)
+            sat.append([sezon, EVRE_ADLARI[evre], oran3(a["gercek"])]
+                       + [oran3(a["bilesenler"][ad]) for ad in bilesen]
+                       + [oran3(carpim), oran3(a["yasam_disi"])])
+            etiket = f"{sezon} {evre}"
+            kor(ek, "AYRIŞTIRMA/bileşim·çarpım gerçeği verir",
+                f"{etiket}: Π bileşen oranı = gerçek oran", yakin(carpim, a["gercek"], rtol=1e-9))
+            kor(ek, "AYRIŞTIRMA/bileşim·evre oranları pozitif",
+                f"{etiket}: gerçek ve tahmin oranı pozitif", a["gercek"] > 0 and a["tahmin"] > 0)
+            kor(ek, "AYRIŞTIRMA/bileşim·yaşam dışı çarpan",
+                f"{etiket}: yaşam dışı = gerçek ÷ (yaşam × statik)",
+                yakin(a["yasam_disi"],
+                      a["gercek"] / (a["bilesenler"]["yasam"] * a["bilesenler"]["statik"]), rtol=1e-9))
+            kor(ek, "AYRIŞTIRMA/bileşim·yanlılık basılan değerlerden",
+                f"{etiket}: yanlılık = tahmin ÷ gerçek",
+                yakin(a["yanlilik"], a["tahmin"] / a["gercek"], rtol=1e-9))
+            kor(ek, "AYRIŞTIRMA/bileşim·gerçek doğruluk satırıyla aynı",
+                f"{etiket}: gerçek oran doğruluk satırının gerçeğiyle aynı",
+                yakin(a["gercek"], SAT(v, ANA_YOL, sezon, "E1")[f"{evre}_gercek".replace("evre", "evre")],
+                      rtol=1e-9))
+            kor(ek, "AYRIŞTIRMA/bileşim·yanlılık doğrulukla aynı",
+                f"{etiket}: yanlılık doğruluğun `egilim_yanliligi`'ıyla aynı",
+                yakin(a["yanlilik"], KOL(v, ANA_YOL, sezon, ayr["ayristirma_kol"])
+                      ["egilim_yanliligi"][evre], rtol=1e-9))
+    tablo(bas, sat)
+
+    alt("düşüşün log payları (toplamı 1; negatif pay düşüşe karşı çalışan bileşen)")
+    bas = ["sezon", "evre"] + bilesen + ["toplam"]
+    sat = []
+    for sezon in v.sezonlar:
+        for evre in EVRELER:
+            a = AYR(v, ANA_YOL, sezon)["ayristirma"][evre]
+            if a["log_pay"] is None:
+                sat.append([sezon, EVRE_ADLARI[evre]] + ["—"] * (len(bilesen) + 1))
+                kor(ek, "AYRIŞTIRMA/log payı·düşüş yoksa pay yok",
+                    f"{sezon} {evre}: gerçek oran 1 ise log payı tanımsız", a["gercek"] == 1.0)
+                continue
+            paylar = [a["log_pay"][ad] for ad in bilesen]
+            toplam = yuv(sum(yuv(p, 3) for p in paylar), 3)
+            sat.append([sezon, EVRE_ADLARI[evre]] + [oran3(p) for p in paylar] + [oran3(toplam)])
+            etiket = f"{sezon} {evre}"
+            kor(ek, "AYRIŞTIRMA/log payı·toplamı 1", f"{etiket}: Σ log payı = 1",
+                yakin(sum(paylar), 1.0, rtol=1e-9))
+            kor(ek, "AYRIŞTIRMA/log payı·basılan toplam 1", f"{etiket}: basılan payların toplamı 1",
+                abs(toplam - 1.0) <= 0.002)
+            for ad in bilesen:
+                kor(ek, "AYRIŞTIRMA/log payı·tanım",
+                    f"{etiket} {ad}: log payı = log(oran) ÷ log(gerçek)",
+                    yakin(a["log_pay"][ad],
+                          math.log(a["bilesenler"][ad]) / math.log(a["gercek"]), rtol=1e-9))
+    tablo(bas, sat)
+
+    alt(f"kol başına yanlılık (tahmin ÷ gerçek; yol {s(ANA_YOL)}) — kola bağlı tek sayı")
+    bas = ["sezon", "kol"] + [EVRE_ADLARI[e] for e in EVRELER]
+    sat = []
+    for sezon in v.sezonlar:
+        for kol in KOLLAR:
+            k = KOL(v, ANA_YOL, sezon, kol)
+            sat.append([sezon, kol] + [oran3(k["egilim_yanliligi"][e]) for e in EVRELER])
+    tablo(bas, sat)
+
+    alt(f"gerçeğin bileşimi × alt kategori — yol {s(ANA_YOL)}, evre 2")
+    bas = ["sezon", "alt kategori", "gerçek oran"] + bilesen + ["çarpım"]
+    sat = []
+    for sezon in v.sezonlar:
+        ayr = AYR(v, ANA_YOL, sezon)["ayristirma"]["alt"]
+        for ad in sorted(ayr):
+            a = ayr[ad]["evre2"]
+            if a["bilesenler"] is None:
+                continue
+            carpim = math.prod(a["bilesenler"][x] for x in bilesen)
+            sat.append([sezon, ad, oran3(a["gercek"])]
+                       + [oran3(a["bilesenler"][x]) for x in bilesen] + [oran3(carpim)])
+            kor(ek, "AYRIŞTIRMA/bileşim·alt kategori çarpımı",
+                f"{sezon} {ad} evre 2: Π bileşen oranı = gerçek oran",
+                yakin(carpim, a["gercek"], rtol=1e-9))
+    tablo(bas, sat)
+
+
+# ---------------------------------------------------------------------------
+# PARA
+# ---------------------------------------------------------------------------
+
+MANSET = ("e3_eksi_e1", "E3 − E1", "eğriyi yanlış okumanın bedeli")
+FARK_SATIRLARI = (MANSET, ("e2a_eksi_e1", "E2a − E1", "katmanlı bağın getirisi"),
+                  ("e2b_eksi_e1", "E2b − E1", "regresyonla arındırmanın getirisi"))
+
+
+def _olcut_korunumlari(v: Veri, ek: list, etiket: str, o: dict) -> None:
+    """markdown `ozetle`sinin tanımları: basılan ölçütlerin kendi içinde tutarlılığı."""
+    kor(ek, "PARA/ölçüt·ciro toplamı", f"{etiket}: ciro toplamı = sezon + outlet",
+        yakin(o["ciro_toplam"], o["ciro_sezon"] + o["ciro_outlet"], rtol=1e-9))
+    kor(ek, "PARA/ölçüt·katkı tanımı", f"{etiket}: katkı = ciro toplamı − arz alış değeri",
+        yakin(o["katki"], o["ciro_toplam"] - o["arz_alis"], rtol=1e-9))
+    kor(ek, "PARA/ölçüt·çıkışta kalan", f"{etiket}: çıkışta kalan = mağaza + depo",
+        yakin(o["cikis_kalan_adet"], o["cikis_kalan_magaza_adet"] + o["cikis_kalan_depo_adet"],
+              rtol=1e-9))
+    kor(ek, "PARA/ölçüt·brüt kâr katkıdan büyük",
+        f"{etiket}: brüt kâr ≥ katkı (satılan alış ≤ arz alış)", o["brut_kar"] >= o["katki"])
+    kor(ek, "PARA/ölçüt·pozitif arz", f"{etiket}: arz adedi ve alış değeri pozitif",
+        o["arz_adet"] > 0 and o["arz_alis"] > 0)
+    kor(ek, "PARA/ölçüt·markdown cironun altında", f"{etiket}: markdown TL ciro toplamından küçük",
+        0 <= o["markdown_tl"] <= o["ciro_toplam"])
+    kor(ek, "PARA/ölçüt·indirilen option sayısı", f"{etiket}: indirilen option ≤ option sayısı",
+        0 <= o["indirilen_option"] <= o["option_sayisi"])
+
+
+def para_bolumu(v: Veri, ek: list) -> None:
+    print(f"Para ızgarası: {s(len(sabitler.YOLLAR))} yol × (Lumoda + {s(len(SEZONLAR))} sezon × "
+          f"({s(len(PARA_KOLLARI))} eğri kolu + `kural` kontrolü)) = {s(len(izgara_adlari()))} TAM koşu. "
+          "Eğriyi tüketen kol İndirim Takvimi'nin `opt` kolu; ölçüt sezon katkısıdır "
+          "(katkı = ciro toplamı − arz alış değeri).")
+    print(f"  {ANLATI_VARSAYIMLARI['ayni_mal']}.")
+    adlar = izgara_adlari()
+    kosular = v.oyun["kosular"]
+    kor(ek, "PARA/ızgara·eğri çakışması yok",
+        "aynı (yol, sezon) içinde iki kol aynı eğriyi taşımıyor", not v.oyun.get("egri_cakismasi"))
+    kodlar = {kosular[ad]["olcum_kodu"] for ad in adlar}
+    kor(ek, "PARA/ızgara·tek ölçüm kodu", "bütün koşular aynı ölçüm koduyla ölçülmüş", len(kodlar) == 1)
+    for ad in adlar:
+        r = kosular[ad]
+        kor(ek, "PARA/koşu·geçerli", f"{ad}: koşu geçerli", r.get("gecerli") is True)
+        kor(ek, "PARA/koşu·sözleşmeler", f"{ad}: {', '.join(KORUNUM_ALANLARI)}",
+            all((r.get("korunum") or {}).get(x) is True for x in KORUNUM_ALANLARI))
+        kor(ek, "PARA/koşu·option tablosu kayıtlı",
+            f"{ad}: ölçümün okuduğu option tablosu dosyası kayıtta", bool(r.get("option_tablosu")))
+        kor(ek, "PARA/koşu·yolunun Lumoda koşusuyla ölçülmüş",
+            f"{ad}: `lumoda_anahtar` yolunun Lumoda koşusunun anahtarı",
+            r.get("lumoda_anahtar") == (kosular.get(oyun.kosu_adi(r["yol"], LUMODA)) or {}).get("anahtar"))
+        _olcut_korunumlari(v, ek, ad, r["olcutler"])
+    for yol in v.yollar:
+        for sezon in v.sezonlar:
+            taban = OPT(v, yol, sezon, PARA_KOLLARI[0])["olcutler"]
+            kimlikler = set()
+            for kol in PARA_KOLLARI:
+                r = OPT(v, yol, sezon, kol)
+                etiket = f"yol {yol} {sezon} {kol}"
+                kor(ek, "PARA/aynı mal·arz alış değeri kollar arası aynı",
+                    f"{etiket}: arz alış değeri {PARA_KOLLARI[0]}'inkiyle bayt denki",
+                    r["olcutler"]["arz_alis"] == taban["arz_alis"])
+                kor(ek, "PARA/aynı mal·arz adedi kollar arası aynı",
+                    f"{etiket}: arz adedi {PARA_KOLLARI[0]}'inkiyle aynı",
+                    r["olcutler"]["arz_adet"] == taban["arz_adet"])
+                kor(ek, "PARA/aynı mal·option sayısı kollar arası aynı",
+                    f"{etiket}: option sayısı {PARA_KOLLARI[0]}'inkiyle aynı",
+                    r["olcutler"]["option_sayisi"] == taban["option_sayisi"])
+                kor(ek, "PARA/koşu·eğri etiketi", f"{etiket}: koşu kaydının `egri` alanı kol etiketi",
+                    r.get("egri") == kol)
+                kor(ek, "PARA/koşu·eğri kimliği var", f"{etiket}: enjekte edilen eğrinin içerik kimliği",
+                    bool(r.get("egri_kimlik")))
+                kimlikler.add(r.get("egri_kimlik"))
+            kor(ek, "PARA/koşu·eğri kimlikleri ayrışık",
+                f"yol {yol} {sezon}: dört kolun eğri kimliği birbirinden farklı",
+                len(kimlikler) == len(PARA_KOLLARI))
+
+    for sezon in (*v.sezonlar, TOPLAM):
+        alt(f"`opt` katkısı (M TL) — {SEZON_ADLARI[sezon]}")
+        bas = ["kol"] + [f"yol {s(int(p))}" for p in v.yollar] + ["yol medyanı"]
+        sat = []
+        for kol in (LUMODA, sabitler.KONTROL, *PARA_KOLLARI):
+            if kol == LUMODA and sezon != TOPLAM:
+                continue                       # Lumoda koşusu sezonlara bölünmez: yalnız toplam
+            degerler = [katki_mtl(v, p, sezon, kol) for p in v.yollar]
+            sat.append([kol] + [s(x, 2) for x in degerler] + [s(medyan(degerler, 2), 2)])
+        tablo(bas, sat)
+
+    alt("iki sezonun toplamı basılan sezon katkılarından")
+    bas = ["kol", "yol"] + [SEZON_ADLARI[z] for z in v.sezonlar] + ["toplam", "basılanların toplamı"]
+    sat = []
+    for kol in (sabitler.KONTROL, *PARA_KOLLARI):
+        for yol in v.yollar:
+            sezonluk = [katki_mtl(v, yol, z, kol) for z in v.sezonlar]
+            top = katki_mtl(v, yol, TOPLAM, kol)
+            elle = yuv(sum(yuv(x, 2) for x in sezonluk), 2)
+            sat.append([kol, s(int(yol))] + [s(x, 2) for x in sezonluk] + [s(top, 2), s(elle, 2)])
+            kor(ek, "PARA/toplam·sezonların toplamı",
+                f"yol {yol} {kol}: iki sezon toplamı basılan sezon katkılarının toplamı "
+                f"(bant {s(bant(len(sezonluk)), 3)} M TL)",
+                abs(yuv(top, 2) - elle) <= bant(len(sezonluk)))
+    tablo(bas, sat)
+
+    for sezon in (*v.sezonlar, TOPLAM):
+        b = (v.oyun.get("bedel") or {}).get(sezon)
+        if not b or "not" in b:
+            raise Eksik(f"bedel {sezon}: {b.get('not') if b else 'yok'}")
+        kor(ek, "PARA/bedel·anahtar kümesi",
+            f"{SEZON_ADLARI[sezon]}: bedel kaydı üç fark ve yan etki taşıyor",
+            set(b) == {a for a, _, _ in FARK_SATIRLARI} | {"yan_etki"})
+        if set(b) != {a for a, _, _ in FARK_SATIRLARI} | {"yan_etki"}:
+            continue
+        alt(f"E1'e göre fark (M TL) — {SEZON_ADLARI[sezon]}; her yol basılan iki katkıdan")
+        bas = ["fark", "ne"] + [f"yol {s(int(p))}" for p in v.yollar] + ["yol medyanı", "aynı yönde"]
+        sat = []
+        for anahtar, etiket, ne in FARK_SATIRLARI:
+            kol = etiket.split(" − ")[0]
+            farklar = [fark(katki_mtl(v, p, sezon, "E1"), katki_mtl(v, p, sezon, kol), 2)
+                       for p in v.yollar]
+            med = medyan(farklar, 2)
+            yonu = isaret(med)
+            ayni = sum(1 for x in farklar if isaret(x) == yonu)
+            sat.append([etiket, ne] + [isaretli(x, 2) for x in farklar] + [isaretli(med, 2),
+                                                                           f"{s(ayni)}/{s(len(farklar))}"])
+            kayit = b[anahtar]
+            kor(ek, "PARA/bedel·yol farkı basılan katkılardan",
+                f"{SEZON_ADLARI[sezon]} {etiket}: her yolun farkı basılan iki katkıdan "
+                "(kayıttaki farkla bir basım adımı içinde)",
+                all(abs(yuv(mtl(kayit["yol_farklari"][str(int(p))]), 2) - x) <= 0.01
+                    for p, x in zip(v.yollar, farklar)))
+            kor(ek, "PARA/bedel·medyan basılan farklardan",
+                f"{SEZON_ADLARI[sezon]} {etiket}: yol medyanı basılan farkların medyanı "
+                "(kayıttaki medyanla bir basım adımı içinde)",
+                abs(yuv(mtl(kayit["medyan"]), 2) - med) <= 0.01)
+            kor(ek, "PARA/bedel·yön basılan farklardan",
+                f"{SEZON_ADLARI[sezon]} {etiket}: kayıttaki yön basılan medyanın işareti",
+                kayit["yon"] == yonu)
+            kor(ek, "PARA/bedel·aynı yönde sayısı",
+                f"{SEZON_ADLARI[sezon]} {etiket}: kayıttaki yön sayısı basılan farklardan",
+                int(kayit["yon_sayisi"]) == ayni)
+            kor(ek, "PARA/bedel·yol sayısı", f"{SEZON_ADLARI[sezon]} {etiket}: beş yol",
+                int(kayit["yol_sayisi"]) == len(sabitler.YOLLAR))
+        tablo(bas, sat)
+
+    med_manset = medyan([fark(katki_mtl(v, p, TOPLAM, "E1"), katki_mtl(v, p, TOPLAM, "E3"), 2)
+                         for p in v.yollar], 2)
+    print(f"\nMANŞET · {MANSET[2]} ({MANSET[1]}, {SEZON_ADLARI[TOPLAM]}, yol medyanı): "
+          f"{isaretli(med_manset, 2)} M TL")
+    print("  Manşet yalnız test option'larının katkısındandır; test dışı option'lara akan ciro "
+          "aşağıdaki YAN ETKİ satırındadır ve manşete **girmez** (K6).")
+
+    alt("YAN ETKİ (test dışı option'ların ciro farkı, M TL) — ayrı satır, manşete girmez")
+    bas = ["fark"] + [f"yol {s(int(p))}" for p in v.yollar] + ["yol medyanı", "aynı yönde"]
+    sat = []
+    for anahtar, etiket, _ in FARK_SATIRLARI:
+        kol = etiket.split(" − ")[0]
+        farklar = [fark(yan_mtl(v, p, TOPLAM, "E1"), yan_mtl(v, p, TOPLAM, kol), 2) for p in v.yollar]
+        med = medyan(farklar, 2)
+        yonu = isaret(med)
+        ayni = sum(1 for x in farklar if isaret(x) == yonu)
+        sat.append([etiket] + [isaretli(x, 2) for x in farklar] + [isaretli(med, 2),
+                                                                   f"{s(ayni)}/{s(len(farklar))}"])
+        kayit = (v.oyun["bedel"][TOPLAM]["yan_etki"] or {})[anahtar]
+        kor(ek, "PARA/yan etki·yol farkı basılan değerlerden",
+            f"{etiket} yan etki: her yolun farkı basılan iki değerden",
+            all(abs(yuv(mtl(kayit["yol_farklari"][str(int(p))]), 2) - x) <= 0.01
+                for p, x in zip(v.yollar, farklar)))
+        kor(ek, "PARA/yan etki·medyan basılan farklardan", f"{etiket} yan etki: medyan basılan farklardan",
+            abs(yuv(mtl(kayit["medyan"]), 2) - med) <= 0.01)
+    tablo(bas, sat)
+    for sezon in (*v.sezonlar, TOPLAM):
+        kor(ek, "PARA/yan etki·ayrı anahtar",
+            f"{SEZON_ADLARI[sezon]}: yan etki bedel kaydında ayrı anahtar",
+            isinstance(v.oyun["bedel"][sezon].get("yan_etki"), dict))
+        if not isinstance(v.oyun["bedel"][sezon].get("yan_etki"), dict):
+            continue
+        for anahtar, etiket, _ in FARK_SATIRLARI:
+            b_, yan_ = v.oyun["bedel"][sezon], v.oyun["bedel"][sezon]["yan_etki"]
+            if anahtar not in b_ or anahtar not in yan_:
+                continue                      # `bedel·anahtar kümesi` korunumu bunu zaten düşürdü
+            kor(ek, "PARA/yan etki·manşetten ayrı",
+                f"{SEZON_ADLARI[sezon]} {etiket}: yan etki medyanı manşet medyanına eşit değil "
+                "(aynı sayı olsaydı biri öbürünü okuyordu)",
+                not yakin(b_[anahtar]["medyan"], yan_[anahtar]["medyan"], rtol=1e-12))
+
+    alt("Lumoda tabanına göre (M TL; iki sezon toplamı)")
+    bas = ["kol", "yol", "katkı", "Lumoda", "fark"]
+    sat = []
+    for kol in (sabitler.KONTROL, *PARA_KOLLARI):
+        for yol in v.yollar:
+            o, lum = katki_mtl(v, yol, TOPLAM, kol), katki_mtl(v, yol, TOPLAM, LUMODA)
+            sat.append([kol, s(int(yol)), s(o, 2), s(lum, 2), isaretli(fark(lum, o, 2), 2)])
+    tablo(bas, sat)
+
+    alt("öbür ölçütler (iki sezon toplamı; toplamsal ölçütler)")
+    bas = ["kol", "yol", "ciro toplamı", "brüt kâr", "markdown TL", "çıkışta kalan", "ölü stok",
+           "arz alış değeri"]
+    sat = []
+    for kol in (LUMODA, sabitler.KONTROL, *PARA_KOLLARI):
+        for yol in v.yollar:
+            o = TOP(v, yol, kol)["olcutler"]
+            sat.append([kol, s(int(yol)), s(mtl(o["ciro_toplam"]), 2), s(mtl(o["brut_kar"]), 2),
+                        s(mtl(o["markdown_tl"]), 2), s(o["cikis_kalan_adet"]),
+                        s(o["olu_stok_adet"]), s(mtl(o["arz_alis"]), 2)])
+            _olcut_korunumlari(v, ek, f"toplam yol {yol} {kol}", o)
+            kor(ek, "PARA/toplam·geçerli", f"toplam yol {yol} {kol}: var ve geçerli",
+                TOP(v, yol, kol).get("gecerli") is True)
+            kor(ek, "PARA/toplam·koşu listesi",
+                f"toplam yol {yol} {kol}: hangi koşulardan toplandığı kayıtlı",
+                bool(TOP(v, yol, kol).get("kosular")))
+    tablo(bas, sat)
+    for yol in v.yollar:
+        kor(ek, "PARA/toplam·kol kümesi", f"yol {yol}: toplamlar dört kol + kural + Lumoda",
+            set(v.oyun["toplamlar"][str(int(yol))]) == {*PARA_KOLLARI, sabitler.KONTROL, LUMODA})
+
+    alt("katkı farkı = ciro farkı (aynı mal: arz kollar arası birebir)")
+    bas = ["kol", "yol", "katkı farkı", "ciro farkı"]
+    sat = []
+    for kol in ("E2a", "E2b", "E3"):
+        for yol in v.yollar:
+            kf = fark(katki_mtl(v, yol, TOPLAM, "E1"), katki_mtl(v, yol, TOPLAM, kol), 2)
+            cf = fark(mtl(TOP(v, yol, "E1")["olcutler"]["ciro_toplam"]),
+                      mtl(TOP(v, yol, kol)["olcutler"]["ciro_toplam"]), 2)
+            sat.append([f"{kol} − E1", s(int(yol)), isaretli(kf, 2), isaretli(cf, 2)])
+            kor(ek, "PARA/aynı mal·katkı farkı ciro farkına eşit",
+                f"yol {yol} {kol} − E1: katkı farkı = ciro farkı (arz bayt denki olduğu için)",
+                abs(kf - cf) <= 0.01)
+    tablo(bas, sat)
+
+
+# ---------------------------------------------------------------------------
+# KONTROL
+# ---------------------------------------------------------------------------
+
+
+def _kal(v: Veri) -> dict:
+    if v.kalibrasyon is None:
+        raise Eksik("kalibrasyon.json (python -m yasam_egrisi.oyun para)")
+    return v.kalibrasyon
+
+
+def kontrol_bolumu(v: Veri, ek: list) -> None:
+    kal = _kal(v)
+    print("`kural` kontrol kolu (K5/F5): eğriyi **hiç tüketmez**, bu yüzden koşu anahtarı eğri "
+          "değişince değişmez ve (yol, sezon) başına tek koşudur. Eğri kollarının farkı bu tabana "
+          "karşı değil E1'e karşı okunur; `kural` ızgaranın kendi gürültüsünü gösterir.")
+    alfa = kal["kural"]["alfa"]
+    print(f"  Kalibrasyonun α'sı: {oran3(alfa)}; tekdüze oran: {y(kal['tekduze']['oran'])} "
+          f"(ölçüt: {kal['olcut']}).")
+
+    alt("`kural` koşuları")
+    bas = ["yol", "sezon", "α", "katkı (M TL)", "eğri alanı", "koşu adı"]
+    sat = []
+    sayi = 0
+    for yol in v.yollar:
+        for sezon in v.sezonlar:
+            r = KURAL(v, yol, sezon)
+            sayi += 1
+            sat.append([s(int(yol)), sezon, oran3(r["parametreler"].get("alfa")),
+                        s(mtl(r["olcutler"]["katki"]), 2), "yok" if "egri" not in r else r["egri"],
+                        r["ad"]])
+            etiket = f"yol {yol} {sezon}"
+            kor(ek, "KONTROL/kural·eğri görmez", f"{etiket}: `kural` kaydı eğri taşımıyor",
+                "egri" not in r and "egri_kimlik" not in r)
+            kor(ek, "KONTROL/kural·α kalibrasyondan", f"{etiket}: koşunun α'sı kalibrasyonun α'sı",
+                yakin(r["parametreler"].get("alfa"), alfa))
+            kor(ek, "KONTROL/kural·kol etiketi", f"{etiket}: koşunun kolu `kural`",
+                r["kol"] == sabitler.KONTROL)
+            kor(ek, "KONTROL/kural·ölçüm kodu", f"{etiket}: `opt` koşularıyla aynı ölçüm kodu",
+                r["olcum_kodu"] == OPT(v, yol, sezon, "E1")["olcum_kodu"])
+    tablo(bas, sat)
+    kor(ek, "KONTROL/kalibrasyon·ölçüm kodu", "kalibrasyon ızgarayla aynı ölçüm koduyla ölçülmüş",
+        kal.get("olcum_kodu") == OPT(v, ANA_YOL, v.sezonlar[0], "E1")["olcum_kodu"])
+    kor(ek, "KONTROL/kalibrasyon·ölçek", "kalibrasyon raporun ölçeğinde", kal.get("olcek") == v.olcek)
+
+    alt("`kural` ile eğri kolları (iki sezon toplamı, M TL)")
+    bas = ["yol", "kural", "E1", "E1 − kural", "E3", "E3 − kural"]
+    sat = []
+    for yol in v.yollar:
+        kr, e1, e3 = (katki_mtl(v, yol, TOPLAM, k) for k in (sabitler.KONTROL, "E1", "E3"))
+        sat.append([s(int(yol)), s(kr, 2), s(e1, 2), isaretli(fark(kr, e1, 2), 2), s(e3, 2),
+                    isaretli(fark(kr, e3, 2), 2)])
+    tablo(bas, sat)
+
+    for ad, etiket, bicim in (("kural", "α (kural kolunun indirim derinliği katsayısı)", oran3),
+                              ("tekduze", "tekdüze oran", lambda x: y(x))):
+        blok = kal[ad]
+        tab = [x for x in blok["tablo"] if x.get("gecerli") is not False]
+        if not tab:
+            raise Eksik(f"kalibrasyon {ad}: geçerli ızgara satırı yok")
+        alt(f"kalibrasyon ızgarası — {etiket}")
+        en_iyi = max(tab, key=lambda x: yuv(mtl(x["toplam"]), 2))
+        sat = []
+        for x in sorted(tab, key=lambda z: z["deger"]):
+            d = fark(mtl(en_iyi["toplam"]), mtl(x["toplam"]), 2)
+            pay = bolum(d, mtl(en_iyi["toplam"]), 2, 2)
+            sat.append([bicim(x["deger"]), s(mtl(x["toplam"]), 2), isaretli(d, 2),
+                        y(pay) if pay is not None else "—",
+                        "seçilen" if x is en_iyi else ""])
+        tablo([etiket, "iki kalibrasyon sezonunun toplamı (M TL)", "en iyiye fark", "payı", ""], sat)
+        secilen = blok["alfa"] if ad == "kural" else blok["oran"]
+        kor(ek, "KONTROL/kalibrasyon·seçilen en iyi satır",
+            f"{ad}: seçilen değer ızgaranın en yüksek toplamı", yakin(en_iyi["deger"], secilen))
+        kor(ek, "KONTROL/kalibrasyon·ızgara satır sayısı",
+            f"{ad}: ızgarada en az üç değer var (iç nokta seçilebilsin)", len(tab) >= 3)
+        kor(ek, "KONTROL/kalibrasyon·ızgara değerleri tekil",
+            f"{ad}: ızgarada aynı değer iki kez yok",
+            len({x["deger"] for x in tab}) == len(tab))
+        kor(ek, "KONTROL/kalibrasyon·ızgara ucunda değil",
+            f"{ad}: seçilen değer ızgaranın ucunda değil", blok.get("izgara_ucunda") is False)
+        ikinci = max((x for x in tab if x is not en_iyi), key=lambda x: yuv(mtl(x["toplam"]), 2))
+        aralik = fark(mtl(ikinci["toplam"]), mtl(en_iyi["toplam"]), 2)
+        oran = bolum(aralik, mtl(en_iyi["toplam"]), 2, 2)
+        print(f"  Tablo **düz**: en iyi ({bicim(en_iyi['deger'])}) ile ikinci "
+              f"({bicim(ikinci['deger'])}) arasındaki fark {s(aralik, 2)} M TL, yani {y(oran)}. "
+              "Kalibrasyon bir değer **seçti**; o değerin doğru olduğunu göstermedi.")
+
+
+# ---------------------------------------------------------------------------
+# SINIRLAR
+# ---------------------------------------------------------------------------
+
+
+def sinirlar_bolumu(v: Veri, ek: list) -> None:
+    sezon = v.sezonlar[0]
+    e0 = SAT(v, ANA_YOL, sezon, "E0")
+    e1 = SAT(v, ANA_YOL, sezon, "E1")
+    kuy = KOL(v, ANA_YOL, sezon, "E1")["kuyruk"]
+    print("1. **Eğrinin biçimi bu veri setinde hediye** (F2): gizli gerçeğin eğilimi okunabiliyor ve "
+          "kahin kolu (E3) kurulabiliyor. Gerçek hayatta kimsenin elinde yok; bu yüzden E3 bir hedef "
+          "değil, üst sınırdır.")
+    print("2. **WAPE asimetriktir**: fazla tahmin sınırsız, eksik tahmin en çok 1 cezalanır. "
+          f"{sezon} yol {s(ANA_YOL)}'da E0 eksik tahmin ediyor (evre 1 yanlılığı "
+          f"{oran3(e0['yanlilik_evre1'])}), E1 fazla ({oran3(e1['yanlilik_evre1'])}); bu yüzden her "
+          "E0 karşılaştırması simetrik sütunla **birlikte** okunur "
+          f"(E0 {oran3(e0['wape'])} | {oran3(e0['simetrik_wape'])}, "
+          f"E1 {oran3(e1['wape'])} | {oran3(e1['simetrik_wape'])}).")
+    print("3. **İki düzeltme birbirine baskın değil**: ölçütler onları aynı sıraya koymuyor. Rapor "
+          "ölçüt başına en iyi kolu ayrı basar; tek ölçütle kurulmuş bir üstünlük satırı yok.")
+    print("4. **Ayrıştırma gerçeğin bileşimidir**, kolun hatasının yeri değil (Görev 6 bulgusu): "
+          "kollar tek eğri üretir, hatayı bileşenlere paylaştırmanın dürüst yolu yok.")
+    print("5. **Evre ÷ pencere kuralı** tanı notunun AW24 karar gününden türetildi ve SS25'e "
+          "ölçülmeden uygulandı; KEŞİF'teki λ0 payları o kuralın her sezonda ne kadar talep gördüğünü "
+          "ölçer.")
+    print(f"6. **Kuyruk hafif**: lansmandan {s(olcutler.KUYRUK_HAFTASI)}. hafta ve sonrası "
+          f"{sezon} yol {s(ANA_YOL)}'da λ0 ağırlığının yalnız {y(kuy['agirlik_payi'])}'ı "
+          f"({s(int(kuy['n']))} grup-hafta çifti). Kuyruk satırı bu yüzden **ağırlıksız** verilir ve "
+          "birleşik ölçütü hemen hiç hareket ettirmez.")
+    print("7. **Maruziyetin sınırı**: option'ın kendi bedenlerinin stoksuzluğu maruziyete girmez "
+          "(o hücrenin kendi sansürü) ve maruziyetten bağımsız ikame akışı ölçülemez.")
+    print("8. **Kalibrasyon düz**: KONTROL'deki ızgarada en iyi ile ikincinin farkı binde mertebesinde; "
+          "`kural` kolunun α'sı seçildi, bulunmadı.")
+    print("9. **Para ölçümü İndirim Takvimi'nin `opt` koluna bağlıdır**: eğri oraya enjekte edilir, "
+          "karar o vakanın kuralıyla verilir. Başka bir karar zincirinde (alım planı, RPT) aynı eğri "
+          "farklı para üretir; bu rapor onu ölçmez.")
+    print("10. **Yollar bir dağılım değildir**: beş talep yolu aynı dünyanın beş çekilişidir, "
+          "güven aralığı değil. Rapor bu yüzden yol medyanını ve kaç yolda aynı yönde olduğunu basar.")
+    kor(ek, "SINIRLAR/asimetri·E0 eksik tahmin ediyor",
+        f"{sezon}: E0 evre 1 yanlılığı 1'in altında (eksik tahmin), E1 üstünde",
+        e0["yanlilik_evre1"] < 1.0 < e1["yanlilik_evre1"])
+    kor(ek, "SINIRLAR/kuyruk·hafif", f"{sezon}: kuyruk λ0 payı %5'in altında",
+        kuy["agirlik_payi"] < 0.05)
+    kor(ek, "SINIRLAR/kuyruk·ağırlıksız sayılar var",
+        f"{sezon}: kuyruk satırı ağırlıksız medyan ve ortalama taşıyor",
+        kuy.get("medyan") is not None and kuy.get("ort_mutlak") is not None)
+
+    alt("anlatı varsayımları (veriden gelmeyen tanımlar)")
+    for ad, metin in ANLATI_VARSAYIMLARI.items():
+        print(f"  {ad}: {metin}")
+
+    alt("korunum")
+    ornek, tur = korunum(ek)
+    print(f"  {s(ornek)} denetim tuttu ({s(tur)} ayrık korunum türü, {s(ornek)} örnek): basılan "
+          "toplamların ve oranların kendi içinde tutarlılığı, çapraz kaynaklar (analiz.json ↔ "
+          "oyun.json, doğruluk satırı ↔ kırılım, bedel kaydı ↔ basılan katkılar), koşu sözleşmeleri, "
+          "aynı mal (arz kollar arası birebir) ve kalibrasyonun seçtiği değer.")
+    print(f"  Taban: en az {s(KORUNUM_TABANI)} korunum örneği. Bir tür birçok hücrede koşar "
+          "(ör. kapsam denetimi bütün doğruluk satırlarında): sayım bu yüzden iki sayıdır.")
+    print("  Her fark satırı aynı raporda basılı iki sayıdan elle yeniden hesaplanabilir "
+          "(para iki ondalık M TL, ölçüt oranları üç ondalık).")
+
+
+# ---------------------------------------------------------------------------
+# Gövde ve CLI
+# ---------------------------------------------------------------------------
+
+BOLUMLER = [("KEŞİF", kesif_bolumu), ("DOĞRULUK", dogruluk_bolumu), ("AYRIŞTIRMA", ayristirma_bolumu),
+            ("PARA", para_bolumu), ("KONTROL", kontrol_bolumu), ("SINIRLAR", sinirlar_bolumu)]
+
+
+def govde(v: Veri) -> None:
+    """Bütün bölümler sırasıyla; korunum sayımı SINIRLAR'ın sonunda (tutmazsa `AssertionError`).
+    Taslakta `Eksik` veren bölüm atlanır ve korunum sayımı yapılmaz."""
+    print("Ürün Yaşam Eğrisi — v4 raporu. Kaynak: cikti/oyun.json (python -m yasam_egrisi.oyun "
+          "dogruluk / para), cikti/analiz.json (python analiz.py), cikti/kalibrasyon.json.")
+    print(f"Ölçek {v.olcek}; kollar {', '.join(KOLLAR)}; para kolları {', '.join(PARA_KOLLARI)} "
+          f"(E0 para kolu değildir: naif yol, yayımlanacak öneri değil); tüketici "
+          f"`{sabitler.TUKETICI}`, kontrol `{sabitler.KONTROL}`.")
+    ek: list = []
+    atlanan = []
+    for ad, islev in BOLUMLER:
+        baslik(ad)
+        try:
+            islev(v, ek)
+        except Eksik as e:
+            if not v.taslak:
+                raise
+            print(f"  [eksik: {'; '.join(e.neler)}]")
+            atlanan.append(ad)
+    if v.taslak:
+        print(f"\nTASLAK: {s(len(v.eksik))} eksik ya da eski girdi, {s(len(atlanan))} bölüm atlandı "
+              "(bu çıktı yazılara kaynak olamaz):")
+        for e in v.eksik:
+            print(f"  {e}")
+        if "SINIRLAR" in atlanan:
+            return
+        return
+    korunum(ek)
+
+
+def yaz(ortam=None, taslak: bool = False) -> str:
+    """Raporu üretir, `cikti/rapor.txt`'e yazar ve metni döner. Korunum tutmazsa `AssertionError`,
+    girdi eksikse `Eksik` (kesin kipte) ve **dosya yazılmaz**."""
+    ortam = ortam or ortam_modulu.kur()
+    v = hazirla(ortam, taslak=taslak)
+    metin = io.StringIO()
+    with contextlib.redirect_stdout(metin):
+        govde(v)
+    icerik = metin.getvalue()
+    hedef = Path(ortam.cikti) / RAPOR_ADI
+    hedef.parent.mkdir(parents=True, exist_ok=True)
+    hedef.write_text(icerik, encoding="utf-8")
+    return icerik
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="rapor.py", description=__doc__.split("\n")[0])
+    p.add_argument("--taslak", action="store_true", help="eksik ya da eski girdiyle biçim denetimi")
+    p.add_argument("--kucuk", action="store_true", help="KÜÇÜK ölçeğin çıktıları (her zaman taslak)")
+    a = p.parse_args(argv)
+    # `oyun._ortam` KÜÇÜK ölçekte `cikti/kucuk`a bakar (ızgaranın yazdığı yer); TAM'da `cikti`
+    ortam = oyun._ortam("kucuk") if a.kucuk else ortam_modulu.kur()
+    taslak = a.taslak or a.kucuk
+    try:
+        metin = yaz(ortam, taslak=taslak)
+    except Eksik as e:
+        print("Eksik:\n  " + "\n  ".join(e.neler), file=sys.stderr)
+        return 1
+    except AssertionError as e:
+        print(e, file=sys.stderr)
+        return 1
+    sys.stdout.write(metin)
+    print(f"\n({Path(ortam.cikti) / RAPOR_ADI} yazıldı)", file=sys.stderr)
+    return 2 if taslak else 0
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main())
