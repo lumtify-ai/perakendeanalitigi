@@ -461,10 +461,10 @@ def test_aw24_yasam_orani():
     assert oran("lam0_egilim") == pytest.approx(hizali_hedef, abs=1e-6)
     assert oran("lam0") == pytest.approx(hizali_gun, abs=1e-6)
     assert max(abs(a - b) for a, b in zip(hizali_hedef, hizali_gun)) > 0.005    # karakter çıkarımı sınırı gözle görülür
-    assert oran("lam0_egilim") == pytest.approx(gun_egilim, abs=0.03)    # gün pencereleriyle yalnız yuvarlama farkı
+    assert oran("lam0_egilim") == pytest.approx(gun_egilim, abs=0.03)    # GEVŞEK SAĞLAMA (asıl koruma yukarıdaki 1e-6): pencere yuvarlaması kadar fark kalır
     assert gun_egilim != pytest.approx(gun, abs=1e-4)                    # karakter çıkarımı bir şey değiştiriyor
-    assert gun == pytest.approx(NOT_ORANI, abs=0.02)                  # notun ölçümüne yakın, birebir değil
-    assert oran("lam0") == pytest.approx(gun, abs=0.03)               # tablo, yuvarlamaya kadar aynı şeyi ölçer
+    assert gun == pytest.approx(NOT_ORANI, abs=0.02)                  # GEVŞEK SAĞLAMA: notun ölçümüne yakın, birebir değil
+    assert oran("lam0") == pytest.approx(gun, abs=0.03)               # GEVŞEK SAĞLAMA: yuvarlamaya kadar aynı şey (karakter farkını ayırmaz)
 
     # tanımsız hücre-gün sayıları (deterministik) ve ayrıştırmanın motoru tuttuğu (hesapla içinde denetlenir)
     assert e.bilgi["kapali_hucre_gun"] > 0 and e.bilgi["lansman_oncesi_hucre_gun"] > 0

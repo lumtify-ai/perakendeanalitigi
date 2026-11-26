@@ -349,7 +349,7 @@ def _heterojen(hucre, h):
 
 def test_ayristirma_carpimsal_tam():
     """Hücreye özgü profillerde (bileşim kayması) bile bileşen oranlarının çarpımı **gerçek eğri**nin
-    evre ÷ pencere oranına, hata bileşenlerinin çarpımı yanlılığa eşittir: artık terim yok. Gerçek
+    evre ÷ pencere oranına eşittir ve log payları 1'e toplanır: artık terim yok. Gerçek
     oran `dogruluk`un `lam0_egilim` zincirinden gelir (ayrıştırma basamak zincirlerinden): iki yol."""
     g1 = ("A", "U", 1, [1.0, 2.0, 5.0, 1.5, 0.7, 3.0], {"yasam": lambda h: 0.85 ** h,
                                                           "suruklenme": lambda h: 1 - 0.01 * h}, _bir)
@@ -366,13 +366,13 @@ def test_ayristirma_carpimsal_tam():
         assert r["tahmin"] == pytest.approx(d[anahtar]["tahmin"], rel=1e-12)
         assert math.prod(r["bilesenler"].values()) == pytest.approx(d[anahtar]["gercek"], rel=1e-12)
         assert r["yanlilik"] == pytest.approx(d["egilim_yanliligi"][evre], rel=1e-12)
-        assert math.prod(r["hata"].values()) == pytest.approx(r["yanlilik"], rel=1e-12)
-        assert set(r["hata"]) == set(LADDER)
+        assert sum(r["log_pay"].values()) == pytest.approx(1.0, rel=1e-12)
+        assert set(r["log_pay"]) == set(LADDER) and "hata" not in r
         for alt in ("A", "B"):
             ra = s["alt"][alt][evre]
             assert math.prod(ra["bilesenler"].values()) == pytest.approx(d["alt"][alt][anahtar]["gercek"],
                                                                          rel=1e-12)
-            assert math.prod(ra["hata"].values()) == pytest.approx(ra["yanlilik"], rel=1e-12)
+            assert sum(ra["log_pay"].values()) == pytest.approx(1.0, rel=1e-12)
     # ayırt edicilik: bu oyuncakta bileşim kayması gerçek (hücrelerin ortalama oranı ≠ havuz oranı)
     # ve bileşenlerden biri düşürülse çarpım tutmazdı
     b = s["evre2"]["bilesenler"]
@@ -380,22 +380,44 @@ def test_ayristirma_carpimsal_tam():
     assert abs(b["magaza_gun"] - 1) > 1e-3 and abs(b["mevsim"] - 1) > 1e-3
 
 
-def test_hata_bilesenleri_yasam_haric_hedefin_payini_tasir():
-    """Hata ayrışması: yaşam kalemi tahmini yaşam bileşenine böler, ötekiler gerçek orandaki payın
-    tersidir. Eğri yalnız yaşamı taşıyorsa (kapalı biçimli) yaşam kalemi 1'e yakın, hata ötekilerden gelir."""
+def test_bilesenler_gercegin_bilesimidir_kola_bagli_degildir():
+    """İkincil çıktı **gerçeğin eğiliminin neden oluştuğunu** söyler, bir kolun hatasının nerede olduğunu değil
+    (kollar tek eğri üretir; bileşenleri yoktur). Sınanan üç şey: log payları `log r_k ÷ log gerçek` (elle,
+    kapalı biçimli); yaşam dışı çarpım `yasam_disi`; ve bileşenlerin, log payların **kolun eğrisinden bağımsız**
+    olması (iki çok farklı eğri aynı bileşimi verir; yalnız `tahmin`/`yanlilik` oynar)."""
     g = ("A", "U", 1, [1.0, 2.0, 5.0], AYRIK, _bir)
     e = _tablo([g])
-    yasam = np.array([AYRIK["yasam"](h) for h in range(H)])
-    egri = _egri({("A", 1): yasam / yasam[0]})                   # eğri yalnız yaşam
-    s = olcutler.ayristir(egri, e, evreler={1: EVRE})
-    r = s["evre1"]
-    assert r["hata"]["yasam"] == pytest.approx(1.0, abs=1e-12)
-    for ad in LADDER:
-        if ad != "yasam":
-            assert r["hata"][ad] == pytest.approx(1 / r["bilesenler"][ad], rel=1e-12)
-    assert r["yanlilik"] == pytest.approx(math.prod(r["hata"].values()), rel=1e-12)
-    assert abs(r["yanlilik"] - 1) > 1e-3 and r["yanlilik"] == pytest.approx(
-        1 / math.prod(v for k, v in r["bilesenler"].items() if k != "yasam"), rel=1e-12)
+    beklenen, (r1, r2) = _ladder_beklenen(AYRIK, EVRE)
+    iyi = olcutler.ayristir(_egri({("A", 1): _gercek_ayrik()}), e, evreler={1: EVRE})
+    kotu = olcutler.ayristir(_egri({("A", 1): np.linspace(1, 3, H)}), e, evreler={1: EVRE})
+    for k, (ev, gercek) in enumerate((("evre1", r1), ("evre2", r2))):
+        for ad in LADDER:
+            assert iyi[ev]["log_pay"][ad] == pytest.approx(math.log(beklenen[ad][k]) / math.log(gercek), rel=1e-12)
+        assert iyi[ev]["yasam_disi"] == pytest.approx(gercek / beklenen["yasam"][k] / beklenen["statik"][k], rel=1e-12)
+        assert kotu[ev]["bilesenler"] == iyi[ev]["bilesenler"] and kotu[ev]["log_pay"] == iyi[ev]["log_pay"]
+        assert kotu[ev]["yanlilik"] != pytest.approx(iyi[ev]["yanlilik"], abs=0.1)     # kola bağlı olan yalnız bu
+    assert abs(iyi["evre1"]["log_pay"]["yasam"] - 1) > 0.05           # öteki bileşenler payı 1'den ayırıyor (pay 1'i aşabilir)
+
+
+def test_simetrik_wape_kisir_tahmin_ve_fazla_tahmini_esit_sayar():
+    """WAPE `|c÷t − 1|` asimetriktir (fazla tahmin sınırsız, eksik tahmin ≤ 1); `simetrik_wape` λ0 ağırlıklı
+    `|log(c÷t)|`dir. k kat fazla ve k kat eksik tahmin simetrikte eşit, WAPE'de eşit değil."""
+    a = _a1()
+    e = _tablo([a])
+    t = _gercek(a)
+    yuksek = olcutler.dogruluk(_egri({("A", 1): t * 3.0}), e, evreler={1: EVRE})
+    dusuk = olcutler.dogruluk(_egri({("A", 1): t / 3.0}), e, evreler={1: EVRE})
+    assert yuksek["wape"] == pytest.approx(2.0, rel=1e-12) and dusuk["wape"] == pytest.approx(2 / 3, rel=1e-12)
+    assert yuksek["simetrik_wape"] == pytest.approx(math.log(3), rel=1e-12)
+    assert dusuk["simetrik_wape"] == pytest.approx(math.log(3), rel=1e-12)
+    a, b = _a1(), _b1()
+    e = _tablo([a, b])
+    c = _gercek(a) * np.where(np.arange(H) < 5, 1.3, 1.0)
+    s = olcutler.dogruluk(_egri({("A", 1): c, ("B", 1): _gercek(b)}), e, evreler={1: EVRE})
+    w_a, w_b = _agirlik(a), _agirlik(b)
+    assert s["simetrik_wape"] == pytest.approx(math.log(1.3) * w_a[:5].sum() / (w_a.sum() + w_b.sum()), rel=1e-12)
+    assert s["alt"]["A"]["simetrik_wape"] == pytest.approx(math.log(1.3) * w_a[:5].sum() / w_a.sum(), rel=1e-12)
+    assert s["alt"]["B"]["simetrik_wape"] == pytest.approx(0.0, abs=1e-12)
 
 
 def test_ayristirma_tutarsiz_tabloyu_reddeder():
@@ -527,6 +549,10 @@ GERCEK_AW24 = {"E0": (0.4270, 0.558, 1.206, 1.1753, 1.9000), "E1": (0.2599, 1.20
                "E2a": (0.2339, 1.138, 1.123, 1.1602, 0.5829), "E2b": (0.2342, 1.138, 1.212, 1.5627, 1.6626),
                "E3": (0.0, 1.0, 1.0, 1.0, 0.0)}
 GERCEK_ORAN_AW24 = (0.6120, 0.2575)
+# Simetrik companion `|log(c÷t)|` λ0 ağırlıklı: sıralama WAPE'ninkinden FARKLI (E2a, E1'den kötü; E2b en iyi)
+GERCEK_SIMETRIK_AW24 = {"E0": 0.6298, "E1": 0.1946, "E2a": 0.2022, "E2b": 0.1818, "E3": 0.0}
+# Gerçek eğilimin log payları (evre 1, evre 2): düşüşün yaşam bileşenine düşen payı; ürünün kendi eğrisi ≈ %100
+GERCEK_LOG_PAY = (1.0123, 0.9994)
 TOL_OLCUM = 0.002
 
 
@@ -568,12 +594,20 @@ def test_gercek_veri_yol0_aw24():
     assert ol["E2b"]["kuyruk"]["ort_mutlak"] > ol["E1"]["kuyruk"]["ort_mutlak"] > ol["E2a"]["kuyruk"]["ort_mutlak"]
     assert ol["E2b"]["kuyruk"]["agirlik_payi"] < 0.02 and ol["E2b"]["kuyruk"]["n"] == 121
     assert abs(ol["E2b"]["wape"] - ol["E2a"]["wape"]) < 0.001
-    # ayrıştırma (E1): hata yaşam kaleminde toplanır, çarpımlar tam (gerçek veride de)
+    # simetrik ölçü yanında: E0'ı (kısmen eksik tahmin) lehine çekmez
+    for ad, v in GERCEK_SIMETRIK_AW24.items():
+        assert ol[ad]["simetrik_wape"] == pytest.approx(v, abs=TOL_OLCUM), ad
+    assert ol["E0"]["simetrik_wape"] > ol["E1"]["simetrik_wape"]
+    # ayrıştırma: GERÇEĞİN bileşimi (kola bağlı değil); çarpımlar tam, log payları 1'e toplanır
     s = olcutler.ayristir(egri.uret("E1", k, mar), e)
+    s2 = olcutler.ayristir(egri.uret("E2b", k, mar), e)
     d = ol["E1"]
-    for evre, anahtar, yasam, hata in (("evre1", "evre1_pencere", 0.6083, 1.2096), ("evre2", "evre2_pencere", 0.2577, 1.4997)):
+    for evre, anahtar, yasam, pay in (("evre1", "evre1_pencere", 0.6083, GERCEK_LOG_PAY[0]),
+                                      ("evre2", "evre2_pencere", 0.2577, GERCEK_LOG_PAY[1])):
         assert math.prod(s[evre]["bilesenler"].values()) == pytest.approx(d[anahtar]["gercek"], rel=1e-9)
-        assert math.prod(s[evre]["hata"].values()) == pytest.approx(d["egilim_yanliligi"][evre], rel=1e-9)
+        assert sum(s[evre]["log_pay"].values()) == pytest.approx(1.0, rel=1e-9)
         assert s[evre]["bilesenler"]["yasam"] == pytest.approx(yasam, abs=TOL_OLCUM)
-        assert s[evre]["hata"]["yasam"] == pytest.approx(hata, abs=TOL_OLCUM)
-        assert max(abs(v - 1) for ad, v in s[evre]["hata"].items() if ad != "yasam") < 0.07
+        assert s[evre]["log_pay"]["yasam"] == pytest.approx(pay, abs=TOL_OLCUM)
+        # bu, E1'in hatası değil gerçeğin bileşimidir: iki kolda aynı sayı (tanım gereği, bir bulgu sayılmaz)
+        assert s2[evre]["bilesenler"] == s[evre]["bilesenler"]
+        assert s2[evre]["yanlilik"] != pytest.approx(s[evre]["yanlilik"], abs=0.02)      # kola bağlı olan yalnız bu

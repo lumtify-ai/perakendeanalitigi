@@ -1,7 +1,7 @@
-"""Ölçütler: eğri ne kadar yanlış, hata nerede, parasal bedel ne (spec K4, K6, §8 R5/R6).
+"""Ölçütler: eğri ne kadar yanlış, gerçeğin bileşimi, parasal bedel ne (spec K4, K6, §8 R5/R6).
 
     dogruluk(egri, e, ...)   dict   birincil: λ0 ağırlıklı WAPE + evre ÷ pencere oranı + haftalık/kuyruk dökümü
-    ayristir(egri, e, ...)   dict   ikincil: hatanın bileşenleri (yaşam / mevsim / mağaza-gün / ...), artık yok
+    ayristir(egri, e, ...)   dict   ikincil: GERÇEK eğilimin bileşimi (yaşam / mevsim / mağaza-gün / ...), artık yok
     bedel(katki, yan_etki)   dict   para: E3−E1 (manşet), E2a−E1, E2b−E1; yol medyanı ve yön sayısı
     evre_haftalari(...)      Evre   yayımlanan sezon tarihlerinden evre ve pencere haftaları (`EVRELER`)
 
@@ -16,6 +16,43 @@ ağırlık `e.tablo["lam0"]`dır (karakter dahil; talebin gerçek büyüklüğü
 kategori başına bir kez çekilir, dalga boyutu yoktur (F3): dalgalar λ0 ağırlıklı toplanır, `alt` kırılımı
 dalgasızdır. Tahmin eğrisi tüketicinin okuma kuralıyla okunur (`markdown.ogrenme`: alt kategori eğrisi, yoksa
 üst kategori, yoksa line, yoksa düz 1; son haftanın ötesi son değer).
+
+**WAPE (haftalık oran).** Eğri `carpan(h)` lansmanın 0. haftasına göredir; gerçek eğriyle oranı `c(h) ÷ t(h)`
+grubun o haftadaki **talebini** o kadar çarpar. Grup-hafta talebi `w` (λ0) olduğundan
+`WAPE = Σ w·|c ÷ t − 1| ÷ Σ w` (= Σ|tahmin − gerçek| ÷ Σ gerçek). **Asimetriktir:** fazla tahmin sınırsız,
+eksik tahmin en çok 1 (c = 0) cezalanır; fazla tahmin eden kollara (E1, E2b) karşı kısmen eksik tahmin eden E0'ı
+(evre 1 yanlılığı 0,558) hafifçe kayırır. Bu yüzden yanında `simetrik_wape = Σ w·|log(c ÷ t)| ÷ Σ w` verilir
+(k kat fazla ve k kat eksik eşit); E0 ile öbür kolların her karşılaştırması ikisini birlikte okumalıdır. Ölçülen hafta: gerçek eğrinin tanımlı olduğu
+ve `w > 0` olan hafta; gerçek eğrinin bittiği yerin ötesi ölçülmez (`kapsam`).
+
+**Evre ÷ pencere** (tanı notu §4): evre ve pencerede eğrinin hafta ortalaması, evre ÷ pencere (yarı açık
+`[bas, son)` haftalar; `Evre`). Alt kategoriler/dalgalar **pencere λ0'ıyla** toplanır (grubun evre talebi =
+pencere talebi × oran): havuz oranı `Σ w_pencere · oran ÷ Σ w_pencere`. `egilim_yanliligi` = tahmin ÷ gerçek.
+
+**Haftalık döküm ve kuyruk (R6).** λ0 ağırlığı geç haftaları hafifletir; bu yüzden `haftalik` her hafta için
+**ağırlıksız** sayıları da verir (`n` grup, `medyan` = c÷t medyanı, `ort_mutlak` = ortalama |c÷t − 1|;
+yanında ağırlıklı karşılığı ve haftanın ağırlık payı) ve `kuyruk` `kuyruk_hafta` ve sonrasını (grup-hafta
+çiftleri üstünde, ağırlıksız) ayrı satır yapar. E2b'nin geç haftalarda E1'in üstüne çıkması bu satırda
+görünür, birleşik ölçüde değil.
+
+**Ayrıştırma (ikincil).** `hakem` tablosunda `s_k = gun × Π_(j≤k) bileşen_j` kısmi çarpımları (`s_0 = gun`)
+her biri bir "eğri"dir (`gercek_egri(sutun=s_k)`): bileşen `k`'nın **koşullu** eğrisi `eğri_k ÷ eğri_(k-1)`.
+Basamaklı oran `R_k` = `s_k` eğrisinin evre ÷ pencere oranı, bileşenin oranı `r_k = R_k ÷ R_(k-1)`, `R_0 = 1`.
+Teleskop: `Π r_k = R_6` = gerçek oran, **artık terim yok**; havuzlama `R_k` üstündedir (λ0 ağırlıklı
+ortalama), böylece havuz için de tamdır. Sıra `hakem.EGILIM_BILESENLERI`'dir (statik, yaşam, sürüklenme,
+mevsim, mağaza-gün, kanibalizasyon); `takvim_gunu` eğilimin dışındadır. `statik` hücre ölçeği ve hücre
+bileşimi kaymasıdır (hafta başına sabit hücre kümesinde 1'e yakındır). Her bileşen kendinden öncekilere
+koşulludur: ayrık bileşenlerde basamaklar sıradan bağımsızdır, hücreye özgü bileşenlerde sıraya bağlıdır.
+
+**Bu çıktı neyi söyler, neyi söylemez.** Kollar tek bir eğri üretir; yaşam, mevsim ve takvimi birlikte
+taşımak zorundadır (vakanın önermesi) ve eğrinin bileşeni yoktur. Bu yüzden bir kolun hatasını bileşenlere
+**paylaştırmanın dürüst yolu yok**: bileşenleri kolun kendi eğrisinden türetmek imkânsız, gerçeğin
+bileşenlerinden türetmek ise her kola aynı sayıyı verir ve "hata yaşamdadır" sonucunu tanım gereği doğurur.
+`ayristir` bu yüzden **gerçeğin eğiliminin neyden oluştuğunu** söyler: `bilesenler` (r_k, çarpımı `gercek`),
+`log_pay` (`log r_k ÷ log gerçek`, toplamı 1: düşüşün ne kadarı ürünün kendi eğrisi, ne kadarı mevsim, mağaza-gün
+...) ve `yasam_disi` (yaşam ve statik dışındaki bileşenlerin çarpımı: salt yaşam eğrisinin kaçıracağı çarpan).
+`bilesenler`, `log_pay`, `yasam_disi` **kola bağlı değildir** (testle sabit); kola bağlı olan yalnız `tahmin` ve
+`yanlilik = tahmin ÷ gerçek` sayılarıdır. "Hata yaşam bileşenindedir" türü cümle bu çıktıdan çıkarılamaz.
 
 **WAPE (haftalık oran).** Eğri `carpan(h)` lansmanın 0. haftasına göredir; gerçek eğriyle oranı `c(h) ÷ t(h)`
 grubun o haftadaki **talebini** o kadar çarpar. Grup-hafta talebi `w` (λ0) olduğundan
@@ -210,16 +247,18 @@ def _havuz_orani(gruplar: list[_Grup], seriler: list[np.ndarray]) -> tuple[float
 
 def _ayri_ve_havuz(gruplar: list[_Grup]) -> dict:
     """Bir grup kümesi için WAPE ve evre sayıları (dalgalar bu kümede toplanır)."""
-    pay = payda = olculen = toplam = 0.0
+    pay = log_pay = olculen = toplam = 0.0
     for g in gruplar:
         n = min(len(g.t), len(g.w))
         w = g.w[:n]
         h = np.arange(n)
         oran = g.c[np.clip(h, 0, len(g.c) - 1)] / g.t[:n]
         pay += float((w * np.abs(oran - 1)).sum())
+        log_pay += float((w * np.abs(np.log(oran))).sum())
         olculen += float(w.sum())
         toplam += float(g.w.sum())
-    sonuc = {"wape": pay / olculen if olculen > 0 else None, "lam0": toplam}
+    sonuc = {"wape": pay / olculen if olculen > 0 else None,
+              "simetrik_wape": log_pay / olculen if olculen > 0 else None, "lam0": toplam}
     t = _havuz_orani(gruplar, [g.t for g in gruplar])
     c = _havuz_orani(gruplar, [g.c for g in gruplar])
     for i, ad in enumerate(("evre1_pencere", "evre2_pencere")):
@@ -300,7 +339,7 @@ def _basamak_egrileri(e: hakem.Egilim) -> list[pd.DataFrame]:
 
 
 def _evre_ayristir(gruplar: list[_Grup], ladder: list[list[np.ndarray]], i: int) -> dict:
-    """Bir evre için (`i` = 0, 1) havuz basamak oranları, bileşen oranları ve hata bileşenleri.
+    """Bir evre için (`i` = 0, 1) havuz basamak oranları, bileşen oranları ve log payları.
     `ladder[k][g]`: `s_(k+1)` eğrisinin `g`. grup için dizisi."""
     def havuz(seriler):
         o = _havuz_orani(gruplar, seriler)
@@ -309,18 +348,21 @@ def _evre_ayristir(gruplar: list[_Grup], ladder: list[list[np.ndarray]], i: int)
     basamak = [1.0] + [havuz(s) for s in ladder]
     tahmin = havuz([g.c for g in gruplar])
     if tahmin is None or any(b is None for b in basamak):
-        return {"gercek": None, "tahmin": None, "yanlilik": None, "bilesenler": None, "hata": None}
+        return {"gercek": None, "tahmin": None, "yanlilik": None, "bilesenler": None,
+                "log_pay": None, "yasam_disi": None}
     r = {ad: basamak[k + 1] / basamak[k] for k, ad in enumerate(BILESEN_SIRASI)}
     gercek = basamak[-1]
-    hata = {ad: 1.0 / v for ad, v in r.items()}
-    hata[_YASAM] = tahmin / r[_YASAM]
-    return {"gercek": gercek, "tahmin": tahmin, "yanlilik": tahmin / gercek, "bilesenler": r, "hata": hata}
+    # düşüşün log payları; gerçek oran 1 ise (düşüş yok) pay tanımsızdır
+    log_pay = None if gercek == 1.0 else {ad: math.log(v) / math.log(gercek) for ad, v in r.items()}
+    yasam_disi = gercek / (r[_YASAM] * r["statik"])
+    return {"gercek": gercek, "tahmin": tahmin, "yanlilik": tahmin / gercek, "bilesenler": r,
+            "log_pay": log_pay, "yasam_disi": yasam_disi}
 
 
 def ayristir(egri: pd.DataFrame, e: hakem.Egilim, evreler: dict | None = None) -> dict:
     """Hatanın bileşenleri (modül notu): `evre1` / `evre2` (toplu) ve `alt[alt_kategori][evre]`; her biri
-    `gercek`, `tahmin`, `yanlilik`, `bilesenler` (altı basamaklı oran; çarpımı `gercek`) ve `hata`
-    (çarpımı `yanlilik`). Çarpımlar **tam**dır (artık terim yok); bozuk tabloda `ValueError`."""
+    `gercek`, `tahmin`, `yanlilik`, `bilesenler` (altı basamaklı oran; çarpımı `gercek`), `log_pay` (toplamı 1)
+    ve `yasam_disi`; son üçü gerçeğin bileşimidir, kola bağlı değildir (modül notu). Çarpımlar **tam**dır (artık terim yok); bozuk tabloda `ValueError`."""
     egriler = _basamak_egrileri(e)
     gruplar = _gruplar(egri, e, evreler, egriler[-1])          # s_6 eğrisi = `lam0_egilim` zinciri = gerçek eğri
     basamaklar = [_zincirler(c) for c in egriler]
