@@ -846,3 +846,63 @@ def test_para_izgarasi_kesilse_de_bitmis_kosu_diskte(yayin_ortami, monkeypatch):
     diskte = json.loads(Path(o.oyun_yolu).read_text(encoding="utf-8"))
     assert "lumoda" in diskte["kosular"], "kesintide bitmiş koşunun kaydı diske yazılmamış"
     assert diskte["kosular"]["lumoda"]["anahtar"]
+
+
+# ---------------------------------------------------------------------------
+# `bedel_kaydi`'nın anahtar adları (sentetik: simülasyonsuz)
+# ---------------------------------------------------------------------------
+
+
+def bedel_girdisi(katki: dict, ciro: dict, yan: dict, sezon: str = SEZON, yol: int = 0) -> tuple:
+    """Dört uydurma kol kaydı: `(kosular, toplamlar)`, `bedel_kaydi`'nın istediği en küçük biçimde.
+    `katki`, `ciro_toplam` ve `yan_etki` yayılımları **birbirinden farklı** verilir."""
+    kosular, toplamlar = {}, {str(yol): {}}
+    for kol in sabitler.PARA_KOLLARI:
+        ad = oyun.kosu_adi(yol, sabitler.TUKETICI, sezon, kol)
+        olcut = {"katki": float(katki[kol]), "ciro_toplam": float(ciro[kol]),
+                 "brut_kar": float(ciro[kol]) - 1.0, "arz_alis": 1.0}
+        yan_blok = {"ciro_farki_test_disi": float(yan[kol]), "ciro_test_disi_lumoda": 10.0}
+        kosular[ad] = {"ad": ad, "yol": yol, "kol": sabitler.TUKETICI, "sezon": sezon,
+                       "olcutler": olcut, "yan_etki": yan_blok, "egri": kol}
+        toplamlar[str(yol)][kol] = {"olcutler": olcut, "yan_etki": yan_blok, "gecerli": True,
+                                    "kosular": [ad]}
+    return kosular, toplamlar
+
+
+def test_bedel_kaydi_katkiyi_okur_ciroyu_degil():
+    """**Görev 7'den devralındı (M15).** `bedel_kaydi` manşeti `olcutler["katki"]`den kurar. Uçtan uca
+    hiçbir iddia bunu `olcutler["ciro_toplam"]`den ayırt edemiyor: markdown'ın R4'ü gereği arz
+    (`arz_alis`) kollar arası **bayt denki**, dolayısıyla katkı farkı = ciro farkı ve iki anahtar
+    gerçek koşuda aynı sayıyı verir (ölçüldü: denk mutant). Anahtar adı bu yüzden yalnız o denklik
+    sınıfına kadar çiviliydi.
+
+    Burada `bedel_kaydi` düz bir `kosular` sözlüğüyle çağrılır ve dört uydurma kol kaydının `katki`
+    ile `ciro_toplam` yayılımları **bilerek farklı** verilir: anahtar adı değişirse manşet başka bir
+    sayı olur. Simülasyon yok, 3 dakika yok — bir saniyede ısırır."""
+    katki = {"E1": 100.0, "E2a": 110.0, "E2b": 90.0, "E3": 150.0}
+    ciro = {"E1": 1000.0, "E2a": 1500.0, "E2b": 1200.0, "E3": 1100.0}
+    yan = {"E1": 5.0, "E2a": 9.0, "E2b": 1.0, "E3": 40.0}
+    kosular, toplamlar = bedel_girdisi(katki, ciro, yan)
+    b = oyun.bedel_kaydi(kosular, toplamlar, (0,), (SEZON,), sabitler.PARA_KOLLARI)
+    assert "not" not in b[SEZON], b[SEZON]
+    for sezon in (SEZON, "toplam"):
+        for anahtar, kol in (("e3_eksi_e1", "E3"), ("e2a_eksi_e1", "E2a"), ("e2b_eksi_e1", "E2b")):
+            beklenen = katki[kol] - katki["E1"]
+            ciro_farki = ciro[kol] - ciro["E1"]
+            assert beklenen != ciro_farki, "fikstür ayırt edici değil"
+            assert b[sezon][anahtar]["medyan"] == pytest.approx(beklenen), (sezon, anahtar)
+            assert b[sezon][anahtar]["medyan"] != pytest.approx(ciro_farki)
+            # YAN ETKİ ayrı anahtarda ve manşetin sayısı değil
+            assert b[sezon]["yan_etki"][anahtar]["medyan"] == pytest.approx(yan[kol] - yan["E1"])
+            assert b[sezon]["yan_etki"][anahtar]["medyan"] != pytest.approx(beklenen)
+
+
+def test_bedel_kaydi_eksik_kolu_sessiz_gecmez():
+    """Bir kolun kaydı yoksa sezonun bedeli `None` kalır (yarım ızgara yanlış manşet basmasın) ve
+    `toplam` da kurulmaz."""
+    katki = {"E1": 100.0, "E2a": 110.0, "E2b": 90.0, "E3": 150.0}
+    kosular, toplamlar = bedel_girdisi(katki, katki, katki)
+    del kosular[oyun.kosu_adi(0, sabitler.TUKETICI, SEZON, "E2b")]
+    del toplamlar["0"]["E2b"]
+    b = oyun.bedel_kaydi(kosular, toplamlar, (0,), (SEZON,), sabitler.PARA_KOLLARI)
+    assert b[SEZON] is None and b["toplam"] is None
