@@ -654,3 +654,27 @@ def test_dogruluk_izgarasi_onbellekli_egriyle_baglanti_acmaz(ortam, monkeypatch)
     assert oyun.egriler_onbellekte(0, ("AW24",), kollar, ortam)
     oyun.dogruluk_izgarasi(yollar=(0,), sezonlar=("AW24",), kollar=kollar, ortam=ortam)
     assert girdi_cagrisi == [0], "ikinci koşumda girdi yeniden kuruldu (bağlantı açıldı)"
+
+
+@pytest.mark.veri
+def test_devralinan_temel_ogrenme_markdownunkiyle_ayni(ortam):
+    """`ogrenme_ver`in verdiği temel `Ogrenilen`, markdown'ın kendi `Yol.ogrenilen`'inin döndürdüğünün
+    **alan alan** aynısı olmalı: para ızgarası üst sınıfın öğrenme adımını atlıyor (yayımlanan biçim yol
+    başına bir kez kurulsun) ve bu ancak iki yol `ogrenme.ogren`i aynı argümanlarla çağırdığı sürece
+    doğru. Biri (bitiş, kaynak kimliği, önbellek) ayrışırsa enjekte edilen temel markdown'ınkinden
+    sessizce ayrılırdı. KÜÇÜK dünyada gerçek öğrenme koşar.
+
+    Ölçüldü (yol 0 ve yol 2, iki sezon): kimlikler aynı, ayrışan alan yok."""
+    for p in (0, 2):
+        Y = md_oyun.Yol(p, ortam)
+        girdi = oyun.yol_girdisi(p, sabitler.TEST_SEZONLARI, ortam)
+        for s in sabitler.TEST_SEZONLARI:
+            a, b = Y.ogrenilen(s), girdi.ogrenilenler[s]
+            assert a is not b
+            for f in dataclasses.fields(Ogrenilen):
+                x, y = getattr(a, f.name), getattr(b, f.name)
+                if isinstance(x, pd.DataFrame):
+                    assert x.equals(y), (p, s, f.name)
+                else:
+                    assert x == y, (p, s, f.name)
+            assert a.kimlik() == b.kimlik(), (p, s)
