@@ -240,9 +240,13 @@ def test_tek_olcutle_siralama_yok(kurulu):
     (iki düzeltmeyi farklı ölçütler farklı sıraya koyuyor)."""
     ortam, _ = kurulu
     metin = metin_al(ortam)
-    dogruluk = metin.split("=== DOĞRULUK ===")[1].split("===")[0]
-    baslik = [s for s in dogruluk.splitlines() if "WAPE" in s][0]
-    assert "simetrik" in baslik.lower(), baslik
+    tablo = _blok(metin, "DOĞRULUK", "kol × ölçüt — AW24")
+    # Giriş paragrafı iki ölçütü de anıyor; sınanan şey **tablonun sütunları** olmalı
+    baslik = [x for x in tablo.splitlines() if x.split()[:1] == ["kol"]][0]
+    assert "WAPE" in baslik and "simetrik WAPE" in baslik, baslik
+    assert baslik.index("WAPE") < baslik.index("simetrik WAPE")       # yan yana, bu sırayla
+    for kol in ("E0", "E1", "E2a", "E2b"):
+        assert len(_satir_sayilari(tablo, kol)) == len(rapor.OLCUT_BASLIKLARI), kol
     assert "kazanan" not in metin.lower()
     assert "en iyi" in metin.lower()            # ölçüt başına en iyi kol basılır, tek sıra yok
 
