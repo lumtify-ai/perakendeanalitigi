@@ -321,8 +321,14 @@ def _kaynak_anahtari(yol: int, ortam: md_oyun.Ortam) -> str:
 
 
 def _onbellek_secenegi(secenek: dict) -> dict:
-    """Varsayılanıyla aynı olan seçenek önbellek anahtarına girmez: sweep'in (4, 200) hücresi
-    varsayılan E2a'nın kendisidir, aynı eğridir ve aynı dosyayı paylaşmalı."""
+    """Varsayılanıyla aynı olan seçenek önbellek anahtarının **özetine** girmez: sweep'in (4, 200)
+    hücresi varsayılan E2a'nın kendisidir, aynı eğridir, aynı özeti almalı.
+
+    Dikkat: dosya **adı** `ad`ı da taşır (`egri_yolu`), bu yüzden `E2a` ile `E2a_d4_e200` aynı özeti
+    alsa da iki ayrı dosyadır ve taze bir (yol, sezon) için E2a iki kez hesaplanır. Bilerek böyle
+    bırakıldı: dosya adı şemasını değiştirmek önbellekteki 40 eğriyi geçersiz kılar (~2 sa). Özetin
+    eşitliği yine de anlamlı — ikisinin aynı eğri olduğunu kodun kendisinde sabitler ve
+    `egri.e2a_katmanli`'nın varsayılanları `sabitler`inkinden ayrışırsa testte kopar."""
     varsayilan = {"dilim_sayisi": sabitler.MARUZIYET_DILIM, "esik": sabitler.MARUZIYET_ESIGI}
     return {a: v for a, v in secenek.items() if varsayilan.get(a) != v}
 
@@ -628,6 +634,32 @@ def _egri_cakismasi(kimlikler: dict) -> list:
     return cakisma
 
 
+def _ozetle(kayit: dict, kosular: dict, egri_kimlikleri: dict, ortam: md_oyun.Ortam,
+            yollar, sezonlar, kollar) -> None:
+    """`toplamlar`, `bedel` ve `egri_cakismasi`'nı `kayit`e yazar; her birinin hatası **yutulur** ve
+    `ozet_hatasi`'na kaydedilir.
+
+    Neden yutuluyor: bunlar raporlama özetleridir, koşunun kendisi değil. Biri patlarsa (ör. eksik bir
+    anahtar adı) 55 koşuluk, 5 saatlik ızgara durmamalı — hele `bedel_kaydi`'nın gövdesi bir sezonun
+    **beş yolu** bittikten sonra, yani ızgaranın sonlarında ilk kez çalıştığı için: orada bir hata
+    bütün simülasyonlar bittikten sonra ızgarayı düşürürdü. Koşu kayıtları bu çağrıdan önce diske
+    yazılmış olur; özet bir sonraki koşuda ya da `--sadece-onbellek --zorla` ile yeniden kurulur."""
+    hatalar = {}
+    for ad, islev in (("toplamlar", lambda: toplam_kaydi(kosular, ortam, yollar, sezonlar, kollar)),
+                      ("bedel", lambda: bedel_kaydi(kosular, kayit.get("toplamlar") or {}, yollar,
+                                                    sezonlar, kollar)),
+                      ("egri_cakismasi", lambda: _egri_cakismasi(egri_kimlikleri))):
+        try:
+            kayit[ad] = islev()
+        except Exception as e:                            # noqa: BLE001 — raporlama ızgarayı durdurmaz
+            hatalar[ad] = f"{type(e).__name__}: {e}"
+            GUNLUK.exception("%s özeti kurulamadı; ızgara sürüyor, koşu kayıtları diskte", ad)
+    if hatalar:
+        kayit["ozet_hatasi"] = hatalar
+    else:
+        kayit.pop("ozet_hatasi", None)
+
+
 def para_izgarasi(yollar=sabitler.YOLLAR, sezonlar=sabitler.TEST_SEZONLARI,
                   kollar=sabitler.PARA_KOLLARI, ortam: md_oyun.Ortam | None = None,
                   kontrol: bool = True, sadece_onbellek: bool = False, zorla: bool = False) -> dict:
@@ -683,9 +715,9 @@ def para_izgarasi(yollar=sabitler.YOLLAR, sezonlar=sabitler.TEST_SEZONLARI,
         kosular[ks.ad] = r
         yol_kayitlari[str(ks.yol)] = {**yol_kayitlari.get(str(ks.yol), {}), **Y.bilgi(),
                                       **({"egri_girdisi": girdi.bilgi()} if girdi is not None else {})}
-        kayit["toplamlar"] = toplam_kaydi(kosular, ortam, yollar, sezonlar, kollar)
-        kayit["bedel"] = bedel_kaydi(kosular, kayit["toplamlar"], yollar, sezonlar, kollar)
-        kayit["egri_cakismasi"] = _egri_cakismasi(egri_kimlikleri)
+        # Bitmiş koşu ÖNCE diske: özetleyicilerden biri patlarsa bu koşunun kaydı kaybolmasın
+        al_oyun.json_yaz(ortam.oyun_yolu, kayit)
+        _ozetle(kayit, kosular, egri_kimlikleri, ortam, yollar, sezonlar, kollar)
         al_oyun.json_yaz(ortam.oyun_yolu, kayit)
     for c in _egri_cakismasi(egri_kimlikleri):
         GUNLUK.warning("yol %s %s: %s kolları aynı eğriyi (aynı içerik kimliğini) taşıyor; aralarındaki "

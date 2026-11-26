@@ -17,6 +17,7 @@ import inspect
 import functools
 import json
 import math
+import types
 from pathlib import Path
 
 import numpy as np
@@ -499,7 +500,11 @@ def test_markdown_kapisi_bekledigimiz_gibi():
     """`EgriYol` markdown'ın `Yol`undan yalnız `ogrenilen`i devralıp değiştirir ve `kos_bir` kaydı
     `OLCUM_ALANLARI`nı taşır. markdown bu adları değiştirirse burada yüksek sesle kopar, para
     ızgarasında sessizce değil."""
-    assert isinstance(vars(md_oyun.Yol).get("ogrenilen"), type(md_oyun.Yol.ogrenilen))
+    # `ogrenilen` DÜZ BİR İŞLEV olmalı: `cached_property` olsa `super().ogrenilen(sezon)` çağrılamaz
+    # ve enjeksiyon sessizce kırılırdı. Beklenen tür bilerek dışarıdan verilir (`types.FunctionType`);
+    # `type(md_oyun.Yol.ogrenilen)` yazılsaydı iddia nesnenin kendisinden türeyeceği için hiçbir tanımı
+    # reddedemezdi — reddetmesi gereken `cached_property` dahil.
+    assert isinstance(vars(md_oyun.Yol).get("ogrenilen"), types.FunctionType)
     for ad in ("lumoda", "takvim", "w", "_ogrenilenler"):
         assert isinstance(vars(md_oyun.Yol).get(ad), functools.cached_property), ad
     assert callable(md_oyun.kos_bir) and callable(md_oyun.kalibrasyon_oku)
@@ -678,3 +683,166 @@ def test_devralinan_temel_ogrenme_markdownunkiyle_ayni(ortam):
                 else:
                     assert x == y, (p, s, f.name)
             assert a.kimlik() == b.kimlik(), (p, s)
+
+
+# ---------------------------------------------------------------------------
+# Para ızgarası: YAYIN BİLEŞİMİ (dört kol + kural kontrolü)
+# ---------------------------------------------------------------------------
+
+
+def kalibrasyon_yaz(ortam) -> dict:
+    """KÜÇÜK ızgara için sahte `kalibrasyon.json` (18 koşuluk gerçek kalibrasyon testte koşulmaz)."""
+    md_oyun.al_oyun.json_yaz(ortam.kalibrasyon_yolu,
+                             {"olcek": ortam.olcek, "kural": {"alfa": 1.0}, "tekduze": {"oran": 0.40}})
+    return md_oyun.kalibrasyon_oku(ortam)
+
+
+@pytest.fixture
+def yayin_ortami(tmp_path, sahte_egriler):
+    """Yayın bileşimini koşmak için kendi dizini: koşu önbelleği ve `oyun.json` öteki testlerle
+    karışmasın (bu testler `kural` kolunu ve kalibrasyonu da koşar)."""
+    o = md_oyun.Ortam(olcek="kucuk", onbellek=tmp_path / "kosular", cikti=tmp_path / "cikti",
+                      ogrenme=tmp_path / "ogrenme")
+    kalibrasyon_yaz(o)
+    return o
+
+
+def test_para_izgarasi_yayin_bilesimi(yayin_ortami):
+    """**Para ızgarasının gerçekten koşacağı bileşim**: dört eğri kolu (`sabitler.PARA_KOLLARI`) ve
+    `kural` kontrolü birlikte. Daraltılmış testler (`kontrol=False`, tek kol) `bedel_kaydi`'nın
+    gövdesine hiç girmiyordu — `kollar != PARA_KOLLARI` olduğunda `{"not": ...}` notuna kısa devre
+    yapıyor — yani manşetin kurulumu (`olcutler`→`katki` ve `yan_etki`→`ciro_farki_test_disi` anahtar
+    adları, `_katki_tablosu`'nun `toplam_kaydi` çıktısı üstündeki biçimi) hiçbir iddiayla
+    korunmuyordu. Üstelik o kod yolu 5 saatlik ızgarada ancak bir sezonun beş yolu da bittikten sonra
+    çalışıyor; orada çıkacak bir `KeyError` bütün simülasyonlar bittikten sonra manşeti düşürürdü.
+
+    Burada bir yol × bir sezon koşulur: `bedel[sezon]` gerçek bir sözlük olmalı (not değil, None
+    değil), `kural` koşusu kayda girmeli ve `kural` kolu `ogrenilen`e hiç dokunmamalı
+    (`kol_sec("", {})`'den sonra çağrılsa `KeyError` verirdi)."""
+    o = yayin_ortami
+    k = oyun.para_izgarasi(yollar=(0,), sezonlar=(SEZON,), kollar=sabitler.PARA_KOLLARI, ortam=o,
+                           kontrol=True)
+    beklenen = {"lumoda", "kural_" + SEZON} | {a + "_opt_" + SEZON for a in sabitler.PARA_KOLLARI}
+    assert set(k["kosular"]) == beklenen
+    kural = k["kosular"]["kural_" + SEZON]
+    assert kural["kol"] == sabitler.KONTROL and kural["parametreler"]["alfa"] == 1.0
+    assert "egri" not in kural and "egri_kimlik" not in kural          # kontrol kolu eğri görmez
+    assert set(k["toplamlar"]["0"]) == {*sabitler.PARA_KOLLARI, sabitler.KONTROL, md_oyun.LUMODA}
+    # `bedel_kaydi`'nın GÖVDESİ: not değil, None değil, manşet ve iki düzeltme ayrı anahtarda
+    b = k["bedel"][SEZON]
+    assert isinstance(b, dict) and "not" not in b, b
+    assert set(b) == {"e3_eksi_e1", "e2a_eksi_e1", "e2b_eksi_e1", "yan_etki"}
+    for ad in ("e3_eksi_e1", "e2a_eksi_e1", "e2b_eksi_e1"):
+        assert set(b[ad]) == {"medyan", "yol_farklari", "yon", "yon_sayisi", "yol_sayisi"}
+        assert b[ad]["yol_sayisi"] == 1 and list(b[ad]["yol_farklari"]) == ["0"]
+        assert math.isfinite(b[ad]["medyan"])
+    assert b["yan_etki"] is not None and math.isfinite(b["yan_etki"]["e3_eksi_e1"]["medyan"])
+    # Manşet gerçekten E3 − E1: kayıttaki katkılardan elle kurulup karşılaştırılır (anahtar adları
+    # yanlış olsa `bedel_kaydi` ya patlar ya başka sayı verir)
+    katki = {a: k["kosular"][a + "_opt_" + SEZON]["olcutler"]["katki"] for a in sabitler.PARA_KOLLARI}
+    assert b["e3_eksi_e1"]["medyan"] == pytest.approx(katki["E3"] - katki["E1"])
+    assert b["e2a_eksi_e1"]["medyan"] == pytest.approx(katki["E2a"] - katki["E1"])
+    assert b["e2b_eksi_e1"]["medyan"] == pytest.approx(katki["E2b"] - katki["E1"])
+    yan = {a: k["kosular"][a + "_opt_" + SEZON]["yan_etki"]["ciro_farki_test_disi"]
+           for a in sabitler.PARA_KOLLARI}
+    assert b["yan_etki"]["e3_eksi_e1"]["medyan"] == pytest.approx(yan["E3"] - yan["E1"])
+    # İki sezonun toplamı tek sezonla istenmez: eksik kol-yol varsa `None` kalır (yarım ızgara
+    # sessizce yanlış manşet basmasın)
+    assert k["bedel"]["toplam"] is not None
+
+
+def test_para_izgarasi_kalibrasyonu_markdowna_yazmaz(yayin_ortami, monkeypatch):
+    """`kalibrasyonu_kur` → `md_oyun.kalibrasyon(ortam)` markdown'ın **kendi yazıcısına** bir `Ortam`
+    veren tek yol ve markdown ağacı testinin dışında kalıyordu. Burada o dal gerçekten çalışır
+    (`kalibrasyon.json` silinir ki `FileNotFoundError` dalına girsin), markdown'ın ağacının
+    değişmediği sınanır ve ikinci çağrının 18 koşuyu yeniden koşmadığı gösterilir."""
+    o = yayin_ortami
+    Path(o.kalibrasyon_yolu).unlink()
+    cagri = []
+
+    def sahte_kalibrasyon(ortam, *a, **k):
+        cagri.append(ortam)
+        md_oyun.al_oyun.json_yaz(ortam.kalibrasyon_yolu,
+                                 {"olcek": ortam.olcek, "kural": {"alfa": 1.0},
+                                  "tekduze": {"oran": 0.40}})
+        return {}
+
+    monkeypatch.setattr(md_oyun, "kalibrasyon", sahte_kalibrasyon)
+    md = ortam_modulu.markdown_ciktisi()
+    once = {y: agac(y) for y in (md, simulasyon.KOSU_DIZINI, Path(simulasyon.PAKET_KOKU))}
+    kal = oyun.kalibrasyonu_kur(o)
+    assert kal == {"kural": 1.0, "tekduze": 0.40}
+    assert [x.cikti for x in cagri] == [o.cikti], "kalibrasyon vakanın çıktısına koşulmadı"
+    assert {y: agac(y) for y in once} == once, "markdown'ın ağacı değişti"
+    assert oyun.kalibrasyonu_kur(o) == kal and len(cagri) == 1      # ikincisi dosyayı okur
+
+
+def test_para_izgarasi_ozetleyici_hatasi_izgarayi_durdurmaz(yayin_ortami, monkeypatch, caplog):
+    """Koşu kaydı **önce** diske yazılır, özetleyiciler (`toplam_kaydi`, `bedel_kaydi`,
+    `_egri_cakismasi`) sonra ve hataları yutulur: bir raporlama hatası 5 saatlik ızgarayı, bitmiş
+    koşuların kaydını kaybederek durduramaz. Önceki sıra (`kosular[ad] = r` → üç özetleyici →
+    `json_yaz`) bir istisnada hem son koşunun kaydını hem ızgaranın kalanını çöpe atıyordu."""
+    import logging
+
+    o = yayin_ortami
+
+    def patlayan(*a, **k):
+        raise KeyError("ozetleyici hatasi (sahte)")
+
+    monkeypatch.setattr(oyun, "bedel_kaydi", patlayan)
+    with caplog.at_level(logging.ERROR, logger=oyun.GUNLUK.name):
+        k = oyun.para_izgarasi(yollar=(0,), sezonlar=(SEZON,), kollar=("E1", "E2a"), ortam=o,
+                               kontrol=False)
+    adlar = {"lumoda", "E1_opt_" + SEZON, "E2a_opt_" + SEZON}
+    assert set(k["kosular"]) >= adlar, "özetleyici hatası ızgarayı durdurdu"
+    diskte = json.loads(Path(o.oyun_yolu).read_text(encoding="utf-8"))
+    assert set(diskte["kosular"]) >= adlar, "bitmiş koşular diske yazılmadı"
+    assert "ozetleyici" in caplog.text and "KeyError" in caplog.text
+    assert k.get("ozet_hatasi") and "bedel" in k["ozet_hatasi"]
+
+
+def test_egri_onbellegi_bozuk_dosyayi_yeniden_hesaplar(ortam, monkeypatch, tmp_path):
+    """Yarım ya da bozuk bir önbellek dosyası enjekte edilen eğriyi **bozmamalı**: okunamıyorsa eğri
+    yeniden hesaplanır ve dosya düzgün hâliyle üzerine yazılır. Yazım atomiktir (geçici dosya + yer
+    değiştirme), bu yüzden sert öldürülen bir ızgara da yarım dosya bırakmaz; bu test ikinci savunma
+    hattını (okumanın bozuk dosyaya dayanması) sınar."""
+    o = md_oyun.Ortam(olcek="kucuk", onbellek=tmp_path / "kosular", cikti=tmp_path / "cikti",
+                      ogrenme=tmp_path / "ogrenme")
+    sayac = []
+
+    def sayan_uret(ad, k, mar=None, **secenek):
+        sayac.append(ad)
+        return egri_tablosu(0.9)
+
+    monkeypatch.setattr(egri, "uret", sayan_uret)
+    girdi = sahte_yol_girdisi(0, (SEZON,))
+    bir = oyun.egriler_al(0, SEZON, ("E2b",), o, girdi=girdi)["E2b"]
+    y = oyun.egri_yolu(0, SEZON, "E2b", o, oyun._kaynak_anahtari(0, o))
+    assert y.exists() and sayac == ["E2b"]
+    # Atomik yazım: dizinde yarım kalmış geçici dosya yok (ad deseni `_egri_yaz`'ınki)
+    assert not list(y.parent.glob(".*yaziliyor*"))
+    y.write_bytes(b"bu bir parquet degil")                 # bozuk dosya
+    iki = oyun.egriler_al(0, SEZON, ("E2b",), o, girdi=girdi)["E2b"]
+    assert sayac == ["E2b", "E2b"], "bozuk dosya yeniden hesaplamayı tetiklemedi"
+    assert iki.equals(bir) and pd.read_parquet(y).equals(bir)   # dosya düzeltilmiş
+    # Üçüncü çağrı artık önbellekten
+    oyun.egriler_al(0, SEZON, ("E2b",), o, girdi=girdi)
+    assert sayac == ["E2b", "E2b"]
+
+
+def test_para_izgarasi_kesilse_de_bitmis_kosu_diskte(yayin_ortami, monkeypatch):
+    """Özetleyicilerin hatası yutuluyor (`except Exception`) ama **yutulamayan** bir kesinti
+    (`KeyboardInterrupt`, `SystemExit`: `BaseException`) ızgarayı durdurur. O durumda bile bitmiş
+    koşunun kaydı diskte olmalı — kaydı özetten **önce** yazmanın savunduğu şey tam olarak bu.
+    (`except Exception` tek başına bunu savunmaz: kesinti onu atlar.)"""
+    o = yayin_ortami
+
+    def kesen(*a, **k):
+        raise KeyboardInterrupt("elle kesildi (sahte)")
+
+    monkeypatch.setattr(oyun, "toplam_kaydi", kesen)
+    with pytest.raises(KeyboardInterrupt):
+        oyun.para_izgarasi(yollar=(0,), sezonlar=(SEZON,), kollar=("E1",), ortam=o, kontrol=False)
+    diskte = json.loads(Path(o.oyun_yolu).read_text(encoding="utf-8"))
+    assert "lumoda" in diskte["kosular"], "kesintide bitmiş koşunun kaydı diske yazılmamış"
+    assert diskte["kosular"]["lumoda"]["anahtar"]
