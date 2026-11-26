@@ -24,7 +24,6 @@ import json
 import pickle
 import shutil
 import tempfile
-from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
@@ -37,30 +36,13 @@ from perakende_analitik import ozellikler
 
 from yasam_egrisi import ortam as ortam_modulu
 from yasam_egrisi import sabitler
+from yasam_egrisi.tipler import Kayit  # noqa: F401  (kanonik yeri tipler.py; burada yeniden dışa verilir)
 
 # Önbellek dosyası okunamayınca yeniden öğrenmeyi tetikleyen hatalar (bozuk ya da yarım dosya)
 _OKUNAMAZ = (pickle.UnpicklingError, EOFError, OSError, json.JSONDecodeError, pyarrow.ArrowException)
 
 HAM_SUTUNLARI = ["hucre", "magaza_id", "urun_id", "hafta", "A", "N", "dalga", "alt_kategori",
                  "ust_kategori"]
-
-
-@dataclass(frozen=True, eq=False)
-class Kayit:
-    """Bir (yol, test sezonu) için eğri kollarının ortak girdisi. Değişmez kabul edilir.
-
-    `kayit`: `ogrenme.yasam_kayitlari` çıktısı (hücre × lansmandan hafta; yalnız stoklu gün, karakter
-    bölünmüş: `A` düzeltilmiş satış, `N` stoklu gün) ve `hucre` anahtarının açılmış hâli `magaza_id`,
-    `urun_id`. `ham`: E0 için aynı hücre × hafta; stoklu/stoksuz ayrımı ve karakter bölmesi yok: `A` ham
-    brüt satış adedi, `N` o haftada hücrenin (stoksuz dahil) gün sayısı."""
-
-    yol: int
-    sezon: str
-    bitis: date
-    sezonlar: tuple
-    ogrenilen: ogrenme.Ogrenilen
-    kayit: pd.DataFrame
-    ham: pd.DataFrame
 
 
 def _sezon_denetle(sezon: str) -> None:

@@ -18,7 +18,8 @@ import pytest
 from markdown import ogrenme, oyun
 
 from yasam_egrisi import kayit as kayit_modulu
-from yasam_egrisi.kayit import Kayit, kayit_al, kayit_uret
+from yasam_egrisi.kayit import kayit_al, kayit_uret
+from yasam_egrisi.tipler import Kayit
 
 
 def _oyuncak_modulu():
