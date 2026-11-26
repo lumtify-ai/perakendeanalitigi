@@ -32,8 +32,8 @@ PAKET = Path(yasam_egrisi.__file__).resolve().parent
 KARAR_MODULLERI = ("sabitler", "tipler", "maruziyet", "egri")
 # Tesisat: motora uzanabilir (yolun yayımlanan bağlantısını açar), ama karar vermez.
 TESISAT_MODULLERI = ("__init__", "kayit", "ortam")
-# Ölçüm: gizli gerçeği bilerek okur (hakem, olcutler; Görev 7'de oyun); karar modülleri bunları içe aktaramaz
-OLCUM_MODULLERI = ("hakem", "olcutler")
+# Ölçüm: gizli gerçeği bilerek okur (hakem, olcutler, oyun); karar modülleri bunları içe aktaramaz
+OLCUM_MODULLERI = ("hakem", "olcutler", "oyun")
 
 # Karar modüllerinin içe aktarmadığı modüller (ölçüm tarafı)
 YASAK_MODULLER = ("perakende_veri", "markdown.oyun", "yasam_egrisi.hakem", "yasam_egrisi.olcutler",
