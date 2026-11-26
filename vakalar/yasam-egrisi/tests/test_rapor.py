@@ -1,0 +1,426 @@
+"""Rapor (`rapor.py`), sayı denetimi (`sayi_denetimi.py`) ve koşusuz analiz (`analiz.py`).
+
+**Neden bu dosyanın en önemli testi korunumların ısırması.** Altı yazının yayımlanacak her sayısı
+`cikti/rapor.txt`'ten geçer ve sayı denetimi yazıdaki sayıyı yalnız **o dosyada var mı** diye sorar:
+rapor yanlış bir sayı basarsa denetim onu onaylar. Raporun tek savunması kendi korunumlarıdır, bu
+yüzden her korunum ailesi için kayıtta bilerek bozulmuş bir değerle raporun **düştüğü** sınanır
+(`BOZMALAR`, `test_korunum_kumesi_isiriyor`): hiç düşemeyen bir korunum, hiç korunum olmamasından
+kötüdür, çünkü yayımlanan sayıya sahte güven verir.
+
+Girdiler sahtedir (`sahte_rapor`): 5 saatlik ızgaranın `cikti/`'sı testte okunmaz ve **yazılmaz**;
+her test `tmp_path`e yazar.
+"""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+import pandas as pd
+import pytest
+from markdown import oyun as md_oyun
+
+import analiz
+import rapor
+import sahte_rapor as sr
+import sayi_denetimi
+from yasam_egrisi import sabitler
+
+KORUNUM_SATIRI = re.compile(r"([\d.]+) denetim tuttu \(([\d.]+) ayrık korunum türü, ([\d.]+) örnek\)")
+
+
+def _tam(metin: str) -> int:
+    return int(metin.replace(".", ""))
+
+
+def bicimsiz_sayilar(metin: str) -> list[str]:
+    """Raporda Türkçe biçime uymayan sayı dizileri (ortak denetimin "biçim" hatası sayacağı diziler:
+    `1,234,567`, `12.34`, `1.234.56`). Rapor bunları basarsa yazıdaki doğru sayı burada bulunamaz."""
+    return [m.group(1) for m in sayi_denetimi.ortak.SAYI.finditer(metin)
+            if not sayi_denetimi.ortak.gecerli(m.group(1))]
+
+
+@pytest.fixture
+def ortam(tmp_path):
+    """Kendi `cikti`sı olan ortam: rapor oraya yazar, vakanın gerçek `cikti`'sına dokunulmaz."""
+    return md_oyun.Ortam(olcek="tam", onbellek=tmp_path / "kosular", cikti=tmp_path / "cikti",
+                         ogrenme=tmp_path / "ogrenme")
+
+
+@pytest.fixture
+def kurulu(ortam):
+    """Sahte girdiler yerinde; `(ortam, kayitlar)`."""
+    return ortam, sr.yaz(Path(ortam.cikti), analiz_kodu=analiz.kod_ozeti())
+
+
+def metin_al(ortam) -> str:
+    return rapor.yaz(ortam)
+
+
+# ---------------------------------------------------------------------------
+# Biçim
+# ---------------------------------------------------------------------------
+
+
+def test_turkce_bicim(kurulu):
+    """Binlik ayracı nokta, ondalık virgül; eksi işareti `−`. Raporun **hiçbir** yerinde İngiliz
+    biçimi (1,234,567 ya da 12.34) geçmez — geçse sayı denetimi onu "biçim" hatası sayar ve yazıdaki
+    doğru sayı raporda bulunamaz."""
+    assert rapor.s(1234567) == "1.234.567"
+    assert rapor.s(1234567.891, 2) == "1.234.567,89"
+    assert rapor.s(-0.004, 2) == "0,00"                     # yuvarlanınca sıfır: işaretsiz
+    assert rapor.s(-3.25, 1) == "−3,3"                      # yarım yukarı, Türkçe eksi
+    assert rapor.yd(65.102) == "%65,10"
+    assert rapor.yd(-3.2, 1) == "−%3,2"
+    assert rapor.y(0.1234) == "%12,34"
+    assert rapor.isaretli(2.5, 1) == "+2,5"
+    ortam, _ = kurulu
+    metin = metin_al(ortam)
+    assert not bicimsiz_sayilar(metin), sorted(set(bicimsiz_sayilar(metin)))[:10]
+    assert re.search(r"\d\.\d{3}", metin), "binlik ayracı hiç geçmiyor: biçim sınanmamış olur"
+    assert re.search(r"\d,\d", metin), "ondalık virgül hiç geçmiyor"
+    assert not re.search(r"[\d.,]-\d|-[\d.]+,\d", metin), "sayıda ASCII tire (eksi `−` olmalı)"
+
+
+def test_bolum_adlari_ve_sirasi(kurulu):
+    """Bölümler planın adlandırdığı altısı, bu sırayla (yazılar bölüm adıyla atıf yapar)."""
+    assert [ad for ad, _ in rapor.BOLUMLER] == ["KEŞİF", "DOĞRULUK", "AYRIŞTIRMA", "PARA", "KONTROL",
+                                                "SINIRLAR"]
+    ortam, _ = kurulu
+    metin = metin_al(ortam)
+    yerler = [metin.index(f"=== {ad} ===") for ad, _ in rapor.BOLUMLER]
+    assert yerler == sorted(yerler)
+
+
+# ---------------------------------------------------------------------------
+# Korunumlar
+# ---------------------------------------------------------------------------
+
+
+def test_korunumlar_gecer(kurulu):
+    """Sahte ama kendi içinde tutarlı bir ızgara kaydıyla bütün korunumlar tutar; rapor
+    `cikti/rapor.txt`'e yazılır ve taban sayıdan çok korunum denetlenir."""
+    ortam, _ = kurulu
+    metin = rapor.yaz(ortam)
+    dosya = Path(ortam.cikti) / rapor.RAPOR_ADI
+    assert dosya.is_file() and dosya.read_text(encoding="utf-8") == metin
+    m = KORUNUM_SATIRI.search(metin)
+    assert m, "korunum sayımı basılmamış"
+    tuttu, tur, ornek = (_tam(x) for x in m.groups())
+    assert tuttu == ornek, "basılan iki örnek sayısı aynı olmalı"
+    assert ornek >= rapor.KORUNUM_TABANI, f"yalnız {ornek} korunum örneği"
+    assert tur >= 60, f"yalnız {tur} ayrık korunum türü"
+
+
+def test_bozulan_toplam_yakalanir(kurulu):
+    """Brief'in adlandırdığı test: `toplamlar`daki bir katkı elle bozulursa korunum düşer, rapor
+    **yazılmaz** (yarım ya da yanlış bir rapor yazılara kaynak olamaz)."""
+    ortam, _ = kurulu
+    sr.yaz(Path(ortam.cikti), bozuk="para_toplam_katki", analiz_kodu=analiz.kod_ozeti())
+    with pytest.raises(AssertionError) as hata:
+        rapor.yaz(ortam)
+    assert "PARA" in str(hata.value)
+    assert not (Path(ortam.cikti) / rapor.RAPOR_ADI).exists()
+
+
+@pytest.mark.parametrize("bozma", sorted(sr.BOZMALAR))
+def test_korunum_kumesi_isiriyor(ortam, bozma):
+    """**Korunum kümesinin tamamı dişli** (kalıcı kural K-A): her korunum ailesi için kayıtta bir değer
+    bozulur ve raporun o bölümü adlandırarak düştüğü sınanır. Bir aile buradan sessiz geçerse o
+    korunum hiç düşemiyor demektir ve silinmesi gerekir."""
+    sr.yaz(Path(ortam.cikti), bozuk=bozma, analiz_kodu=analiz.kod_ozeti())
+    with pytest.raises((AssertionError, rapor.Eksik)) as hata:
+        rapor.yaz(ortam)
+    beklenen = sr.BOZMALAR[bozma][1]
+    assert beklenen in str(hata.value), f"{bozma}: {beklenen} adlandırılmadı — {hata.value}"
+    assert not (Path(ortam.cikti) / rapor.RAPOR_ADI).exists(), "bozuk rapor diske yazıldı"
+
+
+def test_farklar_basilan_degerlerden(kurulu):
+    """Yürütücünün kuralı: her fark satırı **aynı raporda basılı** iki sayıdan elle yeniden
+    hesaplanabilir. Burada manşet (E3 − E1) raporun kendi katkı satırlarından kurulur."""
+    ortam, _ = kurulu
+    metin = metin_al(ortam)
+    katki = _blok(metin, "PARA", "`opt` katkısı (M TL) — iki sezon")
+    e1, e3 = _satir_sayilari(katki, "E1"), _satir_sayilari(katki, "E3")
+    # E1 ve E3'ün basılan yol katkıları + yol medyanı
+    assert len(e1) == len(e3) == len(sabitler.YOLLAR) + 1
+    farklar_blok = _blok(metin, "PARA", "E1'e göre fark (M TL) — iki sezon")
+    basilan = _satir_sayilari(farklar_blok, "E3")      # "E3 − E1" satırı: E3 ilk sütun
+    elle = [rapor.fark(a, b, 2) for a, b in zip(e1[:-1], e3[:-1])]
+    assert basilan[:len(elle)] == pytest.approx(elle, abs=1e-9), (e1, e3, basilan)
+    # manşet = basılan farkların medyanı (raporun kendi satırından elle kurulabilir)
+    assert _manset_farki(metin) == pytest.approx(rapor.medyan(elle, 2), abs=1e-9)
+
+
+def test_fark_basilan_degerlerden_hesaplaniyor():
+    """`fark` iki değeri **önce basıldığı haneye yuvarlar, sonra çıkarır**: bu yüzden her fark satırı
+    raporda basılı iki sayıdan elle yeniden kurulabilir. Ham değerleri çıkarıp sonra yuvarlayan bir
+    uygulama okuyucunun elde edemeyeceği sayılar basar (fark 0,01 kayar)."""
+    assert rapor.fark(1.004, 2.006, 2) == 1.01            # 2,01 − 1,00; ham fark 1,002 → 1,00 olurdu
+    assert rapor.fark(0.4, 0.4, 0) == 0.0
+    assert rapor.fark(2.5, 1.4, 1) == -1.1
+    a, b = 0.0049, 0.0051                                  # ikisi de 0,00 ve 0,01 basılır
+    assert rapor.fark(a, b, 2) == 0.01 and rapor.yuv(b - a, 2) == 0.0
+    # oran bandı: basılan paydan ve paydadan kurulan oranın yuvarlama penceresi
+    assert rapor.oran_tutuyor(1.2023, 0.7357, 0.6120)
+    assert not rapor.oran_tutuyor(1.3000, 0.7357, 0.6120)
+    assert rapor.oran_bandi(0.7357, 0.6120) < 0.01         # bant gevşek değil
+
+
+def test_en_iyi_kol_tablodan_okunuyor(kurulu):
+    """"Ölçüt başına en iyi kol" satırı, raporun **kendi tablosunun** o sütununun en küçüğünü
+    göstermeli (ölçütlerin hepsi "küçük iyi"). Tablo metninden yeniden kurulur."""
+    ortam, _ = kurulu
+    metin = metin_al(ortam)
+    tablo = _blok(metin, "DOĞRULUK", "kol × ölçüt — AW24")
+    wape = {kol: _satir_sayilari(tablo, kol)[0] for kol in ("E0", "E1", "E2a", "E2b")}
+    iyi = _blok(metin, "DOĞRULUK", "ölçüt başına en iyi kol — AW24")
+    satir = [x for x in iyi.splitlines() if x.strip().startswith("WAPE")][0]
+    assert satir.split()[-2] == min(wape, key=lambda k: wape[k]), (satir, wape)
+    assert _sayi(satir.split()[-1]) == pytest.approx(min(wape.values()), abs=1e-9)
+    # yanlılık 1'e yakın olduğu için iyidir: en küçük yanlılık (eksik tahmin eden E0) seçilmemeli
+    yanlilik = {kol: _satir_sayilari(tablo, kol)[3] for kol in ("E0", "E1", "E2a", "E2b")}
+    yan_satir = [x for x in iyi.splitlines() if x.strip().startswith("evre 2")][0]
+    assert yan_satir.split()[-2] == min(yanlilik, key=lambda k: abs(yanlilik[k] - 1)), yan_satir
+    assert yan_satir.split()[-2] != min(yanlilik, key=lambda k: yanlilik[k]), "en küçük yanlılık seçilmiş"
+
+
+def _sayi(metin: str) -> float:
+    return float(metin.replace("−", "-").replace(".", "").replace(",", "."))
+
+
+def _blok(metin: str, bolum: str, alt_baslik: str) -> str:
+    """Bölümün `--- alt_baslik … ---` ile açılan bloğu (bir sonraki alt başlığa kadar)."""
+    govde = metin.split(f"=== {bolum} ===")[1].split("\n=== ")[0]
+    parca = govde.split(f"--- {alt_baslik}")[1]
+    return parca.split("\n---")[0]
+
+
+def _satir_sayilari(blok: str, ilk_sutun: str) -> list[float]:
+    for satir in blok.splitlines():
+        p = satir.split()
+        if p and p[0] == ilk_sutun:
+            return [_sayi(x) for x in p[1:] if re.fullmatch(r"[+−]?[\d.]*,?\d+", x)]
+    raise AssertionError(f"{ilk_sutun} satırı yok:\n{blok}")
+
+
+def _manset_farki(metin: str) -> float:
+    for satir in metin.splitlines():
+        if satir.strip().startswith("MANŞET"):
+            return _sayi(re.search(r"[+−][\d.]+,\d+", satir).group(0))
+    raise AssertionError("MANŞET satırı yok")
+
+
+# ---------------------------------------------------------------------------
+# Yayımlanacak okumanın kuralları (dağıtımın bağlayıcı kararları)
+# ---------------------------------------------------------------------------
+
+
+def test_yan_etki_ayri_satir(kurulu):
+    """K6: test dışı option'lara akan ciro **ayrı satırdır** ve manşetin hiçbir yerine girmez.
+    Sahte kayıtta yan etki ile katkı yayılımları bilerek farklıdır, bu yüzden manşet yan etkiyi
+    okursa sayı değişir ve bu test düşer."""
+    ortam, kayit = kurulu
+    metin = metin_al(ortam)
+    assert "YAN ETKİ" in metin
+    yan = kayit["oyun"]["bedel"]["toplam"]["yan_etki"]["e3_eksi_e1"]["medyan"]
+    manset = kayit["oyun"]["bedel"]["toplam"]["e3_eksi_e1"]["medyan"]
+    assert rapor.yuv(rapor.mtl(yan), 2) != rapor.yuv(rapor.mtl(manset), 2)   # fikstür ayırt edici
+    for satir in metin.splitlines():
+        if satir.strip().startswith("MANŞET"):
+            assert rapor.s(rapor.mtl(yan), 2) not in satir, satir
+    # yan etki değeri yalnız YAN ETKİ bloğunda
+    blok = metin.split("--- YAN ETKİ")[1]
+    assert rapor.s(rapor.mtl(yan), 2) in blok
+
+
+def test_tek_olcutle_siralama_yok(kurulu):
+    """Dağıtımın bağlayıcı kararı: iki birleşik ölçüt **yan yana** basılır ve "kazanan" satırı yoktur
+    (iki düzeltmeyi farklı ölçütler farklı sıraya koyuyor)."""
+    ortam, _ = kurulu
+    metin = metin_al(ortam)
+    dogruluk = metin.split("=== DOĞRULUK ===")[1].split("===")[0]
+    baslik = [s for s in dogruluk.splitlines() if "WAPE" in s][0]
+    assert "simetrik" in baslik.lower(), baslik
+    assert "kazanan" not in metin.lower()
+    assert "en iyi" in metin.lower()            # ölçüt başına en iyi kol basılır, tek sıra yok
+
+
+def test_ayristirma_hata_yerini_iddia_etmez(kurulu):
+    """Görev 6'nın geri çektiği okuma geri konamaz: `ayristir` **gerçeğin bileşimini** verir, kolun
+    hatasının nerede olduğunu değil. Bu cümlenin raporda yeniden belirmesi kusurdur."""
+    ortam, _ = kurulu
+    metin = metin_al(ortam).lower()
+    for yasak in ("hata yaşam", "hatanın tamamı", "hata bileşeni", "hatanın bileşen"):
+        assert yasak not in metin, yasak
+    assert "gerçeğin eğilimi neyden" in metin or "gerçeğin bileşimi" in metin
+
+
+def test_kalibrasyon_buldu_demez(kurulu):
+    """α tablosu düz (en iyi ile ikincinin farkı ‰ mertebesinde): rapor tabloyu basabilir ama
+    kalibrasyonun α'yı "bulduğunu" söyleyemez; farkı **ölçüp** basar."""
+    ortam, _ = kurulu
+    metin = metin_al(ortam)
+    assert "buldu" not in metin
+    kontrol = metin.split("=== KONTROL ===")[1].split("===")[0]
+    assert "düz" in kontrol and "ikinci" in kontrol
+
+
+# ---------------------------------------------------------------------------
+# Eksik ve eski girdi
+# ---------------------------------------------------------------------------
+
+
+def test_eksik_girdi_rapor_yazmaz(ortam):
+    """Girdi eksikse kesin kipte rapor **yazılmaz** (çıkış 1); `--taslak` bölümü atlar ve çıkış 2
+    verir (o çıktı yazılara kaynak olamaz)."""
+    sr.yaz(Path(ortam.cikti), analiz_kodu=analiz.kod_ozeti())
+    (Path(ortam.cikti) / "analiz.json").unlink()
+    with pytest.raises(rapor.Eksik) as hata:
+        rapor.yaz(ortam)
+    assert "analiz.json" in str(hata.value)
+    assert not (Path(ortam.cikti) / rapor.RAPOR_ADI).exists()
+    metin = rapor.yaz(ortam, taslak=True)
+    assert "TASLAK" in metin and "[eksik:" in metin
+
+
+def test_main_cikis_kodlari(ortam, monkeypatch, capsys):
+    """CLI: temiz rapor 0, taslak 2, eksik girdi 1, bozuk korunum 1. `ortam_modulu.kur` yamalanır:
+    gerçek `cikti/` (ızgaranın yazdığı dizin) testte **okunmaz ve yazılmaz**."""
+    monkeypatch.setattr(rapor.ortam_modulu, "kur", lambda *a, **k: ortam)
+    assert rapor.main([]) == 1                                  # oyun.json yok
+    assert "Eksik" in capsys.readouterr().err
+    sr.yaz(Path(ortam.cikti), analiz_kodu=analiz.kod_ozeti())
+    assert rapor.main([]) == 0
+    assert rapor.main(["--taslak"]) == 2
+    sr.yaz(Path(ortam.cikti), bozuk="para_katki", analiz_kodu=analiz.kod_ozeti())
+    capsys.readouterr()
+    assert rapor.main([]) == 1
+    assert "korunum bozuldu" in capsys.readouterr().err
+
+
+def test_eski_analiz_reddedilir(ortam):
+    """`analiz.json` bugünkü `analiz.py` ile yazılmamışsa rapor onu kabul etmez (eski keşif sayıları
+    yazıya girmesin)."""
+    sr.yaz(Path(ortam.cikti), analiz_kodu="eskikod")
+    with pytest.raises(rapor.Eksik) as hata:
+        rapor.yaz(ortam)
+    assert "analiz.json" in str(hata.value)
+
+
+def test_eksik_kosu_reddedilir(ortam):
+    """Izgara yarımsa (bir koşu kayıtta yok) rapor düşer: yarım ızgaranın manşeti yayımlanamaz."""
+    kayit = sr.yaz(Path(ortam.cikti), analiz_kodu=analiz.kod_ozeti())
+    o = kayit["oyun"]
+    del o["kosular"]["y3_E2b_opt_SS25"]
+    (Path(ortam.cikti) / "oyun.json").write_text(json.dumps(o, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises((rapor.Eksik, AssertionError)) as hata:
+        rapor.yaz(ortam)
+    assert "y3_E2b_opt_SS25" in str(hata.value)
+
+
+# ---------------------------------------------------------------------------
+# Sayı denetimi (ortak paketin sarmalayıcısı)
+# ---------------------------------------------------------------------------
+
+
+def _yazi_yaz(dizin: Path, govde: str) -> Path:
+    dizin.mkdir(parents=True, exist_ok=True)
+    (dizin / "deneme.mdx").write_text(f"---\nbaslik: deneme\nsira: 1\n---\n\n{govde}\n", encoding="utf-8")
+    return dizin
+
+
+def test_sayi_denetimi_raporda_olani_gecirir(kurulu, tmp_path, capsys):
+    """Rapordaki bir sayıyı taşıyan yazı geçer (çıkış 0)."""
+    ortam, _ = kurulu
+    metin = metin_al(ortam)
+    sayi = sorted(re.findall(r"\d{1,3}(?:\.\d{3})+", metin))[0]
+    yazi = _yazi_yaz(tmp_path / "yazi", f"Ölçülen değer {sayi} oldu.")
+    kod = sayi_denetimi.main(["--yazi", str(yazi), "--rapor", str(Path(ortam.cikti) / rapor.RAPOR_ADI)])
+    assert kod == 0, capsys.readouterr().out
+
+
+def test_sayi_denetimi_olmayani_yakalar(kurulu, tmp_path, capsys):
+    """Raporda geçmeyen bir sayı yazıda duruyorsa denetim düşer (çıkış 1) ve sayıyı adıyla söyler."""
+    ortam, _ = kurulu
+    metin_al(ortam)
+    yazi = _yazi_yaz(tmp_path / "yazi", "Uydurma değer 123.456,78 oldu.")
+    kod = sayi_denetimi.main(["--yazi", str(yazi), "--rapor", str(Path(ortam.cikti) / rapor.RAPOR_ADI)])
+    cikti = capsys.readouterr().out
+    assert kod == 1 and "123.456,78" in cikti
+
+
+def test_sayi_denetimi_yazi_yoksa_gecer(tmp_path, capsys):
+    """Yayın dizini henüz yokken (yazılar 11.–12. görevde) denetim 0 döner ve niye döndüğünü söyler."""
+    kod = sayi_denetimi.main(["--rapor", str(tmp_path / "rapor.txt")])
+    assert kod == 0
+    assert "yazı yok" in capsys.readouterr().err
+
+
+def test_sayi_denetimi_vakanin_yollarini_baglar():
+    """Sarmalayıcı bu vakanın yazı dizinini ve raporunu bağlar (ortak paketin eşleşmesi değişmez)."""
+    assert sayi_denetimi.YAZI_DIZINI.name == "yasam-egrisi"
+    assert sayi_denetimi.YAZI_DIZINI.parent.name == "range-plan"
+    assert sayi_denetimi.RAPOR.name == rapor.RAPOR_ADI
+    assert sayi_denetimi.ortak.ESIK == 10            # ortak eşleşme zayıflatılmadı
+
+
+# ---------------------------------------------------------------------------
+# Koşusuz analiz
+# ---------------------------------------------------------------------------
+
+
+def toy_kayit() -> pd.DataFrame:
+    return pd.DataFrame({
+        "hucre": [1, 1, 2, 2, 3], "magaza_id": ["m1", "m1", "m1", "m1", "m2"],
+        "urun_id": ["u1", "u1", "u2", "u2", "u1"], "hafta": [0, 1, 0, 1, 0],
+        "A": [10.0, 8.0, 4.0, 2.0, 6.0], "N": [7.0, 7.0, 5.0, 7.0, 3.0],
+        "dalga": [1, 1, 2, 2, 1], "alt_kategori": ["Kazak", "Kazak", "Etek", "Etek", "Kazak"],
+        "ust_kategori": ["Üst", "Üst", "Alt", "Alt", "Üst"]})
+
+
+def test_analiz_kayit_olculeri():
+    """Kayıt sayıları: satır, hücre, alt kategori kırılımı; kırılımın toplamı bütünü verir."""
+    o = analiz.olc_kayit(toy_kayit())
+    assert o["satir"] == 5 and o["hucre"] == 3 and o["alt_kategori"] == 2
+    assert o["stoklu_gun"] == 29.0 and o["duzeltilmis_satis"] == 30.0
+    assert sum(a["satir"] for a in o["alt"].values()) == o["satir"]
+    assert sum(a["stoklu_gun"] for a in o["alt"].values()) == o["stoklu_gun"]
+    assert o["alt"]["Kazak"]["satir"] == 3 and o["hafta_maks"] == 1
+
+
+def test_analiz_maruziyet_olculeri():
+    """Maruziyet sayıları: dilim satırları toplamı bütünü verir, ölçülemeyen ayrı sayılır."""
+    m = toy_kayit().assign(maruziyet=[0.0, 0.1, 0.4, float("nan"), 0.2],
+                           kardes_sayisi=[3, 3, 0, 5, 4], devamli_kardes=[1, 1, 0, 2, 1])
+    o = analiz.olc_maruziyet(m)
+    assert o["satir"] == 5 and o["olculemeyen"] == 1
+    assert o["olculemeyen_payi"] == pytest.approx(0.2)
+    assert sum(o["dilim_satirlari"].values()) == o["satir"]
+    assert o["dilim_satirlari"]["-1"] == o["olculemeyen"]
+    assert o["kardessiz_satir"] == 1 and o["devamli_ortalama"] <= o["kardes_ortalama"]
+    assert o["p10"] <= o["p50"] <= o["p90"]
+    assert list(o["dilim_kenarlari"]) == sorted(o["dilim_kenarlari"])
+
+
+def test_analiz_kaydi_bicimi(tmp_path):
+    """`yaz` çıktısı raporun beklediği anahtarları taşır ve `kod` bugünkü kodun özetidir."""
+    kayit = {"surum": analiz.SURUM, "olcek": "tam", "kod": analiz.kod_ozeti(), "yol": 0,
+             "kaynak": "yayimlanan", "sezonlar": {}}
+    assert set(kayit) == set(sr.analiz_kaydi())
+    assert len(analiz.kod_ozeti()) == 16 and analiz.kod_ozeti() == analiz.kod_ozeti()
+    # özet dört dosyanın **hepsini** taşır: biri düşerse özet değişmeli (rapor eski analizi reddeder)
+    assert len(analiz.KOD_DOSYALARI) == 4
+    for d in analiz.KOD_DOSYALARI:
+        eksik = tuple(x for x in analiz.KOD_DOSYALARI if x != d)
+        assert analiz.kod_ozeti(eksik) != analiz.kod_ozeti(), d
+
+
+@pytest.mark.veri
+def test_analiz_yayimlanan_veriden(tmp_path):
+    """Gerçek v4 bağlantısıyla keşif sayıları (ızgara koşarken koşulmaz: `-m veri` deseçili)."""
+    o = md_oyun.Ortam(olcek="tam", onbellek=tmp_path / "k", cikti=tmp_path / "c", ogrenme=tmp_path / "o")
+    kayit = analiz.yaz(ortam=o, sezonlar=("AW24",))
+    assert kayit["sezonlar"]["AW24"]["kayit"]["satir"] > 0
+    assert (Path(o.cikti) / "analiz.json").is_file()
