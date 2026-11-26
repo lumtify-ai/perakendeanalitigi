@@ -12,6 +12,7 @@ her test `tmp_path`e yazar.
 """
 
 import json
+import math
 import shutil
 import re
 import sys
@@ -28,10 +29,14 @@ import sayi_denetimi
 from yasam_egrisi import oyun, sabitler
 
 KORUNUM_SATIRI = re.compile(r"([\d.]+) denetim tuttu \(([\d.]+) ayrık korunum türü, ([\d.]+) örnek\)")
-# Sınıf tanımlarında yasak olan **üyelik sayısı** kalıpları ("biri iki yanlı", "üçü", "2 tanesi"…).
-# Kod bu sayıyı hesaplamıyor; elle yazılan her üyelik sayısı bir sonraki türle eskiyor.
+# Sınıf tanımlarında yasak olan **nicelik** kalıpları: üyelik sayısı ("biri iki yanlı", "üçü",
+# "2 tanesi", "beş tanesi") ve ölçülmemiş oransal niteleme ("çoğu", "bazıları", "büyük kısmı").
+# Kod ikisini de hesaplamıyor; elle yazılan her nicelik bir sonraki türle eskiyor. Hem sözlükteki
+# metne hem **basılan** bloğun kendisine uygulanır: niteleme basım adımında da eklenebilir.
 UYELIK_SAYISI = re.compile(
-    r"\b(biri|ikisi|üçü|dördü|beşi|hiçbiri|tamamı|yalnız bir[iı]|\d+\s*tanesi|\d+'[iı])\b",
+    r"\b(bir[iı]|ikisi|üçü|dördü|beşi|altısı|yedisi|sekizi|dokuzu|yarısı|hiçbiri|tamamı|hepsi"
+    r"|çoğu|çoğunlukla|genellikle|bazıları|bazısı|birçoğu|kimi|büyük kısmı|yalnız bir[iı]"
+    r"|(?:bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|\d+)\s*tanesi|\d+'[iı])\b",
     re.IGNORECASE)
 
 
@@ -351,11 +356,15 @@ def test_korunum_efsanesi_butun_siniflari_tanimliyor(kurulu):
     sayilan = {et for et in rapor.SINIFLAR.values() if et in sayim}
     assert sayilan, sayim
     assert sayilan <= set(efsane), sayilan - set(efsane)
-    # Sınıf tanımı **üyelik sayısı** iddia etmemeli: kod o sayıyı hesaplamıyor, elle yazılan her
-    # sayı eskiyor. Tur 3 "hepsi tek yanlı" dedi (yanlış), tur 4 "biri iki yanlı" dedi (yine
-    # yanlış: en az beş tanesi iki yanlı) ve test o yanlış cümleyi **çivilemişti**.
+    # Sınıf tanımı **nicelik** iddia etmemeli: ne üyelik sayısı ne oransal niteleme; kod ikisini de
+    # hesaplamıyor ve elle yazılan her nicelik eskiyor. Tur 3 "hepsi tek yanlı" dedi (yanlış), tur 4
+    # "biri iki yanlı" dedi (yine yanlış) ve test o yanlış cümleyi **çivilemişti**; tur 5 "çoğu tek
+    # yanlı" dedi — bugün doğru, ama hesaplanmamış. Yasak **basılan** bloğa da uygulanır: niteleme
+    # sözlükte değil, basım adımında eklenmiş olabilir.
     for ad, tanim in rapor.SINIF_TANIMLARI.items():
         assert not UYELIK_SAYISI.search(tanim), (ad, UYELIK_SAYISI.search(tanim).group(0), tanim)
+    for etiket, tanim in efsane.items():
+        assert not UYELIK_SAYISI.search(tanim), (etiket, UYELIK_SAYISI.search(tanim).group(0), tanim)
     # Yanlışlanmış iki cümlenin ikisi de yok
     assert "tek yanlı bir aralık" not in metin
     assert "biri iki yanlı" not in metin and "biri **iki yanlı**" not in metin
@@ -444,6 +453,51 @@ def test_esitlik_iddialari_bandini_basiyor(kurulu):
     assert rapor.s(rapor.fark_bandi(2), 3) in blok, blok[:900]
     log_blok = _blok(metin, "AYRIŞTIRMA", "düşüşün log payları")
     assert "0,002" in log_blok, log_blok[:600]
+
+
+def _son_sayilar(blok: str, onek: str, kac: int) -> list[list[float]]:
+    """Bloğun `onek` ile açılan her veri satırının **son `kac`** sayısı (evre adındaki "1"/"2" gibi
+    sayı sayılan sözcükler baştadır; tablo sayıları satırın sonundadır)."""
+    cikti = []
+    for satir in blok.splitlines():
+        if satir.startswith("  " + onek):
+            sayilar = [_sayi(x) for x in satir.split() if re.fullmatch(r"[+−]?[\d.]*,?\d+", x)]
+            assert len(sayilar) >= kac, satir
+            cikti.append(sayilar[-kac:])
+    assert cikti, f"{onek} ile satır yok:\n{blok}"
+    return cikti
+
+
+def ayristirma_carpimlarini_dogrula(metin: str) -> None:
+    """`gerçeğin bileşimi` bloklarının `çarpım` ve `yaşam dışı çarpan` sütunlarını, okuyucunun
+    yapacağı aritmetikle **basılan hücrelerden** yeniden kurar. Hem sahte hem GERÇEK kayıtla
+    koşulur: sahte kayıtta bileşenler yuvarlama kenarına denk gelmeyebilir ve o zaman bu denetim
+    ham değerleri basan bir uygulamadan ayırt etmez (ölçüldü: `yaşam dışı` mutasyonu sahte kayıtta
+    sessiz geçiyor, gerçek kayıtta düşüyor)."""
+    blok = _blok(metin, "AYRIŞTIRMA", "gerçeğin bileşimi — yol")
+    assert rapor.s(rapor.BASILAN_CARPIM_BANDI, 3) in blok, blok[:800]
+    n = len(rapor.hakem.EGILIM_BILESENLERI)
+    for sezon in ("AW24", "SS25"):
+        for satir in _son_sayilar(blok, sezon, n + 3):
+            gercek, hucreler, carpim, yasam_disi = satir[0], satir[1:1 + n], satir[-2], satir[-1]
+            bekle = dict(zip(rapor.hakem.EGILIM_BILESENLERI, hucreler))
+            assert carpim == rapor.yuv(math.prod(hucreler), 3), satir
+            assert yasam_disi == rapor.yuv(
+                math.prod(v for a, v in bekle.items() if a not in rapor.YASAM_DISI_HARIC), 3), satir
+            assert abs(carpim - gercek) <= rapor.BASILAN_CARPIM_BANDI, satir
+    # Alt kategori bloğu aynı kuralı izler (orada `yaşam dışı` sütunu yok)
+    alt_blok = _blok(metin, "AYRIŞTIRMA", "gerçeğin bileşimi × alt kategori")
+    for satir in _son_sayilar(alt_blok, "AW24", n + 2):
+        assert satir[-1] == rapor.yuv(math.prod(satir[1:1 + n]), 3), satir
+        assert abs(satir[-1] - satir[0]) <= rapor.BASILAN_CARPIM_BANDI, satir
+
+
+def test_ayristirma_carpimlari_basilan_hucrelerden_kuruluyor(kurulu):
+    """**Tur 5 devri (b) ve (c).** `çarpım` ham bileşenlerin çarpımıydı: okuyucu basılan altı hücreyi
+    çarpınca dört satırın üçünde başka bir sayı buluyordu. `yaşam dışı çarpan`ın ise raporda hiçbir
+    tanımı yoktu ve basılan satırdan türetilemiyordu. İkisi de artık basılan hücrelerden kurulur."""
+    ortam, _ = kurulu
+    ayristirma_carpimlarini_dogrula(rapor.yaz(ortam))
 
 
 def test_yol_medyani_bes_yolu_basiyor(kurulu):
@@ -1071,6 +1125,9 @@ def test_gercek_rapor_korunumlari_gecer(tmp_path):
     # Ölçülen manşet NEGATİF: okuma cümlesi bunu söylemeli (bulgunun kendisi)
     manset = [x for x in metin.splitlines() if x.startswith("MANŞET")][0]
     assert "kaybettiriyor" in manset, manset
+    # Ayrıştırma satırları GERÇEK kayıtta da basılan hücrelerden kurulmalı: sahte kayıtta `yaşam
+    # dışı çarpan` ham değerle aynı basılıyor ve oradaki denetim o mutasyonu ayırt etmiyor
+    ayristirma_carpimlarini_dogrula(metin)
 
 
 @pytest.mark.skipif(not GERCEK_RAPOR.is_file(),

@@ -77,7 +77,11 @@ TASLAK_ADI = "rapor-taslak.txt"
 KORUNUM_TABANI = 3_040          # en az bu kadar korunum **örneği**
 # Tür sayısı **kodun** bir özelliği (dünyanın ölçümü değil): bu yüzden tam sayı olarak çivilenir ve
 # değiştirmek bilinçli bir eylem olur. Bir korunum ailesi sessizce kaybolursa test kırmızıya döner.
-KORUNUM_TUR_SAYISI = 130
+# 130 → 131 (Görev 9, adım 0b): `AYRIŞTIRMA/bileşim·basılan çarpım gerçeğe eşit`. Blok artık
+# `çarpım` sütununu **basılan** hücrelerden kuruyor ve bastığı pencereyi (0,002) iddia ediyor; o
+# iddiayı `log payı` bloğundaki kardeşi gibi bir korunum zorluyor. Ham eşitlik (`çarpım gerçeği
+# verir`) ayrıca duruyor: biri basım yolunu, öteki matematiği savunur.
+KORUNUM_TUR_SAYISI = 131
 KORUNUM_TUR_TABANI = KORUNUM_TUR_SAYISI - 1   # raporun kendi zorladığı taban (bir tür düşebilir)
 SEZONLAR = sabitler.TEST_SEZONLARI
 TOPLAM = "toplam"
@@ -225,7 +229,7 @@ def tablo(basliklar: list[str], satirlar: list[list[str]]) -> None:
 #   kimlik    bağımsız üretilmiş iki değeri karşılaştırır — iki hesap (toplam, oran, fark), iki
 #             kaynak (analiz.json ↔ oyun.json), ya da iki ayrı kayıt alanı (koşunun `lumoda_anahtar`ı
 #             ↔ Lumoda koşusunun `anahtar`ı). Yanlış bir sayı buradan düşer.
-#   tripwire  bir aralık sınırı — çoğu tek yanlı (x > 0, a ≤ b), biri iki yanlı (min < x < max).
+#   tripwire  bir aralık sınırı — tek ya da iki yanlı olabilir (x > 0, a ≤ b, 0 ≤ x ≤ 1).
 #             Bozuk kayıtta düşer, **doğru** veride hiç düşmez: bir kimlik değil, alarm telidir.
 #   kayit     başka bir modülün tek satırını yeniden ifade eder (ör. `analiz.olc_maruziyet`in payı)
 #             ya da kaydın kendi biçimini / kümesini / sayısını / bayrağını denetler. Yalnız eski ya
@@ -245,12 +249,13 @@ SINIF_TANIMLARI = {
     "kimlik": "bağımsız üretilmiş iki değeri karşılaştırır — iki hesap (toplam, oran, fark), iki "
               "kaynak (analiz.json ↔ oyun.json) ya da iki ayrı kayıt alanı. Yanlış bir sayı buradan "
               "düşer.",
-    # Üyelik **sayısı** yazılmaz: kod onu hesaplamıyor ve elle yazılan her sayı bir sonraki türle
-    # eskiyor. Tur 3 "hepsi tek yanlı" dedi, tur 4 "biri iki yanlı" dedi; ikisi de yanlıştı (ölçülen:
-    # en az beşi iki yanlı). Doğru olan, sayı vermeyen cümle.
-    "tripwire": "bir aralık sınırı: çoğu tek yanlı (x > 0, a ≤ b), bazıları iki yanlı "
-                "(ör. 0 ≤ x ≤ 1, min < seçilen < max). Bozuk kayıtta düşer, doğru veride hiç "
-                "düşmez: kimlik değil, alarm telidir.",
+    # Üyelik **sayısı** da **oransal nitelemesi** de yazılmaz: kod ikisini de hesaplamıyor, elle
+    # yazılan her sayı bir sonraki türle eskiyor ve "çoğu / bazıları" da ölçülmemiş bir dağılım
+    # iddiasıdır. Tur 3 "hepsi tek yanlı" dedi, tur 4 "biri iki yanlı" dedi, tur 5 "çoğu tek yanlı"
+    # dedi; ilk ikisi yanlıştı, üçüncüsü doğru ama hesaplanmamıştı. Doğru olan, niceliksiz cümle.
+    "tripwire": "bir aralık sınırı: tek ya da iki yanlı olabilir — ör. `x > 0`, `a ≤ b`, "
+                "`0 ≤ x ≤ 1`. Bozuk kayıtta düşer, doğru veride hiç düşmez: kimlik değil, "
+                "alarm telidir.",
     "kayit": "başka bir modülün tek satırını yeniden ifade eder ya da kaydın kendi biçimini, "
              "kümesini, sayısını denetler; yalnız eski ya da elle düzenlenmiş JSON'da düşer.",
     "bulgu": "basılan bir cümlenin dayandığı ölçümün hâlâ geçerli olduğunu söyler; düşerse o cümle "
@@ -794,9 +799,18 @@ def _olcut_satiri(r: dict) -> list[str]:
 # "Ölçüt başına en iyi kol"un **tek** doğruluk kaynağı: (alan, etiket, 1'e uzaklıkla mı).
 # `dogruluk_bolumu` tabloyu, `_en_iyi_kollar` SINIRLAR'ın maddesini bundan kuruyor; cümledeki
 # etiketler de buradan geldiği için sıra değişse bile etiket–kol eşleşmesi kaymaz (tur 2 bulgu 2).
+#  (alan, **düz** etiket, en iyisi 1'e uzaklıkla mı seçilir). Etiket düz: "1'e en yakın" bir **seçim
+#  kuralıdır** ve yalnız seçim tablosunun başlığına eklenir (`_secim_etiketi`). `yol medyanı` tablosu
+#  seçim yapmıyor, düz bir medyan basıyor; o başlıkta "1'e en yakın" medyanı "1'e uzaklıkların
+#  medyanı" diye okutuyordu (tur 5 devri).
 EN_IYI_KRITERLERI = (("wape", "WAPE", False), ("simetrik_wape", "simetrik WAPE", False),
-                     ("yanlilik_evre2", "evre 2 yanlılığı (1'e en yakın)", True),
+                     ("yanlilik_evre2", "evre 2 yanlılığı", True),
                      ("kuyruk_ort_mutlak", "kuyruk ort |c÷t−1|", False))
+
+
+def _secim_etiketi(etiket: str, uzaklik: bool) -> str:
+    """Seçim tablosunun ölçüt etiketi: 1'e uzaklıkla seçilen ölçütte seçim kuralı da yazılır."""
+    return f"{etiket} (1'e en yakın)" if uzaklik else etiket
 
 OLCUT_BASLIKLARI = ["WAPE", "simetrik WAPE", "evre 1 yanlılığı", "evre 2 yanlılığı",
                     "kuyruk ort |c÷t−1|", "kuyruk medyan", "kuyruk n", "kapsam"]
@@ -937,7 +951,8 @@ def dogruluk_bolumu(v: Veri, ek: list) -> None:
         iyiler = []
         for alan, etiket, uzaklik in EN_IYI_KRITERLERI:
             kol, deg = _en_iyi(v, ANA_YOL, sezon, [k for k in KOLLAR if k != "E3"], alan, uzaklik)
-            iyiler.append([etiket, " = ".join(kol), " = ".join(oran3(x) for x in deg)])
+            iyiler.append([_secim_etiketi(etiket, uzaklik), " = ".join(kol),
+                           " = ".join(oran3(x) for x in deg)])
         tablo(["ölçüt", "en iyi kol (E3 hariç)", "değer"], iyiler)
         if any(" = " in x[1] for x in iyiler):
             print("  Eşit işaretli hücreler (`=`) basılan hanede **ayırt edilmiyor**: o ölçüt o iki "
@@ -1082,6 +1097,21 @@ def dogruluk_bolumu(v: Veri, ek: list) -> None:
 
 EVRELER = ("evre1", "evre2")
 EVRE_ADLARI = {"evre1": "evre 1 (tam fiyat)", "evre2": "evre 2 (indirim)"}
+# `yaşam dışı çarpan`ın dışında bıraktığı bileşenler (`olcutler.ayristir`in tanımı: yaşam ve statik
+# dışındaki bileşenlerin çarpımı — salt yaşam eğrisinin kaçıracağı çarpan)
+YASAM_DISI_HARIC = ("statik", "yasam")
+# Basılan altı hücrenin çarpımı ile basılan gerçek oranın arasındaki yuvarlama penceresi. Her hücre
+# üç ondalığa basılır (en çok yarım hane kayar), çarpımın kendi basımı bir yarım hane daha ekler:
+# ölçülen en kötü hücrede (`yasam` ≈ 0,19, gerçek ≈ 0,16) toplam ≈ 1,3·10⁻³. `log payı` bloğunun
+# basılan toplam bandıyla aynı mantık; eşitliğin kendisi HAM değerler üstünde korunumla sınanıyor.
+BASILAN_CARPIM_BANDI = 0.002
+
+
+def _basilan_carpim(bilesenler: dict, adlar, haric=()) -> float:
+    """`adlar` bileşenlerinin **basıldığı hâliyle** (üç ondalık) çarpımı, üç ondalığa basılmış:
+    satırın çarpım sütunları basılan hücrelerden elle yeniden kurulabilsin (ham çarpım kurulamıyordu:
+    tur 5 incelemesi, dört satırın üçünde basılan hücrelerin çarpımı basılan çarpımı tutmuyordu)."""
+    return yuv(math.prod(yuv(bilesenler[ad], 3) for ad in adlar if ad not in haric), 3)
 
 
 def ayristirma_bolumu(v: Veri, ek: list) -> None:
@@ -1095,6 +1125,12 @@ def ayristirma_bolumu(v: Veri, ek: list) -> None:
           "çarpımı gerçek oranın **kendisi**dir, artık terim yok.")
 
     alt(f"gerçeğin bileşimi — yol {s(ANA_YOL)} (evre ÷ pencere oranları)")
+    print(f"  `çarpım` basılan altı hücrenin çarpımıdır (satır elle yeniden kurulabilsin): basılan "
+          f"gerçek orandan en çok {s(BASILAN_CARPIM_BANDI, 3)} ayrışabilir; eşitliğin kendisi ham "
+          "değerler üstünde korunumla sınanıyor. `yaşam dışı çarpan` = yaşam ve statik dışındaki "
+          f"bileşenlerin ({', '.join(a for a in bilesen if a not in YASAM_DISI_HARIC)}) basılan "
+          "hücrelerinden çarpımı: salt yaşam eğrisinin kaçıracağı çarpan. Ham değerlerde "
+          "`gerçek ÷ (yaşam × statik)`'e eşittir (korunum).")
     bas = ["sezon", "evre", "gerçek oran"] + bilesen + ["çarpım", "yaşam dışı çarpan"]
     sat = []
     for sezon in v.sezonlar:
@@ -1113,12 +1149,18 @@ def ayristirma_bolumu(v: Veri, ek: list) -> None:
             if list(a["bilesenler"]) != bilesen:
                 continue
             carpim = math.prod(a["bilesenler"][ad] for ad in bilesen)
+            basilan_carpim = _basilan_carpim(a["bilesenler"], bilesen)
             sat.append([sezon, EVRE_ADLARI[evre], oran3(a["gercek"])]
                        + [oran3(a["bilesenler"][ad]) for ad in bilesen]
-                       + [oran3(carpim), oran3(a["yasam_disi"])])
+                       + [oran3(basilan_carpim),
+                          oran3(_basilan_carpim(a["bilesenler"], bilesen, YASAM_DISI_HARIC))])
             etiket = f"{sezon} {evre}"
             kor(ek, "AYRIŞTIRMA/bileşim·çarpım gerçeği verir",
                 f"{etiket}: Π bileşen oranı = gerçek oran", yakin(carpim, a["gercek"], rtol=1e-9))
+            kor(ek, "AYRIŞTIRMA/bileşim·basılan çarpım gerçeğe eşit",
+                f"{etiket}: basılan hücrelerin çarpımı basılan gerçek oranda "
+                f"({s(BASILAN_CARPIM_BANDI, 3)} penceresi)",
+                abs(basilan_carpim - yuv(a["gercek"], 3)) <= BASILAN_CARPIM_BANDI)
             kor(ek, "AYRIŞTIRMA/bileşim·evre oranları pozitif",
                 f"{etiket}: gerçek ve tahmin oranı pozitif", a["gercek"] > 0 and a["tahmin"] > 0)
             kor(ek, "AYRIŞTIRMA/bileşim·yaşam dışı çarpan",
@@ -1176,6 +1218,8 @@ def ayristirma_bolumu(v: Veri, ek: list) -> None:
     tablo(bas, sat)
 
     alt(f"gerçeğin bileşimi × alt kategori — yol {s(ANA_YOL)}, evre 2")
+    print("  `çarpım` yine basılan hücrelerin çarpımıdır (yukarıdaki blokla aynı kural ve aynı "
+          f"{s(BASILAN_CARPIM_BANDI, 3)} penceresi).")
     bas = ["sezon", "alt kategori", "gerçek oran"] + bilesen + ["çarpım"]
     sat = []
     for sezon in v.sezonlar:
@@ -1185,11 +1229,16 @@ def ayristirma_bolumu(v: Veri, ek: list) -> None:
             if a["bilesenler"] is None:
                 continue
             carpim = math.prod(a["bilesenler"][x] for x in bilesen)
+            basilan_carpim = _basilan_carpim(a["bilesenler"], bilesen)
             sat.append([sezon, ad, oran3(a["gercek"])]
-                       + [oran3(a["bilesenler"][x]) for x in bilesen] + [oran3(carpim)])
+                       + [oran3(a["bilesenler"][x]) for x in bilesen] + [oran3(basilan_carpim)])
             kor(ek, "AYRIŞTIRMA/bileşim·alt kategori çarpımı",
                 f"{sezon} {ad} evre 2: Π bileşen oranı = gerçek oran",
                 yakin(carpim, a["gercek"], rtol=1e-9))
+            kor(ek, "AYRIŞTIRMA/bileşim·basılan çarpım gerçeğe eşit",
+                f"{sezon} {ad} evre 2: basılan hücrelerin çarpımı basılan gerçek oranda "
+                f"({s(BASILAN_CARPIM_BANDI, 3)} penceresi)",
+                abs(basilan_carpim - yuv(a["gercek"], 3)) <= BASILAN_CARPIM_BANDI)
     tablo(bas, sat)
 
 
@@ -1422,7 +1471,10 @@ def para_bolumu(v: Veri, ek: list) -> None:
         "manşete girmez")
     print("  Her kolun Lumoda'ya göre test dışı option cirosu farkı. Aşağıdaki fark tablosu bu "
           "satırlardan kurulur, böylece YAN ETKİ'nin farkları da basılan iki değerden yeniden "
-          "hesaplanabilir.")
+          "hesaplanabilir. Dikkat: aşağıdaki tablonun `yol medyanı` sütunu **farkların medyanıdır; "
+          "medyanların farkı değil** — medyan doğrusal değildir, bu yüzden iki sayı ayrışır ve "
+          "işaretleri bile ters çıkabilir. Bu tablonun iki medyanını çıkararak oradaki medyan farkı "
+          "kurulamaz; fark satırının kendi yol hücrelerinden kurulur.")
     bas = ["kol"] + [f"yol {s(int(p))}" for p in v.yollar] + ["yol medyanı"]
     sat = []
     for kol in (sabitler.KONTROL, *PARA_KOLLARI):
