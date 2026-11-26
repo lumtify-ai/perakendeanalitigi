@@ -526,6 +526,7 @@ BOZMALAR: dict = {
                                         for x in o["kosular"].values()], "PARA"),
     "kontrol_kalibrasyon_secilen": (lambda o, a, k: k["kural"].update(alfa=0.8), "KONTROL"),
     "kontrol_izgara_ucunda": (lambda o, a, k: k["kural"].update(izgara_ucunda=True), "KONTROL"),
+    "kontrol_izgara_ucu_kaydi": (lambda o, a, k: k["tekduze"].update(izgara_ucunda=True), "KONTROL"),
     "kontrol_kalibrasyon_olcegi": (lambda o, a, k: k.update(olcek="kucuk"), "KONTROL"),
     "kontrol_kisa_izgara": (lambda o, a, k: k["kural"].update(tablo=k["kural"]["tablo"][:2]),
                             "KONTROL"),
@@ -554,9 +555,21 @@ BOZMALAR: dict = {
 }
 
 
+def olcutleri_ayristir(o: dict, yol: int = 0) -> None:
+    """E2a'nın kuyruk ölçütünü E2b'nin altına indirir: birleşik ölçütlerin en iyisi E2b kalır, kuyruğun
+    en iyisi E2a olur. Gerçek ölçümün karakteri bu (E2b birleşikte, E2a kuyrukta kazanıyor); sahte
+    kayıtta bütün ölçütlerin en iyisi E2b olduğu için raporun okuma cümlesi orada sınanamıyordu.
+
+    Yalnız satırın `kuyruk_ort_mutlak` alanına dokunur: o alanı başka bir basılan değere bağlayan
+    korunum yok (kırılımın `kuyruk`u ayrı okunur), bu yüzden kayıt tutarlı kalır."""
+    for sezon in sabitler.TEST_SEZONLARI:
+        e2b = _satir(o, "E2b", yol, sezon)["kuyruk_ort_mutlak"]
+        _satir(o, "E2a", yol, sezon)["kuyruk_ort_mutlak"] = 0.5 * e2b
+
+
 def yaz(cikti: Path, bozuk: str | None = None, yollar=sabitler.YOLLAR,
         sezonlar=sabitler.TEST_SEZONLARI, olcek: str = "tam", analiz_kodu: str = "analizkodu",
-        kalibrasyon: dict | None = None) -> dict:
+        kalibrasyon: dict | None = None, olcut_ayrisir: bool = False) -> dict:
     """Sahte `oyun.json`, `analiz.json` ve `kalibrasyon.json`'u `cikti`ya yazar; `bozuk` verilirse
     `BOZMALAR[bozuk]` uygulanır. **Yalnız** verilen dizine yazar (testte `tmp_path`)."""
     cikti = Path(cikti)
@@ -564,6 +577,8 @@ def yaz(cikti: Path, bozuk: str | None = None, yollar=sabitler.YOLLAR,
     o = oyun_kaydi(yollar, sezonlar, olcek)
     a = analiz_kaydi(0, sezonlar, olcek, analiz_kodu)
     k = kalibrasyon if kalibrasyon is not None else kalibrasyon_kaydi()
+    if olcut_ayrisir:
+        olcutleri_ayristir(o)
     if bozuk is not None:
         BOZMALAR[bozuk][0](o, a, k)
     for ad, icerik in (("oyun.json", o), ("analiz.json", a), ("kalibrasyon.json", k)):

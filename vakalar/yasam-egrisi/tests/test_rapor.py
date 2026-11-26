@@ -109,7 +109,180 @@ def test_korunumlar_gecer(kurulu):
     tuttu, tur, ornek = (_tam(x) for x in m.groups())
     assert tuttu == ornek, "basılan iki örnek sayısı aynı olmalı"
     assert ornek >= rapor.KORUNUM_TABANI, f"yalnız {ornek} korunum örneği"
-    assert tur >= 60, f"yalnız {tur} ayrık korunum türü"
+    assert tur >= rapor.KORUNUM_TUR_TABANI, f"yalnız {tur} ayrık korunum türü"
+
+
+def test_taslak_gercek_raporu_ezmez(kurulu, monkeypatch, capsys):
+    """**Bulgu 1.** `cikti/rapor.txt` dizinin tek doğruluk kaynağı: sayı denetimi yazıdaki her sayıyı
+    orada arıyor. `--taslak` bölümleri "[eksik: …]" diye geçen, yazılara kaynak **olamayan** bir çıktı
+    üretiyor; onu aynı yola yazmak denetimi sessizce yanıltır (taslakta sağ kalan sayı geçer, atlanan
+    bölümün sayısı yanlış nedenle düşer). Taslak bu yüzden `rapor-taslak.txt`'e yazar ve temiz raporu
+    **ezmez**."""
+    ortam, _ = kurulu
+    temiz = rapor.yaz(ortam)
+    gercek = Path(ortam.cikti) / rapor.RAPOR_ADI
+    (Path(ortam.cikti) / "analiz.json").unlink()            # taslak kipine düşsün
+    taslak = rapor.yaz(ortam, taslak=True)
+    assert "TASLAK" in taslak
+    assert gercek.read_text(encoding="utf-8") == temiz, "taslak temiz raporu ezdi"
+    assert (Path(ortam.cikti) / rapor.TASLAK_ADI).read_text(encoding="utf-8") == taslak
+    # CLI de taslağın yolunu söyler, gerçek raporun yolunu değil
+    monkeypatch.setattr(rapor.ortam_modulu, "kur", lambda *a, **k: ortam)
+    assert rapor.main(["--taslak"]) == 2
+    err = capsys.readouterr().err
+    assert rapor.TASLAK_ADI in err and f"{rapor.RAPOR_ADI} yazıldı" not in err
+
+
+def test_bos_pencere_payi_ne_oldugunu_soyluyor(kurulu, monkeypatch):
+    """**Bulgu 5.** Boş pencere sınırı **grup** payıdır; havuz oranından düşen λ0 payı değil (kayıt o
+    payı taşımıyor). Hem basılan açıklama hem korunum mesajı bunu söylemeli, yoksa okuyucu %5'i
+    ağırlık payı sanır."""
+    ortam, _ = kurulu
+    metin = rapor.yaz(ortam)
+    blok = _blok(metin, "KEŞİF", "evre ÷ pencere kuralının gördüğü talep")
+    assert "grup **sayısı**" in blok and "λ0" in blok
+    ek = _korunum_listesi(ortam, monkeypatch)
+    mesajlar = [m for t_, m, _o, _s in ek if "boş pencere" in t_]
+    assert mesajlar, "boş pencere korunumu koşmamış"
+    for m in mesajlar:
+        assert "λ0 payı DEĞİL" in m, m
+
+
+def test_rapor_atomik_yazilir(kurulu, monkeypatch):
+    """**Bulgu 3.** Yarım yazılmış bir rapor, sayı denetiminin okuduğu yolda durur ve hayatta kalan
+    ön ekindeki **her** sayıyı onaylar. Yazım bu yüzden geçici dosyaya yapılır ve yer değiştirilir
+    (`analiz.py`'nin kalıbı): yer değiştirme patlarsa önceki rapor **olduğu gibi** kalır.
+
+    Görev 7'nin M23'ü tam bu yüzden "gözlenmemiş" kalmıştı: kesilen yazımı koşan test yoktu."""
+    ortam, _ = kurulu
+    once = rapor.yaz(ortam)
+    hedef = Path(ortam.cikti) / rapor.RAPOR_ADI
+    assert not list(hedef.parent.glob(".*yaziliyor*")), "temiz koşumdan geçici dosya kaldı"
+
+    cagri = []
+
+    def patlayan(kaynak, varis):
+        cagri.append((kaynak, varis))
+        raise OSError("yer değiştirme kesildi (sahte)")
+
+    monkeypatch.setattr(rapor.os, "replace", patlayan)
+    with pytest.raises(OSError):
+        rapor.yaz(ortam)
+    assert cagri, "yazım yer değiştirmeden geçmiyor (doğrudan son yola yazıyor)"
+    assert hedef.read_text(encoding="utf-8") == once, "kesilen yazım önceki raporu bozdu"
+
+
+def test_okuma_cumlesi_sayilardan_turetiliyor(ortam):
+    """**Bulgu 2.** "Sıralama ölçüte göre değişiyor" ve "iki düzeltme birbirine baskın değil"
+    cümleleri bugünkü gerçek ölçüm için doğru, ama **sabit metin** olarak basılırlarsa veriden
+    gelmiyor demektir — kurgu gereği düşemeyen bir korunumla aynı kusur. Burada iki hücre koşulur:
+
+    (a) dört ölçütün en iyisi aynı kol → rapor bunu söyler, "değişiyor" demez;
+    (b) kuyruk ölçütünün en iyisi başka kol → rapor ayrıştığını söyler.
+
+    Cümle her iki durumda da raporun **kendi** "ölçüt başına en iyi kol" tablosuyla uyumlu olmalı."""
+    for ayrisir in (False, True):
+        sr.yaz(Path(ortam.cikti), analiz_kodu=analiz.kod_ozeti(), olcut_ayrisir=ayrisir)
+        metin = rapor.yaz(ortam)
+        iyi = _blok(metin, "DOĞRULUK", "ölçüt başına en iyi kol — AW24")
+        kollar = {x.split()[-2] for x in iyi.splitlines()
+                  if len(x.split()) >= 3 and x.split()[-2] in rapor.KOLLAR}
+        assert kollar, iyi
+        tek = len(kollar) == 1
+        assert tek is not ayrisir, (ayrisir, kollar)       # fikstür gerçekten ayrıştırıyor
+        if tek:
+            assert "dört ölçütün en iyisi de aynı kol" in metin, metin[-2000:]
+            assert "Sıralama ölçüte göre değişiyor" not in metin
+            assert "ölçütler onları aynı sıraya koymuyor" not in metin
+        else:
+            assert "Sıralama ölçüte göre değişiyor" in metin
+            assert "ölçütler onları aynı sıraya koymuyor" in metin
+            assert "dört ölçütün en iyisi de aynı kol" not in metin
+
+
+def _korunum_listesi(ortam, monkeypatch) -> list:
+    """Raporun topladığı korunum girdileri (ilk `korunum` çağrısındaki hâliyle)."""
+    yakalanan: list = []
+    asil = rapor.korunum
+
+    def izleyen(ek, **kw):
+        if not yakalanan:
+            yakalanan.extend(ek)
+        return asil(ek, **kw)
+
+    monkeypatch.setattr(rapor, "korunum", izleyen)
+    rapor.yaz(ortam)
+    return yakalanan
+
+
+def test_kendisiyle_karsilastirma_yok(kurulu, monkeypatch):
+    """**Bulgu 4.** "Kollar arası aynı" korunumları bir tabana karşı koşuyor; döngü tabanı da
+    içeriyorsa o örnek kolu **kendisiyle** karşılaştırır ve hiç düşemez. Taban kolun örneği olmamalı."""
+    ortam, _ = kurulu
+    ek = _korunum_listesi(ortam, monkeypatch)
+    arasi = [(tur, metin) for tur, metin, _ok, _sinif in ek if "kollar arası aynı" in tur]
+    assert arasi, "kollar arası korunum hiç koşmamış"
+    for tur, metin in arasi:
+        kol = metin.split(":")[0].split()[-1]
+        taban = rapor.PARA_KOLLARI[0] if tur.startswith("PARA/") else rapor.KOLLAR[0]
+        assert kol != taban, f"{tur} · {metin}"
+
+
+def test_korunum_sayimi_siniflari(kurulu, monkeypatch):
+    """**Bulgu 4.** Basılan sayım "123 bağımsız denetim" diye okunamamalı: türler sınıflarına
+    ayrılarak basılır (kimlik, tripwire, kayıt sağlaması, bulgu) ve sınıf sayıları tür sayısını verir."""
+    ortam, _ = kurulu
+    ek = _korunum_listesi(ortam, monkeypatch)
+    assert {sinif for _t, _m, _o, sinif in ek} <= set(rapor.SINIFLAR), "bilinmeyen korunum sınıfı"
+    # Sınıf kümelerinde **hayalet ad** olmamalı: yazım hatası bir denetimi sessizce `kimlik` yapar
+    kosan = {t for t, _m, _o, _s in ek}
+    for ad, kume in (("TRIPWIRE", rapor.TRIPWIRE), ("KAYIT_SAGLAMASI", rapor.KAYIT_SAGLAMASI),
+                     ("BULGU", rapor.BULGU)):
+        hayalet = kume - kosan - {"AYRIŞTIRMA/log payı·düşüş yoksa pay yok"}
+        assert not hayalet, f"{ad} kümesinde koşmayan tür: {sorted(hayalet)}"
+    assert not (rapor.TRIPWIRE & rapor.KAYIT_SAGLAMASI) and not (rapor.TRIPWIRE & rapor.BULGU)
+    assert not (rapor.KAYIT_SAGLAMASI & rapor.BULGU)
+    metin = (Path(ortam.cikti) / rapor.RAPOR_ADI).read_text(encoding="utf-8")
+    tur_sayisi = len({t for t, _m, _o, _s in ek})
+    sinif_turleri = {}
+    for t, _m, _o, sinif in ek:
+        sinif_turleri.setdefault(sinif, set()).add(t)
+    assert sum(len(x) for x in sinif_turleri.values()) == tur_sayisi
+    assert set(sinif_turleri) == set(rapor.SINIFLAR), "her sınıf basılan sayımda olmalı"
+    for sinif, turler in sinif_turleri.items():
+        assert f"{rapor.s(len(turler))} {rapor.SINIFLAR[sinif]}" in metin, (sinif, len(turler))
+    # Sınıf sayıları modüldeki kümelerin **koşan** üyeleriyle birebir: bir dalın sessizce kapanması
+    # (ör. tripwire'ların kimlik sayılması) sayımı şişirir ve burada düşer
+    assert len(sinif_turleri["tripwire"]) == len(rapor.TRIPWIRE & kosan)
+    assert len(sinif_turleri["kayit"]) == len(rapor.KAYIT_SAGLAMASI & kosan)
+    assert len(sinif_turleri["bulgu"]) == len(rapor.BULGU & kosan)
+    assert len(sinif_turleri["kimlik"]) == tur_sayisi - sum(
+        len(k & kosan) for k in (rapor.TRIPWIRE, rapor.KAYIT_SAGLAMASI, rapor.BULGU))
+    # "bağımsız kimlik" sayısı türlerin tamamı DEĞİL: rapor bunu açıkça söylemeli
+    assert "bağımsız kimlik olarak okunmamalı" in metin
+    assert len(sinif_turleri["kimlik"]) < tur_sayisi
+
+
+def test_korunum_tabani_zorunlu():
+    """**Bulgu 9.** Taban `korunum()`un içinde: tür ya da örnek sayısı düşerse rapor basılmaz.
+    Bir testin iddiası değil, raporun kendi kuralı olmalı (yarı yarıya tür kaybeden bir rapor
+    sessizce basmasın)."""
+    az = [(f"tur{i}", "hücre", True, "kimlik") for i in range(5)]
+    with pytest.raises(AssertionError) as hata:
+        rapor.korunum(az)
+    assert "taban" in str(hata.value).lower()
+    assert rapor.KORUNUM_TUR_TABANI >= 120 and rapor.KORUNUM_TABANI >= 120
+
+
+def test_kalibrasyon_ucu_yeniden_hesaplaniyor(ortam):
+    """**Bulgu 6.** "Seçilen değer ızgaranın ucunda değil" yayımlanacak bir iddia; kayıttaki boolean'a
+    güvenmek yerine basılan ızgaradan yeniden hesaplanır. Kayıttaki boolean de ayrıca uyumlu olmalı."""
+    kal = sr.kalibrasyon_kaydi()
+    kal["kural"]["tablo"] = kal["kural"]["tablo"][:3]      # 0,6 · 0,8 · 1,0 → seçilen 1,0 artık UÇ
+    sr.yaz(Path(ortam.cikti), analiz_kodu=analiz.kod_ozeti(), kalibrasyon=kal)
+    with pytest.raises(AssertionError) as hata:
+        rapor.yaz(ortam)
+    assert "ızgara ucunda değil" in str(hata.value), hata.value
 
 
 def test_bozulan_toplam_yakalanir(kurulu):
@@ -287,6 +460,10 @@ def test_eksik_girdi_rapor_yazmaz(ortam):
     assert not (Path(ortam.cikti) / rapor.RAPOR_ADI).exists()
     metin = rapor.yaz(ortam, taslak=True)
     assert "TASLAK" in metin and "[eksik:" in metin
+    # Taslak **kendi** dosyasına yazar; sayı denetiminin okuduğu yol boş kalır
+    assert not (Path(ortam.cikti) / rapor.RAPOR_ADI).exists(), "taslak rapor.txt'e yazdı"
+    taslak_dosya = Path(ortam.cikti) / rapor.TASLAK_ADI
+    assert taslak_dosya.is_file() and taslak_dosya.read_text(encoding="utf-8") == metin
 
 
 def test_main_cikis_kodlari(ortam, monkeypatch, capsys):
@@ -355,11 +532,31 @@ def test_sayi_denetimi_olmayani_yakalar(kurulu, tmp_path, capsys):
     assert kod == 1 and "123.456,78" in cikti
 
 
-def test_sayi_denetimi_yazi_yoksa_gecer(tmp_path, capsys):
-    """Yayın dizini henüz yokken (yazılar 11.–12. görevde) denetim 0 döner ve niye döndüğünü söyler."""
+def test_sayi_denetimi_taslagi_reddeder(tmp_path, capsys):
+    """**Bulgu 1.** Elle ya da kazayla taslak bir rapor denetimin yoluna konursa denetim onu
+    **kabul etmemeli**: taslakta atlanan bölümlerin sayıları hiç yok, sağ kalanlar ise geçerli
+    görünür."""
+    rapor_yolu = tmp_path / "rapor.txt"
+    rapor_yolu.write_text("bir deger 123.456,78\n\nTASLAK: 2 eksik girdi\n", encoding="utf-8")
+    yazi = _yazi_yaz(tmp_path / "yazi", "Ölçülen değer 123.456,78 oldu.")
+    kod = sayi_denetimi.main(["--yazi", str(yazi), "--rapor", str(rapor_yolu)])
+    assert kod != 0
+    assert "TASLAK" in capsys.readouterr().err
+
+
+def test_sayi_denetimi_yazi_yoksa_gecer(tmp_path, monkeypatch, capsys):
+    """Yayın dizini henüz yokken (yazılar 11.–12. görevde) denetim 0 döner ve niye döndüğünü söyler.
+
+    **Bulgu 7:** dizin monkeypatch'lenir. Yoksa test Görev 11 yazıları gelince gerçek yazıları
+    var olmayan bir `tmp_path` raporuna karşı denetlemeye başlar ve amacıyla ilgisiz bir nedenle
+    düşer."""
+    yama = tmp_path / "olmayan-yazi-dizini"
+    monkeypatch.setattr(sayi_denetimi, "YAZI_DIZINI", yama)
     kod = sayi_denetimi.main(["--rapor", str(tmp_path / "rapor.txt")])
     assert kod == 0
-    assert "yazı yok" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "yazı yok" in err
+    assert str(yama) in err, "sarmalayıcı yamalanan dizini kullanmıyor (test depo durumuna bağlı)"
 
 
 def test_sayi_denetimi_vakanin_yollarini_baglar():

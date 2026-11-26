@@ -20,11 +20,26 @@ KOK = Path(__file__).resolve().parent
 YAZI_DIZINI = KOK.parents[1] / "site" / "src" / "content" / "yazi" / "range-plan" / "yasam-egrisi"
 RAPOR = KOK / "cikti" / "rapor.txt"
 RAPOR_KOMUTU = "PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py"
+TASLAK_IMI = "TASLAK"      # `rapor.py --taslak` çıktısının imi; taslak rapor denetlenmez
+
+
+def _rapor_yolu(argv: list[str]) -> Path:
+    """Denetimin okuyacağı rapor dosyası (elle verilen `--rapor` üstüne yazar)."""
+    return Path(argv[argv.index("--rapor") + 1]) if "--rapor" in argv else RAPOR
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Varsayılan dizin ve rapor komutuyla ortak denetimi çağırır; verilen argümanlar üstüne yazar."""
+    """Varsayılan dizin ve rapor komutuyla ortak denetimi çağırır; verilen argümanlar üstüne yazar.
+
+    Taslak bir raporu **reddeder**: `rapor.py --taslak` bölümleri "[eksik: …]" diye geçer, yani
+    atlanan bölümün sayıları raporda hiç yok ve sağ kalanlar geçerli görünür. Böyle bir dosyayı
+    denetlemek "bütün sayılar var" demenin en sessiz yolu olurdu."""
     argv = list(argv or [])
+    yol = _rapor_yolu(argv)
+    if yol.is_file() and TASLAK_IMI in yol.read_text(encoding="utf-8"):
+        print(f"{yol} bir TASLAK raporu ({TASLAK_IMI!r} geçiyor): yazılara kaynak olamaz. "
+              f"Kesin raporu üretin: {RAPOR_KOMUTU}", file=sys.stderr)
+        return 2
     if "--yazi" not in argv and not YAZI_DIZINI.is_dir():
         # yayın dizini henüz yoksa geçer (yazı yok); elle verilen dizin yoksa ortak denetim hata verir
         print(f"uyarı: yazı yok ({YAZI_DIZINI}); denetlenecek sayı yok", file=sys.stderr)
