@@ -1,0 +1,89 @@
+"""Ortam kurulumu ve markdown önbelleğinin devri."""
+
+import logging
+
+import pytest
+from markdown import oyun, simulasyon
+
+from yasam_egrisi import ortam, sabitler
+
+
+def test_ortam_kendi_onbellegi():
+    o = ortam.kur()
+    assert not o.onbellek.resolve().is_relative_to(simulasyon.KOSU_DIZINI.resolve())
+    assert o.onbellek == ortam.CIKTI / "kosular" and o.cikti == ortam.CIKTI
+    assert o.ogrenme == ortam.CIKTI / "ogrenme"
+
+
+def test_markdown_onbellegine_yazilmaz():
+    kaynak = (ortam.markdown_ciktisi() / "kosular").resolve()
+    o = ortam.kur()
+    for yol in (o.onbellek, o.ogrenme, o.cikti):
+        yol = yol.resolve()
+        assert not yol.is_relative_to(kaynak) and not kaynak.is_relative_to(yol)
+
+
+def test_kur_parametreleri():
+    o = ortam.kur("kucuk", 30)
+    assert (o.olcek, o.gun_sayisi) == ("kucuk", 30)
+
+
+def test_sabitler():
+    assert sabitler.SECILEN_E2 in sabitler.KOLLAR
+    assert set(sabitler.PARA_KOLLARI) - {"E2"} <= set(sabitler.KOLLAR)
+
+
+def test_devralinacak_yok_rapor_edilir(tmp_path, monkeypatch, caplog):
+    """Kaynak dizin yoksa hata yok: her yol False ve uyarı günlükte."""
+    monkeypatch.setattr(ortam, "CIKTI", tmp_path / "cikti")
+    monkeypatch.setattr(ortam, "markdown_ciktisi", lambda: tmp_path / "yok")
+    with caplog.at_level(logging.WARNING, logger=ortam.GUNLUK.name):
+        sonuc = ortam.onbellek_devral()
+    assert sonuc == {yol: False for yol in sabitler.YOLLAR}
+    assert any("devralınacak önbellek yok" in m for m in caplog.messages)
+    assert not (tmp_path / "cikti").exists()    # hiçbir şey yazılmadı
+
+
+def test_devir_yalniz_yol_lumoda_kopyalar(tmp_path, monkeypatch):
+    """Yalnız istenen yolların Lumoda dizinleri, öğrenme ve kalibrasyon kopyalanır; kol koşuları değil."""
+    kaynak = tmp_path / "md"
+    for ad in ("lumoda_aaa", "y1_lumoda_bbb", "y2_lumoda_ccc", "y1_opt_AW24_ddd"):
+        (kaynak / "kosular" / ad).mkdir(parents=True)
+        (kaynak / "kosular" / ad / "meta.json").write_text("{}", encoding="utf-8")
+    (kaynak / "ogrenme").mkdir()
+    (kaynak / "ogrenme" / "x.json").write_text("{}", encoding="utf-8")
+    (kaynak / "kalibrasyon.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(ortam, "CIKTI", tmp_path / "cikti")
+    monkeypatch.setattr(ortam, "markdown_ciktisi", lambda: kaynak)
+    sorulan = []
+
+    class SahteYol:     # anahtar hesabı v4 dünyasını kurar (veri); burada yalnız hangi yolların sorulduğu önemli
+        def __init__(self, yol, o):
+            self.yol = yol
+
+        def onbellekte(self, k, kal):
+            sorulan.append((self.yol, k.kol))
+            return self.yol == 1
+
+    monkeypatch.setattr(ortam.oyun, "Yol", SahteYol)
+    sonuc = ortam.onbellek_devral(yollar=(0, 1))
+    assert sonuc == {0: False, 1: True}
+    assert sorulan == [(0, oyun.LUMODA), (1, oyun.LUMODA)]
+    kosular = sorted(p.name for p in (tmp_path / "cikti" / "kosular").iterdir())
+    assert kosular == ["lumoda_aaa", "y1_lumoda_bbb"]
+    assert (tmp_path / "cikti" / "ogrenme" / "x.json").exists()
+    assert (tmp_path / "cikti" / "kalibrasyon.json").exists()
+
+
+@pytest.mark.veri
+def test_kopyalanan_lumoda_onbellekte(markdown_onbellegi):
+    sonuc = ortam.onbellek_devral()
+    assert sonuc == {yol: True for yol in sabitler.YOLLAR}
+
+
+@pytest.mark.veri
+def test_kalibrasyon_kopyalandi(markdown_onbellegi):
+    ortam.onbellek_devral()
+    kendi = oyun.kalibrasyon_oku(ortam.kur())
+    markdown = oyun.kalibrasyon_oku(oyun.Ortam(cikti=markdown_onbellegi))
+    assert kendi["kural"] == markdown["kural"]
