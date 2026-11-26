@@ -66,16 +66,19 @@ RAPOR_ADI = "rapor.txt"
 # Taslak **ayrı** dosyaya yazar: `cikti/rapor.txt` dizinin tek doğruluk kaynağı ve sayı denetimi
 # yazıdaki her sayıyı orada arıyor; bölümleri atlanmış bir çıktıyı o yola koymak denetimi yanıltır
 TASLAK_ADI = "rapor-taslak.txt"
-# Tabanlar **ölçülen** sayılardan: ızgara bittikten sonra gerçek rapor 127 ayrık tür / 3.196 örnek
-# bastı, sahte kayıt 127 tür / 3.040 örnek. `korunum()` ikisini de zorlar.
-#   Tür tabanı 126 = ölçülen 127 − 1: doğru bir kayıtta meşru olarak yok olabilecek **tek** tür
+# Tabanlar **ölçülen** sayılardan (tur 4): gerçek rapor 130 ayrık tür / 3.223 örnek bastı, sahte
+# kayıt 130 tür / 3.067 örnek. `korunum()` ikisini de zorlar.
+#   Tür tabanı = ölçülen tür sayısı − 1: doğru bir kayıtta meşru olarak yok olabilecek **tek** tür
 #   `PARA/yan etki·manşetten ayrı` (bütün hücrelerinde manşet ve yan etki medyanı tam sıfırsa o
 #   hücreler düşürülür). Bundan fazlası bir korunum ailesinin hiç koşmadığı anlamına gelir.
-#   Örnek tabanı 2.900 = iki kayıttan küçüğünün (%4,6) altı: sıfır-sıfır düşürmeleri (en çok 3) ve
-#   yol 0'ın Lumoda kalibrasyon sezonları (10 örnek) bu payın içinde kalır; çöken bir döngü (yüzlerce
-#   örnek) kalmaz.
-KORUNUM_TABANI = 2_900          # en az bu kadar korunum **örneği**
-KORUNUM_TUR_TABANI = 126        # en az bu kadar **ayrık tür**
+#   Örnek tabanı 3.040 = iki kayıttan küçüğünün (3.067) 27 altı: sıfır-sıfır düşürmeleri (en çok 3)
+#   ve yol 0'ın Lumoda kalibrasyon blokları (10 örnek) bu payın içinde kalır; çöken bir döngü
+#   (yüzlerce örnek) kalmaz.
+KORUNUM_TABANI = 3_040          # en az bu kadar korunum **örneği**
+# Tür sayısı **kodun** bir özelliği (dünyanın ölçümü değil): bu yüzden tam sayı olarak çivilenir ve
+# değiştirmek bilinçli bir eylem olur. Bir korunum ailesi sessizce kaybolursa test kırmızıya döner.
+KORUNUM_TUR_SAYISI = 130
+KORUNUM_TUR_TABANI = KORUNUM_TUR_SAYISI - 1   # raporun kendi zorladığı taban (bir tür düşebilir)
 SEZONLAR = sabitler.TEST_SEZONLARI
 TOPLAM = "toplam"
 SEZON_ADLARI = {"AW24": "AW24 (kış)", "SS25": "SS25 (yaz)", TOPLAM: "iki sezon"}
@@ -235,6 +238,25 @@ def tablo(basliklar: list[str], satirlar: list[list[str]]) -> None:
 SINIFLAR = {"kimlik": "kimlik", "tripwire": "aralık tripwire'ı",
             "kayit": "kayıt sağlaması", "bulgu": "ölçülen okuma", "pekistirme": "sıkı tekrar"}
 
+# Raporun bastığı **efsane**: her sınıfın tanımı. Okuyucunun eline geçen tek metin bu, bu yüzden
+# sözlükten basılır ve test her basılan sınıfın burada tanımlı olmasını zorlar (tur 4 Important:
+# paragraf dört sınıfı anlatırken sayım satırı beşini sayıyordu ve tripwire "tek yanlı" deniyordu).
+SINIF_TANIMLARI = {
+    "kimlik": "bağımsız üretilmiş iki değeri karşılaştırır — iki hesap (toplam, oran, fark), iki "
+              "kaynak (analiz.json ↔ oyun.json) ya da iki ayrı kayıt alanı. Yanlış bir sayı buradan "
+              "düşer.",
+    "tripwire": "bir aralık sınırı; çoğu tek yanlı (x > 0, a ≤ b), biri **iki yanlı** "
+                "(min < seçilen < max). Bozuk kayıtta düşer, doğru veride hiç düşmez: kimlik değil, "
+                "alarm telidir.",
+    "kayit": "başka bir modülün tek satırını yeniden ifade eder ya da kaydın kendi biçimini, "
+             "kümesini, sayısını denetler; yalnız eski ya da elle düzenlenmiş JSON'da düşer.",
+    "bulgu": "basılan bir cümlenin dayandığı ölçümün hâlâ geçerli olduğunu söyler; düşerse o cümle "
+             "yanlış olur.",
+    "pekistirme": "başka iki denetimin **ima ettiği** bir eşitlik, ama onlardan daha sıkı: "
+                  "yuvarlama bandının içini de kapatır (ölçülen pencere ≈ 2·10⁻³). Bağımsız bir "
+                  "kimlik değil.",
+}
+
 TRIPWIRE = frozenset({
     "KEŞİF/kayıt·hücre satırdan küçük", "KEŞİF/kayıt·option ve mağaza hücreden küçük",
     "KEŞİF/maruziyet·aralık", "KEŞİF/maruziyet·kardeşsiz satır satırın altında",
@@ -274,7 +296,13 @@ BULGU = frozenset({"SINIRLAR/asimetri·E0 eksik tahmin ediyor", "SINIRLAR/kuyruk
 # `·tahmin gerçeğe eşit` + `satır·evre 1/2 yanlılığı basılan değerlerden` bunu ima eder, ama yalnız
 # `oran_bandi` kadar: ölçülen bantta (payda ≈ 0,61) pencere ≈ 2·10⁻³, yani bir bozuk `yanlilik_evre2`
 # o pencerenin içinde kalıp öbür ikisinden kaçabilir. Bu yüzden silinmedi, sınıfı dürüstleştirildi.
-PEKISTIRME = frozenset({"DOĞRULUK/kahin·yanlılık bir"})
+# `PARA/aynı mal·katkı farkı ciro farkına birebir eşit` de buraya ait: `katki = ciro − arz_alis`
+# (her kayıtta denetli) ve `arz_alis` kollar arası bayt denki (denetli) verildiğinde ham eşitlik
+# **çıkarılabilir**. Yine de duruyor: basılan eşitliğin bıraktığı 0,02 M TL penceresini kapatıyor ve
+# iki öncülün birlikte tuttuğunu tek satırda gösteriyor. Yalıtan bir bozma **yok** (onu bozmanın tek
+# yolu arz eşitliğini bozmak, o da komşu korunumu düşürür) — bu yüzden bağımsız kimlik sayılmıyor.
+PEKISTIRME = frozenset({"DOĞRULUK/kahin·yanlılık bir",
+                        "PARA/aynı mal·katkı farkı ciro farkına birebir eşit"})
 
 
 def korunum_sinifi(tur: str) -> str:
@@ -511,13 +539,34 @@ def TOP(v: Veri, yol: int, kol: str) -> dict:
     return t
 
 
-def katki_mtl(v: Veri, yol: int, sezon: str, kol: str) -> float:
-    """Kolun (yol, sezon) katkısı, M TL. `sezon == TOPLAM` ise iki sezonun toplamı (`toplamlar`)."""
+def ham_katki(v: Veri, yol: int, sezon: str, kol: str) -> float:
+    """Kolun (yol, sezon) katkısı, **ham TL** (yuvarlanmamış). `sezon == TOPLAM` ise `toplamlar`.
+
+    Lumoda'nın ölçütleri **sezon anahtarlı**: tek sezon istenirse o bloğun katkısı okunur (eski kod
+    `r["olcutler"]["katki"]` diyordu ve gerçek kayıtta `KeyError` verirdi — tur 4'ün canlı tuzağı)."""
     if sezon == TOPLAM:
-        return mtl(TOP(v, yol, kol)["olcutler"]["katki"])
-    r = KURAL(v, yol, sezon) if kol == sabitler.KONTROL else (
-        KOSU(v, oyun.kosu_adi(int(yol), LUMODA)) if kol == LUMODA else OPT(v, yol, sezon, kol))
-    return mtl(r["olcutler"]["katki"])
+        return float(TOP(v, yol, kol)["olcutler"]["katki"])
+    if kol == LUMODA:
+        bloklar = KOSU(v, oyun.kosu_adi(int(yol), LUMODA))["olcutler"]
+        if sezon not in bloklar:
+            raise Eksik(f"Lumoda koşusu yol {yol}: {sezon} ölçüt bloğu yok "
+                        f"(kayıttaki sezonlar: {', '.join(sorted(bloklar))})")
+        return float(bloklar[sezon]["katki"])
+    r = KURAL(v, yol, sezon) if kol == sabitler.KONTROL else OPT(v, yol, sezon, kol)
+    return float(r["olcutler"]["katki"])
+
+
+def katki_mtl(v: Veri, yol: int, sezon: str, kol: str) -> float:
+    """Kolun (yol, sezon) katkısı, M TL (`ham_katki`nin milyonu)."""
+    return mtl(ham_katki(v, yol, sezon, kol))
+
+
+def ham_yan(v: Veri, yol: int, sezon: str, kol: str) -> float:
+    """Kolun test dışı option ciro farkı, **ham TL** (YAN ETKİ; manşete girmez)."""
+    if sezon == TOPLAM:
+        return float(TOP(v, yol, kol)["yan_etki"]["ciro_farki_test_disi"])
+    r = KURAL(v, yol, sezon) if kol == sabitler.KONTROL else OPT(v, yol, sezon, kol)
+    return float(r["yan_etki"]["ciro_farki_test_disi"])
 
 
 def yan_mtl(v: Veri, yol: int, sezon: str, kol: str) -> float:
@@ -822,7 +871,9 @@ def _en_iyi(v: Veri, yol: int, sezon: str, kollar, alan: str,
     olcu = (lambda d: yuv(abs(d - 1.0), 3)) if birden_uzaklik else (lambda d: d)
     en = min(olcu(d) for _k, d in çiftler)
     esit = [(kol, d) for kol, d in çiftler if olcu(d) == en]
-    return [kol for kol, _d in esit], esit[0][1]
+    # Değerler de liste: 1'e eşit uzaklıkta iki **farklı** değer olabilir (0,900 ve 1,100). Tek değer
+    # basmak, ana tabloda öbür kolun başka bir sayı gösterdiği bir hücre üretirdi (tur 4).
+    return [kol for kol, _d in esit], [d for _k, d in esit]
 
 
 def okuma_cumlesi(secim: list[tuple[str, str]]) -> str:
@@ -881,11 +932,13 @@ def dogruluk_bolumu(v: Veri, ek: list) -> None:
         iyiler = []
         for alan, etiket, uzaklik in EN_IYI_KRITERLERI:
             kol, deg = _en_iyi(v, ANA_YOL, sezon, [k for k in KOLLAR if k != "E3"], alan, uzaklik)
-            iyiler.append([etiket, " = ".join(kol), oran3(deg)])
+            iyiler.append([etiket, " = ".join(kol), " = ".join(oran3(x) for x in deg)])
         tablo(["ölçüt", "en iyi kol (E3 hariç)", "değer"], iyiler)
         if any(" = " in x[1] for x in iyiler):
             print("  Eşit işaretli hücreler (`=`) basılan hanede **ayırt edilmiyor**: o ölçüt o iki "
-                  "kolu ayırmıyor, rapor da ayırmaz.")
+                  "kolu ayırmıyor, rapor da ayırmaz. Değer sütunu her kolun kendi değerini verir; "
+                  "yanlılıkta iki değer 1'e **eşit uzaklıkta** olduğu için eşittir (ör. 0,900 = "
+                  "1,100), değerleri aynı olduğu için değil.")
         print("  " + okuma_cumlesi([(etiket, kol) for etiket, kol, _d in iyiler]))
 
     alt("kahin (E3) hatasızlığı")
@@ -1323,6 +1376,12 @@ def para_bolumu(v: Veri, ek: list) -> None:
                 f"(kayıttaki farkla {s(bant(2), 3)} M TL yuvarlama penceresi içinde)",
                 all(abs(yuv(mtl(kayit["yol_farklari"][str(int(p))]), 2) - x) <= bant(2)
                     for p, x in zip(v.yollar, farklar)))
+            kor(ek, "PARA/bedel·yol farkı kayıtla birebir",
+                f"{SEZON_ADLARI[sezon]} {etiket}: kayıttaki yol farkı HAM katkı farkına birebir eşit "
+                "(basılan pencerenin bıraktığı boşluğu kapatır)",
+                all(yakin(kayit["yol_farklari"][str(int(p))],
+                          ham_katki(v, p, sezon, kol) - ham_katki(v, p, sezon, "E1"), rtol=1e-9)
+                    for p in v.yollar))
             kor(ek, "PARA/bedel·medyan basılan farklardan",
                 f"{SEZON_ADLARI[sezon]} {etiket}: yol medyanı basılan farkların medyanı "
                 f"(kayıttaki medyanla {s(bant(2), 3)} M TL penceresi içinde)",
@@ -1364,6 +1423,11 @@ def para_bolumu(v: Veri, ek: list) -> None:
             f"({s(bant(2), 3)} M TL penceresi)",
             all(abs(yuv(mtl(kayit["yol_farklari"][str(int(p))]), 2) - x) <= bant(2)
                 for p, x in zip(v.yollar, farklar)))
+        kor(ek, "PARA/yan etki·yol farkı kayıtla birebir",
+            f"{etiket} yan etki: kayıttaki yol farkı HAM yan etki farkına birebir eşit",
+            all(yakin(kayit["yol_farklari"][str(int(p))],
+                      ham_yan(v, p, TOPLAM, kol) - ham_yan(v, p, TOPLAM, "E1"), rtol=1e-9)
+                for p in v.yollar))
         kor(ek, "PARA/yan etki·medyan basılan farklardan",
             f"{etiket} yan etki: medyan basılan farklardan ({s(bant(2), 3)} M TL penceresi)",
             abs(yuv(mtl(kayit["medyan"]), 2) - med) <= bant(2))
@@ -1430,6 +1494,12 @@ def para_bolumu(v: Veri, ek: list) -> None:
             cf = fark(mtl(TOP(v, yol, "E1")["olcutler"]["ciro_toplam"]),
                       mtl(TOP(v, yol, kol)["olcutler"]["ciro_toplam"]), 2)
             sat.append([f"{kol} − E1", s(int(yol)), isaretli(kf, 2), isaretli(cf, 2)])
+            kor(ek, "PARA/aynı mal·katkı farkı ciro farkına birebir eşit",
+                f"yol {yol} {kol} − E1: HAM katkı farkı = HAM ciro farkı (arz bayt denki; basılan "
+                "pencerenin bıraktığı boşluğu kapatır)",
+                yakin(ham_katki(v, yol, TOPLAM, kol) - ham_katki(v, yol, TOPLAM, "E1"),
+                      float(TOP(v, yol, kol)["olcutler"]["ciro_toplam"])
+                      - float(TOP(v, yol, "E1")["olcutler"]["ciro_toplam"]), rtol=1e-9))
             kor(ek, "PARA/aynı mal·katkı farkı ciro farkına eşit",
                 f"yol {yol} {kol} − E1: katkı farkı = ciro farkı (arz bayt denki olduğu için; "
                 f"iki fark karşılaştırıldığı için pencere {s(fark_bandi(2), 3)} M TL)",
@@ -1446,6 +1516,11 @@ def _kal(v: Veri) -> dict:
     if v.kalibrasyon is None:
         raise Eksik("kalibrasyon.json (python -m yasam_egrisi.oyun para)")
     return v.kalibrasyon
+
+
+def secilen_deger(blok: dict, ad: str) -> float:
+    """Kalibrasyonun seçtiği değer (`kural` → α, `tekduze` → oran)."""
+    return blok["alfa"] if ad == "kural" else blok["oran"]
 
 
 def kontrol_bolumu(v: Veri, ek: list) -> None:
@@ -1499,18 +1574,30 @@ def kontrol_bolumu(v: Veri, ek: list) -> None:
         if not tab:
             raise Eksik(f"kalibrasyon {ad}: geçerli ızgara satırı yok")
         alt(f"kalibrasyon ızgarası — {etiket}")
-        en_iyi = max(tab, key=lambda x: yuv(mtl(x["toplam"]), 2))
+        # En iyi **basılan** toplamla seçilir ve eşitlik ayırt edilmez (tur 4): `max` sessizce ilk
+        # satırı alır, sonra `seçilen en iyi satır` korunumu o seçimi kayıttaki ham α ile
+        # karşılaştırır — doğrulanamayan bir cümle ya da yanlış alarm.
+        en_toplam = max(yuv(mtl(x["toplam"]), 2) for x in tab)
+        en_iyiler = [x for x in tab if yuv(mtl(x["toplam"]), 2) == en_toplam]
+        en_iyi = en_iyiler[0]
         sat = []
         for x in sorted(tab, key=lambda z: z["deger"]):
             d = fark(mtl(en_iyi["toplam"]), mtl(x["toplam"]), 2)
             pay = bolum(d, mtl(en_iyi["toplam"]), 2, 2)
             sat.append([bicim(x["deger"]), s(mtl(x["toplam"]), 2), isaretli(d, 2),
                         y(pay) if pay is not None else "—",
-                        "seçilen" if x is en_iyi else ""])
+                        "seçilen" if yakin(x["deger"], secilen_deger(blok, ad)) else
+                        ("en iyi (eşit)" if x in en_iyiler else "")])
         tablo([sutun, "iki kalibrasyon sezonunun toplamı (M TL)", "en iyiye fark", "payı", ""], sat)
-        secilen = blok["alfa"] if ad == "kural" else blok["oran"]
+        secilen = secilen_deger(blok, ad)
+        if len(en_iyiler) > 1:
+            print("  En yüksek toplam basılan hanede **eşit** ("
+                  + " = ".join(bicim(x["deger"]) for x in en_iyiler)
+                  + f"): basılan sayılar bu değerleri ayırmıyor, seçilen {bicim(secilen)} onların "
+                    "arasından geliyor ve rapor eşitliği kırmıyor.")
         kor(ek, "KONTROL/kalibrasyon·seçilen en iyi satır",
-            f"{ad}: seçilen değer ızgaranın en yüksek toplamı", yakin(en_iyi["deger"], secilen))
+            f"{ad}: seçilen değer basılan en yüksek toplamı veren (eşitse onlardan biri) satır",
+            any(yakin(x["deger"], secilen) for x in en_iyiler))
         kor(ek, "KONTROL/kalibrasyon·ızgara satır sayısı",
             f"{ad}: ızgarada en az üç değer var (iç nokta seçilebilsin)", len(tab) >= 3)
         kor(ek, "KONTROL/kalibrasyon·ızgara değerleri tekil",
@@ -1525,7 +1612,8 @@ def kontrol_bolumu(v: Veri, ek: list) -> None:
         kor(ek, "KONTROL/kalibrasyon·ızgara ucu kaydıyla uyumlu",
             f"{ad}: kayıttaki `izgara_ucunda` basılan ızgaradan hesaplananla aynı",
             bool(blok.get("izgara_ucunda")) == ucta)
-        ikinci = max((x for x in tab if x is not en_iyi), key=lambda x: yuv(mtl(x["toplam"]), 2))
+        kalan = [x for x in tab if x not in en_iyiler]
+        ikinci = (max(kalan, key=lambda x: yuv(mtl(x["toplam"]), 2)) if kalan else en_iyiler[-1])
         aralik = fark(mtl(ikinci["toplam"]), mtl(en_iyi["toplam"]), 2)
         oran = bolum(aralik, mtl(en_iyi["toplam"]), 2, 2)
         print(f"  Tablo **düz**: en iyi ({bicim(en_iyi['deger'])}) ile ikinci "
@@ -1565,8 +1653,15 @@ def sinirlar_bolumu(v: Veri, ek: list) -> None:
     # sezonları farklı kol seçen bir ölçümde "ölçütler aynı sıraya koymuyor" bastırırdı — DOĞRULUK o
     # hücrelerde tersini söylerken (tur 2 bulgu 1).
     hucreler = {z: _en_iyi_kollar(v, z) for z in v.sezonlar}
-    hepsi_hemfikir = all(len(set(x)) == 1 and " = " not in x[0] for x in hucreler.values())
-    kollar = sorted({k for x in hucreler.values() for k in x})
+    # Üç ayrı durum: dört ölçüt **tek** bir seçim mi veriyor; o seçim bir **eşitlik** mi; hangi
+    # hücrelerde ölçütler gerçekten **ayrı** kolları seçiyor
+    tek_secim = {z: len(set(x)) == 1 for z, x in hucreler.items()}
+    esitlikli = {z: tek_secim[z] and " = " in x[0] for z, x in hucreler.items()}
+    hepsi_tek = all(tek_secim.values())
+    hepsi_hemfikir = hepsi_tek and not any(esitlikli.values())
+    # Seçim dizgeleri eşitlikte `"E2a = E2b"` olabiliyor: kol listesi **kollardan** kurulmalı,
+    # yoksa "en iyi çıkan kollar: E2a, E2a = E2b, E2b" gibi okunamaz bir liste basılır
+    kollar = sorted({k for x in hucreler.values() for secim in x for k in secim.split(" = ")})
     if hepsi_hemfikir and len(kollar) == 1:
         print(f"3. **Ölçülen bütün hücrelerde dört ölçütün de en iyisi aynı kol ({kollar[0]})**: bu "
               "veride ölçütler aynı sıraya koyuyor. Rapor yine tek ölçütle bir üstünlük satırı "
@@ -1578,6 +1673,14 @@ def sinirlar_bolumu(v: Veri, ek: list) -> None:
         print(f"3. **Her hücrede dört ölçüt aynı kolu seçiyor, ama hücreler farklı kolları seçiyor** "
               f"({secim}): ölçütler bir hücre içinde ayrışmıyor, hücreler arasında ayrışıyor. Rapor "
               "yine tek ölçütle bir üstünlük satırı kurmuyor; DOĞRULUK'taki sütunlar birlikte okunur.")
+    elif hepsi_tek:
+        # Hemfikirlik eşitlik yüzünden bozuldu: ölçütler aynı sıraya KOYUYOR, yalnız iki kolu
+        # ayırmıyor. Eski kod burada boş bir sezon listesiyle "aynı sıraya koymuyor" basıyordu.
+        secim = " · ".join(f"{SEZON_ADLARI[z]} → {x[0]}" for z, x in hucreler.items())
+        print("3. **Ölçütler aynı sıraya koyuyor ama iki kolu ayırmıyor** "
+              f"({secim}): dört ölçütün en iyisi her hücrede aynı, ama o seçim basılan hanede "
+              "**eşit** iki kol. Bu bir sıralama değil, bir ayırt edememe: rapor tek ölçütle bir "
+              "üstünlük satırı kurmadığı gibi eşitliği de kırmıyor.")
     else:
         ayrisan = ", ".join(SEZON_ADLARI[z] for z, x in hucreler.items() if len(set(x)) > 1)
         print("3. **İki düzeltme birbirine baskın değil**: ölçütler onları aynı sıraya koymuyor "
@@ -1638,11 +1741,10 @@ def sinirlar_bolumu(v: Veri, ek: list) -> None:
           "aynı mal (arz kollar arası birebir) ve kalibrasyonun seçtiği değer.")
     print(f"  Türlerin sınıfları: {kirilim}. Tür sayısının tamamı **bağımsız kimlik olarak "
           f"okunmamalı**: yalnız {s(siniflar.get('kimlik', 0))} tanesi bağımsız üretilmiş iki değeri "
-          "karşılaştırıyor (iki hesap, iki kaynak ya da iki ayrı kayıt alanı). Tripwire tek yanlı bir "
-          "aralık sınırıdır (x > 0, a ≤ b): bozuk kayıtta düşer, doğru veride hiç düşmez. Kayıt "
-          "sağlaması başka bir modülün tek satırını yeniden ifade eder ya da kaydın kendi biçimini "
-          "denetler; yalnız eski ya da elle düzenlenmiş JSON'da düşer. Ölçülen okuma, basılan bir "
-          "cümlenin dayandığı ölçümün hâlâ geçerli olduğunu söyler (düşerse cümle yanlış olur).")
+          "karşılaştırıyor.")
+    print("  Sınıf tanımları:")
+    for ad, etiket in SINIFLAR.items():
+        print(f"    {etiket}: {SINIF_TANIMLARI[ad]}")
     print(f"  Taban: en az {s(KORUNUM_TUR_TABANI)} ayrık tür ve {s(KORUNUM_TABANI)} örnek; tabanı "
           "`korunum()` zorlar, rapor tutmazsa basılmaz. Bir tür birçok hücrede koşar (ör. kapsam "
           "denetimi bütün doğruluk satırlarında): sayım bu yüzden iki sayıdır.")

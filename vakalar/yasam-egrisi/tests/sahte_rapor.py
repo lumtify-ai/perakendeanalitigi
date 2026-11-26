@@ -582,6 +582,15 @@ BOZMALAR: dict = {
         medyan=o["bedel"]["AW24"]["e3_eksi_e1"]["medyan"]), "PARA"),
     "para_yan_yol_farki": (lambda o, a, k: o["bedel"]["toplam"]["yan_etki"]["e3_eksi_e1"]
                            ["yol_farklari"].update({"2": 1.0}), "PARA"),
+    # 12.000 TL ölçeğinde bozma: basılan pencere (0,015 M TL = 15.000 TL) bunu **geçirir**, ham
+    # kimlik yakalar. Bandın genişlemesinin bedelini ödeyen denetim bu (tur 4 inceleme maddesi 3).
+    "para_bedel_yol_farki_ince": (lambda o, a, k: o["bedel"]["AW24"]["e3_eksi_e1"]["yol_farklari"]
+                                  .update({"2": o["bedel"]["AW24"]["e3_eksi_e1"]["yol_farklari"]["2"]
+                                           + 12_000.0}), "PARA"),
+    "para_yan_yol_farki_ince": (lambda o, a, k: o["bedel"]["toplam"]["yan_etki"]["e2b_eksi_e1"]
+                                ["yol_farklari"].update(
+                                    {"3": o["bedel"]["toplam"]["yan_etki"]["e2b_eksi_e1"]
+                                     ["yol_farklari"]["3"] + 12_000.0}), "PARA"),
     "para_yan_medyani": (lambda o, a, k: o["bedel"]["toplam"]["yan_etki"]["e2a_eksi_e1"]
                          .update(medyan=1.0), "PARA"),
     "para_brut_kar": (lambda o, a, k: _opt(o, "E1")["olcutler"].update(brut_kar=1.0), "PARA"),

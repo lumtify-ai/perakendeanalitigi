@@ -110,7 +110,10 @@ def test_korunumlar_gecer(kurulu):
     tuttu, tur, ornek = (_tam(x) for x in m.groups())
     assert tuttu == ornek, "basılan iki örnek sayısı aynı olmalı"
     assert ornek >= rapor.KORUNUM_TABANI, f"yalnız {ornek} korunum örneği"
-    assert tur >= rapor.KORUNUM_TUR_TABANI, f"yalnız {tur} ayrık korunum türü"
+    # **Tam** eşitlik: tür sayısı kodun özelliği, bir korunum ailesi sessizce kaybolmasın. Bu iddia
+    # `cikti/` olmadan da koşar (temiz checkout'ta gerçek veri testleri atlanıyor).
+    assert tur == rapor.KORUNUM_TUR_SAYISI, (tur, rapor.KORUNUM_TUR_SAYISI)
+    assert rapor.KORUNUM_TUR_TABANI < rapor.KORUNUM_TUR_SAYISI
 
 
 def test_taslak_gercek_raporu_ezmez(kurulu, monkeypatch, capsys):
@@ -317,6 +320,39 @@ def test_korunum_sayimi_siniflari(kurulu, monkeypatch):
     assert len(sinif_turleri["kimlik"]) < tur_sayisi
 
 
+def _efsane(metin: str) -> dict:
+    """Raporun `Sınıf tanımları:` bloğu: basılan sınıf etiketi → tanım."""
+    blok = metin.split("Sınıf tanımları:")[1].split("\n  Taban:")[0]
+    cikti = {}
+    for satir in blok.splitlines():
+        if satir.startswith("    ") and ":" in satir:
+            etiket, tanim = satir.strip().split(":", 1)
+            cikti[etiket.strip()] = tanim.strip()
+    return cikti
+
+
+def test_korunum_efsanesi_butun_siniflari_tanimliyor(kurulu):
+    """**Tur 4 Important.** Sayım satırı sınıf adlarını basıyor; okuyucunun elindeki tek metin bu.
+    Her basılan sınıfın **tanımı** da raporda olmalı ve tanımlanan her sınıf sayımda olmalı. Eski
+    paragraf dört sınıfı anlatıyordu, satır beşini sayıyordu ve tripwire'ı "tek yanlı" diye
+    tanımlıyordu — oysa `KONTROL/kalibrasyon·ızgara ucunda değil` iki yanlı bir sınır."""
+    ortam, _ = kurulu
+    metin = rapor.yaz(ortam)
+    efsane = _efsane(metin)
+    assert set(efsane) == set(rapor.SINIFLAR.values()), (sorted(efsane),
+                                                         sorted(rapor.SINIFLAR.values()))
+    m = KORUNUM_SATIRI.search(metin)
+    sayim = metin[m.end():].split("Sınıf tanımları:")[0]
+    sayilan = {et for et in rapor.SINIFLAR.values() if et in sayim}
+    assert sayilan, sayim
+    assert sayilan <= set(efsane), sayilan - set(efsane)
+    # "tek yanlı" artık yanlış: sınıfta iki yanlı bir sınır da var
+    assert "tek yanlı bir aralık" not in metin
+    assert "iki yanlı" in efsane[rapor.SINIFLAR["tripwire"]]
+    # `pekistirme` tanımı ima edilen ama daha sıkı olmayı anlatmalı
+    assert "ima" in efsane[rapor.SINIFLAR["pekistirme"]]
+
+
 def test_korunum_tabani_zorunlu():
     """**Bulgu 9.** Taban `korunum()`un içinde: tür ya da örnek sayısı düşerse rapor basılmaz.
     Bir testin iddiası değil, raporun kendi kuralı olmalı (yarı yarıya tür kaybeden bir rapor
@@ -326,6 +362,22 @@ def test_korunum_tabani_zorunlu():
         rapor.korunum(az)
     assert "taban" in str(hata.value).lower()
     assert rapor.KORUNUM_TUR_TABANI >= 120 and rapor.KORUNUM_TABANI >= 120
+
+
+def test_kalibrasyon_esit_toplamda_kol_secmiyor(ortam):
+    """**Tur 4.** Kalibrasyon ızgarasının en iyisi `max` ile seçiliyordu: basılan iki toplam **eşitse**
+    sessizce ilk satır alınır, sonra `seçilen en iyi satır` korunumu o seçimi kayıttaki ham α ile
+    karşılaştırır — ya doğrulanamayan bir "en iyi (α) ile ikinci (β)" cümlesi ya yanlış alarm.
+    Eşitlik basılan hanede ölçülür ve **söylenir**."""
+    kal = sr.kalibrasyon_kaydi()
+    # 1,25'in toplamını 1,0'ınkiyle **basılan hanede** eşitle (ham değerler ayrı kalsın)
+    kal["kural"]["tablo"][3]["toplam"] = kal["kural"]["tablo"][2]["toplam"] + 1_000.0
+    sr.yaz(Path(ortam.cikti), analiz_kodu=analiz.kod_ozeti(), kalibrasyon=kal)
+    metin = rapor.yaz(ortam)
+    kontrol = metin.split("=== KONTROL ===")[1]
+    assert "basılan hanede **eşit**" in kontrol, kontrol[:2500]
+    # Seçilen değer eşitlerin arasında: korunum yanlış alarm vermemeli (rapor basıldı)
+    assert "denetim tuttu" in metin
 
 
 def test_kalibrasyon_ucu_yeniden_hesaplaniyor(ortam):
@@ -460,14 +512,17 @@ def test_en_iyi_esitlikte_kol_secmiyor():
     v = _mini_veri({"E0": 0.42, "E1": 0.26, "E2a": 0.233908, "E2b": 0.234169})
     esit, deg = rapor._en_iyi(v, 0, "AW24", kollar, "wape")
     assert esit == ["E2a", "E2b"], esit
-    assert rapor.oran3(deg) == "0,234"
+    assert [rapor.oran3(x) for x in deg] == ["0,234", "0,234"], deg
     # Ayrışan değerlerde tek kol
     v2 = _mini_veri({"E0": 0.42, "E1": 0.26, "E2a": 0.2341, "E2b": 0.2300})
     assert rapor._en_iyi(v2, 0, "AW24", kollar, "wape")[0] == ["E2b"]
-    # Yanlılıkta ölçü 1'e uzaklık; 1'in iki yanında eşit uzaklık da eşitliktir
+    assert deg == [0.233908] or rapor.oran3(deg[0]) == "0,234"
+    # Yanlılıkta ölçü 1'e uzaklık; 1'in iki yanında eşit uzaklık da eşitliktir — ve o durumda iki
+    # **farklı** değer eşit iyidir: tek değer basmak ana tabloyla çelişen bir hücre üretir
     v3 = _mini_veri({"E0": 1.4, "E1": 1.3, "E2a": 0.9, "E2b": 1.1}, alan="yanlilik_evre2")
-    esit3, _ = rapor._en_iyi(v3, 0, "AW24", kollar, "yanlilik_evre2", True)
+    esit3, deg3 = rapor._en_iyi(v3, 0, "AW24", kollar, "yanlilik_evre2", True)
     assert esit3 == ["E2a", "E2b"], esit3
+    assert [rapor.oran3(x) for x in deg3] == ["0,900", "1,100"], deg3
 
 
 def test_esit_kollar_raporda_birlikte_basiliyor(kurulu, monkeypatch):
@@ -478,12 +533,16 @@ def test_esit_kollar_raporda_birlikte_basiliyor(kurulu, monkeypatch):
 
     def esitleyen(v, yol, sezon, kollar, alan, birden_uzaklik=False):
         kol, deg = asil(v, yol, sezon, kollar, alan, birden_uzaklik)
-        return (["E2a", "E2b"], deg) if alan == "wape" else (kol, deg)
+        return (["E2a", "E2b"], [deg[0], deg[0]]) if alan == "wape" else (kol, deg)
 
     monkeypatch.setattr(rapor, "_en_iyi", esitleyen)
     metin = rapor.yaz(ortam)
     assert "WAPE → E2a = E2b" in metin, metin.split("en iyi kol — AW24")[1][:600]
     assert "dört ölçütün en iyisi de aynı kol" not in metin
+    # Eşit hücrenin DEĞER sütunu da iki değeri gösterir (tek değer ana tabloyla çelişirdi)
+    tablo = _blok(metin, "DOĞRULUK", "ölçüt başına en iyi kol — AW24")
+    wape_satiri = [x for x in tablo.splitlines() if x.strip().startswith("WAPE")][0]
+    assert wape_satiri.count("=") == 2, wape_satiri
 
 
 def test_yan_etki_ayri_satir(kurulu):
@@ -524,6 +583,41 @@ def test_manset_okumasi_sayidan_turetiliyor(ortam):
         sayi = float(re.search(r"[+−]?[\d.]+,\d+", satir[0]).group(0)
                      .replace("−", "-").replace(".", "").replace(",", "."))
         assert (sayi > 0) is (isaret > 0) and (sayi < 0) is (isaret < 0), (isaret, sayi)
+
+
+def test_siralama_esitlikten_ayrisiyorsa_kendi_cumlesi(kurulu, monkeypatch):
+    """**Tur 4.** Bir hücre yalnız **eşitlik** yüzünden hemfikir sayılmıyorsa (dört ölçüt aynı eşitlik
+    dizgesini veriyor), eski kod `else` dalına düşüp boş bir sezon listesiyle
+    "… aynı sıraya koymuyor ( hücresinde …)" basıyordu: hem bozuk bir cümle hem **yanlış** bir iddia —
+    ölçütler aynı sıraya koyuyor, yalnız iki kolu ayırmıyor."""
+    ortam, _ = kurulu
+    asil = rapor._en_iyi
+
+    def hep_esit(v, yol, sezon, kollar, alan, birden_uzaklik=False):
+        _kol, deg = asil(v, yol, sezon, kollar, alan, birden_uzaklik)
+        return ["E2a", "E2b"], [deg[0], deg[0]]
+
+    monkeypatch.setattr(rapor, "_en_iyi", hep_esit)
+    metin = rapor.yaz(ortam)
+    madde = [x for x in metin.split("=== SINIRLAR ===")[1].splitlines() if x.startswith("3.")][0]
+    assert "ayırmıyor" in madde, madde
+    assert "aynı sıraya koymuyor" not in madde, madde
+    assert " hücresinde" not in madde, f"boş sezon listesi: {madde}"
+    assert "E2a = E2b" in madde, madde
+    # Gerçekten ayrışan hücrede (eşitlik + ayrışma birlikte) kol listesi **kollardan** kurulmalı:
+    # "en iyi çıkan kollar: E2a, E2a = E2b, E2b" okunamaz bir liste olurdu
+    def wape_esit(v, yol, sezon, kollar, alan, birden_uzaklik=False):
+        kol, deg = asil(v, yol, sezon, kollar, alan, birden_uzaklik)
+        return (["E2a", "E2b"], [deg[0], deg[0]]) if alan == "wape" else (kol, deg)
+
+    monkeypatch.setattr(rapor, "_en_iyi", wape_esit)
+    sr.yaz(Path(ortam.cikti), analiz_kodu=analiz.kod_ozeti(), olcut_ayrisir=True)
+    karisik = rapor.yaz(ortam)
+    madde2 = [x for x in karisik.split("=== SINIRLAR ===")[1].splitlines()
+              if x.startswith("3.")][0]
+    liste = madde2.split("en iyi çıkan kollar: ")[1].split(")")[0]
+    assert " = " not in liste, madde2
+    assert all(x.strip() in rapor.KOLLAR for x in liste.split(",")), liste
 
 
 def test_yan_etki_sifir_hucresi_dusurulur(ortam):
@@ -822,6 +916,22 @@ def test_lumoda_kaydi_sezon_anahtarli():
         assert "ciro_toplam" in o["toplamlar"]["0"][kol]["olcutler"], kol
 
 
+def test_katki_mtl_lumodanin_sezonunu_okuyor(kurulu):
+    """**Tur 4, canlı tuzak.** `katki_mtl`'nin Lumoda dalı `r["olcutler"]["katki"]` okuyordu; gerçek
+    kayıtta o sözlük **sezon anahtarlı**, yani çağrılsa `KeyError` verirdi. Dal ölü değil: Lumoda'nın
+    sezon katkısı tablosu onu kullanabilir ve doğru cevabı vermeli."""
+    ortam, kayit = kurulu
+    v = rapor.hazirla(ortam, analiz_kodu=analiz.kod_ozeti())
+    for yol in sabitler.YOLLAR:
+        bloklar = kayit["oyun"]["kosular"][oyun.kosu_adi(int(yol), "lumoda")]["olcutler"]
+        for sezon in sabitler.TEST_SEZONLARI:
+            assert rapor.katki_mtl(v, yol, sezon, "lumoda") == pytest.approx(
+                rapor.mtl(bloklar[sezon]["katki"]))
+    # Lumoda'nın taşımadığı bir sezon istenirse anlaşılır hata
+    with pytest.raises(rapor.Eksik):
+        rapor.katki_mtl(v, 1, "AW23", "lumoda")
+
+
 def test_lumoda_sezon_katkilari_toplami_toplamlarla_ayni():
     """Ölçülen kayıtta Lumoda'nın **test sezonlarının** katkı toplamı `toplamlar`ın katkısına birebir
     eşit (ölçüldü: beş yolda fark 0,0). Kalibrasyon sezonları toplama **girmez**."""
@@ -832,7 +942,10 @@ def test_lumoda_sezon_katkilari_toplami_toplamlarla_ayni():
         assert sezonluk == pytest.approx(o["toplamlar"][str(int(yol))]["lumoda"]["olcutler"]["katki"])
 
 
-@pytest.mark.skipif(not GERCEK_KAYIT.is_file(), reason="cikti/oyun.json yok (ızgara koşulmamış)")
+@pytest.mark.skipif(not GERCEK_KAYIT.is_file(),
+                    reason="cikti/oyun.json yok (`cikti/` .gitignore'da): fikstürün ÖLÇÜLEN kaydın "
+                           "şekliyle aynı olduğu DENETLENMEDİ; yerine şekli kodda sabitleyen "
+                           "test_lumoda_kaydi_sezon_anahtarli koşuyor")
 def test_sahte_kayit_gercegin_sekliyle_ayni():
     """Fikstür **ölçülen** kaydın şekliyle aynı olmalı: anahtar kümeleri ve tipleri. Bu test gerçek
     `cikti/oyun.json`'u yalnız **şekil** için okur (hiçbir sayıya bakmaz), çünkü fikstürün gerçeğe
@@ -870,11 +983,16 @@ GERCEK_ANALIZ = Path(__file__).resolve().parents[1] / "cikti" / "analiz.json"
 GERCEK_KALIBRASYON = Path(__file__).resolve().parents[1] / "cikti" / "kalibrasyon.json"
 # Yayımlanacak manşet sayıları (ölçülen kayıttan; yazılar bunları alıntılayacak). Izgara yeniden
 # koşulup bu sayılar değişirse test **yüksek sesle** düşsün: yazıdaki sayı sessizce eskimesin.
-MANSET_PINLERI = {"AW24": "−1,14", "SS25": "−2,38", "toplam": "−2,72"}
+# Ölçüm **pinlenmez**: ızgara meşru olarak yeniden koşulduğunda testin kırmızıya dönmesi, en kolay
+# yeşile dönüş yolu üç dizgeyi düzeltmek olduğu için tam da engellemek istediği dikkatsizliği
+# davet eder. Manşeti koruyan şeyler: `sayi_denetimi` yazıdaki her sayıyı `cikti/rapor.txt`'te arar
+# (yoksa sayıyı adıyla söyleyip düşer) ve raporun MANŞET cümlesi işaretten türer (M53).
 
 
 @pytest.mark.skipif(not (GERCEK_KAYIT.is_file() and GERCEK_ANALIZ.is_file()),
-                    reason="cikti/oyun.json ya da analiz.json yok (ızgara / analiz koşulmamış)")
+                    reason="cikti/oyun.json ya da analiz.json yok (`cikti/` .gitignore'da): GERÇEK "
+                           "kayıtla raporun basılabildiği ve manşet medyanlarının basıldığı "
+                           "DENETLENMEDİ; korunum tabanları yalnız sahte kayıtla sınanıyor")
 def test_gercek_rapor_korunumlari_gecer(tmp_path):
     """**Izgara bitti: ölçülen kayıtla rapor gerçekten basılabiliyor.** Girdiler `tmp_path`e
     kopyalanır (test gerçek `cikti/rapor.txt`'i ezmesin) ve rapor orada üretilir: bütün korunumlar
@@ -891,18 +1009,22 @@ def test_gercek_rapor_korunumlari_gecer(tmp_path):
     assert m, "korunum sayımı basılmamış"
     _tuttu, tur, ornek = (_tam(x) for x in m.groups())
     assert tur >= rapor.KORUNUM_TUR_TABANI and ornek >= rapor.KORUNUM_TABANI, (tur, ornek)
-    # Manşet: kayıttaki medyanlar basılanla aynı (yazıların alıntılayacağı sayılar)
+    # Tür sayısı **kodun** bir özelliği: ölçüm değil, bu yüzden tam sayı olarak çivilenir
+    assert tur == rapor.KORUNUM_TUR_SAYISI, (tur, rapor.KORUNUM_TUR_SAYISI)
+    # Manşetin üç medyanı kayıttan hesaplandığı gibi basılıyor (sayı pinlenmez, **türetme** sınanır)
     kayit = json.loads(GERCEK_KAYIT.read_text(encoding="utf-8"))
-    for sezon, pin in MANSET_PINLERI.items():
+    for sezon in ("AW24", "SS25", "toplam"):
         ham = rapor.yuv(rapor.mtl(kayit["bedel"][sezon]["e3_eksi_e1"]["medyan"]), 2)
-        assert rapor.isaretli(ham, 2) == pin, (sezon, ham, pin)
-        assert pin in metin, (sezon, pin)
+        assert rapor.isaretli(ham, 2) in metin, (sezon, ham)
     # Ölçülen manşet NEGATİF: okuma cümlesi bunu söylemeli (bulgunun kendisi)
     manset = [x for x in metin.splitlines() if x.startswith("MANŞET")][0]
     assert "kaybettiriyor" in manset, manset
 
 
-@pytest.mark.skipif(not GERCEK_RAPOR.is_file(), reason="cikti/rapor.txt yok (rapor üretilmemiş)")
+@pytest.mark.skipif(not GERCEK_RAPOR.is_file(),
+                    reason="cikti/rapor.txt yok (`cikti/` .gitignore'da): tür tabanının ÖLÇÜLEN "
+                           "rapordan geldiği DENETLENMEDİ; tür sayısı yine de her koşumda "
+                           "KORUNUM_TUR_SAYISI ile tam eşitlikte sınanıyor")
 def test_korunum_tabani_gercek_sayimdan():
     """Taban **ölçülen** sayıdan gelmeli, tahminden değil: gerçek raporun bastığı tür sayısına en çok
     iki tür payla yakın olmalı. Pay neden küçük: doğru bir kayıtta meşru olarak yok olabilecek tek
@@ -910,7 +1032,7 @@ def test_korunum_tabani_gercek_sayimdan():
     m = KORUNUM_SATIRI.search(GERCEK_RAPOR.read_text(encoding="utf-8"))
     assert m, "gerçek raporda korunum sayımı yok"
     _tuttu, tur, ornek = (_tam(x) for x in m.groups())
-    assert rapor.KORUNUM_TUR_TABANI <= tur, (rapor.KORUNUM_TUR_TABANI, tur)
-    assert tur - rapor.KORUNUM_TUR_TABANI <= 2, f"tür tabanı ölçülenden {tur - rapor.KORUNUM_TUR_TABANI} eksik"
+    assert tur == rapor.KORUNUM_TUR_SAYISI, (tur, rapor.KORUNUM_TUR_SAYISI)
+    assert rapor.KORUNUM_TUR_TABANI == rapor.KORUNUM_TUR_SAYISI - 1
     assert rapor.KORUNUM_TABANI <= ornek, (rapor.KORUNUM_TABANI, ornek)
     assert (ornek - rapor.KORUNUM_TABANI) / ornek <= 0.10, "örnek tabanı ölçülenin çok altında"
