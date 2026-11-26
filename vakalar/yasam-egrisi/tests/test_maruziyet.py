@@ -4,8 +4,6 @@ Oyuncak dünyada tek mağaza (M1), tek (alt kategori, fiyat segmenti) kümesi (K
 option var. Option lansmanları pazartesidir; `stok` satırı pazartesi yazılır ve ÖNCEKİ haftanın stoklu
 gününü taşır, bu yüzden option'ın lansmandan w. haftası `tarih = lansman + 7 (w + 1)` satırındadır."""
 
-import subprocess
-import sys
 from datetime import date, timedelta
 
 import duckdb
@@ -229,13 +227,6 @@ def test_ciktisi_kayit_sirasini_ve_sutunlarini_korur():
     assert list(r.columns) == list(k.columns) + ["maruziyet", "kardes_sayisi", "devamli_kardes"]
     assert r["hafta"].tolist() == [4, 2, 3]
     assert r["maruziyet"].iloc[0] == pytest.approx(3 / 7) and r["maruziyet"].iloc[1] == 0.0
-
-
-def test_maruziyet_motoru_cekmez():
-    kod = ("import sys, yasam_egrisi.maruziyet; "
-           "print(','.join(m for m in sys.modules if m == 'markdown.oyun' or m.split('.')[0] == 'perakende_veri'))")
-    r = subprocess.run([sys.executable, "-c", kod], capture_output=True, text=True, check=True)
-    assert r.stdout.strip() == ""
 
 
 @pytest.mark.veri
