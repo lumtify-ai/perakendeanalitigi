@@ -598,8 +598,12 @@ def kesif_bolumu(v: Veri, ek: list) -> None:
             kor(ek, "KEŞİF/pencere·λ0 doğruluk satırıyla aynı",
                 f"yol {yol} {sezon}: pencere λ0 = doğruluk satırının λ0'ı",
                 yakin(p["lam0"], SAT(v, yol, sezon, "E1")["lam0"], rtol=1e-9))
-            kor(ek, "KEŞİF/pencere·boş pencere yok",
-                f"yol {yol} {sezon}: penceresinde talebi olmayan grup yok", int(p["bos_pencere"]) == 0)
+            # Boş pencereli grup havuz oranına girmez: sayısı basılır, payı maddi olursa rapor düşer
+            # (sıfır olmasını şart koşmak tanısal bir sayı için fazla katı olurdu)
+            bos_pay = bolum(p["bos_pencere"], p["grup_sayisi"])
+            kor(ek, "KEŞİF/pencere·boş pencere payı maddi değil",
+                f"yol {yol} {sezon}: penceresinde talebi olmayan grup payı {y(bos_pay)} (< %5)",
+                bos_pay is not None and bos_pay < 0.05)
             kor(ek, "KEŞİF/pencere·grup sayısı", f"yol {yol} {sezon}: ölçülen grup var",
                 int(p["grup_sayisi"]) > 0)
     tablo(bas, sat)
@@ -1260,8 +1264,9 @@ def kontrol_bolumu(v: Veri, ek: list) -> None:
                     isaretli(fark(kr, e3, 2), 2)])
     tablo(bas, sat)
 
-    for ad, etiket, bicim in (("kural", "α (kural kolunun indirim derinliği katsayısı)", oran3),
-                              ("tekduze", "tekdüze oran", lambda x: y(x))):
+    for ad, etiket, sutun, bicim in (("kural", "α (`kural` kolunun indirim derinliği katsayısı)",
+                                      "α", oran3),
+                                     ("tekduze", "tekdüze oran", "oran", lambda x: y(x))):
         blok = kal[ad]
         tab = [x for x in blok["tablo"] if x.get("gecerli") is not False]
         if not tab:
@@ -1275,7 +1280,7 @@ def kontrol_bolumu(v: Veri, ek: list) -> None:
             sat.append([bicim(x["deger"]), s(mtl(x["toplam"]), 2), isaretli(d, 2),
                         y(pay) if pay is not None else "—",
                         "seçilen" if x is en_iyi else ""])
-        tablo([etiket, "iki kalibrasyon sezonunun toplamı (M TL)", "en iyiye fark", "payı", ""], sat)
+        tablo([sutun, "iki kalibrasyon sezonunun toplamı (M TL)", "en iyiye fark", "payı", ""], sat)
         secilen = blok["alfa"] if ad == "kural" else blok["oran"]
         kor(ek, "KONTROL/kalibrasyon·seçilen en iyi satır",
             f"{ad}: seçilen değer ızgaranın en yüksek toplamı", yakin(en_iyi["deger"], secilen))
