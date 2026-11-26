@@ -144,7 +144,10 @@ def test_kural_kontrol_egriyi_gormez(ortam):
 
 def test_ogrenilen_disinda_hicbir_sey_degismez(ortam):
     """`EgriYol` yalnız `ogrenilen`i değiştirir: `test_idx`, `takvim`, `kahin_girdisi`, Lumoda koşusu ve
-    `Ogrenilen`in `yasam` dışındaki bütün alanları düz `Yol`unkiyle aynı."""
+    `kaynak_adi` düz `Yol`unkiyle aynı; döndürdüğü `Ogrenilen`in `yasam` dışındaki bütün alanları ise
+    **verilen temel `Ogrenilen`**'inkiyle aynı (`yasam` farklı). Temelin kendisinin düz `Yol`unkiyle aynı
+    olduğu ayrı sınanır (`test_devralinan_ogrenme_ust_sinifi_cagirmaz`: temel verilmezse üst sınıf
+    öğrenir), çünkü gerçek öğrenme KÜÇÜK'te bile dakikalar sürer."""
     paylasilan = {}
     duz = md_oyun.Yol(0, ortam, paylasilan)
     E = oyun.EgriYol(0, ortam, "E1", {s: egri_tablosu(0.9, s[:2]) for s in sabitler.TEST_SEZONLARI},
