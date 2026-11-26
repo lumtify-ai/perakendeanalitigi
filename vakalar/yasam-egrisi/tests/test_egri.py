@@ -34,6 +34,8 @@ MARUZ_SIFIR = 8                # ilk bu kadar mağazanın kardeşleri hiç tüke
 RAMPA = 8.0                    # maruziyet rampası: w / RAMPA, en çok 1
 AKIS = 1.2                     # ikame akışının büyüklüğü (günlük adet, maruziyet 1'de)
 STOKSUZ_HAFTA = 6              # sansür testinde hızlı satan hücreler bu haftadan sonra tükenir
+AKIS_SEKILLERI = ("dogrusal", "kokulu", "sabitli")      # akışın maruziyete bağlı biçimi (`akis_ek`)
+SABIT_PAY = 0.5                # "sabitli" akışın maruziyetten bağımsız payı
 
 # Kayıt ve ham tablonun sütunları (`ogrenme.yasam_kayitlari` + `kayit.HAM_SUTUNLARI`).
 KAYIT_SUTUNLARI = ["hucre", "magaza_id", "urun_id", "hafta", "A", "N", "dalga", "alt_kategori",
@@ -78,9 +80,27 @@ def _hucreler(n_magaza: int, n_urun: int) -> pd.DataFrame:
     return h
 
 
+def akis_ek(akis: float, m: float, sekil: str) -> float:
+    """İkame akışının maruziyete bağlı biçimi (`AKIS_SEKILLERI`).
+
+    `dogrusal`: `akis · m` — maruziyette doğrusal ve 0'da sıfır, yani E2b'nin uydurduğu biçimin
+    **aynısı**; bu dünyada E2b'nin kestirdiği şey tanım gereği doğru bağdır, o yüzden tek başına
+    "yöntem işliyor" kanıtı sayılmaz. `kokulu`: `akis · √m` — içbükey, 0'da gene sıfır: doğru
+    uydurup sıfıra uzatmak kavisi görmez, E2b aşırı düzeltir. `sabitli`: akışın yarısı maruziyetten
+    bağımsız — o yarı hiçbir maruziyet yöntemiyle görülemez (sınır), yarısı görülebilir."""
+    if sekil == "dogrusal":
+        return akis * m
+    if sekil == "kokulu":
+        return akis * np.sqrt(m)
+    if sekil == "sabitli":
+        return akis * (SABIT_PAY + (1.0 - SABIT_PAY) * m)
+    raise ValueError(f"bilinmeyen akış şekli: {sekil!r}")
+
+
 def _tablolar(hafta: int = HAFTA, n_magaza: int = MAGAZA, n_urun: int = URUN,
               stoksuz_tabandan: float | None = None, akis: float = 0.0,
-              akis_maruziyetten: bool = True, maruz_taban: float = 0.0):
+              akis_maruziyetten: bool = True, maruz_taban: float = 0.0,
+              akis_sekli: str = "dogrusal"):
     """Oyuncak (`kayit`, `ham`, maruziyet tablosu) üçlüsü.
 
     `stoksuz_tabandan`: tabanı bu değerden büyük hücreler `STOKSUZ_HAFTA`dan sonra raf boşaltır
@@ -90,13 +110,14 @@ def _tablolar(hafta: int = HAFTA, n_magaza: int = MAGAZA, n_urun: int = URUN,
     maruziyetten bağımsız) ölçeklenir. İki hâlde haftalık toplam akış aynıdır."""
     hucre = _hucreler(n_magaza, n_urun)
     dogru = {dl: dogru_egri(hafta, dl) for dl in (0, 1)}
-    ort_olcek = float(np.mean([maruz(m, RAMPA, n_magaza, taban=maruz_taban)
-                               for m in range(n_magaza)]))
+    ort_ek = float(np.mean([akis_ek(akis, maruz(m, RAMPA, n_magaza, taban=maruz_taban), akis_sekli)
+                            for m in range(n_magaza)]))
     kayit, ham = [], []
     for sira in hucre.itertuples(index=False):
         for w in range(hafta):
             m = maruz(sira.magaza, w, n_magaza, taban=maruz_taban)
-            ek = akis * (m if akis_maruziyetten else ort_olcek * min(1.0, w / RAMPA))
+            ek = (akis_ek(akis, m, akis_sekli) if akis_maruziyetten
+                  else ort_ek * min(1.0, w / RAMPA))
             hiz = sira.taban * dogru[sira.dalga][w] + ek
             stoklu = not (stoksuz_tabandan is not None and sira.taban > stoksuz_tabandan
                           and w > STOKSUZ_HAFTA)
@@ -213,25 +234,88 @@ def test_e2b_duzey_ablasyonu_bilesim_kaymasina_dayanmaz():
     assert _son_oran(egri.e2b_duzey(k, mar)) < 0.8
 
 
-def test_binli_e2b_sonuca_gore_secmez():
+def test_binli_e2b_sifir_satisli_hucreyi_atmaz():
     """E2b'nin kök tasarımı: hücre başına **log alınmaz**, bu yüzden satışı sıfır olan hücre-hafta
     da bağa girer (toplamların oranı). İki log ablasyonu onları düşürmek zorunda — ve düşenler geç
     haftalarda satışı sıfıra inen yavaş hücreler olduğu için seçim **sonucun kendisine** göre olur.
 
-    Dünyada yavaş ürünler (taban 1,0) 10. haftadan sonra hiç satmıyor; raf dolu, satış sıfır."""
+    Dünyada yavaş ürünler (taban 1,0) 10. haftadan sonra hiç satmıyor; raf dolu, satış sıfır.
+    Ölçülen: ablasyonlar 332 satırı atıyor, binli biçim 4.199 çiftin yalnız 24'ünü kaybediyor — ve
+    onları hücre süzgeci yüzünden değil, E1'in kendi kuralı (`pay > 0`, `payda > 0`) bir dilimin
+    **bütün** çiftleri o hafta hiç satmadığında bağı tanımsız bıraktığı için. O kural dilim
+    düzeyinde kaldığı sürece seçim hücre düzeyinde değildir, ama sıfır da değildir: sayısı
+    `dislanan_cift`'te durur ve burada ablasyonların onda birinden küçük olması sınanır."""
     k, mar = oyuncak(akis=AKIS)
     sifirli = mar.copy()
     yavas = sifirli["urun_id"].str.endswith(("-0", "-4")) & (sifirli["hafta"] >= 10)
     sifirli.loc[yavas, "A"] = 0.0
     k2 = dataclasses.replace(k, kayit=sifirli[KAYIT_SUTUNLARI].copy())
     binli = egri.e2b_regresyon(k2, sifirli)
-    assert binli.attrs["dislanan_cift"] == 0                 # hiçbir çift düşmedi
-    assert "dislanan_sifir_satis" not in binli.attrs          # log almıyor, süzgeci yok
+    assert "dislanan_sifir_satis" not in binli.attrs          # log almıyor, hücre süzgeci yok
     assert binli.attrs["kendi_bagi"] > 0
     for ablasyon in (egri.e2b_fark(k2, sifirli), egri.e2b_duzey(k2, sifirli)):
-        assert ablasyon.attrs["dislanan_sifir_satis"] >= int(yavas.sum())
+        atilan = ablasyon.attrs["dislanan_sifir_satis"]
+        assert atilan >= int(yavas.sum())
+        assert binli.attrs["dislanan_cift"] < 0.1 * atilan
     # sıfır satışlar bağa gerçekten giriyor: binli eğri sıfırsız dünyadakinden farklı
     assert not np.allclose(_carpanlar(binli), _carpanlar(egri.e2b_regresyon(k, mar)))
+
+
+def test_binli_e2b_dusen_cift_sayilari_canli():
+    """`dislanan_cift` ve `kirilan_cift` ölü sayaç olmamalı: sıfırdan büyük çıkabildikleri
+    dünyalarda ölçülüyor.
+
+    `dislanan_cift`: dilimin **bütün** çiftleri o hafta hiç satmamışsa (pay ya da payda 0) dilim
+    bağa giremez ve o çiftler düşer. `kirilan_cift`: maruziyeti ölçülemeyen satır düşünce o satırın
+    girdiği eşleşmiş çiftler kırılır — satır sayısı değil, bağ tarafındaki bedel."""
+    k, mar = oyuncak(akis=AKIS)
+    olu = mar.copy()
+    olu.loc[olu["hafta"] >= 10, "A"] = 0.0           # 10. haftadan sonra hiçbir hücre satmıyor
+    k2 = dataclasses.replace(k, kayit=olu[KAYIT_SUTUNLARI].copy())
+    y = egri.e2b_regresyon(k2, olu)
+    assert y.attrs["dislanan_cift"] > 0
+    assert y.attrs["kirilan_cift"] == 0              # ölçülemeyen satır yok
+    # ölçülemeyen maruziyet: satırlar düşer, onlarla kurulan çiftler kırılır
+    nan = mar.copy()
+    nan.loc[nan["magaza_id"] == "M00", "maruziyet"] = np.nan
+    z = egri.e2b_regresyon(k, nan)
+    assert z.attrs["dislanan_olculemeyen"] == int((nan["magaza_id"] == "M00").sum())
+    assert z.attrs["kirilan_cift"] > 0
+    assert z.attrs["kirilan_cift"] < z.attrs["dislanan_olculemeyen"]   # hafta başı/sonu çift kurmaz
+
+
+def test_binli_e2b_dar_yayilimda_e1e_duser():
+    """Uzatma, dilimlerin maruziyeti neredeyse aynıysa tanımsızdır: eğim sınırsız büyür.
+
+    İki dilimin ortalama maruziyeti 0,5 ve 0,5001 olduğu dünyada yayılım uzatma mesafesinin
+    binde ikisi kadar; kol bağı kurmamalı, E1 yedeğine düşmeli ve sebebi `yedek_dar_yayilim`'da
+    ayrı sayılmalı (üç yedek sebebi tek sayıda toplanmaz)."""
+    k, mar = oyuncak(akis=AKIS)
+    dar = mar.copy()
+    dar["maruziyet"] = np.where(dar["magaza_id"] <= "M09", 0.5, 0.5001)
+    y = egri.e2b_regresyon(k, dar)
+    assert y.attrs["kendi_bagi"] == 0 and y.attrs["yedek_dar_yayilim"] > 0
+    assert y.attrs["yedek_esik"] == 0                 # sebep yayılım, eşik değil
+    assert np.allclose(y["carpan"].to_numpy(float),
+                       egri.e1_bugunku(k)["carpan"].to_numpy(float))
+    # kırpma başka bir koruma: kapatınca da yayılım koruması çalışır
+    assert egri.e2b_regresyon(k, dar, kirp=False).attrs["yedek_dar_yayilim"] > 0
+
+
+def test_binli_e2b_kirpma_bagi_sinirlar():
+    """Kesişim gözlenen dilim bağlarının aralığına kırpılır (kontrolcü kararı), düşürülmez.
+
+    Böylece (i) çarpımsal zincire sınırsız bağ girmez, (ii) "aşırı düzeltti" diye bağ atılmaz —
+    yani sonucun kendisine göre seçme olmaz. Kırpmanın bedeli ölçülüyor: kırpılmış eğri
+    kırpılmamıştan daha **az** düzeltir, ikisi de E1'in altında kalır."""
+    k, mar = oyuncak(akis=4.0, akis_sekli="kokulu", maruz_taban=0.3)
+    e1 = _son_oran(egri.e1_bugunku(k))
+    kirpli, kirpsiz = egri.e2b_regresyon(k, mar), egri.e2b_regresyon(k, mar, kirp=False)
+    assert kirpli.attrs["kirpilan_bag"] > 0                   # kırpma canlı, ölü sayaç değil
+    assert "yedek_pozitif_degil" not in kirpli.attrs          # pozitiflik yapısal, süzgeç değil
+    assert kirpli.attrs["kendi_bagi"] == kirpsiz.attrs["kendi_bagi"]      # bağ sayısı aynı
+    assert kirpli["carpan"].gt(0).all()
+    assert _son_oran(kirpsiz) < _son_oran(kirpli) < e1        # bedeli: daha az düzeltme
 
 
 # ---------------------------------------------------------------------------
@@ -263,19 +347,36 @@ def test_ikame_akisi_e1i_yukari_kaydirir_e2_azaltir():
 
 
 def test_temiz_hucre_yokken_binli_e2b_e2adan_iyi():
-    """Gerçek verinin koşulu: **hiçbir** hücre temiz değil (maruziyetin tabanı 0,3).
+    """Gerçek verinin koşulu: **hiçbir** hücre temiz değil (maruziyetin tabanı 0,3), üç akış şekli.
 
-    E2a'nın en alt dilimi de akış taşıdığı için katmanlı bağ yanlı kalır; E2b bütün dilimlerin
-    bağlarına doğru uydurup maruziyet 0'a uzattığı için o tabanı da götürebilir. Ölçülen: E1 2,061,
-    E2a 1,906 (yanlılığın %15'i), E2b 1,202 (%81'i). Bu testin düşmesi, "bütün bağları kullanan
-    biçim en alt dilimi almaktan iyidir" iddiasının çürümesi demektir."""
-    k, mar = oyuncak(akis=AKIS, maruz_taban=0.3)
-    e1 = _son_oran(egri.e1_bugunku(k))
-    e2a = _son_oran(egri.e2a_katmanli(k, mar))
-    e2b = _son_oran(egri.e2b_regresyon(k, mar))
-    assert e1 > 1.8                                    # taban akışı yanlılığı büyütür
-    assert e2a < e1                                    # E2a yine azaltıyor ama
-    assert abs(e2b - 1) < 0.5 * abs(e2a - 1), f"E1 {e1:.3f}, E2a {e2a:.3f}, E2b {e2b:.3f}"
+    `dogrusal` şekil tek başına kanıt **değildir**: akış `akis · m` iken E2b'nin uydurduğu biçim
+    veriyi üreten yasanın aynısıdır, yani kestirdiği şey tanım gereği doğru bağdır. Bu yüzden
+    yöntemin içbükey (`kokulu`: `akis · √m`, uzatma kavisi görmez) ve maruziyetten bağımsız bir
+    bileşen taşıyan (`sabitli`: akışın yarısı hiçbir maruziyet yöntemiyle görülemez) akışta ne
+    kadar bozulduğu **ölçülüyor**. Ölçülen (son hafta tahmin ÷ gerçek, yanlılığın götürülen payı):
+
+        dogrusal : E1 2,061 → E2a 1,906 (%15) → E2b 1,499 (%52)
+        kokulu   : E1 2,203 → E2a 2,128 (%6)  → E2b 1,899 (%25)
+        sabitli  : E1 1,620 → E2a 1,563 (%9)  → E2b 1,421 (%32)
+
+    E2b üç şekilde de E2a'dan **yakın** (kalan yanlılık oranı 1'in altında) ve götürdüğü pay
+    3,5–4,2 katı; ama kavis arttıkça üstünlük eriyor. `BEKLENEN_KALAN` ölçülen bozulmayı pinler:
+    hedef değil, kayıt — değişirse yöntem değişmiş demektir."""
+    beklenen_kalan = {"dogrusal": 0.551, "kokulu": 0.797, "sabitli": 0.748}
+    for sekil in AKIS_SEKILLERI:
+        k, mar = oyuncak(akis=AKIS, akis_sekli=sekil, maruz_taban=0.3)
+        e1 = _son_oran(egri.e1_bugunku(k))
+        e2a = _son_oran(egri.e2a_katmanli(k, mar))
+        e2b = _son_oran(egri.e2b_regresyon(k, mar))
+        assert e1 > 1.5 and 1 < e2a < e1, (sekil, e1, e2a)       # yanlılık var, E2a azaltıyor
+        kalan = abs(e2b - 1) / abs(e2a - 1)
+        assert kalan < 1.0, f"{sekil}: E2b E2a'dan uzak (E1 {e1:.3f} E2a {e2a:.3f} E2b {e2b:.3f})"
+        assert abs(kalan - beklenen_kalan[sekil]) < 0.02, f"{sekil}: kalan oran {kalan:.3f}"
+    # temiz hücre varken maruziyetten bağımsız bileşen ikisini eşitler (ikisi de götürülebileni
+    # götürür): E2b'nin üstünlüğü tabandan gelir, yöntemin sihrinden değil
+    k, mar = oyuncak(akis=AKIS, akis_sekli="sabitli")
+    e2a, e2b = _son_oran(egri.e2a_katmanli(k, mar)), _son_oran(egri.e2b_regresyon(k, mar))
+    assert abs(e2b - e2a) < 0.01 * e2a
 
 
 def test_maruziyetten_bagimsiz_akis_e2yi_de_bozar():

@@ -30,8 +30,12 @@ kullanım: her maruziyet diliminde bağ `Σ M·r(w+1) ÷ Σ M·r(w)`, sonra (gru
 dilim bağlarına `M` ağırlıklı doğru uydurulup **maruziyet 0'a** uzatılır. Hücre başına **log
 alınmaz**: bağ E1'in ve E2a'nın toplamların-oranı yapısında kalır. E2a'dan farkı tek cümle: E2a en
 alt dilimi alır, E2b bütün dilimlerden sıfıra uzatır (E2a'nın attığı bağlar bilgi verir, maruziyet
-doysa bile düzeltme durmaz). En az iki dilim, `esik` eşleşmiş hücre-gün ve pozitif kesişim gerekir;
-yoksa E1 yedeği.
+doysa bile düzeltme durmaz). Bağ **gözlenen dilim bağlarının aralığına kırpılır**: zincir
+toplamların-oranı aralığının dışına çıkmaz, pozitiflik yapısaldır ve hiçbir bağ "aşırı düzeltti
+diye" düşürülmez. Yedeğe düşmenin üç sebebi ayrı sayılır (iki dilimden az, eşik altı, dar yayılım).
+**Uzattığı şey:** dilim bağlarının *çiftin ortalama maruziyetine* göre eğilimi; yani "maruziyeti
+sıfır olan bir çiftin bağı ne olurdu" sorusunun doğrusal cevabı. Akış maruziyette doğrusal
+değilse (dışbükey/içbükey) uzatma kavisi görmez.
 
 **Bırakılan iki regresyon biçimi** (`ABLASYONLAR`, ana kol değil; yazı "apaçık regresyon neden
 zincirden kötü" sayısını onlardan alacağı için koşulabilir kalıyorlar). İkisinin de kök sebebi
@@ -46,10 +50,13 @@ düşüyor) satırlar iki E2 kolundan da **düşer**; sayısı `attrs["dislanan_
 (yol 0 / AW24'te 0 ölçüldü, ama yol kapalı değil).
 
 **Raporlanan sayılar** (`DataFrame.attrs`): `kendi_bagi` (kolun kendi kestiriminden gelen bağ
-sayısı), `e1_yedegi`, `bagsiz`; E2'de `dislanan_olculemeyen`; E2a ve E2b'de `dilim_sayisi` ve
-`katmanli_esik` (ablasyon etiketi); E2b'de `dislanan_cift` ve `maruziyet_katsayisi`
-((düzey, grup, dalga, hafta) → uzatma eğimi); iki log ablasyonunda `dislanan_sifir_satis` ve
-`maruziyet_katsayisi` ((düzey, grup, dalga) → γ).
+sayısı), `e1_yedegi`, `bagsiz`; E2'de `dislanan_olculemeyen` (maruziyeti ölçülemeyen satır) ve
+`kirilan_cift` (o satırlar yüzünden kırılan eşleşmiş çift); E2a ve E2b'de `dilim_sayisi` ve
+`katmanli_esik`; E2b'de `dislanan_cift` (dilimi hiç satmadığı için düşen çift), `kirpilan_bag`,
+yedeğin üç ayrı sebebi (`yedek_az_dilim`, `yedek_esik`, `yedek_dar_yayilim`) ve
+`maruziyet_katsayisi` ((düzey, grup, dalga, hafta) → uzatma eğimi); iki log ablasyonunda
+`dislanan_sifir_satis` ve `maruziyet_katsayisi` ((düzey, grup, dalga) → γ). İki ad altında iki
+anahtar biçimi olması bilinçli sapmadır ve rapor görevine devredildi.
 
 Karar modülüdür: `markdown.oyun`, `perakende_veri` ve ölçüm tarafı (`hakem`, `olcutler`, `oyun`)
 içe aktarılmaz; gizli gerçeğe ait hiçbir şey okunmaz (`tests/test_sizinti.py` hem AST'yi hem taze
@@ -77,6 +84,9 @@ E1_ONEK = "e1_"                             # `kaynak`ta E1 yedeğinin öneki
 # Ana kol olmayan, yalnız doğruluk ızgarasından çağrılan biçimler (`sabitler.KOLLAR`'a girmezler):
 # E2b'nin denenip bırakılan iki regresyon biçimi (yazı ikisinin sayısını kullanacak)
 ABLASYONLAR = ("E2b_fark", "E2b_duzey")
+# E2b'nin uzatması ancak dilimler kayda değer bir aralığa yayıldıysa tanımlı: yayılım (ağırlıklı
+# standart sapma) uzatma mesafesinin (ortalama maruziyet) en az bu katı olmalı
+YAYILIM_ORANI = 0.1
 
 # Maruziyet tablosunun (E2'nin girdisi) taşıması gereken sütunlar
 _MARUZIYET_SUTUNLARI = ("hucre", "hafta", "A", "N", "dalga", "alt_kategori", "ust_kategori",
@@ -261,7 +271,8 @@ def _kukla_regresyon(hafta, agirlik, y, x, esik: float) -> tuple[dict, float]:
 
 
 def _binli_baglar(mar: pd.DataFrame, dilim_sayisi: int = sabitler.MARUZIYET_DILIM,
-                  esik: int = sabitler.MARUZIYET_ESIGI) -> tuple[dict, dict, dict]:
+                  esik: int = sabitler.MARUZIYET_ESIGI,
+                  kirp: bool = True) -> tuple[dict, dict, dict]:
     """E2b'nin bağları: **dilim başına eşleşmiş bağ** ve maruziyet 0'a doğrusal uzatma.
 
     Hücre başına log **alınmaz** — iki regresyon ablasyonunu bozan şey oydu (`E2b_duzey`'de bileşim
@@ -272,36 +283,70 @@ def _binli_baglar(mar: pd.DataFrame, dilim_sayisi: int = sabitler.MARUZIYET_DILI
     alır, E2b bütün dilimlerden sıfıra uzatır — böylece E2a'nın attığı bağlar da bilgi verir ve
     maruziyetin doyduğu haftalarda düzeltme durmaz.
 
-    Dilim, **çiftin** maruziyetine göre (iki haftanın ortalaması) eşit kütleli kesilir; ölçülemeyen
-    çift düşer. Bir (grup, dalga, hafta) için en az iki dilim, toplam `esik` eşleşmiş hücre-gün ve
-    pozitif kesişim gerekir; yoksa bağ E1 yedeğinden gelir. Dilimler arası maruziyet oynaması yoksa
-    eğim 0 alınır ve bağ ağırlıklı ortalama dilim bağına (E1'in bağına) döner.
+    Dilim, **çiftin** maruziyetine göre (iki haftanın ortalaması) eşit kütleli kesilir. Bir
+    (grup, dalga, hafta) bağı üç koşulu geçmek zorunda, geçmezse E1 yedeğinden gelir ve hangi koşulda
+    düştüğü ayrı ayrı sayılır (`attrs`):
 
-    Döner: (bağlar, (düzey, grup, dalga, hafta) → eğim, {"dislanan_cift": ...})."""
+    - `yedek_az_dilim`: iki dilimden az (doğru uydurulamaz),
+    - `yedek_esik`: toplam eşleşmiş hücre-gün `esik`in altında,
+    - `yedek_dar_yayilim`: dilimlerin `M` ağırlıklı maruziyet yayılımı (standart sapma) uzatma
+      mesafesinin (`x̄`) `YAYILIM_ORANI` katından az. Yayılım küçülürken eğim ve dolayısıyla
+      kesişim sınırsız büyür; uzatma ancak dilimler kayda değer bir aralığa yayıldıysa tanımlıdır.
+
+    **Kırpma** (`kirp`, öntanımlı açık; kontrolcü kararı): kesişim gözlenen dilim bağlarının en
+    küçüğü ile en büyüğü arasına kırpılır. Böylece bağ hep gözlenmiş toplamlar-oranlarının
+    aralığında kalır (çarpımsal zincirde sınırsız bağ birikemez) ve pozitifliği yapısaldır — bağ
+    "pozitif değil diye düşürülmez", yani sonucun kendisine göre seçme olmaz. Kaç bağın kırpıldığı
+    `kirpilan_bag`'de. `kirp=False` yalnız kırpmanın bedelini ölçmek içindir (ablasyon değil, kol
+    değil): o yolda pozitif olmayan kesişim düşürülür (`yedek_pozitif_degil`), çünkü çarpan > 0
+    olmak zorunda.
+
+    Döner: (bağlar, (düzey, grup, dalga, hafta) → eğim, sayılar sözlüğü)."""
     c = _ciftler(mar)
-    d = maruziyet_modulu.dilim(c["maruziyet"], dilim_sayisi) if len(c) else pd.Series(dtype=np.int64)
-    bilgi = {"dislanan_cift": int((d < 0).sum())}
+    bilgi = {"dislanan_cift": 0, "kirpilan_bag": 0, "yedek_az_dilim": 0, "yedek_esik": 0,
+             "yedek_dar_yayilim": 0}
+    if not kirp:
+        bilgi["yedek_pozitif_degil"] = 0
     baglar, egimler = {duzey: {} for duzey in DUZEYLER}, {}
-    c = c[d.to_numpy() >= 0] if len(c) else c
     if c.empty:
         return baglar, egimler, bilgi
-    c = c.assign(dilim=d[d >= 0].to_numpy(), Mx=c["M"] * c["maruziyet"])
+    c = c.assign(dilim=maruziyet_modulu.dilim(c["maruziyet"], dilim_sayisi).to_numpy(),
+                 Mx=c["M"] * c["maruziyet"], cift=1)
     for duzey in DUZEYLER:
-        b = c.groupby([duzey, "dalga", "hafta", "dilim"])[["M", "Mx", "pay", "payda"]].sum()
-        b = b[(b["pay"] > 0) & (b["payda"] > 0) & (b["M"] > 0)]
+        b = c.groupby([duzey, "dalga", "hafta", "dilim"])[["M", "Mx", "pay", "payda", "cift"]].sum()
+        gecerli = (b["pay"] > 0) & (b["payda"] > 0) & (b["M"] > 0)
+        # dilimi düşen çift bağa hiç giremez (hepsi aynı hafta hiç satmamış demektir)
+        bilgi["dislanan_cift"] += int(b.loc[~gecerli, "cift"].sum())
+        b = b[gecerli]
         if b.empty:
             continue
         x, y = b["Mx"] / b["M"], b["pay"] / b["payda"]
         g = pd.DataFrame({"n": 1.0, "S": b["M"], "Sx": b["M"] * x, "Sxx": b["M"] * x * x,
-                          "Sy": b["M"] * y, "Sxy": b["M"] * x * y})
-        t = g.groupby(level=[0, 1, 2]).sum()
-        pay = t["S"] * t["Sxy"] - t["Sx"] * t["Sy"]
+                          "Sy": b["M"] * y, "Sxy": b["M"] * x * y, "y": y})
+        t = g.groupby(level=[0, 1, 2]).agg(n=("n", "sum"), S=("S", "sum"), Sx=("Sx", "sum"),
+                                           Sxx=("Sxx", "sum"), Sy=("Sy", "sum"),
+                                           Sxy=("Sxy", "sum"), alt=("y", "min"), ust=("y", "max"))
+        ortx = t["Sx"] / t["S"]
+        yayilim = np.sqrt(np.maximum(t["Sxx"] / t["S"] - ortx ** 2, 0.0))
         payda = t["S"] * t["Sxx"] - t["Sx"] ** 2
-        egim = np.where(payda > 1e-12 * np.maximum(t["S"] * t["Sxx"], 1.0), pay / payda.where(payda != 0), 0.0)
+        egim = np.where(payda > 0, (t["S"] * t["Sxy"] - t["Sx"] * t["Sy"]) / payda.where(payda > 0),
+                        0.0)
         kesisim = (t["Sy"] - egim * t["Sx"]) / t["S"]
-        uygun = (t["n"] >= 2) & (t["S"] >= esik) & (kesisim > 0)
-        for (grup, dalga, hafta), bag, e in zip(t.index[uygun], kesisim[uygun], egim[uygun]):
-            baglar[duzey][(grup, int(dalga), int(hafta))] = float(bag)
+        az, esikalti = t["n"] < 2, t["S"] < esik
+        dar = yayilim < YAYILIM_ORANI * ortx
+        bilgi["yedek_az_dilim"] += int(az.sum())
+        bilgi["yedek_esik"] += int((~az & esikalti).sum())
+        bilgi["yedek_dar_yayilim"] += int((~az & ~esikalti & dar).sum())
+        uygun = ~(az | esikalti | dar)
+        if kirp:
+            bag = np.clip(kesisim, t["alt"], t["ust"])
+            bilgi["kirpilan_bag"] += int((uygun & (bag != kesisim)).sum())
+        else:
+            bag = kesisim
+            bilgi["yedek_pozitif_degil"] += int((uygun & (bag <= 0)).sum())
+            uygun = uygun & (bag > 0)
+        for (grup, dalga, hafta), v, e in zip(t.index[uygun], bag[uygun], egim[uygun]):
+            baglar[duzey][(grup, int(dalga), int(hafta))] = float(v)
             egimler[(duzey, str(grup), int(dalga), int(hafta))] = float(e)
     return baglar, egimler, bilgi
 
@@ -399,11 +444,12 @@ def e2a_katmanli(k: Kayit, mar: pd.DataFrame, dilim_sayisi: int = sabitler.MARUZ
 
 
 def e2b_regresyon(k: Kayit, mar: pd.DataFrame, dilim_sayisi: int = sabitler.MARUZIYET_DILIM,
-                  esik: int = sabitler.MARUZIYET_ESIGI) -> pd.DataFrame:
+                  esik: int = sabitler.MARUZIYET_ESIGI, kirp: bool = True) -> pd.DataFrame:
     """E2b — dilim başına eşleşmiş bağ, maruziyet 0'a doğrusal uzatma (`_binli_baglar`).
 
-    `dilim_sayisi` ve `esik` E2a'nınkiyle aynı ablasyon parametreleridir, aynı öntanımlılarla."""
-    return _maruziyet_kolu(k, mar, lambda t: _binli_baglar(t, dilim_sayisi, esik), "E2b",
+    `dilim_sayisi` ve `esik` E2a'nınkiyle aynı ablasyon parametreleridir, aynı öntanımlılarla;
+    `kirp` kırpmayı kapatır (yalnız kırpmanın bedelini ölçmek için, `_binli_baglar`)."""
+    return _maruziyet_kolu(k, mar, lambda t: _binli_baglar(t, dilim_sayisi, esik, kirp), "E2b",
                            dilim_sayisi=int(dilim_sayisi), katmanli_esik=int(esik))
 
 
@@ -427,14 +473,19 @@ def e2b_duzey(k: Kayit, mar: pd.DataFrame) -> pd.DataFrame:
 def _maruziyet_kolu(k: Kayit, mar: pd.DataFrame, kestirim, kol: str, **etiket) -> pd.DataFrame:
     """E2b biçimlerinin ortak gövdesi: ölçülemeyen maruziyeti dışla, bağları kur, E1'e yedek.
 
-    `kestirim` (bağlar, katsayı, bilgi) döner; `bilgi` kola özgü sayılar (`attrs`'e girer)."""
+    `kestirim` (bağlar, katsayı, bilgi) döner; `bilgi` kola özgü sayılar (`attrs`'e girer).
+    `kirilan_cift`: ölçülemeyen maruziyetli satır düştüğü için **kırılan** eşleşmiş çift sayısı
+    (satır düşmesinin bağ tarafındaki bedeli; ölçülemeyen satır yoksa 0 ve hesaplanmaz)."""
     _maruziyet_denetle(k, mar)
     d = maruziyet_modulu.dilim(mar["maruziyet"])
-    baglar, katsayi, bilgi = kestirim(mar[d.to_numpy() >= 0])
+    olculemeyen = int((d < 0).sum())
+    olculen = mar[d.to_numpy() >= 0]
+    kirilan = len(_ciftler(mar)) - len(_ciftler(olculen)) if olculemeyen else 0
+    baglar, katsayi, bilgi = kestirim(olculen)
     katmanlar = (("", baglar), (E1_ONEK, _eslesmis_baglar(k.kayit)))
     y = _egri_kur(k.kayit, k.sezon[:2], katmanlar)
-    y.attrs.update(_bag_sayilari(y, kol), dislanan_olculemeyen=int((d < 0).sum()),
-                   maruziyet_katsayisi=katsayi, **bilgi, **etiket)
+    y.attrs.update(_bag_sayilari(y, kol), dislanan_olculemeyen=olculemeyen,
+                   kirilan_cift=int(kirilan), maruziyet_katsayisi=katsayi, **bilgi, **etiket)
     return y
 
 
