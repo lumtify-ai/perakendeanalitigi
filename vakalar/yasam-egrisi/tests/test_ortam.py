@@ -75,6 +75,38 @@ def test_devir_yalniz_yol_lumoda_kopyalar(tmp_path, monkeypatch):
     assert (tmp_path / "cikti" / "kalibrasyon.json").exists()
 
 
+def test_ikinci_devir_hedefi_ezmez(tmp_path, monkeypatch):
+    """Devir iki kez koşar; arada hedefte değiştirilen dosyalar (kalibrasyon, öğrenme, koşu) korunur."""
+    kaynak = tmp_path / "md"
+    (kaynak / "kosular" / "lumoda_aaa").mkdir(parents=True)
+    (kaynak / "kosular" / "lumoda_aaa" / "meta.json").write_text("kaynak", encoding="utf-8")
+    (kaynak / "ogrenme").mkdir()
+    (kaynak / "ogrenme" / "x.json").write_text("kaynak", encoding="utf-8")
+    (kaynak / "kalibrasyon.json").write_text("kaynak", encoding="utf-8")
+    monkeypatch.setattr(ortam, "CIKTI", tmp_path / "cikti")
+    monkeypatch.setattr(ortam, "markdown_ciktisi", lambda: kaynak)
+
+    class SahteYol:
+        def __init__(self, yol, o):
+            pass
+
+        def onbellekte(self, k, kal):
+            return True
+
+    monkeypatch.setattr(ortam.oyun, "Yol", SahteYol)
+    ortam.onbellek_devral(yollar=(0,))
+    hedef = tmp_path / "cikti"
+    dosyalar = (hedef / "kosular" / "lumoda_aaa" / "meta.json", hedef / "ogrenme" / "x.json",
+                hedef / "kalibrasyon.json")
+    assert [d.read_text(encoding="utf-8") for d in dosyalar] == ["kaynak"] * 3
+    for d in dosyalar:
+        d.write_text("kendi", encoding="utf-8")
+    (kaynak / "ogrenme" / "yeni.json").write_text("kaynak", encoding="utf-8")
+    ortam.onbellek_devral(yollar=(0,))
+    assert [d.read_text(encoding="utf-8") for d in dosyalar] == ["kendi"] * 3
+    assert (hedef / "ogrenme" / "yeni.json").exists()     # olmayan eklenir
+
+
 @pytest.mark.veri
 def test_kopyalanan_lumoda_onbellekte(markdown_onbellegi):
     sonuc = ortam.onbellek_devral()

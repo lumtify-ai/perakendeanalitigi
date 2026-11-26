@@ -38,9 +38,16 @@ def _lumoda_dizinleri(kok: Path, yol: int) -> list[Path]:
     return sorted(d for d in kok.iterdir() if d.is_dir() and d.name.startswith(onek))
 
 
+def _yoksa_kopyala(kaynak: str, hedef: str):
+    """`copytree` için: hedefte dosya varsa dokunmaz (varsa atlar), yoksa kopyalar."""
+    if not Path(hedef).exists():
+        shutil.copy2(kaynak, hedef)
+
+
 def onbellek_devral(yollar=sabitler.YOLLAR) -> dict[int, bool]:
     """Markdown'ın yol-Lumoda koşularını, öğrenme önbelleğini ve `kalibrasyon.json`'u bu vakanın
-    önbelleğine kopyalar (olanı üzerine yazmadan birleştirir, olmayanı raporlar, hata vermez). Her yol için
+    önbelleğine kopyalar (hedefte olan dosyaya dokunmaz, yalnız olmayanı ekler; eksik kaynağı raporlar,
+    hata vermez). Her yol için
     kopyadan sonra yolun Lumoda koşusunun önbellekte olup olmadığını döner.
 
     Kaynak dizin yoksa (markdown ızgarası koşulmamış ya da temizlenmiş) günlüğe uyarı yazılır, hiçbir şey
@@ -54,12 +61,14 @@ def onbellek_devral(yollar=sabitler.YOLLAR) -> dict[int, bool]:
         ortam.onbellek.mkdir(parents=True, exist_ok=True)
         for yol in yollar:
             for d in _lumoda_dizinleri(kaynak / "kosular", yol):
-                shutil.copytree(d, ortam.onbellek / d.name, dirs_exist_ok=True)
+                shutil.copytree(d, ortam.onbellek / d.name, dirs_exist_ok=True, copy_function=_yoksa_kopyala)
         if (kaynak / "ogrenme").is_dir():
-            shutil.copytree(kaynak / "ogrenme", ortam.ogrenme, dirs_exist_ok=True)
+            shutil.copytree(kaynak / "ogrenme", ortam.ogrenme, dirs_exist_ok=True, copy_function=_yoksa_kopyala)
         else:
             GUNLUK.warning("markdown öğrenme önbelleği yok (%s)", kaynak / "ogrenme")
-        if (kaynak / "kalibrasyon.json").is_file():
+        if ortam.kalibrasyon_yolu.exists():
+            pass    # bu vakanın kendi kalibrasyonu (Görev 7) markdown'ınkiyle ezilmez
+        elif (kaynak / "kalibrasyon.json").is_file():
             ortam.cikti.mkdir(parents=True, exist_ok=True)
             shutil.copy2(kaynak / "kalibrasyon.json", ortam.kalibrasyon_yolu)
         else:
