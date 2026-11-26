@@ -499,6 +499,12 @@ def test_markdown_kapisi_bekledigimiz_gibi():
     for ad in ("lumoda", "takvim", "w", "_ogrenilenler"):
         assert isinstance(vars(md_oyun.Yol).get(ad), functools.cached_property), ad
     assert callable(md_oyun.kos_bir) and callable(md_oyun.kalibrasyon_oku)
+    # Bağlı olduğumuz markdown içleri: biri yeniden adlandırılırsa ızgara saatler sonra değil burada kopar
+    for ad in ("_kos_argumanlari", "_baglanti"):
+        assert callable(getattr(md_oyun.Yol, ad)), ad
+    for ad in ("_tablolar_var", "_saf"):
+        assert callable(getattr(md_oyun, ad)), ad
+    assert callable(olcutler._agirliklar)                     # `_pencere_agirligi`nin girdisi
     assert sabitler.TUKETICI in md_oyun.KOLLAR and sabitler.KONTROL in md_oyun.KOLLAR
     # `opt` eğriyi tüketir, `kural` tüketmez: para ölçütünün kurulduğu yer (K5)
     assert md_oyun.KOLLAR[sabitler.TUKETICI].eps is not None
