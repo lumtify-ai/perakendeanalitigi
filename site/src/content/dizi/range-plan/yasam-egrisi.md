@@ -17,10 +17,10 @@ demo: false
 Bu dizi, bir ürünün yaşam eğrisinin satış verisinden nasıl kestirildiğini ve
 bu kestirimin nerede yanıldığını anlatır. Önce satışın talebi neden eksik
 gösterdiğine bakar: rafta olmayan haftada satış sıfıra yaklaşır, talep ise
-yerinde durur. Sonra eğriyi kestirmek için dört yaklaşımı aynı ürünlerde
-yan yana koyar: satışı olduğu gibi almak, bugün yaygın kullanılan
-benzer ürünleri havuzlama yöntemi, rafta olmama yüzünden kesilen veriyi
-düzelten iki yöntem ve simülasyonun bildiği gerçek eğri.
+yerinde durur. Sonra eğriyi kestirmek için yöntemleri aynı ürünlerde yan yana koyar:
+satışı olduğu gibi almak, bu blogun önceki çalışmalarında da başlangıç
+alınan benzer ürünleri havuzlama yöntemi ve rafta olmama yüzünden kesilen
+veriyi düzelten iki yöntem. Bir de simülasyonun bildiği gerçek eğri vardır.
 
 Gerçek eğri bir tavan işlevi görür; hiçbir şirketin eline geçmez. Dizi her
 yöntemin ona ne kadar yaklaştığını, farkın range plan kararına ve paraya ne

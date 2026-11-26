@@ -478,6 +478,15 @@ describe('Yaşam Eğrisi dizisi', () => {
     expect(oku('range-plan/index.html').includes(NOINDEX)).toBe(!yayinda)
   })
 
+  it('demo devri: senaryo verisi geldiyse dizi demo: true olmalı', () => {
+    // Tripwire: veri dosyası eklenip bayrak false bırakılırsa demo sayfası
+    // sessizce hiç üretilmez. Bugün dosya yok, bayrak false: yeşil.
+    const veri = existsSync(fileURLToPath(new URL('../src/data/senaryolar/yasam-egrisi.json', import.meta.url)))
+    const dizi = diziler().find((d) => d.alan === 'range-plan' && d.dizi === 'yasam-egrisi')
+    expect(dizi).toBeDefined()
+    if (veri) expect(dizi!.demo, 'senaryo JSON var, demo: true yapılmadı').toBe(true)
+  })
+
   it('sözlük bağları çift yönlü: yaşam eğrisi ikame ve sansürlü talebe, onlar da ona bakar', () => {
     const sozluk = oku('sozluk/index.html')
     const madde = (id: string) => {
