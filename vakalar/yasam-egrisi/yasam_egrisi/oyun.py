@@ -193,12 +193,13 @@ class EgriYol(md_oyun.Yol):
         return self.ogrenilen(sezon).kimlik()
 
     def ogrenilen(self, sezon: str) -> ogrenme.Ogrenilen:
-        og = self._temel.get(sezon)
-        if og is None:
-            og = super().ogrenilen(sezon)
+        # Eğri denetimi öğrenmeden önce: eksikse pahalı öğrenme adımına hiç girilmez
         if sezon not in self.egriler:
             raise KeyError(f"{self.egri_adi!r} kolunun {sezon} eğrisi verilmedi: enjeksiyon yarım kalır "
                            f"ve koşu sessizce temel eğriyle koşardı")
+        og = self._temel.get(sezon)
+        if og is None:
+            og = super().ogrenilen(sezon)
         return dataclasses.replace(og, yasam=self.egriler[sezon])
 
 
@@ -271,8 +272,7 @@ def egriler_al(yol: int, sezon: str, kollar, ortam: md_oyun.Ortam | None = None,
     veriden; `girdi` verilmezse bu (yol, sezon) için kurulur (bağlantı açar, dakikalar)."""
     kollar = tuple(kollar)
     ortam = ortam or ortam_modulu.kur()
-    yayimlanan = [a for a in kollar if a != "E3"]
-    if yayimlanan and girdi is None:
+    if girdi is None and any(a != "E3" for a in kollar):
         girdi = yol_girdisi(yol, (sezon,), ortam)
     sonuc = {}
     for ad in kollar:
@@ -506,6 +506,9 @@ def para_izgarasi(yollar=sabitler.YOLLAR, sezonlar=sabitler.TEST_SEZONLARI,
     Yarıda kalan ızgara önbellekten sürer (`ilerleme.jsonl`'ın `onbellekten` alanı bunu söyler).
 
     `sadece_onbellek`: önbellekte olmayan koşu koşulmaz, atlanır; `zorla`: kayıt tutsa da yeniden ölçer.
+
+    Kayıttaki `egri_cakismasi` yalnız **bu koşumun** kollarını kapsar: `--kol` ile daraltılmış bir koşum
+    önceki tam koşumun bulgusunu siler. Rapor onu tam bir koşumdan okumalı.
     """
     ortam = ortam or ortam_modulu.kur()
     liste = izgara_listesi(yollar, sezonlar, kollar, kontrol)
@@ -534,15 +537,17 @@ def para_izgarasi(yollar=sabitler.YOLLAR, sezonlar=sabitler.TEST_SEZONLARI,
             if ks.sezon not in egriler:
                 egriler[ks.sezon] = egriler_al(ks.yol, ks.sezon, kollar, ortam, girdi=girdi)
             Y.kol_sec(pk.egri, {ks.sezon: egriler[ks.sezon][pk.egri]})
-            egri_kimlikleri.setdefault((ks.yol, ks.sezon), {})[pk.egri] = Y.egri_kimligi(ks.sezon)
+            egri_kimlik = Y.egri_kimligi(ks.sezon)
+            egri_kimlikleri.setdefault((ks.yol, ks.sezon), {})[pk.egri] = egri_kimlik
         else:
+            egri_kimlik = None
             Y.kol_sec("", {})
         if sadece_onbellek and not Y.onbellekte(ks, kal):
             al_oyun._ilerleme(ks.ad, 0.0, False, ortam.ilerleme_yolu, atlandi="önbellekte yok")
             continue
         r = md_oyun.kos_bir(ks, Y, kal, kosular.get(ks.ad), zorla=zorla)
         if pk.egri is not None:
-            r = {**r, "egri": pk.egri, "egri_kimlik": Y.egri_kimligi(ks.sezon)}
+            r = {**r, "egri": pk.egri, "egri_kimlik": egri_kimlik}
         kosular[ks.ad] = r
         yol_kayitlari[str(ks.yol)] = {**yol_kayitlari.get(str(ks.yol), {}), **Y.bilgi(),
                                       **({"egri_girdisi": girdi.bilgi()} if girdi is not None else {})}
@@ -550,8 +555,8 @@ def para_izgarasi(yollar=sabitler.YOLLAR, sezonlar=sabitler.TEST_SEZONLARI,
         kayit["bedel"] = bedel_kaydi(kosular, kayit["toplamlar"], yollar, sezonlar, kollar)
         kayit["egri_cakismasi"] = _egri_cakismasi(egri_kimlikleri)
         al_oyun.json_yaz(ortam.oyun_yolu, kayit)
-    for c in kayit.get("egri_cakismasi") or []:
-        GUNLUK.warning("yol %s %s: %s kolları aynı eğriyi (aynı koşu anahtarını) taşıyor; aralarındaki "
+    for c in _egri_cakismasi(egri_kimlikleri):
+        GUNLUK.warning("yol %s %s: %s kolları aynı eğriyi (aynı içerik kimliğini) taşıyor; aralarındaki "
                        "fark tanım gereği 0 çıkar", c["yol"], c["sezon"], ", ".join(c["kollar"]))
     return kayit
 
