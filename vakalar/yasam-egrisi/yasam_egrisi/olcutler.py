@@ -54,36 +54,6 @@ bileşenlerinden türetmek ise her kola aynı sayıyı verir ve "hata yaşamdad�
 `bilesenler`, `log_pay`, `yasam_disi` **kola bağlı değildir** (testle sabit); kola bağlı olan yalnız `tahmin` ve
 `yanlilik = tahmin ÷ gerçek` sayılarıdır. "Hata yaşam bileşenindedir" türü cümle bu çıktıdan çıkarılamaz.
 
-**WAPE (haftalık oran).** Eğri `carpan(h)` lansmanın 0. haftasına göredir; gerçek eğriyle oranı `c(h) ÷ t(h)`
-grubun o haftadaki **talebini** o kadar çarpar. Grup-hafta talebi `w` (λ0) olduğundan
-`WAPE = Σ w·|c ÷ t − 1| ÷ Σ w` (= Σ|tahmin − gerçek| ÷ Σ gerçek). Ölçülen hafta: gerçek eğrinin tanımlı olduğu
-ve `w > 0` olan hafta; gerçek eğrinin bittiği yerin ötesi ölçülmez (`kapsam`).
-
-**Evre ÷ pencere** (tanı notu §4): evre ve pencerede eğrinin hafta ortalaması, evre ÷ pencere (yarı açık
-`[bas, son)` haftalar; `Evre`). Alt kategoriler/dalgalar **pencere λ0'ıyla** toplanır (grubun evre talebi =
-pencere talebi × oran): havuz oranı `Σ w_pencere · oran ÷ Σ w_pencere`. `egilim_yanliligi` = tahmin ÷ gerçek.
-
-**Haftalık döküm ve kuyruk (R6).** λ0 ağırlığı geç haftaları hafifletir; bu yüzden `haftalik` her hafta için
-**ağırlıksız** sayıları da verir (`n` grup, `medyan` = c÷t medyanı, `ort_mutlak` = ortalama |c÷t − 1|;
-yanında ağırlıklı karşılığı ve haftanın ağırlık payı) ve `kuyruk` `kuyruk_hafta` ve sonrasını (grup-hafta
-çiftleri üstünde, ağırlıksız) ayrı satır yapar. E2b'nin geç haftalarda E1'in üstüne çıkması bu satırda
-görünür, birleşik ölçüde değil.
-
-**Ayrıştırma (ikincil).** `hakem` tablosunda `s_k = gun × Π_(j≤k) bileşen_j` kısmi çarpımları (`s_0 = gun`)
-her biri bir "eğri"dir (`gercek_egri(sutun=s_k)`): bileşen `k`'nın **koşullu** eğrisi `eğri_k ÷ eğri_(k-1)`.
-Basamaklı oran `R_k` = `s_k` eğrisinin evre ÷ pencere oranı, bileşenin oranı `r_k = R_k ÷ R_(k-1)`, `R_0 = 1`.
-Teleskop: `Π r_k = R_6` = gerçek oran, **artık terim yok**; havuzlama `R_k` üstündedir (λ0 ağırlıklı
-ortalama), böylece havuz için de tamdır. Sıra `hakem.EGILIM_BILESENLERI`'dir (statik, yaşam, sürüklenme,
-mevsim, mağaza-gün, kanibalizasyon); `takvim_gunu` eğilimin dışındadır. `statik` hücre ölçeği ve hücre
-bileşimi kaymasıdır (hafta başına sabit hücre kümesinde 1'e yakındır). Her bileşen kendinden öncekilere
-koşulludur: ayrık bileşenlerde basamaklar sıradan bağımsızdır, hücreye özgü bileşenlerde sıraya bağlıdır.
-
-Hata: `yanlilik = tahmin ÷ gerçek = tahmin ÷ Π r_k`. Hata bileşenleri `hata`: yaşam kalemi **tahmini yaşam
-bileşenine böler** (`tahmin ÷ r_yasam`: eğri bir yaşam eğrisi gibi okunursa ne kadar yanlış), öteki kalemler
-`1 ÷ r_k`'dır (hedefte olup eğrinin taşıması gereken ama bu kalemin tek başına taşımadığı pay; mevsim hedefi
-yükseltiyorsa hatayı o kadar azaltır). Çarpımları yanlılığa **tam** eşittir. Tanı notunun "hatanın tamamı yaşam
-bileşeninde" okuması buradan çıkar: öteki kalemler 1'e yakınsa hata yaşam kaleminde toplanmıştır.
-
 **Bedel.** Para ızgarası `KOLLAR = (E1, E2a, E2b, E3)` koşar (R5). Girdi `{kol: {yol: opt'un sezon katkısı}}`
 (bir sezon için). Manşet `e3_eksi_e1` ("eğriyi yanlış okumanın bedeli"), düzeltmenin getirisi `e2a_eksi_e1` ve
 `e2b_eksi_e1`; her biri yol farklarının medyanı ve kaç yolun medyanla aynı işaretli olduğu. Test dışı option'lara

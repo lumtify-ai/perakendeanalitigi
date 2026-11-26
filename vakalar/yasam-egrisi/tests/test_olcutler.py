@@ -2,7 +2,7 @@
 
 Oyuncak tablolar **kapalı biçimli**dir: hücre içi zaman profili hücreden bağımsız olduğunda gerçek eğri
 `F(h) ÷ F(0)`dır (hücre ölçeği bağdan düşer), bu yüzden beklenen sayılar `olcutler`i çağırmadan elle
-(düz numpy) yazılır. Her beklenen değerin **ayırt edici olduğu** (yanlış tanımın başka sayı verdiği)
+(duz numpy) yazılır. Her beklenen değerin **ayırt edici olduğu** (yanlış tanımın başka sayı verdiği)
 ayrıca denetlenir: oyuncak yanlış tanımı da geçiriyorsa test bir şey kanıtlamaz.
 
 Gerçek veri (`veri`+`yavas`): yol 0, AW24. Yollar 1–4 simülasyon koşuları gerektirir (Görev 8).
@@ -201,7 +201,7 @@ def test_evre_sinirlari_yari_acik():
 
 def test_kisa_egri_son_degerle_uzar_ve_yedek_zinciri():
     """Tüketicinin okuma kuralı (`yasam_orani`, `yasam_egrisi`): eğri son haftasının ötesinde son
-    değerde kalır; alt kategori eğrisi yoksa üst kategori, o da yoksa `line`, hiçbiri yoksa düz 1."""
+    değerde kalır; alt kategori eğrisi yoksa üst kategori, o da yoksa `line`, hiçbiri yoksa duz 1."""
     a = _a1()
     e = _tablo([a])
     t = _gercek(a)
@@ -217,9 +217,9 @@ def test_kisa_egri_son_degerle_uzar_ve_yedek_zinciri():
     assert s["egilim_yanliligi"]["evre1"] == pytest.approx(np.mean(egim[2:4]) / np.mean(egim[0:2]), rel=1e-12)
     w = _agirlik(a)
     assert s["wape"] == pytest.approx((w * (egim - 1)).sum() / w.sum(), rel=1e-12)
-    assert s["egilim_yanliligi"]["evre1"] > 1.1                      # düz 1 yedeği 1,0 verirdi
+    assert s["egilim_yanliligi"]["evre1"] > 1.1                      # duz 1 yedeği 1,0 verirdi
 
-    s = olcutler.dogruluk(_egri({("X", 1): t}), e, evreler={1: EVRE})   # hiçbir düzeyde yok → düz 1
+    s = olcutler.dogruluk(_egri({("X", 1): t}), e, evreler={1: EVRE})   # hiçbir duzeyde yok → duz 1
     assert s["evre1_pencere"]["tahmin"] == pytest.approx(1.0, abs=1e-12)
     assert s["evre1_pencere"]["gercek"] < 0.9
 
@@ -420,6 +420,17 @@ def test_simetrik_wape_kisir_tahmin_ve_fazla_tahmini_esit_sayar():
     assert s["alt"]["B"]["simetrik_wape"] == pytest.approx(0.0, abs=1e-12)
 
 
+def test_log_pay_dusus_yoksa_tanimsiz():
+    """Gerçek oran tam 1 ise (zaman değişimi yok) log payı 0 ÷ 0 olurdu: `None` döner, bileşenler 1'dir."""
+    duz = ("A", "U", 1, [1.0, 2.0], {}, _bir)
+    e = _tablo([duz])
+    s = olcutler.ayristir(_egri({("A", 1): np.ones(H)}), e, evreler={1: EVRE})
+    for ev in ("evre1", "evre2"):
+        assert s[ev]["gercek"] == 1.0 and s[ev]["log_pay"] is None
+        assert all(v == pytest.approx(1.0, abs=1e-12) for v in s[ev]["bilesenler"].values())
+    # düşüş varsa tanımlı (yukarıdaki testler); bu dal yalnız gercek == 1,0'da çalışır
+
+
 def test_ayristirma_tutarsiz_tabloyu_reddeder():
     """Bileşenlerin çarpımı `lam0_egilim`i tutmuyorsa (bozuk tablo) ayrıştırma sessizce yanlış sayı vermez."""
     g = ("A", "U", 1, [1.0, 2.0], AYRIK, _bir)
@@ -561,7 +572,7 @@ TOL_OLCUM = 0.002
 def test_gercek_veri_yol0_aw24():
     """Yol 0, AW24: önbellekteki gerçek eğilim ve dört kolun eğrisi, ölçülmüş sayılarla sabitlenmiş.
 
-    Okunacak üç şey: (1) E3 kendi hatasızdır (ölçüt hatasızı hatalı saymaz); (2) düzeltilmiş kollar E1'den
+    Okunacak üç şey: (1) E3 kendi hatasızdır (ölçüt hatasızı hatalı saymaz); (2) duzeltilmiş kollar E1'den
     iyidir, E2a ve E2b birleşik WAPE'de ayırt edilemez (0,2339 / 0,2342); (3) **kuyruk ayırır**: 20+ haftada
     E2b'nin hatası E1'inkinden büyük, E2a'nınkinin üç katı, oysa bu haftalar ağırlığın %1,4'ü; birleşik ölçü
     bunu göstermez. Öğrenme önbellekten gelir (yeni geçiş koşulmaz)."""
@@ -598,6 +609,12 @@ def test_gercek_veri_yol0_aw24():
     for ad, v in GERCEK_SIMETRIK_AW24.items():
         assert ol[ad]["simetrik_wape"] == pytest.approx(v, abs=TOL_OLCUM), ad
     assert ol["E0"]["simetrik_wape"] > ol["E1"]["simetrik_wape"]
+    # Yayımlanacak okuma: sıralama ölçüye göre DEĞİŞİR. E2b iki ölçüde de E1'den iyi; E2a yalnız WAPE'de iyi,
+    # simetrikte E1'den kötü (fark 0,0076: pin bandının dışında, ama okuma doğrudan da sabitlenir)
+    sim = {ad: ol[ad]["simetrik_wape"] for ad in ("E1", "E2a", "E2b")}
+    wap = {ad: ol[ad]["wape"] for ad in ("E1", "E2a", "E2b")}
+    assert wap["E2b"] < wap["E1"] and sim["E2b"] < sim["E1"]
+    assert wap["E2a"] < wap["E1"] and sim["E2a"] > sim["E1"]
     # ayrıştırma: GERÇEĞİN bileşimi (kola bağlı değil); çarpımlar tam, log payları 1'e toplanır
     s = olcutler.ayristir(egri.uret("E1", k, mar), e)
     s2 = olcutler.ayristir(egri.uret("E2b", k, mar), e)
