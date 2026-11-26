@@ -32,6 +32,12 @@ sezonun kayıt tablosu, maruziyeti ve `Ogrenilen`i birlikte alınır (`EgriYol(.
 ve bir yolun dört eğri kolu **tek** `EgriYol` örneğiyle koşar (`kol_sec`). Eğriye bağlı tek şey
 `ogrenilen`dir; `lumoda`, `takvim`, `kahin_girdisi`, `test_idx` kolu değiştirince dokunulmaz (testli).
 
+**Eğri önbelleği** `cikti/egriler/<kol>_<sezon>_y<yol>_<anahtar>.parquet`. Enjekte edilen eğri
+diske yazılır ve ikinci koşum **aynı baytları** enjekte eder: `maruziyet` DuckDB'nin paralel float
+toplamından geldiği için 1 ULP oynar ve E2b'nin eğrisi bu yüzden koşu anahtarını değiştirirdi (ayrıntı
+ve ölçüm aşağıdaki bölüm notunda). Anahtar: eğri tarafının kod özeti, yolun Lumoda anahtarı (v4 parmak
+izi + kütüphane sürümleri + markdown'ın simülasyon kodu), ölçek, yol, sezon, kol ve E2a seçenekleri.
+
 **Doğruluk ızgarası** (`dogruluk_izgarasi`; simülasyon gerektirmez). 2 sezon × 5 yol × `DOGRULUK_KOLLARI`:
 beş kol (E0, E1, E2a, E2b, E3), iki ablasyon (R2: `E2b_fark`, `E2b_duzey`) ve E2a'nın `{2,4} × {200,50}`
 sweep'i (R3) yan yana; **varsayılanlar değişmez**, sweep yalnız raporlanır. Gerçek eğri (yol, sezon)
@@ -51,8 +57,11 @@ koşusunu ister; para ızgarası koşarken ikinci bir `oyun` sürecini aynı `ci
 import argparse
 import dataclasses
 import gc
+import hashlib
+import json
 import logging
 import math
+import os
 import sys
 import tempfile
 import time
@@ -67,7 +76,7 @@ from markdown import olcutler as md_olcutler
 from markdown import oyun as md_oyun
 from markdown import simulasyon
 
-from yasam_egrisi import egri, hakem, kayit as kayit_modulu, maruziyet, olcutler
+from yasam_egrisi import egri, hakem, kayit as kayit_modulu, maruziyet, olcutler, tipler
 from yasam_egrisi import ortam as ortam_modulu
 from yasam_egrisi import sabitler
 
@@ -266,22 +275,141 @@ def yol_girdisi(yol: int, sezonlar=sabitler.TEST_SEZONLARI, ortam: md_oyun.Ortam
     return YolGirdisi(int(yol), kayitlar, maruziyetler)
 
 
+# ---------------------------------------------------------------------------
+# Eğri önbelleği
+# ---------------------------------------------------------------------------
+#
+# **Neden eğri önbelleği var** (ölçülen sorun). `maruziyet` DuckDB'nin **paralel** float toplamından
+# gelir ve toplama sırası koşudan koşuya değişir: aynı veriden iki kez hesaplandığında satırların
+# küçük bir bölümü 1 ULP (ölçüldü: 3,33e-16; KÜÇÜK yol 0 AW24'te 11.652 satırın 218'i) farklı çıkar.
+# E1 bundan bağışıktır (pandas toplamı), E2a de bağışıktır (maruziyeti dilimler), ama **E2b**
+# maruziyeti sürekli bir değişken olarak kullanır ve eğrisi 4,44e-16 oynar. `Ogrenilen.kimlik()` bit
+# düzeyinde içerik özeti olduğu için bu oynama **koşu anahtarını** değiştirir: ölçüldü, KÜÇÜK para
+# ızgarasının ikinci koşumunda 10 E2b koşusunun 7'si önbellekten sürmedi, yeniden simüle edildi
+# (katkılar birebir aynı çıktı — oynayan sonuç değil, yalnız anahtar).
+#
+# Çözüm vakanın her yerindeki kalıp: eğri, kod özeti + kaynak anahtarlı bir önbelleğe yazılır ve
+# ikinci koşum **aynı baytları** enjekte eder. Yarıda kalan ızgara böylece bütün kollarda sürer ve
+# yol başına ~8 dk süren girdi (kayıt tablosu + maruziyet) hiç kurulmaz. Eğriyi yuvarlamak da
+# düşünüldü ve bırakıldı: 1 ULP gürültünün yuvarlama kenarına denk gelme olasılığı ızgara boyunca
+# ihmal edilebilir değil (yüz binlerce değerde onlarca), üstelik ölçümü hiç değiştirmeden anahtarı
+# sabitlemek önbellekle tam olarak mümkün.
+
+
+# Eğriyi belirleyen vaka modülleri (özet listesi testle tam tutulur)
+EGRI_MODULLERI = (sabitler, tipler, kayit_modulu, maruziyet, egri, hakem)
+
+
+def egri_kod_ozeti(modulleri=EGRI_MODULLERI) -> str:
+    """Eğriyi üreten kodun özeti: vakanın eğri tarafı (`EGRI_MODULLERI`) ve markdown'ın öğrenme kodu
+    (`ogrenme._kod_ozeti`; E1 onun ürünü)."""
+    h = hashlib.sha256()
+    for m in modulleri:
+        h.update(Path(m.__file__).read_bytes().replace(b"\r\n", b"\n") + b"\0")
+    h.update(ogrenme._kod_ozeti().encode("utf-8") + b"\0")
+    return h.hexdigest()[:16]
+
+
+def _kaynak_anahtari(yol: int, ortam: md_oyun.Ortam) -> str:
+    """Yolun Lumoda koşusunun anahtarı, **koşmadan**: v4 parmak izini, kütüphane sürümlerini,
+    markdown'ın simülasyon kodunu ve yolu taşır. Eğri önbelleğinin kaynak tarafı budur (yol 0 TAM'da
+    öğrenme yayımlanan dosyadan gelse de bu anahtar aynı parmak izini taşır: fazladan geçersiz
+    kılabilir, eksik asla)."""
+    h = simulasyon.hazirla(simulasyon.lumoda_adi(int(yol)), None, int(yol), ortam.olcek,
+                           parametreler={}, rpt_takvimi=None, gun_sayisi=ortam.gun_sayisi)
+    return h.anahtar[:16]
+
+
+def _onbellek_secenegi(secenek: dict) -> dict:
+    """Varsayılanıyla aynı olan seçenek önbellek anahtarına girmez: sweep'in (4, 200) hücresi
+    varsayılan E2a'nın kendisidir, aynı eğridir ve aynı dosyayı paylaşmalı."""
+    varsayilan = {"dilim_sayisi": sabitler.MARUZIYET_DILIM, "esik": sabitler.MARUZIYET_ESIGI}
+    return {a: v for a, v in secenek.items() if varsayilan.get(a) != v}
+
+
+def egri_yolu(yol: int, sezon: str, ad: str, ortam: md_oyun.Ortam, kaynak: str) -> Path:
+    """Eğrinin önbellek dosyası: `cikti/egriler/<kol>_<sezon>_y<yol>_<anahtar>.parquet`."""
+    uret_adi, secenek = kol_coz(ad)
+    icerik = json.dumps({"kod": egri_kod_ozeti(), "kaynak": kaynak, "olcek": ortam.olcek,
+                         "yol": int(yol), "sezon": sezon, "kol": uret_adi,
+                         "secenek": _onbellek_secenegi(secenek)},
+                        sort_keys=True)
+    ozet = hashlib.sha256(icerik.encode("utf-8")).hexdigest()[:16]
+    return Path(ortam.cikti) / "egriler" / f"{ad}_{sezon}_y{int(yol)}_{ozet}.parquet"
+
+
+def egri_bilgisi(t: pd.DataFrame) -> dict:
+    """Eğri tablosunun raporlanabilir sayıları: `DataFrame.attrs`in JSON'a (ve parquet'in `PANDAS_ATTRS`
+    alanına) yazılabilir hâli. Sözlük anahtarları metne çevrilir, çünkü `egri`nin
+    `maruziyet_katsayisi`'nın anahtarı hafta ya da (grup, hafta) ikilisi olabilir ve parquet tuple
+    anahtarlı `attrs` yazamaz (ölçüldü: `TypeError: keys must be str, int, float, bool or None`).
+    Taze hesaplanan eğri de bu hâle indirilir (`_sade`) ki önbellekten okunan birebir aynısı olsun."""
+    def duz(v):
+        if isinstance(v, dict):
+            return {str(a): duz(x) for a, x in v.items()}
+        if isinstance(v, (list, tuple)):
+            return [duz(x) for x in v]
+        if isinstance(v, np.generic):
+            return v.item()
+        return v
+
+    return {str(a): duz(v) for a, v in t.attrs.items()}
+
+
+def _sade(t: pd.DataFrame) -> pd.DataFrame:
+    """Eğri tablosu, `attrs` JSON'a yazılabilir hâliyle (modül notu)."""
+    u = t.copy()
+    u.attrs = egri_bilgisi(t)
+    return u
+
+
+def _egri_yaz(t: pd.DataFrame, y: Path) -> None:
+    """Önce geçici dosyaya, sonra yer değiştirerek (yarım dosya önbellekte kalmaz)."""
+    y.parent.mkdir(parents=True, exist_ok=True)
+    gecici = y.with_name(f".{y.name}.{os.getpid()}.yaziliyor")
+    t.to_parquet(gecici, index=False)
+    os.replace(gecici, y)
+
+
+def _egri_oku(y: Path) -> pd.DataFrame | None:
+    if not y.exists():
+        return None
+    try:
+        return pd.read_parquet(y)
+    except (OSError, ValueError):
+        return None                     # bozuk ya da yarım dosya: yeniden hesaplanır
+
+
+def egriler_onbellekte(yol: int, sezonlar, kollar, ortam: md_oyun.Ortam) -> bool:
+    """Bu yolun bütün (sezon, kol) eğrileri önbellekte mi. Yalnız **doğruluk** ızgarası bununla girdiyi
+    atlayabilir; para ızgarası atlayamaz, çünkü `opt` kolu `Ogrenilen`in `yasam` dışındaki alanlarını
+    (ε̂, hafta günü, beden payı, kalıntı, iade) da ister ve onlar öğrenmeden gelir."""
+    kaynak = _kaynak_anahtari(yol, ortam)
+    return all(egri_yolu(yol, s, ad, ortam, kaynak).exists() for s in sezonlar for ad in kollar)
+
+
 def egriler_al(yol: int, sezon: str, kollar, ortam: md_oyun.Ortam | None = None,
                girdi: YolGirdisi | None = None) -> dict[str, pd.DataFrame]:
-    """`kollar` etiketlerinin eğrileri. `E3` hakemden (gizli gerçeğin eğilimi), ötekiler yayımlanan
-    veriden; `girdi` verilmezse bu (yol, sezon) için kurulur (bağlantı açar, dakikalar)."""
+    """`kollar` etiketlerinin eğrileri; **önbellekli** (modül notu). `E3` hakemden (gizli gerçeğin
+    eğilimi), ötekiler yayımlanan veriden. Önbellekte olmayan bir kol varsa `girdi` kurulur
+    (verilmediyse; bağlantı açar, dakikalar); hepsi önbellekteyse bağlantı **hiç** açılmaz."""
     kollar = tuple(kollar)
     ortam = ortam or ortam_modulu.kur()
-    if girdi is None and any(a != "E3" for a in kollar):
+    kaynak = _kaynak_anahtari(yol, ortam)
+    yollar = {ad: egri_yolu(yol, sezon, ad, ortam, kaynak) for ad in kollar}
+    sonuc = {ad: t for ad, y in yollar.items() if (t := _egri_oku(y)) is not None}
+    eksik = [ad for ad in kollar if ad not in sonuc]
+    if girdi is None and any(ad != "E3" for ad in eksik):
         girdi = yol_girdisi(yol, (sezon,), ortam)
-    sonuc = {}
-    for ad in kollar:
+    for ad in eksik:
         if ad == "E3":
             sonuc[ad] = hakem.e3_kahin(int(yol), sezon, ortam)
-            continue
-        uret_adi, secenek = kol_coz(ad)
-        sonuc[ad] = egri.uret(uret_adi, girdi.kayitlar[sezon], girdi.maruziyetler[sezon], **secenek)
-    return sonuc
+        else:
+            uret_adi, secenek = kol_coz(ad)
+            sonuc[ad] = egri.uret(uret_adi, girdi.kayitlar[sezon], girdi.maruziyetler[sezon], **secenek)
+        sonuc[ad] = _sade(sonuc[ad])          # taze eğri de önbellekten okunanla birebir aynı olsun
+        _egri_yaz(sonuc[ad], yollar[ad])
+    return {ad: sonuc[ad] for ad in kollar}
 
 
 def egilim_al(yol: int, sezon: str, ortam: md_oyun.Ortam | None = None) -> hakem.Egilim:
@@ -354,7 +482,7 @@ def dogruluk_izgarasi(yollar=sabitler.YOLLAR, sezonlar=sabitler.TEST_SEZONLARI,
     for yol in yollar:
         yol = int(yol)
         girdi = None
-        if [a for a in kollar if a != "E3"]:
+        if [a for a in kollar if a != "E3"] and not egriler_onbellekte(yol, sezonlar, kollar, ortam):
             girdi = yol_girdisi(yol, sezonlar, ortam)
         for sezon in sezonlar:
             t0 = time.perf_counter()
@@ -374,7 +502,8 @@ def dogruluk_izgarasi(yollar=sabitler.YOLLAR, sezonlar=sabitler.TEST_SEZONLARI,
                 "hakem_bilgi": e.bilgi, "evreler": {int(d): list(v) for d, v in olcutler.EVRELER[sezon].items()},
                 "pencere_agirligi": _pencere_agirligi(e, olcutler.EVRELER[sezon]),
                 "girdi": (girdi.bilgi().get(sezon) if girdi is not None else None),
-                "egri_boyu": {ad: _egri_boyu(egriler[ad]) for ad in kollar}}
+                "egri_boyu": {ad: _egri_boyu(egriler[ad]) for ad in kollar},
+                "egri_bilgi": {ad: egri_bilgisi(egriler[ad]) for ad in kollar}}
             al_oyun._ilerleme(f"dogruluk_y{yol}_{sezon}", time.perf_counter() - t0, False,
                               ortam.ilerleme_yolu, kol_sayisi=len(kollar))
         del girdi
@@ -530,7 +659,10 @@ def para_izgarasi(yollar=sabitler.YOLLAR, sezonlar=sabitler.TEST_SEZONLARI,
             # Eğrisiz başlar: Lumoda ve `kural` koşuları `ogrenilen`i hiç çağırmaz
             Y = EgriYol(ks.yol, ortam, "", {}, kahin)
             if any(k.egri is not None for k in liste if k.kosum.yol == ks.yol):
-                # Yayımlanan bağlantı yol başına bir kez: kayıt, maruziyet ve temel öğrenme birlikte
+                # Yayımlanan bağlantı yol başına bir kez: kayıt, maruziyet ve temel öğrenme birlikte.
+                # Eğriler önbellekte olsa da kurulur: `opt` kolu `Ogrenilen`in `yasam` dışındaki bütün
+                # alanlarını da ister (ε̂, hafta günü, beden payı, kalıntı, iade) ve onlar öğrenmeden
+                # gelir. Önbellek simülasyonu kurtarır (saatler), girdiyi (dakikalar) kurtarmaz.
                 girdi = yol_girdisi(ks.yol, sezonlar, ortam, Y=Y)
                 Y.ogrenme_ver(girdi.ogrenilenler)
         if pk.egri is not None:

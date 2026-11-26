@@ -24,6 +24,7 @@ import pandas as pd
 import pytest
 from markdown import oyun as md_oyun
 from markdown import simulasyon
+from markdown import ogrenme
 from markdown.ogrenme import Ogrenilen
 
 from yasam_egrisi import egri, hakem, olcutler, ortam as ortam_modulu, oyun, sabitler
@@ -556,3 +557,100 @@ def test_evre_haftalari_ss25de_de_gecerli():
             assert 0 <= e.pencere[0] < e.pencere[1] <= e.evre1[0], (sezon, dalga)
             assert e.evre1[0] < e.evre1[1] <= e.evre2[0] < e.evre2[1], (sezon, dalga)
             assert e.pencere[1] - e.pencere[0] == olcutler.PENCERE_HAFTA, (sezon, dalga)
+
+
+# ---------------------------------------------------------------------------
+# Eğri önbelleği (ölçülen 1 ULP sorunu)
+# ---------------------------------------------------------------------------
+
+
+def test_egri_onbellegi_ayni_baytlari_enjekte_eder(ortam, monkeypatch):
+    """Ölçülen sorun: `maruziyet` DuckDB'nin **paralel** float toplamından gelir, toplama sırası
+    koşudan koşuya değişir ve satırların bir bölümü 1 ULP farklı çıkar (ölçüldü 3,33e-16; KÜÇÜK yol 0
+    AW24'te 11.652 satırın 218'i). E1 ve E2a bağışık (biri pandas toplamı, öteki dilimliyor), **E2b**
+    maruziyeti sürekli değişken olarak kullandığı için eğrisi 4,44e-16 oynuyor ve
+    `Ogrenilen.kimlik()` bit düzeyinde içerik özeti olduğundan koşu anahtarı değişiyordu: KÜÇÜK para
+    ızgarasının ikinci koşumunda 10 E2b koşusunun 7'si önbellekten sürmedi, yeniden simüle edildi
+    (katkılar birebir aynı çıktı — oynayan sonuç değil, yalnız anahtar).
+
+    Önbellek bunu kapatır: ikinci çağrı eğriyi yeniden hesaplamaz, diskteki baytları okur, bu yüzden
+    enjekte edilen `Ogrenilen`in kimliği (dolayısıyla koşu anahtarı) aynı kalır."""
+    sayac = []
+    oynak = [0.9]
+
+    def oynayan_uret(ad, k, mar=None, **secenek):
+        """Her çağrıda son biti oynayan üretici: E2b'nin ölçülen davranışının taklidi."""
+        sayac.append(ad)
+        oynak[0] = np.nextafter(oynak[0], np.inf)
+        return egri_tablosu(oynak[0])
+
+    monkeypatch.setattr(egri, "uret", oynayan_uret)
+    girdi = sahte_yol_girdisi(0, (SEZON,))
+    bir = oyun.egriler_al(0, SEZON, ("E2b",), ortam, girdi=girdi)["E2b"]
+    iki = oyun.egriler_al(0, SEZON, ("E2b",), ortam, girdi=girdi)["E2b"]
+    assert sayac == ["E2b"], "ikinci çağrı yeniden hesapladı: önbellek tutmuyor"
+    assert bir.equals(iki)
+    og = sentetik_ogrenilen(SEZON)
+    assert dataclasses.replace(og, yasam=bir).kimlik() == dataclasses.replace(og, yasam=iki).kimlik()
+    # İddia boş değil: üreticinin oynaklığı önbellek olmasa kimliği gerçekten değiştirirdi
+    uc = oynayan_uret("E2b", None)
+    assert not bir.equals(uc)
+    assert dataclasses.replace(og, yasam=bir).kimlik() != dataclasses.replace(og, yasam=uc).kimlik()
+
+
+def test_egri_onbellek_anahtari_kodu_ve_kaynagi_tasir(ortam, monkeypatch):
+    """Önbellek anahtarı eğri kodunun özetini, yolun Lumoda anahtarını (v4 parmak izi + kütüphane
+    sürümleri + markdown'ın simülasyon kodu), ölçeği, yolu, sezonu, kolu ve E2a seçeneklerini taşır.
+    Biri değişince dosya adı değişir; yoksa bayat bir eğri sessizce enjekte edilirdi."""
+    kaynak = oyun._kaynak_anahtari(0, ortam)
+    y = oyun.egri_yolu(0, SEZON, "E2b", ortam, kaynak)
+    assert y.name.startswith(f"E2b_{SEZON}_y0_") and y.suffix == ".parquet"
+    assert y.parent == Path(ortam.cikti) / "egriler"
+    baska = [oyun.egri_yolu(1, SEZON, "E2b", ortam, kaynak),           # yol
+             oyun.egri_yolu(0, "AW24", "E2b", ortam, kaynak),          # sezon
+             oyun.egri_yolu(0, SEZON, "E2a", ortam, kaynak),           # kol
+             oyun.egri_yolu(0, SEZON, "E2b", ortam, kaynak + "x"),     # kaynak
+             oyun.egri_yolu(0, SEZON, "E2a_d2_e50", ortam, kaynak)]    # E2a seçenekleri
+    assert len({str(v) for v in [*baska, y]}) == len(baska) + 1
+    # Sweep'in varsayılan hücresi varsayılan E2a'nın kendisidir: aynı özeti (aynı eğriyi) paylaşır.
+    # Bu yalnız `egri`nin varsayılanları `sabitler`inkiyle aynı olduğu sürece doğru; o da sınanır.
+    imza = inspect.signature(egri.e2a_katmanli).parameters
+    assert imza["dilim_sayisi"].default == sabitler.MARUZIYET_DILIM
+    assert imza["esik"].default == sabitler.MARUZIYET_ESIGI
+    assert oyun.egri_yolu(0, SEZON, "E2a_d4_e200", ortam, kaynak).name.rsplit("_", 1)[1] == \
+        oyun.egri_yolu(0, SEZON, "E2a", ortam, kaynak).name.rsplit("_", 1)[1]
+    assert oyun.egri_yolu(0, SEZON, "E2a_d2_e200", ortam, kaynak).name.rsplit("_", 1)[1] != \
+        oyun.egri_yolu(0, SEZON, "E2a", ortam, kaynak).name.rsplit("_", 1)[1]
+    # Kod özeti: liste tam (yeni bir eğri modülü sessizce kapsam dışı kalmasın) ve her modül özete girer
+    assert {m.__name__.rsplit(".", 1)[-1] for m in oyun.EGRI_MODULLERI} == \
+        {"sabitler", "tipler", "kayit", "maruziyet", "egri", "hakem"}
+    once = oyun.egri_kod_ozeti()
+    for i in range(len(oyun.EGRI_MODULLERI)):
+        eksik = oyun.EGRI_MODULLERI[:i] + oyun.EGRI_MODULLERI[i + 1:]
+        assert oyun.egri_kod_ozeti(eksik) != once, oyun.EGRI_MODULLERI[i].__name__
+    # markdown'ın öğrenme kodu da özettedir (E1 onun ürünü)
+    monkeypatch.setattr(ogrenme, "_kod_ozeti", lambda *a, **k: "SAHTE")
+    assert oyun.egri_kod_ozeti() != once
+
+
+def test_dogruluk_izgarasi_onbellekli_egriyle_baglanti_acmaz(ortam, monkeypatch):
+    """Doğruluk ızgarası eğrileri önbellekteyse yayımlanan bağlantıyı **hiç** açmaz (TAM'da yol başına
+    ~8 dk). Para ızgarası açmak zorundadır (`Ogrenilen`in öteki alanları öğrenmeden gelir), bu yüzden
+    `egriler_onbellekte` kısa devresi yalnız burada kullanılır."""
+    monkeypatch.setattr(oyun, "egilim_al", lambda yol, sezon, ortam=None: oyuncak_egilim(sezon))
+    monkeypatch.setattr(egri, "uret", lambda ad, k, mar=None, **s: egri_tablosu(0.9, boy=24))
+    monkeypatch.setattr(hakem, "e3_kahin", lambda yol, sezon, ortam=None: egri_tablosu(0.85, boy=24))
+    girdi_cagrisi = []
+
+    def sayan(yol, sezonlar=sabitler.TEST_SEZONLARI, ortam=None, Y=None):
+        girdi_cagrisi.append(int(yol))
+        return sahte_yol_girdisi(yol, sezonlar)
+
+    monkeypatch.setattr(oyun, "yol_girdisi", sayan)
+    kollar = ("E1", "E2b", "E3")
+    assert not oyun.egriler_onbellekte(0, ("AW24",), kollar, ortam)
+    oyun.dogruluk_izgarasi(yollar=(0,), sezonlar=("AW24",), kollar=kollar, ortam=ortam)
+    assert girdi_cagrisi == [0]
+    assert oyun.egriler_onbellekte(0, ("AW24",), kollar, ortam)
+    oyun.dogruluk_izgarasi(yollar=(0,), sezonlar=("AW24",), kollar=kollar, ortam=ortam)
+    assert girdi_cagrisi == [0], "ikinci koşumda girdi yeniden kuruldu (bağlantı açıldı)"
