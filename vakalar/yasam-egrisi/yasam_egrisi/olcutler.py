@@ -69,8 +69,9 @@ import pandas as pd
 from markdown import sabitler as markdown_sabitler
 
 from yasam_egrisi import hakem
+from yasam_egrisi import sabitler as vaka_sabitleri
 
-KOLLAR = ("E1", "E2a", "E2b", "E3")
+KOLLAR = vaka_sabitleri.PARA_KOLLARI       # tek doğruluk kaynağı `sabitler.PARA_KOLLARI` (R5)
 # Spec R6: E2b'nin E1'in üstüne çıktığı geç sezon bölgesi (hafta 20: 1,124)
 KUYRUK_HAFTASI = 20
 # Ölçülen iki test sezonunda dalga başına yayımlanan tarihler (`sezon` tablosu: lansman, indirim, çıkış)

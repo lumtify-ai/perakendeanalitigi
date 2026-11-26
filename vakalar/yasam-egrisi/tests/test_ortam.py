@@ -5,7 +5,7 @@ import logging
 import pytest
 from markdown import oyun, simulasyon
 
-from yasam_egrisi import ortam, sabitler
+from yasam_egrisi import olcutler, ortam, sabitler
 
 
 def test_ortam_kendi_onbellegi():
@@ -29,8 +29,22 @@ def test_kur_parametreleri():
 
 
 def test_sabitler():
-    assert sabitler.SECILEN_E2 in sabitler.KOLLAR
-    assert set(sabitler.PARA_KOLLARI) - {"E2"} <= set(sabitler.KOLLAR)
+    """Sabitlerin **tam** değerleri (plan Görev 1 arayüzü, spec §8 R5): iç tutarlılık yetmez, değerin
+    kendisi pinlenir — bir sabit sessizce kayarsa bütün ızgara başka bir şey ölçer."""
+    assert sabitler.TEST_SEZONLARI == ("AW24", "SS25")
+    assert sabitler.KOLLAR == ("E0", "E1", "E2a", "E2b", "E3")
+    assert sabitler.PARA_KOLLARI == ("E1", "E2a", "E2b", "E3")          # R5: iki E2 birlikte
+    assert (sabitler.TUKETICI, sabitler.KONTROL) == ("opt", "kural")
+    assert sabitler.YOLLAR == (0, 1, 2, 3, 4)
+    assert (sabitler.MARUZIYET_DILIM, sabitler.MARUZIYET_ESIGI) == (4, 200)
+    # Para kolları doğruluk kollarının alt kümesi (aynı eğriler ölçülür ve koşulur), E0 dışarıda
+    assert set(sabitler.PARA_KOLLARI) < set(sabitler.KOLLAR) and "E0" not in sabitler.PARA_KOLLARI
+
+
+def test_para_kollari_tek_kaynak():
+    """`olcutler.KOLLAR` ayrı bir liste değil, `sabitler.PARA_KOLLARI`nın kendisidir: iki yerde
+    yazılsaydı biri değişip öteki kalır ve `bedel` koşulmayan bir kolu isterdi."""
+    assert olcutler.KOLLAR is sabitler.PARA_KOLLARI
 
 
 def test_devralinacak_yok_rapor_edilir(tmp_path, monkeypatch, caplog):
