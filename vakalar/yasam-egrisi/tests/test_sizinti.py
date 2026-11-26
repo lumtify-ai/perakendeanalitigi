@@ -32,8 +32,8 @@ PAKET = Path(yasam_egrisi.__file__).resolve().parent
 KARAR_MODULLERI = ("sabitler", "tipler", "maruziyet", "egri")
 # Tesisat: motora uzanabilir (yolun yayımlanan bağlantısını açar), ama karar vermez.
 TESISAT_MODULLERI = ("__init__", "kayit", "ortam")
-# Ölçüm: gizli gerçeği bilerek okur (hakem; Görev 6–7'de olcutler, oyun); karar modülleri bunları içe aktaramaz
-OLCUM_MODULLERI = ("hakem",)
+# Ölçüm: gizli gerçeği bilerek okur (hakem, olcutler; Görev 7'de oyun); karar modülleri bunları içe aktaramaz
+OLCUM_MODULLERI = ("hakem", "olcutler")
 
 # Karar modüllerinin içe aktarmadığı modüller (ölçüm tarafı)
 YASAK_MODULLER = ("perakende_veri", "markdown.oyun", "yasam_egrisi.hakem", "yasam_egrisi.olcutler",
@@ -129,3 +129,11 @@ def test_karar_modulu_listesi_tam():
     listede = set(KARAR_MODULLERI) | set(TESISAT_MODULLERI) | set(OLCUM_MODULLERI)
     assert diskte == listede, (f"kilit listesi eksik ya da fazla: yalnız diskte {diskte - listede}, "
                                f"yalnız listede {listede - diskte}")
+
+
+def test_olcum_modulu_yasak_listesinde():
+    """Bir modülü `OLCUM_MODULLERI`ne yazmak tamlık alarmını susturur ama bir şey savunmaz: ölçüm modülü ayrıca
+    `YASAK_MODULLER`de olmalı ki karar modülleri onu içe aktaramasın (listeye yazmak içe aktarmayı yasaklamaz)."""
+    yasak = set(YASAK_MODULLER)
+    eksik = {f"yasam_egrisi.{m}" for m in OLCUM_MODULLERI} - yasak
+    assert not eksik, f"ölçüm modülü karar modüllerine yasaklı değil: {sorted(eksik)}"

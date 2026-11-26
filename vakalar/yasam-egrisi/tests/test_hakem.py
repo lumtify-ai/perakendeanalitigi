@@ -415,9 +415,14 @@ def test_aw24_yasam_orani():
     ind_h, cik_h = (w.optionlar[c].to_numpy()[ho] for c in ("indirim_gun", "cikis_gun"))
     toplam = {k: [0.0, 0] for k in ("p", "e1", "e2")}
     egilim_toplam = {k: [0.0, 0] for k in toplam}
+    # tablonun hafta hizalı pencereleri, gün düzeyinde (aynı hücre-günler, motorun λ'sı): tablo ile fark yalnız
+    # kayan nokta olmalı; `toplam`/`egilim_toplam` ise notun gün pencereleridir (yuvarlama farkı ayrı)
+    hizali, hizali_egilim = ({k: [0.0, 0] for k in toplam} for _ in range(2))
+    lans_h = w.optionlar["lansman_gun"].to_numpy()[ho]
+    kar_hafta = (karar - lans_h) // 7
     kar_fiz, kar_onl = _karakter_bagimsiz(w.takvim)
     onl_hucre = w.magazalar["tip"].astype(str).to_numpy()[hm] == "Online"
-    for d in range(karar - 28, int(cik_h.max())):
+    for d in range(karar - 35, int(cik_h.max())):
         lam_d, acik = w.lam.gun(d)[hu], np.asarray(w.lam.magaza_gun[d])[hm] > 0
         egilim_d = lam_d / np.where(onl_hucre, kar_onl[d], kar_fiz[d])
         pen = np.full(len(hu), karar - 28 <= d < karar)
@@ -427,15 +432,36 @@ def test_aw24_yasam_orani():
             toplam[k][1] += int(m.sum())
             egilim_toplam[k][0] += egilim_d[m].sum()
             egilim_toplam[k][1] += int(m.sum())
+        hf = (d - lans_h) // 7
+        for k, m in (("p", (hf >= kar_hafta - 4) & (hf < kar_hafta)),
+                     ("e1", (hf >= kar_hafta + 1) & (hf < (ind_h - lans_h) // 7)),
+                     ("e2", (hf >= -((lans_h - ind_h) // 7)) & (d < cik_h))):
+            m = m & acik & (d >= lans_h)
+            hizali[k][0] += lam_d[m].sum()
+            hizali_egilim[k][0] += egilim_d[m].sum()
+            hizali[k][1] += int(m.sum())
+            hizali_egilim[k][1] += int(m.sum())
     hiz = {k: s / n for k, (s, n) in toplam.items()}
     gun = (hiz["e1"] / hiz["p"], hiz["e2"] / hiz["p"])
     hiz_e = {k: s_ / n for k, (s_, n) in egilim_toplam.items()}
     gun_egilim = (hiz_e["e1"] / hiz_e["p"], hiz_e["e2"] / hiz_e["p"])    # motorun λ'sı ÷ bağımsız karakter
 
+    def hizali_oran(t):
+        h = {k: s_ / n for k, (s_, n) in t.items()}
+        return h["e1"] / h["p"], h["e2"] / h["p"]
+    hizali_gun, hizali_hedef = hizali_oran(hizali), hizali_oran(hizali_egilim)
+
     assert gun == pytest.approx(GUN_ORANI, abs=TOLERANS)
     assert oran("lam0") == pytest.approx(TABLO_ORANI, abs=TOLERANS)
     assert oran("lam0_egilim") == pytest.approx(EGILIM_ORANI, abs=TOLERANS)
-    assert oran("lam0_egilim") == pytest.approx(gun_egilim, abs=0.03)    # hedefin bağımsız karşılığı
+    # Hedefin bağımsız karşılığı: **aynı pencerelerde** (tablonun hafta hizalı pencereleri) tablo ile motor birebir;
+    # karakter dahil oran ayrı bir sayıdır. Notun gün pencereleriyle fark (0,012 / 0,019) pencere yuvarlamasıdır,
+    # karakter değil: o karşılaştırmanın bandı 0,03'ten aşağı inemez ve karakteri ayıramaz (karakter farkı 0,0075 /
+    # 0,014), o yüzden ayıran sınama yukarıdaki hizalı pencerelerdedir.
+    assert oran("lam0_egilim") == pytest.approx(hizali_hedef, abs=1e-6)
+    assert oran("lam0") == pytest.approx(hizali_gun, abs=1e-6)
+    assert max(abs(a - b) for a, b in zip(hizali_hedef, hizali_gun)) > 0.005    # karakter çıkarımı sınırı gözle görülür
+    assert oran("lam0_egilim") == pytest.approx(gun_egilim, abs=0.03)    # gün pencereleriyle yalnız yuvarlama farkı
     assert gun_egilim != pytest.approx(gun, abs=1e-4)                    # karakter çıkarımı bir şey değiştiriyor
     assert gun == pytest.approx(NOT_ORANI, abs=0.02)                  # notun ölçümüne yakın, birebir değil
     assert oran("lam0") == pytest.approx(gun, abs=0.03)               # tablo, yuvarlamaya kadar aynı şeyi ölçer
