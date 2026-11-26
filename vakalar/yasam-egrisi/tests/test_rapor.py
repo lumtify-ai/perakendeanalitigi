@@ -28,6 +28,11 @@ import sayi_denetimi
 from yasam_egrisi import oyun, sabitler
 
 KORUNUM_SATIRI = re.compile(r"([\d.]+) denetim tuttu \(([\d.]+) ayrık korunum türü, ([\d.]+) örnek\)")
+# Sınıf tanımlarında yasak olan **üyelik sayısı** kalıpları ("biri iki yanlı", "üçü", "2 tanesi"…).
+# Kod bu sayıyı hesaplamıyor; elle yazılan her üyelik sayısı bir sonraki türle eskiyor.
+UYELIK_SAYISI = re.compile(
+    r"\b(biri|ikisi|üçü|dördü|beşi|hiçbiri|tamamı|yalnız bir[iı]|\d+\s*tanesi|\d+'[iı])\b",
+    re.IGNORECASE)
 
 
 def _tam(metin: str) -> int:
@@ -346,11 +351,20 @@ def test_korunum_efsanesi_butun_siniflari_tanimliyor(kurulu):
     sayilan = {et for et in rapor.SINIFLAR.values() if et in sayim}
     assert sayilan, sayim
     assert sayilan <= set(efsane), sayilan - set(efsane)
-    # "tek yanlı" artık yanlış: sınıfta iki yanlı bir sınır da var
+    # Sınıf tanımı **üyelik sayısı** iddia etmemeli: kod o sayıyı hesaplamıyor, elle yazılan her
+    # sayı eskiyor. Tur 3 "hepsi tek yanlı" dedi (yanlış), tur 4 "biri iki yanlı" dedi (yine
+    # yanlış: en az beş tanesi iki yanlı) ve test o yanlış cümleyi **çivilemişti**.
+    for ad, tanim in rapor.SINIF_TANIMLARI.items():
+        assert not UYELIK_SAYISI.search(tanim), (ad, UYELIK_SAYISI.search(tanim).group(0), tanim)
+    # Yanlışlanmış iki cümlenin ikisi de yok
     assert "tek yanlı bir aralık" not in metin
+    assert "biri iki yanlı" not in metin and "biri **iki yanlı**" not in metin
+    # İki yanlılık yine **açıklanmalı** (sayılmadan)
     assert "iki yanlı" in efsane[rapor.SINIFLAR["tripwire"]]
-    # `pekistirme` tanımı ima edilen ama daha sıkı olmayı anlatmalı
+    # `pekistirme` tanımı ima edilen ama daha sıkı olmayı anlatmalı; ölçülen pencere **basılmaz**
+    # (iki üyesinin pencereleri dört büyüklük mertebesi ve ayrı birimde)
     assert "ima" in efsane[rapor.SINIFLAR["pekistirme"]]
+    assert "2·10" not in efsane[rapor.SINIFLAR["pekistirme"]]
 
 
 def test_korunum_tabani_zorunlu():
@@ -413,6 +427,40 @@ def test_korunum_kumesi_isiriyor(ortam, bozma):
     beklenen = sr.BOZMALAR[bozma][1]
     assert beklenen in str(hata.value), f"{bozma}: {beklenen} adlandırılmadı — {hata.value}"
     assert not (Path(ortam.cikti) / rapor.RAPOR_ADI).exists(), "bozuk rapor diske yazıldı"
+
+
+def test_esitlik_iddialari_bandini_basiyor(kurulu):
+    """**Tur 5, okuyucu maddesi 1 ve 3.** Bir satır "A = B" diyor ama basılan iki sayı gözle farklıysa
+    (yuvarlama yüzünden), okuyucu raporu kendi içinde çelişkili okur. Eşitlik iddia eden her blok
+    bandını **basmak** zorunda:
+
+    * `katkı farkı = ciro farkı` tablosunda basılan çiftler 0,01 M TL ayrışabiliyor (ölçülen kayıtta
+      üç çift ayrışıyor) — bandı 0,02 M TL;
+    * `düşüşün log payları` başlığı "toplamı 1" diyor, basılan toplam 1,001 olabiliyor — bandı 0,002.
+    """
+    ortam, _ = kurulu
+    metin = rapor.yaz(ortam)
+    blok = _blok(metin, "PARA", "katkı farkı = ciro farkı")
+    assert rapor.s(rapor.fark_bandi(2), 3) in blok, blok[:900]
+    log_blok = _blok(metin, "AYRIŞTIRMA", "düşüşün log payları")
+    assert "0,002" in log_blok, log_blok[:600]
+
+
+def test_yol_medyani_bes_yolu_basiyor(kurulu):
+    """**Tur 5, okuyucu maddesi 2.** Başlık "basılan yol değerlerinden" diyordu ama yalnız yol 0 ile
+    medyan basılıyordu: beş girdinin dördü raporda yoktu, yani iddia edilen köken yoktu. Her ölçüt
+    için beş yolun değeri de basılmalı."""
+    ortam, _ = kurulu
+    metin = rapor.yaz(ortam)
+    for _alan, etiket, _uz in rapor.EN_IYI_KRITERLERI:
+        blok = _blok(metin, "DOĞRULUK", f"yol medyanı — {etiket}")
+        basliklar = [x for x in blok.splitlines() if x.strip().startswith("sezon")][0]
+        for yol in sabitler.YOLLAR:
+            assert f"yol {yol}" in basliklar, (etiket, basliklar)
+        assert "medyan" in basliklar
+        # E1 satırının beş yol değeri + medyan: altı sayı
+        sayilar = _satir_sayilari(blok, "AW24")
+        assert len(sayilar) >= len(sabitler.YOLLAR) + 1, (etiket, sayilar)
 
 
 def test_farklar_basilan_degerlerden(kurulu):
@@ -516,7 +564,8 @@ def test_en_iyi_esitlikte_kol_secmiyor():
     # Ayrışan değerlerde tek kol
     v2 = _mini_veri({"E0": 0.42, "E1": 0.26, "E2a": 0.2341, "E2b": 0.2300})
     assert rapor._en_iyi(v2, 0, "AW24", kollar, "wape")[0] == ["E2b"]
-    assert deg == [0.233908] or rapor.oran3(deg[0]) == "0,234"
+    # Eşit kolların değerleri **ham** hâlleriyle değil, basıldıkları hâlleriyle eşit
+    assert deg != [0.233908, 0.234169], "ham değerler basılan değer olarak dönmüş"
     # Yanlılıkta ölçü 1'e uzaklık; 1'in iki yanında eşit uzaklık da eşitliktir — ve o durumda iki
     # **farklı** değer eşit iyidir: tek değer basmak ana tabloyla çelişen bir hücre üretir
     v3 = _mini_veri({"E0": 1.4, "E1": 1.3, "E2a": 0.9, "E2b": 1.1}, alan="yanlilik_evre2")
@@ -618,6 +667,8 @@ def test_siralama_esitlikten_ayrisiyorsa_kendi_cumlesi(kurulu, monkeypatch):
     liste = madde2.split("en iyi çıkan kollar: ")[1].split(")")[0]
     assert " = " not in liste, madde2
     assert all(x.strip() in rapor.KOLLAR for x in liste.split(",")), liste
+    # İki hücre ayrışıyorsa Türkçe çoğul: "hücrelerinde"
+    assert "hücrelerinde" in madde2 and "), SS25 (yaz) hücresinde" not in madde2, madde2
 
 
 def test_yan_etki_sifir_hucresi_dusurulur(ortam):
@@ -989,7 +1040,8 @@ GERCEK_KALIBRASYON = Path(__file__).resolve().parents[1] / "cikti" / "kalibrasyo
 # (yoksa sayıyı adıyla söyleyip düşer) ve raporun MANŞET cümlesi işaretten türer (M53).
 
 
-@pytest.mark.skipif(not (GERCEK_KAYIT.is_file() and GERCEK_ANALIZ.is_file()),
+@pytest.mark.skipif(not (GERCEK_KAYIT.is_file() and GERCEK_ANALIZ.is_file()
+                         and GERCEK_KALIBRASYON.is_file()),
                     reason="cikti/oyun.json ya da analiz.json yok (`cikti/` .gitignore'da): GERÇEK "
                            "kayıtla raporun basılabildiği ve manşet medyanlarının basıldığı "
                            "DENETLENMEDİ; korunum tabanları yalnız sahte kayıtla sınanıyor")
@@ -1036,3 +1088,42 @@ def test_korunum_tabani_gercek_sayimdan():
     assert rapor.KORUNUM_TUR_TABANI == rapor.KORUNUM_TUR_SAYISI - 1
     assert rapor.KORUNUM_TABANI <= ornek, (rapor.KORUNUM_TABANI, ornek)
     assert (ornek - rapor.KORUNUM_TABANI) / ornek <= 0.10, "örnek tabanı ölçülenin çok altında"
+
+
+def test_yan_etki_farklari_basilan_degerlerden(kurulu):
+    """**Tur 5, kendi taramam.** YAN ETKİ bloğu yalnız **farkları** basıyordu; işlenenleri (kolların
+    kendi test dışı ciro farkları) raporun hiçbir yerinde yoktu, yani "−0,12" okuyucunun hiçbir iki
+    satırdan yeniden kuramadığı bir sayıydı. Katkı tarafında o tablo var (kol × yol); yan etki
+    tarafında da olmalı."""
+    ortam, _ = kurulu
+    metin = rapor.yaz(ortam)
+    ham = _blok(metin, "PARA", "YAN ETKİ · kolların test dışı ciro farkı")
+    farklar = _blok(metin, "PARA", "YAN ETKİ · E1'e göre fark")
+    e1 = _satir_sayilari(ham, "E1")
+    for kol in ("E2a", "E2b", "E3"):
+        kolun = _satir_sayilari(ham, kol)
+        fark_satiri = _satir_sayilari(farklar, kol)
+        elle = [rapor.fark(a, b, 2) for a, b in zip(e1[:len(sabitler.YOLLAR)],
+                                                    kolun[:len(sabitler.YOLLAR)])]
+        assert fark_satiri[:len(elle)] == pytest.approx(elle, abs=1e-9), (kol, elle, fark_satiri)
+
+
+def test_sezon_toplami_bandini_basiyor(kurulu):
+    """**Tur 5, kendi taramam.** "iki sezonun toplamı basılan sezon katkılarından" tablosu `toplam`
+    ile `basılanların toplamı` sütunlarını yan yana basıyor ve ölçülen kayıtta beş satırda 0,01
+    ayrışıyorlar — bandı basılmadan okuyucu raporu kendi içinde çelişkili okur."""
+    ortam, _ = kurulu
+    metin = rapor.yaz(ortam)
+    blok = _blok(metin, "PARA", "iki sezonun toplamı basılan sezon katkılarından")
+    assert rapor.s(rapor.bant(len(sabitler.TEST_SEZONLARI)), 3) in blok, blok[:700]
+
+
+def test_kollar_arasi_esitlik_iddiasi_kaynagini_soyluyor(kurulu):
+    """**Tur 5, kendi taramam.** "gerçeğin evre ÷ pencere oranı kollardan bağımsız" başlığı bütün
+    kollar hakkında bir iddia, ama tablo yalnız paylaşılan değeri basıyor: kolların kendi gerçek
+    oranları raporda yok. İddianın **korunumla** sınandığı söylenmeli, yoksa okuyucu onu raporun
+    hiçbir satırından doğrulayamaz."""
+    ortam, _ = kurulu
+    metin = rapor.yaz(ortam)
+    blok = _blok(metin, "DOĞRULUK", "gerçeğin evre ÷ pencere oranı kollardan bağımsız")
+    assert "korunum" in blok.lower(), blok[:600]
