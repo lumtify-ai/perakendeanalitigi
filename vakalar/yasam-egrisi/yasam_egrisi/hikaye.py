@@ -32,12 +32,16 @@ evre 2 indirim dönemi (`olcutler.EVRELER[sezon][dalga]`, yarı açık hafta ara
 Eğri, tüketicinin okuduğu zincirle okunur (alt kategori → üst kategori → line → düz 1): hücrenin
 gördüğü E1 eğrisi grubun eğrisidir, bu yüzden `e1_oran` option-dalga düzeyinde aynıdır ve hücreler
 arasındaki farkı **gerçek** yapar. Zincir `olcutler`in kendi yardımcılarıyla okunuyor
-(`_zincirler`, `_oku`) — kopyalanmıyor: sahnenin okuduğu eğri, raporun ölçtüğü eğriden ayrışamaz. `fazla` basılan iki orandan
-(üç ondalık) hesaplanır: aday listesi kendi sütunlarından yeniden sıralanabilir.
+(`_zincirler`, `_oku`) — kopyalanmıyor: sahnenin okuduğu eğri, raporun ölçtüğü eğriden ayrışamaz.
+`fazla` basılan iki orandan (üç ondalık) hesaplanır: aday listesi kendi sütunlarından yeniden
+sıralanabilir.
 
-**`satilmayan_adet` ne demek.** E1'in evre 2'de **fazladan beklediği talep**, adet cinsinden:
+**`fazla_beklenen_adet` ne demek.** (Sütun `satilmayan_adet` adıyla doğdu; yürütücü R29 ile yeniden
+adlandırdı. "Satılmayan adet" bir **bakiye** adıdır ve yazıyı "351 adet rafta kaldı" cümlesine
+çağırıyordu; ölçülen ise hiç var olmamış talebin adedi.) E1'in evre 2'de **fazladan beklediği
+talep**, adet cinsinden:
 
-    satilmayan_adet = Σ_evre2 max(0, e1(h) − gercek(h)) × pencere_λ0_hizi × gun(h)
+    fazla_beklenen_adet = Σ_evre2 max(0, e1(h) − gercek(h)) × pencere_λ0_hizi × gun(h)
 
 `e1(h)` ve `gercek(h)` haftanın pencereye göre oranları, `pencere_λ0_hizi` pencerenin günlük λ0'ı
 (karakter dahil: talebin gerçek büyüklüğü). Bu bir **stok bakiyesi değil**: simülasyonun sattığı ya
@@ -49,7 +53,7 @@ pozitif olduğu hafta sayısı, `evre2_hafta` ölçülen evre 2 haftası — iki
 hiç gerçeğin altına inmemiş.
 
 **Süzgeç ve sıralama** ayrı tutulur: `sahne_cizelgesi` ölçümdür (bütün hücreler), `dersi_tasiyanlar`
-seçimdir (E1 gerçeğin üstünde **ve** satılmayan adet ≥ 1: dersi taşımayan hücre sahne olamaz) ve
+seçimdir (E1 gerçeğin üstünde **ve** fazla beklenen adet ≥ 1: dersi taşımayan hücre sahne olamaz) ve
 `sirala` sunumdur. Aday listesi option başına **tek** hücre taşır: `e1_oran` option-dalga düzeyinde
 sabit, `gercek_oran` mağazalar arasında binde mertebesinde değişiyor (ölçüldü), yani aynı option'ın
 beş mağazası beş ayrı sahne değil, aynı sahnenin beş ölçeğidir; menüde beş ayrı ürün durur.
@@ -70,10 +74,10 @@ ORAN_ONDALIK = 3                # raporun ölçüt oranı basamağı
 EN_AZ_ADET = 1                  # dersi taşıyan hücre: en az bir adet fazla beklenen talep
 
 SUTUNLAR = ("option_id", "ad", "magaza_id", "magaza_ad", "hafta", "e1_oran", "gercek_oran",
-            "satilmayan_adet")
+            "fazla_beklenen_adet")
 CIZELGE_SUTUNLARI = ("option_id", "magaza_id", "dalga", "hafta", "e1_oran", "gercek_oran", "fazla",
-                     "satilmayan_adet", "ustte_hafta", "evre2_hafta", "pencere_lam0", "evre2_lam0")
-SIRA = ["fazla", "satilmayan_adet", "option_id", "magaza_id"]
+                     "fazla_beklenen_adet", "ustte_hafta", "evre2_hafta", "pencere_lam0", "evre2_lam0")
+SIRA = ["fazla", "fazla_beklenen_adet", "option_id", "magaza_id"]
 SIRA_YONU = [False, False, True, True]
 
 
@@ -148,8 +152,8 @@ def sahne_cizelgesi(e: hakem.Egilim, egri: pd.DataFrame, alt: str = ALT_KATEGORI
             "hafta": int(acik[int(np.argmax(fazla_hafta))]),
             "e1_oran": e1_oran, "gercek_oran": gercek_oran,
             "fazla": _yuv(e1_oran - gercek_oran),
-            "satilmayan_adet": int(_yuv(float(np.sum(np.clip(fazla_hafta, 0.0, None)
-                                                     * pencere_lam0_hizi * gun[acik])), 0)),
+            "fazla_beklenen_adet": int(_yuv(float(np.sum(np.clip(fazla_hafta, 0.0, None)
+                                                         * pencere_lam0_hizi * gun[acik])), 0)),
             "ustte_hafta": int((fazla_hafta > 0).sum()), "evre2_hafta": int(len(acik)),
             "pencere_lam0": _yuv(float(lam0[hp].sum()), 1),
             "evre2_lam0": _yuv(float(lam0[h2].sum()), 1)})
@@ -160,11 +164,11 @@ def dersi_tasiyanlar(cizelge: pd.DataFrame) -> pd.DataFrame:
     """Dersi taşıyan hücreler: E1 gerçeğin **üstünde** (`fazla > 0`) **ve** fazladan beklenen talep
     en az bir adet. İkisi birlikte gerekli: işareti ters olan hücre sahnenin dersini anlatmaz,
     adetsiz hücrede anlatılacak bir şey yoktur."""
-    return cizelge[(cizelge["fazla"] > 0) & (cizelge["satilmayan_adet"] >= EN_AZ_ADET)].copy()
+    return cizelge[(cizelge["fazla"] > 0) & (cizelge["fazla_beklenen_adet"] >= EN_AZ_ADET)].copy()
 
 
 def sirala(cizelge: pd.DataFrame, tek_option: bool = True) -> pd.DataFrame:
-    """`fazla` büyükten küçüğe, eşitlikte satılmayan adet büyük olan önce (sonra kimlikler, sıralama
+    """`fazla` büyükten küçüğe, eşitlikte fazla beklenen adet büyük olan önce (sonra kimlikler, sıralama
     belirli olsun diye). `tek_option` ise option başına yalnız ilk hücre kalır (modül notu)."""
     s = cizelge.sort_values(SIRA, ascending=SIRA_YONU, kind="mergesort")
     if tek_option:

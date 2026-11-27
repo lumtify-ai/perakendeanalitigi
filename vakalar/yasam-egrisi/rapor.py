@@ -1121,18 +1121,20 @@ def ayristirma_bolumu(v: Veri, ek: list) -> None:
           "mevsim ve takvimi birlikte taşımak zorunda), hatayı bileşenlere paylaştırmanın dürüst yolu "
           "yok (Görev 6 bulgusu). Bileşim kola bağlı değildir; kola bağlı olan tek sayı yanlılıktır.")
     bilesen = list(hakem.EGILIM_BILESENLERI)
+    # Kimlik **ham değerlerde** tutar: basılan hücrelerin çarpımı üç ondalığa yuvarlanmış altı
+    # sayıdan kurulduğu için gerçek orandan bir pencere kadar ayrışır ve o pencere aşağıdaki blokta
+    # yazılıdır. Önsöz bandsız bir kimlik iddia edemez (tur 6, R33): okuma sırası önsöz → tablo.
     print(f"  Bileşen sırası: {', '.join(bilesen)} (`hakem.EGILIM_BILESENLERI`); basamaklı oranların "
-          "çarpımı gerçek oranın **kendisi**dir, artık terim yok.")
+          "çarpımı **ham değerlerde** gerçek oranın kendisidir, artık terim yok. Basılan hücrelerin "
+          "çarpımı aşağıdaki blokta kendi penceresiyle veriliyor.")
 
     alt(f"gerçeğin bileşimi — yol {s(ANA_YOL)} (evre ÷ pencere oranları)")
-    print(f"  `çarpım` basılan altı hücrenin çarpımıdır (satır elle yeniden kurulabilsin): basılan "
-          f"gerçek orandan en çok {s(BASILAN_CARPIM_BANDI, 3)} ayrışabilir; eşitliğin kendisi ham "
-          "değerler üstünde korunumla sınanıyor. `yaşam dışı çarpan` = yaşam ve statik dışındaki "
-          f"bileşenlerin ({', '.join(a for a in bilesen if a not in YASAM_DISI_HARIC)}) basılan "
-          "hücrelerinden çarpımı: salt yaşam eğrisinin kaçıracağı çarpan. Ham değerlerde "
-          "`gerçek ÷ (yaşam × statik)`'e eşittir (korunum).")
     bas = ["sezon", "evre", "gerçek oran"] + bilesen + ["çarpım", "yaşam dışı çarpan"]
     sat = []
+    # Okuyucunun `yaşam dışı çarpan`ı basılan hücrelerden **bölerek** kurma denemesi, çarpım
+    # penceresinden geniş bir pencere bırakıyor (payda `yasam` küçük). Bu blokta **ölçülen** en büyük
+    # ayrışma basılıyor: bir üst sınır iddiası değil, satırlardan hesaplanan sayı (tur 6 bulgu 2).
+    bolme_ayrismasi = 0.0
     for sezon in v.sezonlar:
         ayr = AYR(v, ANA_YOL, sezon)
         kor(ek, "AYRIŞTIRMA/kaynak·ayrıştırma kolu", f"{sezon}: ayrıştırma E1 kolundan hesaplanmış",
@@ -1150,10 +1152,16 @@ def ayristirma_bolumu(v: Veri, ek: list) -> None:
                 continue
             carpim = math.prod(a["bilesenler"][ad] for ad in bilesen)
             basilan_carpim = _basilan_carpim(a["bilesenler"], bilesen)
+            basilan_yasam_disi = _basilan_carpim(a["bilesenler"], bilesen, YASAM_DISI_HARIC)
             sat.append([sezon, EVRE_ADLARI[evre], oran3(a["gercek"])]
                        + [oran3(a["bilesenler"][ad]) for ad in bilesen]
-                       + [oran3(basilan_carpim),
-                          oran3(_basilan_carpim(a["bilesenler"], bilesen, YASAM_DISI_HARIC))])
+                       + [oran3(basilan_carpim), oran3(basilan_yasam_disi)])
+            # Basılan hücrelerle kurulan `gerçek ÷ (yaşam × statik)` bölmesinin basılan sütundan
+            # ayrışması (blok notu bunların en büyüğünü basıyor)
+            bolen = yuv(a["bilesenler"]["yasam"], 3) * yuv(a["bilesenler"]["statik"], 3)
+            if bolen:
+                bolme_ayrismasi = max(bolme_ayrismasi,
+                                      abs(yuv(yuv(a["gercek"], 3) / bolen, 3) - basilan_yasam_disi))
             etiket = f"{sezon} {evre}"
             kor(ek, "AYRIŞTIRMA/bileşim·çarpım gerçeği verir",
                 f"{etiket}: Π bileşen oranı = gerçek oran", yakin(carpim, a["gercek"], rtol=1e-9))
@@ -1178,6 +1186,15 @@ def ayristirma_bolumu(v: Veri, ek: list) -> None:
                 f"{etiket}: yanlılık doğruluğun `egilim_yanliligi`'ıyla aynı",
                 yakin(a["yanlilik"], KOL(v, ANA_YOL, sezon, ayr["ayristirma_kol"])
                       ["egilim_yanliligi"][evre], rtol=1e-9))
+    print(f"  `çarpım` basılan altı hücrenin çarpımıdır (satır elle yeniden kurulabilsin): basılan "
+          f"gerçek orandan en çok {s(BASILAN_CARPIM_BANDI, 3)} ayrışabilir; eşitliğin kendisi ham "
+          "değerler üstünde korunumla sınanıyor. `yaşam dışı çarpan` = yaşam ve statik dışındaki "
+          f"bileşenlerin ({', '.join(a for a in bilesen if a not in YASAM_DISI_HARIC)}) basılan "
+          "hücrelerinden çarpımı: salt yaşam eğrisinin kaçıracağı çarpan. Ham değerlerde "
+          "`gerçek ÷ (yaşam × statik)`'e eşittir (korunum), ama o bölmeyi **basılan** hücrelerle "
+          "kurarsanız bu sütunla tam çakışmaz: bu blokta ölçülen en büyük ayrışma "
+          f"{s(bolme_ayrismasi, 3)} — payda (`yasam`) küçük olduğu için bölmenin yuvarlama penceresi "
+          "yukarıdaki çarpım penceresinden geniştir.")
     tablo(bas, sat)
 
     alt("düşüşün log payları (toplamı 1; negatif pay düşüşe karşı çalışan bileşen)")

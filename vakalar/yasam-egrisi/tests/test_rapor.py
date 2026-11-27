@@ -33,9 +33,17 @@ KORUNUM_SATIRI = re.compile(r"([\d.]+) denetim tuttu \(([\d.]+) ayrık korunum t
 # "2 tanesi", "beş tanesi") ve ölçülmemiş oransal niteleme ("çoğu", "bazıları", "büyük kısmı").
 # Kod ikisini de hesaplamıyor; elle yazılan her nicelik bir sonraki türle eskiyor. Hem sözlükteki
 # metne hem **basılan** bloğun kendisine uygulanır: niteleme basım adımında da eklenebilir.
+#
+# Niteleme tarafı **kökle** eşleşir (`çoğ\w*`, `bazı\w*`): tam sözcük listesi yasakladığı sözcüğün
+# bir harf farklı biçimini geçiriyordu — `\bçoğu\b` "çoğunluğu" içinde eşleşmiyor, `bazıları`
+# yasakken kökü `bazı` serbest kalıyordu (tur 6 incelemesi: `çoğunluğu`, `büyük çoğunluğu`, `bazı`,
+# `birkaçı`, `kimisi`, `ağırlıkla` hepsi geçiyordu). Sayılı biçimler **tam sözcük** kalır: oradaki
+# kökler ("bir", "beş") ayrıca meşru kullanımdır ("bir aralık sınırı").
 UYELIK_SAYISI = re.compile(
     r"\b(bir[iı]|ikisi|üçü|dördü|beşi|altısı|yedisi|sekizi|dokuzu|yarısı|hiçbiri|tamamı|hepsi"
-    r"|çoğu|çoğunlukla|genellikle|bazıları|bazısı|birçoğu|kimi|büyük kısmı|yalnız bir[iı]"
+    r"|genellikle|yalnız bir[iı]"
+    r"|(?:çoğ|bazı|birkaç|kimi|ekseri)\w*"
+    r"|ağırlıkla|ağırlıklı olarak|büyük (?:kısmı|çoğunluğu|bölümü|bir kısmı)"
     r"|(?:bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|\d+)\s*tanesi|\d+'[iı])\b",
     re.IGNORECASE)
 
@@ -474,9 +482,14 @@ def ayristirma_carpimlarini_dogrula(metin: str) -> None:
     koşulur: sahte kayıtta bileşenler yuvarlama kenarına denk gelmeyebilir ve o zaman bu denetim
     ham değerleri basan bir uygulamadan ayırt etmez (ölçüldü: `yaşam dışı` mutasyonu sahte kayıtta
     sessiz geçiyor, gerçek kayıtta düşüyor)."""
+    # Bölüm önsözü kimliği **kapsamlandırmak** zorunda: bandı iki satır sonraki blok veriyor ama
+    # okuma sırası önsöz → tablo, yani önsöz bandsız bir kimlik iddia edemez (tur 6, R33)
+    onsoz = metin.split("=== AYRIŞTIRMA ===")[1].split("\n---")[0]
+    assert "çarpımı **ham değerlerde** gerçek oranın kendisidir" in onsoz, onsoz
     blok = _blok(metin, "AYRIŞTIRMA", "gerçeğin bileşimi — yol")
     assert rapor.s(rapor.BASILAN_CARPIM_BANDI, 3) in blok, blok[:800]
     n = len(rapor.hakem.EGILIM_BILESENLERI)
+    bolme = 0.0
     for sezon in ("AW24", "SS25"):
         for satir in _son_sayilar(blok, sezon, n + 3):
             gercek, hucreler, carpim, yasam_disi = satir[0], satir[1:1 + n], satir[-2], satir[-1]
@@ -485,6 +498,15 @@ def ayristirma_carpimlarini_dogrula(metin: str) -> None:
             assert yasam_disi == rapor.yuv(
                 math.prod(v for a, v in bekle.items() if a not in rapor.YASAM_DISI_HARIC), 3), satir
             assert abs(carpim - gercek) <= rapor.BASILAN_CARPIM_BANDI, satir
+            # Okuyucunun `gerçek ÷ (yaşam × statik)` bölmesinin bu sütundan ayrışması
+            bolen = bekle["yasam"] * bekle["statik"]
+            bolme = max(bolme, abs(rapor.yuv(gercek / bolen, 3) - yasam_disi))
+    # Blok o ayrışmayı **basıyor** ve basılan sayı satırlardan yeniden kurulabilmeli (tur 6 bulgu 2:
+    # cümle bandsızdı ve okuyucunun bölmesi iki satırda 0,002 penceresini aşıyordu)
+    assert "ölçülen en büyük ayrışma" in blok, blok[:900]
+    assert f"ayrışma {rapor.s(bolme, 3)} " in blok, (rapor.s(bolme, 3), blok[:900])
+    assert bolme > rapor.BASILAN_CARPIM_BANDI, (bolme, "bölme penceresi çarpım penceresinden geniş "
+                                                       "olmalı, yoksa cümlenin gerekçesi yok")
     # Alt kategori bloğu aynı kuralı izler (orada `yaşam dışı` sütunu yok)
     alt_blok = _blok(metin, "AYRIŞTIRMA", "gerçeğin bileşimi × alt kategori")
     for satir in _son_sayilar(alt_blok, "AW24", n + 2):
