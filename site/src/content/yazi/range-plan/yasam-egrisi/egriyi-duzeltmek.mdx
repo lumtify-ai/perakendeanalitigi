@@ -3,9 +3,179 @@ baslik: Eğriyi Düzeltmek
 tip: anlatici
 sira: 5
 ozet: >-
-  Bu yazı hazırlanıyor.
+  Komşusu tükenen ürünün satışı kendi talebinden fazla olur. İki yöntem bu
+  şişkinliği yayımlanan izinden arındırmayı deniyor: en temiz kesitten bağ
+  kurmak ve maruziyeti sıfıra uzatmak. İkisi de bugünkü yöntemi geçiyor, ama
+  hangi ölçüte baktığınıza göre sıra değişiyor — ve asıl akış ölçülemiyor.
 yazar: Sabri Suyunu
-durum: hazirlaniyor
+durum: yayinda
 ---
 
-Bu yazı hazırlanıyor.
+import T from '../../../../components/T.astro'
+
+Önceki yazı bir ipin ucunu bıraktı. Bugünkü yöntem hücrenin kendi boş
+günlerini düşürüyor, ama komşusunun boş günlerini düşüremiyor: bir ürün
+tükendiğinde onu arayan müşterinin bir kısmı yanındaki ürünü alıyor
+(<T k="ikame">ikame</T>) ve o fazla satış, alıcı ürünün stoklu gününde normal
+satış gibi kayda geçiyor.
+
+Düzeltmenin dayandığı düşünce şu: zincirin her bağı o fazlayı taşıyor ve eğri
+bağların çarpımı olarak ilerlediği için etki hafta hafta birikebilir. Bu bir
+varsayım, ölçüm değil — bu vaka birikimi ayrı bir sayı olarak ölçmüyor.
+Ölçtüğü şey, o şişkinliği arındırmayı deneyen iki yöntemin doğruluğu ne kadar
+oynattığı. Bu yazı iki yöntemi, sonuçlarını ve ikisinin de çarptığı duvarı
+anlatıyor.
+
+## Kardeşin boşluğunu saymak
+
+Elimizde ikame akışının kendisi yok; akışın bir **izi** var. Bir hücrenin o
+haftasında, o ürünün kardeşleri ne kadar stoksuz kaldı?
+
+Kardeş kümesini ürünün kendi tablosu veriyor: aynı alt kategori ve aynı fiyat
+segmentindeki öbür option'lar. Bu kümedeki stoksuz gün payı, her kardeşin
+taban penceresindeki stoklu gün hızıyla ağırlıklandırılıyor — hızlı satan bir
+kardeşin boş kalması, yavaş satan bir kardeşin boş kalmasından daha çok
+anlamlı. Çıkan sayı `0` ile `1` arasında ve adı **maruziyet**.
+
+Ölçülen dağılım AW24 kayıt tablosunun `358.957` satırında şöyle: ortalama
+`0,205`, medyan `0,112`, onuncu yüzdelik `0`, doksanıncı yüzdelik `0,574`.
+Yazın dağılım daha aşağıda; ortalaması `0,148`. Yani maruziyet çok dengesiz
+dağılıyor: satırların yarısı kışın `0,112`'nin altında, en üstteki onda bir
+ise `0,574`'ün üstünde.
+
+Hiç kardeşi olmayan satırlarda maruziyet sıfır çıkıyor, çünkü ölçülecek
+kardeş yok. Ölçülemeyen satır ise hiç çıkmadı: her iki sezonda da payı sıfır.
+
+## İki düzeltme, iki ayrı fikir
+
+**En temiz kesitten bağ kurmak.** Birinci yöntemin adı bu dizide E2a. Kayıt
+satırları maruziyete göre dört dilime bölünüyor — kışın dilim kenarları
+`0` · `0,112` · `0,333` — ve haftadan haftaya bağ **yalnız en alt dilimdeki**
+eşleşmiş hücre-haftalardan kuruluyor. Fikir basit: akışın en az olduğu
+kesitte zincir en temizdir. O dilimde kışın `95.651` kayıt satırı var.
+Örneklem eşiğin altına düşerse bugünkü yöntemin yedek düzeylerine iniliyor,
+yani üçüncü yazıdaki basamaklar burada da var.
+
+**Maruziyeti sıfıra uzatmak.** İkinci yöntemin adı E2b. Bu kez dilim süzgeci
+yok: her dilimde bağ ayrı ayrı kuruluyor, sonra grup-dalga-hafta başına dilim
+bağlarına bir doğru uydurulup **maruziyet sıfır** noktasına uzatılıyor. Yani
+sorduğu soru şu: "maruziyeti hiç olmayan bir çiftin bağı ne olurdu?" E2a en
+alt dilimi alıp gerisini atıyor, E2b bütün dilimlerden bilgi topluyor.
+Uzatmanın sınırı tanımında duruyor: akış maruziyete göre doğrusal değilse
+uzatma o kavisi görmez.
+
+İkisi de bağı toplamların oranı olarak kuruyor; hücre başına logaritma
+alınmıyor. Bu seçimin ölçülmüş bir gerekçesi var ve aşağıda o sayılar da
+duruyor.
+
+## Ölçülen
+
+Yol 0, AW24 — WAPE ve yanında simetrik karşılığı, çünkü bu dizide ikisi
+birlikte okunuyor: bugünkü yöntem `0,260` | `0,195`, E2a `0,234` | `0,202`,
+E2b `0,234` | `0,182`. SS25'te bugünkü yöntem `0,169` | `0,148`, E2a `0,165`
+| `0,154`, E2b `0,143` | `0,132`.
+
+Bunun tek bir talep yolunun çekilişi olmadığını WAPE'in yol medyanları
+gösteriyor: AW24'te bugünkü yöntem `0,256`, E2a `0,236`, E2b `0,212`; SS25'te
+`0,174`, `0,165`, `0,148`. Bu ölçütte yön beş yolun medyanında da aynı.
+
+İndirim dönemindeki yanlılık da düzeliyor. AW24'te bugünkü yöntemin `1,501`'i
+E2a'da `1,123`, E2b'de `1,212` oluyor; SS25'te `1,070`'i `0,913` ve `1,042`.
+Kışın ikisi de fazla tahmini azaltıyor; yazın E2a `1`'in altına geçiyor, yani
+artık eksik tahmin ediyor.
+
+Buradan bir kazanan çıkmıyor ve çıkmaması raporun kendi kuralı: iki sütun
+birlikte okunuyor, tek ölçütle kol sıralaması kurulmuyor. Fark tablosu bunu
+açıkça gösteriyor. E2a WAPE'i iki sezonda da düşürüyor ama simetrik ölçütte
+iki sezonda da **kötüleşiyor** (`+0,007` ve `+0,006`). E2b ise her iki
+ölçütü iki sezonda birlikte düşürüyor.
+
+Geç haftalarda sıra bir daha değişiyor. AW24'ün kuyruk sütununda — lansmandan
+yirminci hafta ve sonrası — bugünkü yöntem `1,111`, E2a `0,583`, E2b `1,663`.
+Yani E2a'nın en iyi olduğu ölçüt bu; E2b'nin en kötü olduğu da. Kuyruk hafif
+olduğu için birleşik ölçütü hemen hiç oynatmıyor, ama kolların geç haftalarda
+ne yaptığını gösteriyor.
+
+## İki şeyi saklamıyoruz
+
+**Apaçık regresyon biçimleri işe yaramadı.** E2b'yi kurmanın en bariz yolu
+hücre başına logaritma alıp maruziyeti bir katsayıyla regresyona sokmaktı.
+İki biçim denendi ve ikisi de ayrı kol olarak koşuldu: haftalık farkın
+regresyonu ve düzey regresyonu. Sonuç, AW24'te WAPE `0,318` ve `0,381` — yani
+bugünkü yöntemden `+0,058` ve `+0,121` kötü. SS25'te ikisi yine bugünkü
+yöntemin gerisinde. Bu yüzden ikisi de ana kol olmadı; kalan biçim, bağı
+toplamların oranı olarak tutan biçim.
+
+**E2a'nın varsayılan ayarı en iyisi değil.** Dilim sayısı ve dilim başına en
+az eşleşmiş hücre-gün eşiği birer ayardır, ve rapor dört kombinasyonu yan
+yana basıyor. AW24'te iki dilim ve `200` eşiğiyle WAPE `0,233`, varsayılan
+dört dilim ve `200` eşiğiyle `0,234`. SS25'te aradaki fark büyük: iki dilim
+`0,144`, varsayılan `0,165`. Yani WAPE'te iki sezonda da iki dilim
+varsayılanı geçiyor. Ama bu ızgarada da tek ölçütle sıra kurulmuyor: aynı
+satırlarda AW24'ün indirim dönemi yanlılığı varsayılanı seçiyor — `1,123`'e
+karşı iki dilimde `1,299`.
+
+Eşiği `50`'ye indirmek kışın yönü çeviriyor: `0,263` ve `0,277`, ikisi de
+bugünkü yöntemin `0,260`'ının üstünde. Yazın aynı şey olmuyor; orada iki
+değer de bugünkü yöntemin altında kalıyor. Daha gevşek bir eşik daha az
+örnekle kurulmuş bağ demek; kışın bu gürültü düzeltmeyi yiyor, yazın
+yemiyor. Bu bir sezon bulgusu ve iki sezona genellenemez.
+
+Varsayılan yine de değiştirilmedi. Gerekçe ölçümün kendi kuralı: ayarı
+ölçülen sezonlara bakarak seçmek, cevabı görüp parametreyi ona uydurmak olur.
+Izgara yan yana basılı, okur hangi ayarın ne verdiğini görüyor; manşet kol
+spec'in değerleriyle koşuyor.
+
+## Düzeltmenin çarptığı duvar
+
+Şimdi bu yazının en önemli cümlesi, ve bir sınırlama cümlesi.
+
+Maruziyet **kardeşlerin** stoksuzluğunu ölçüyor. Option'ın kendi bedenlerinin
+stoksuzluğu maruziyete hiç girmiyor: o, hücrenin kendi sansürüdür ve bugünkü
+yöntemin stoklu gün süzgecinin işidir. Daha önemlisi, maruziyetten bağımsız
+ikame akışı **ölçülemiyor** — raporun sınırlar bölümü bunu bu cümleyle
+yazıyor. Yani iki kardeş aynı anda rafta dururken de müşteri birinden öbürüne
+geçmiş olabilir; maruziyet o geçişi görmez, çünkü maruziyet yalnız boşluğu
+ölçüyor.
+
+Dördüncü yazının bıraktığı ip buraya bağlanıyor. Bugünkü yöntem hücrenin
+kendi sansürünü ele alıyor; E2a ve E2b kardeş stoksuzluğunun bıraktığı izi
+arındırıyor. İkame akışının kendisi — hangi müşteri hangi üründen hangisine
+geçti — hiçbir kolda çözülmüş değil, bu veride çözülemez de.
+
+Bu yüzden iki düzeltmenin kazandığı yeri dar tutmak gerekiyor: ölçülen şey,
+eğrinin kardeş stoksuzluğundan arındırılmasının doğruluğu ne kadar
+oynattığıdır. "İkame sorunu çözüldü" cümlesi kurulamaz.
+
+## Sizin verinizde zor olan
+
+**Kardeş kümesini tanımlamak bir karardır, veri değil.** Burada kardeş, aynı
+alt kategori ve aynı fiyat segmentindeki option'lar. Sizin zincirinizde
+müşteri belki bedene göre, belki renge göre, belki de mağazadaki komşu rafa
+göre geçiyor. Kümeyi geniş kurarsanız maruziyet herkes için aynı çıkar ve
+ayırt etmez; dar kurarsanız örneklem biter.
+
+**Stoksuzluk tarihi geriye doğru yoktur.** Maruziyet, kardeşin o haftadaki
+stoksuz gününü bilmeyi gerektiriyor. Çoğu veri ambarı bugünkü stoğu tutar,
+geçmiş günlerin stok durumunu tutmaz. Bu sütunu bugün kurmaya başlarsanız
+elinizde bir yıl sonra kullanılabilir bir şey olur; geçmişe dönük
+kurtarılamaz.
+
+**Hızla ağırlıklamak ikinci bir model getiriyor.** Buradaki maruziyet,
+kardeşin taban penceresindeki hızını kullanıyor. O hız da bir ölçümdür ve
+kendi hatasını taşır; maruziyet dengesiz dağıldığı için (`0,112` medyan,
+`0,574` doksanıncı yüzdelik) ağırlıklamanın hatası doğrudan dilim sınırlarına
+geçer.
+
+**Ayarı sonuca bakarak seçme baskısı büyük olacak.** Yukarıdaki ızgarada dört
+kombinasyon dört ayrı sayı veriyor ve en iyisi sezona göre değişiyor. Kendi
+verinizde bir tek sezon olacak; o sezonda en iyi çıkan ayarı seçerseniz,
+ölçtüğünüz şey yöntemin başarısı değil ayarın o sezona uydurulmasıdır. Ayarı
+önceden sabitleyip ızgarayı yanında yayımlamak daha az tatmin edici ve daha
+dürüst.
+
+**Düzeltmenin yönü ölçüte bağlı kalacak.** Bu vakada E2a bir ölçütte
+iyileşti, öbüründe kötüleşti; E2b geç haftalarda geriledi. Tek bir ölçüt
+seçip ona göre karar verirseniz, seçtiğiniz ölçüt kolu seçmiş olur. Sonraki
+yazı tam bu sorunun en sert hâlini ölçüyor: doğruluk ölçütleriyle paranın
+aynı kolu seçip seçmediğini.
