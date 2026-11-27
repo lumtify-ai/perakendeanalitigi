@@ -79,10 +79,12 @@ değil, oran dizisi veriyor — tahmin de iki haftanın oranını kullanıyor. P
 ekranında gördüğü 0,596 bu dizinin indirim dönemi haftalarının ortalamasının,
 pencere haftalarının ortalamasına bölümüydü.
 
-İki düzeltmenin ne yaptığını ayırmak önemli. Stoklu gün sansürü kapatıyor: raf
-boş olduğu için eksik görünen hafta düzeliyor. Eşleşmiş zincir bileşim kaymasını
+Buraya kadar bugünkü yöntemin üç ayrı aleti geçti ve her biri başka bir sorunu
+kapatıyor. Stoklu gün süzgeci sansürü kapatıyor: raf boş olduğu için eksik
+görünen hafta düzeliyor. Karakter bölmesi haftanın karakterini kapatıyor:
+kampanyaya denk gelmiş hafta tepe görünmüyor. Eşleşmiş zincir bileşim kaymasını
 kapatıyor: hücrelerin tablodan düşmesi yüzünden eksik görünen hafta düzeliyor.
-İkisi ayrı sorun; biri çözülüp öteki çözülmezse eğri yine yanlış çıkar.
+Üçü ayrı sorun; biri çözülüp öteki çözülmezse eğri yine yanlış çıkar.
 
 ## Yedek düzeyler
 
@@ -104,9 +106,15 @@ gereken yer belli: bağın kaynağını tutan sütun.
 ## Satışı olduğu gibi çizmek
 
 Bütün bunların bir karşılaştırma kolu var: satışı hiç düzeltmeden, ham haftalık
-satışı eğri saymak. Bu dizide ona E0 diyoruz. E0 bir öneri değil, taban
-çizgisi: bugünkü yöntemin — ona da E1 diyoruz — iki düzeltmesinin neyi
-kazandırdığını göstermek için duruyor.
+satışı eğri saymak. Bu dizide ona E0, bugünkü yönteme E1 diyoruz. E0 bir öneri
+değil, taban çizgisi.
+
+E0 ile E1 üç yerde ayrılıyor ve üçünü birlikte saymak gerekiyor. E0 stoksuz
+günleri de içeren ham tabloyu kullanıyor; satışı karaktere bölmüyor; ve bağı
+eşleştirmeden kuruyor — grubun o haftadaki bütün satışını bütün günlerine bölüp
+ardışık iki haftanın oranını alıyor. Üçüncüsü kolun etiketinde yazmaz ama
+mekanizması yukarıda anlattığım şeydir: hücreleri tek potada toplayan bir bağ,
+hızlı satan hücre tükendiğinde kayar.
 
 Ölçüt şu: eğrinin bir haftadaki oranının gerçeğin aynı haftadaki oranına
 bölümü 1'den ne kadar sapıyor; sapmalar o grubun o haftadaki gerçek talebiyle
@@ -122,19 +130,30 @@ değil. E0 eksik tahmin ediyor — AW24'te evre 1 yanlılığı 0,558 — ve asi
 ölçüt onu kolluyor; E1 fazla tahmin ediyor (1,202) ve asimetrik ölçüt onu
 cezalandırıyor. İki sütunu birlikte okumadan E0 hakkında hiçbir cümle kurulmaz.
 
-Sonuç olarak stoksuzluğu ve karakteri düzeltmek hatayı belirgin biçimde
-küçültüyor. Ama bir şeyi düzeltmiyor: E1 indirim döneminde fazla tahmin etmeye
-devam ediyor. AW24'te E1'in evre 2 yanlılığı 1,501. Bu havuz düzeyinde bir
-sayı, tek bir hücrenin değil; Pelin'in kazağı aynı yanlılığın bir hücrede en
-açık göründüğü örnekti. İlginç olan şu: aynı sezonda E0'ın evre 2 yanlılığı 1'e
-daha yakın (1,206). SS25'te tersi oluyor: E0 1,963, E1 1,070; evre 1'de de E0
-0,867, E1 1,037.
+Fark büyük; ama bu farkın **ne kadarının hangi aletten** geldiği ölçülmedi. Üç
+alet aynı anda değişiyor ve vaka E0 ile E1 arasındaki farkı bileşenlerine
+ayırmıyor. Söylenebilen şey toplamdır; "stoklu gün şu kadarını getirdi"
+diyemiyoruz.
+
+Bir şeyi de düzeltmiyor: E1 indirim döneminde fazla tahmin etmeye devam ediyor.
+AW24'te E1'in evre 2 yanlılığı 1,501 — bütün alt kategoriler birlikte
+tartıldığında çıkan bir sayı, tek bir hücrenin değil; Pelin'in kazağı aynı
+yanlılığın bir hücrede en açık göründüğü örnekti. Aynı sezonda E0'ın evre 2
+yanlılığı ise 1'e daha yakın: 1,206. SS25'te tersi oluyor: E0 1,963, E1 1,070;
+evre 1'de de E0 0,867, E1 1,037.
 
 Buradan "E0 daha iyiymiş" çıkmıyor — birleşik ölçütlerde E1 her iki sezonda da
-E0'ın epey önünde. Çıkan şu: düzeltme hatanın büyük kısmını alıyor, geriye
-kalan kısım ise yönlü bir yanlılık ve mevsime göre işaret değiştiriyor. Yani
-E1'in kalan hatası "gürültü" değil; bir yerden geliyor. Sonraki yazı o yeri
-soruyor.
+E0'ın epey önünde. Çıkan iki şey var ve ikisini karıştırmamak gerekiyor.
+
+**E1'in kalan hatası yönlü, ve yönü mevsime göre değişmiyor.** İki sezonun
+ikisinde de, iki evrenin ikisinde de yanlılığı 1'in üstünde: yukarıdaki dört
+sayı da bunu söylüyor. Yani E1 kışın da yazın da, tam fiyatta da indirimde de
+fazla tahmin ediyor. Mevsime göre değişen şey büyüklüğü.
+
+**İşaret değiştiren şey E0 ile E1'in farkı.** Rapor bu farkı ayrı basıyor: evre
+2 yanlılığı farkı AW24'te −0,295, SS25'te +0,893. Yani kışın E0 bu tek ölçütte
+E1'den daha az yanlı, yazın çok daha fazla. Tek bir sezonun tek bir sütunundan
+kol sıralaması kurulmamasının sebebi tam olarak bu.
 
 ## Sizin verinizde zor olan
 
@@ -164,5 +183,8 @@ fark, ancak "bu hafta rafta hiç durmadı" satırını üretebiliyorsanız gör�
 sıfır olarak değil, yokluk olarak durur. Neyi düştüğünüzü sayamazsanız
 düzeltmenin ne kadar iş yaptığını da ölçemezsiniz.
 
-Sonraki yazıda kalan yanlılığın nereden geldiğine bakıyoruz: gerçeğin düşüşü
-hangi parçalardan yapılmış ve bugünkü yöntem onların kaçını görüyor?
+Sonraki yazı E1'in kalan hatasının **yerini** aramıyor; bu vaka o soruyu
+dürüstçe cevaplayamıyor, çünkü kollar tek bir eğri üretiyor ve hatayı
+bileşenlere paylaştırmanın bir yolu yok. Kola bağlı tek sayı yanlılıktır.
+Cevaplanabilen soru şu: gizli gerçeğin indirim dönemindeki düşüşü hangi
+parçalardan yapılmış ve salt bir yaşam eğrisinin kaçıracağı çarpan ne kadar?
