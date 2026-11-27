@@ -18,6 +18,7 @@ import json
 import re
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -154,6 +155,115 @@ def test_sirala_basilan_oranlardan_ve_option_basina_tek():
 
 
 # ---------------------------------------------------------------------------
+# Sahne kaydı (raporun SAHNE bölümünün girdisi)
+# ---------------------------------------------------------------------------
+
+
+def egilim_dalgali(hucreler: dict) -> hakem.Egilim:
+    """`{(option, mağaza, dalga): {hafta: (gun, lam0, lam0_egilim)}}` → enjekte edilebilir `Egilim`."""
+    satir = []
+    for (opt, mag, dalga), haftalar in hucreler.items():
+        for hafta, (gun, lam0, egilim) in haftalar.items():
+            satir.append({"option_id": opt, "magaza_id": mag, "dalga": int(dalga),
+                          "alt_kategori": ALT, "ust_kategori": UST, "hafta": hafta, "gun": gun,
+                          "lam0": lam0, "lam0_egilim": egilim})
+    return hakem.Egilim(pd.DataFrame(satir), {"sezon": "AW24"})
+
+
+def egri_dalgali(carpanlar: list[float], dalgalar=(1, 2)) -> pd.DataFrame:
+    return pd.DataFrame([{"sezon_tipi": "AW", "duzey": "alt_kategori", "grup": ALT, "dalga": d,
+                          "hafta": h, "carpan": c, "kaynak": "alt_kategori"}
+                         for d in dalgalar for h, c in enumerate(carpanlar)])
+
+
+def hucre(carpan: float = 1.0, olcek: float = 1.0) -> dict:
+    """`DUSEN`in evre 2 eğilimini `carpan` ile ölçekler (gerçek oran, yani **fazla** değişir) ve
+    hücrenin bütün λ0'ını `olcek` ile büyütür (fazla beklenen **adet** değişir, oranlar değişmez).
+    Küçük `carpan` = gerçek daha düşük = fazla daha büyük."""
+    return {h: (g, l * olcek, e * olcek * (carpan if h >= 4 else 1.0))
+            for h, (g, l, e) in DUSEN.items()}
+
+
+# Enjekte edilen havuz: dalga 1'de üç option, dalga 2'de iki option, her option iki mağazada.
+# `carpan` küçükten büyüğe sıralanırsa fazla büyükten küçüğe gider: sahne A1 olmalı (en küçük
+# çarpan), ve mağazalar arasında oran aynı, adet `olcek` ile değişiyor.
+HAVUZ = {("A1", "M001", 1): hucre(0.2, 3.0), ("A1", "M002", 1): hucre(0.2, 1.0),
+         ("A2", "M001", 1): hucre(0.5, 2.0), ("A2", "M002", 1): hucre(0.5, 1.0),
+         ("A3", "M001", 1): hucre(0.9, 2.0), ("A3", "M002", 1): hucre(0.9, 1.0),
+         ("B1", "M001", 2): hucre(0.4, 2.0), ("B1", "M002", 2): hucre(0.4, 1.0),
+         ("B2", "M001", 2): hucre(0.7, 2.0), ("B2", "M002", 2): hucre(0.7, 1.0)}
+EVRELER_IKI = {1: EVRE, 2: EVRE}
+EGRI_IKI = egri_dalgali([1.0, 1.0, 1.0, 1.0, 0.8, 0.8, 0.8])
+
+
+def test_hucre_haftalari_cizelgenin_ozetlerini_veriyor():
+    """Haftalık tablo ile çizelge satırı **aynı hesaptan** gelir (tek kod yolu): elle hesaplanan
+    haftalar (gerçek oran 0,5 · 0,2 · 0,1; E1 0,8) çizelgenin bastığı özetleri yeniden kurar.
+    Haftalık adet = fazla × pencere günlük λ0 (25) × haftanın günü (7)."""
+    e = egilim_tablosu({("OPT1", "M001"): DUSEN})
+    h = hikaye.hucre_haftalari(e, EGRI, "OPT1", "M001", 1, evreler=EVRELER)
+    assert list(h.columns) == list(hikaye.HAFTA_SUTUNLARI)
+    assert list(h["hafta"]) == [4, 5, 6]
+    assert list(h["gun"]) == [7.0, 7.0, 7.0]
+    assert list(h["e1_oran"]) == [0.8, 0.8, 0.8]
+    assert list(h["gercek_oran"]) == [0.5, 0.2, 0.1]
+    assert list(h["fazla"]) == [0.3, 0.6, 0.7]
+    assert list(h["fazla_beklenen_adet"]) == [52.5, 105.0, 122.5]
+    c = hikaye.sahne_cizelgesi(e, EGRI, evreler=EVRELER).iloc[0]
+    assert sum(h["fazla_beklenen_adet"]) == 280.0 == c["fazla_beklenen_adet"]
+    assert int(c["ustte_hafta"]) == int((h["fazla"] > 0).sum()) == 3
+    assert int(c["hafta"]) == int(h.loc[h["fazla"].idxmax(), "hafta"]) == 6
+    assert c["pencere_gun"] == 14.0 and c["evre2_gun"] == 21.0
+
+
+def test_yuzdelik_numpy_tanimiyla_ayni_ve_komsulardan_kurulabilir():
+    """Yüzdelik tanımı **basılı**: sıralı dizide doğrusal aradeğerleme (`numpy.percentile`in
+    varsayılanı). Komşu iki sıra istatistiği ve ağırlık kayda giriyor, böylece rapor yüzdeliği
+    ikinci bir yoldan (aritmetikle) yeniden kurabiliyor."""
+    x = [0.1, 0.25, 0.3, 0.44, 0.5, 0.55, 0.6, 0.62]
+    for q in hikaye.YUZDELIKLER:
+        p, komsu = hikaye._yuzdelik(sorted(x), q)
+        assert p == pytest.approx(float(np.percentile(x, q)))
+        assert komsu["alt"] + komsu["agirlik"] * (komsu["ust"] - komsu["alt"]) == pytest.approx(p)
+        assert komsu["alt"] <= p <= komsu["ust"]
+
+
+def test_kayit_sahnesi_aday_listesinin_basi_ve_havuzu_olcuyor():
+    """Kayıt (`cikti/sahne.json`'un içeriği) iki ayrı yoldan üretilmiş iki kopya taşır: `sahne`
+    bloğu çizelgeden bulunur, `adaylar` listesi `sirala`nın çıktısıdır — rapor ikisini karşılaştırır.
+    Havuz ölçümleri de buradan gelir: dalga hücreleri alt kategoriyi toplar."""
+    e = egilim_dalgali(HAVUZ)
+    cizelge = hikaye.sahne_cizelgesi(e, EGRI_IKI, evreler=EVRELER_IKI)
+    adaylar = hikaye.sirala(hikaye.dersi_tasiyanlar(cizelge)).head(5)
+    adaylar = adaylar.assign(ad=[f"{x} Kazak" for x in adaylar["option_id"]],
+                             magaza_ad=[f"Mağaza {x}" for x in adaylar["magaza_id"]])
+    bas = adaylar.iloc[0]
+    haftalar = hikaye.hucre_haftalari(e, EGRI_IKI, bas["option_id"], bas["magaza_id"],
+                                      int(bas["dalga"]), evreler=EVRELER_IKI)
+    k = hikaye.kayit(adaylar, cizelge, haftalar, yol=0, sezon="AW24", evre=EVRE)
+    assert k["sahne"]["option_id"] == "A1" and k["sahne"]["magaza_id"] == "M001"
+    assert k["sahne"]["option_id"] == k["adaylar"][0]["option_id"]
+    assert k["sahne"]["magaza_id"] == k["adaylar"][0]["magaza_id"]
+    assert k["sahne"]["e1_oran"] == k["adaylar"][0]["e1_oran"]
+    assert k["sahne"]["gercek_oran"] == k["adaylar"][0]["gercek_oran"]
+    assert len(k["haftalar"]) == 3 and k["sahne"]["evre2_hafta"] == 3
+    assert k["kod"] == hikaye.kod_ozeti() and k["sezon"] == "AW24" and k["yol"] == 0
+    assert k["alt_kategori"] == hikaye.ALT_KATEGORI and k["egri_kolu"] == hikaye.EGRI_KOLU
+    assert k["sahne"]["pencere_araligi"] == [0, 2] and k["sahne"]["evre2_araligi"] == [4, 7]
+    konum = k["konum"]
+    assert konum["havuz"]["hucre"] == 10 == sum(d["hucre"] for d in konum["dalgalar"])
+    assert [d["dalga"] for d in konum["dalgalar"]] == [1, 2]
+    assert konum["option"]["option_id"] == "A1" and konum["option"]["hucre"] == 2
+    # Aynı option'ın iki mağazası aynı oranı, farklı adedi taşır (mağaza yalnız ölçeği değiştirir)
+    assert konum["option"]["en_az_fazla"] == konum["option"]["en_cok_fazla"]
+    assert konum["option"]["en_az_adet"] < konum["option"]["en_cok_adet"]
+    for q in hikaye.YUZDELIKLER:
+        p = konum["havuz"]["yuzdelik"][str(q)]
+        assert konum["havuz"]["medyan_fazla"] <= p <= konum["havuz"]["en_cok_fazla"]
+        assert konum["havuz"]["yuzdelik_ustu"][str(q)] >= 1
+
+
+# ---------------------------------------------------------------------------
 # Gerçek ölçüm
 # ---------------------------------------------------------------------------
 
@@ -193,6 +303,27 @@ def test_sahne_dersi_tasir():
     assert len(uygun) < len(cizelge)
     for satir in hikaye.sirala(uygun, tek_option=False).itertuples():
         assert satir.e1_oran > satir.gercek_oran and satir.fazla_beklenen_adet >= 1, satir
+
+
+@veri
+@pytest.mark.skipif(not (KOK / "cikti" / hikaye.SAHNE_ADI).is_file(),
+                    reason=_rapor_yok(f"cikti/{hikaye.SAHNE_ADI}'ın SAHNE bölümünün bastığı sahnenin "
+                                      "gerçekten `sahne_adaylari`nın ilk adayı olduğu"))
+def test_sahne_kaydi_adaylarin_ilkini_tasiyor():
+    """**Raporun SAHNE bölümünün dayandığı iddia.** Yayımlanan kayıt (`cikti/sahne.json`), gerçek
+    ölçümde `hikaye.sahne_adaylari`nın **ilk** adayını taşımalı: kayıt yeniden hesaplanır ve
+    diskteki kayıtla karşılaştırılır. Rapor kaydın içinde iki kopyayı karşılaştırıyor; burada
+    kaydın kendisinin canlı ölçümle aynı olduğu sınanıyor."""
+    diskte = json.loads((KOK / "cikti" / hikaye.SAHNE_ADI).read_text(encoding="utf-8"))
+    yeniden = hikaye.sahne_kaydi(yol=diskte["yol"], sezon=diskte["sezon"])
+    assert yeniden == diskte, "cikti/sahne.json yeniden üretilince değişti (elle düzenlenmiş olabilir)"
+    adaylar = hikaye.sahne_adaylari(yol=diskte["yol"], sezon=diskte["sezon"], n=5)
+    bas = adaylar.iloc[0]
+    assert diskte["sahne"]["option_id"] == bas["option_id"], diskte["sahne"]
+    assert diskte["sahne"]["magaza_id"] == bas["magaza_id"], diskte["sahne"]
+    assert diskte["sahne"]["e1_oran"] == bas["e1_oran"]
+    assert diskte["sahne"]["gercek_oran"] == bas["gercek_oran"]
+    assert diskte["sahne"]["fazla_beklenen_adet"] == int(bas["fazla_beklenen_adet"])
 
 
 # ---------------------------------------------------------------------------

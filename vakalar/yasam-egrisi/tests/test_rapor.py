@@ -102,9 +102,12 @@ def test_turkce_bicim(kurulu):
 
 
 def test_bolum_adlari_ve_sirasi(kurulu):
-    """Bölümler planın adlandırdığı altısı, bu sırayla (yazılar bölüm adıyla atıf yapar)."""
-    assert [ad for ad, _ in rapor.BOLUMLER] == ["KEŞİF", "DOĞRULUK", "AYRIŞTIRMA", "PARA", "KONTROL",
-                                                "SINIRLAR"]
+    """Bölümler planın adlandırdığı altısı artı SAHNE, bu sırayla (yazılar bölüm adıyla atıf yapar).
+
+    SAHNE **DOĞRULUK'tan sonra**: sahnenin alt kategorisinin gerekçesi (F4) DOĞRULUK'taki
+    `kol × alt kategori` tablosudur ve SAHNE'nin önsözü ona geriye dönük atıf yapar."""
+    assert [ad for ad, _ in rapor.BOLUMLER] == ["KEŞİF", "DOĞRULUK", "SAHNE", "AYRIŞTIRMA", "PARA",
+                                                "KONTROL", "SINIRLAR"]
     ortam, _ = kurulu
     metin = metin_al(ortam)
     yerler = [metin.index(f"=== {ad} ===") for ad, _ in rapor.BOLUMLER]
@@ -520,6 +523,133 @@ def test_ayristirma_carpimlari_basilan_hucrelerden_kuruluyor(kurulu):
     tanımı yoktu ve basılan satırdan türetilemiyordu. İkisi de artık basılan hücrelerden kurulur."""
     ortam, _ = kurulu
     ayristirma_carpimlarini_dogrula(rapor.yaz(ortam))
+
+
+# ---------------------------------------------------------------------------
+# SAHNE
+# ---------------------------------------------------------------------------
+
+
+def _sahne_tablosu(blok: str, basliklar: list[str]) -> list[list[float]]:
+    """Bloğun tablosunun veri satırları (başlık satırından sonraki, sayı taşıyan satırlar)."""
+    satirlar = blok.splitlines()
+    i = [n for n, x in enumerate(satirlar) if x.split() == basliklar][0]
+    cikti = []
+    for satir in satirlar[i + 1:]:
+        p = satir.split()
+        if not p or not re.fullmatch(r"[+−]?[\d.]*,?\d+", p[0]):
+            break
+        cikti.append([_sayi(x) for x in p if re.fullmatch(r"[+−]?[\d.]*,?\d+", x)])
+    return cikti
+
+
+def test_sahne_haftalik_tablosu_kendi_aritmetigini_tasiyor(kurulu):
+    """**Bu bölümün en çok ısıran satırı.** Haftalık tablo "fazla = E1 − gerçek" diyor ve `fazla`
+    sütununu **kayıttan** basıyor (raporun kendi çıkarmasını basmak sütunu tanım gereği tutarlı
+    yapar ve iddiayı boşaltırdı). Basılan iki hücreden kurulan fark o sütunun kendisi olmalı: ham
+    değerlerden yuvarlanan bir fark gözle farklı çıkıyor (ölçülen raporda hafta 16: ham 0,6125 →
+    0,613, basılan hücrelerle 0,815 − 0,203 = 0,612; fikstürde aynı ayrışma hafta 4'te var).
+    Hücre özeti de haftalardan kurulabilmeli."""
+    ortam, _ = kurulu
+    metin = rapor.yaz(ortam)
+    blok = _blok(metin, "SAHNE", "sahnenin evre 2 haftaları")
+    basliklar = ["hafta", "stoklu", "gün", "E1", "oranı", "gerçek", "oran", "fazla", "fazla",
+                 "beklenen", "adet"]
+    satirlar = _sahne_tablosu(blok, basliklar)
+    assert len(satirlar) >= 3, blok
+    for hafta, gun, e1, gercek, fazla, adet in satirlar:
+        assert fazla == rapor.fark(gercek, e1, 3), (hafta, e1, gercek, fazla)
+        assert gun == rapor.yuv(gun, 0), (hafta, gun, "stoklu gün tam sayı basılmalı")
+        assert adet >= 0
+    # Özet bloğundaki iki oran haftalardan kurulabiliyor (gün ağırlıklı / düz ortalama)
+    ozet = _blok(metin, "SAHNE", "sahne: kimlik ve özet")
+    e1_ozet = [float(x.split()[-1].replace(".", "").replace(",", "."))
+               for x in ozet.splitlines() if x.strip().startswith("E1 oranı")][0]
+    gercek_ozet = [float(x.split()[-1].replace(".", "").replace(",", "."))
+                   for x in ozet.splitlines() if x.strip().startswith("gerçek oran")][0]
+    gunler = [r[1] for r in satirlar]
+    agirlikli = sum(g * r[3] for g, r in zip(gunler, satirlar)) / sum(gunler)
+    duz = sum(r[2] for r in satirlar) / len(satirlar)
+    assert abs(agirlikli - gercek_ozet) <= rapor.ORAN_ORTALAMA_BANDI, (agirlikli, gercek_ozet)
+    assert abs(duz - e1_ozet) <= rapor.ORAN_ORTALAMA_BANDI, (duz, e1_ozet)
+    # Blok bandı **basıyor** (eşitlik iddia eden her blok bandını basar)
+    assert rapor.s(rapor.ORAN_ORTALAMA_BANDI, 3) in blok, blok[:900]
+
+
+def test_sahne_aday_listesi_basiliyor_ve_siralama_kurulabiliyor(kurulu):
+    """Sahnenin "aday listesinin başı" olduğu korunumla çivili; **okuyucu** da görmeli: aday listesi
+    basılır ve `fazla` sütunu listenin kendi iki oranından kurulur, yani sıralama elle yeniden
+    kurulabilir. Sahne ilk satırdır."""
+    ortam, kayit = kurulu
+    metin = rapor.yaz(ortam)
+    blok = _blok(metin, "SAHNE", "aday listesi")
+    sahne = kayit["sahne"]["sahne"]
+    satirlar = _sahne_tablosu(blok, ["sıra", "option", "ad", "mağaza", "en", "fazla", "veren",
+                                     "hafta", "E1", "oranı", "gerçek", "oran", "fazla", "fazla",
+                                     "beklenen", "adet"])
+    assert len(satirlar) == len(kayit["sahne"]["adaylar"]), blok
+    # Sıralamanın kendisi: `fazla` sütunu kaydın iki oranından kurulduğu için sütunun **azalan**
+    # olması kaydın sırasının iddiasıdır (sırası bozuk bir kayıt burada düşer)
+    fazlalar = [satir[4] for satir in satirlar]
+    assert fazlalar == sorted(fazlalar, reverse=True), fazlalar
+    ilk = [x for x in blok.splitlines() if x.strip().startswith("1 ")][0]
+    assert sahne["option_id"] in ilk and sahne["magaza_id"] in ilk, ilk
+    # İlk adayın hesaplanan fazlası, özet bloğunun **kayıttan** bastığı fazlanın kendisi: iki ayrı
+    # blok, iki ayrı köken (aday listesinin oranları ↔ çizelge satırının `fazla` alanı)
+    ozet = _blok(metin, "SAHNE", "sahne: kimlik ve özet")
+    ozet_fazla = [_sayi(x.split()[-1]) for x in ozet.splitlines()
+                  if x.strip().startswith("fazla (E1 − gerçek)")][0]
+    assert fazlalar[0] == ozet_fazla, (fazlalar[0], ozet_fazla)
+
+
+def test_sahne_havuzu_ve_yuzdelikleri_tanimli(kurulu):
+    """Havuz sayıları **tanımıyla** basılır: dalga hücreleri havuzu toplar, medyanın tanımı yazılı ve
+    yüzdeliğin tanımı (doğrusal aradeğerleme) ile komşu sıra istatistikleri basılı — yoksa okuyucu
+    0,444'ü raporun hiçbir satırından yerine koyamaz."""
+    ortam, kayit = kurulu
+    metin = rapor.yaz(ortam)
+    havuz_blok = _blok(metin, "SAHNE", f"{rapor.hikaye.ALT_KATEGORI} havuzu")
+    satirlar = _sahne_tablosu(havuz_blok, ["dalga", "hücre", "option", "mağaza", "en", "az",
+                                           "fazla", "medyan", "fazla", "en", "çok", "fazla",
+                                           "medyan", "fazla", "beklenen", "adet"])
+    assert len(satirlar) == len(kayit["sahne"]["konum"]["dalgalar"]), havuz_blok
+    havuz_satiri = [x for x in havuz_blok.splitlines() if x.strip().startswith("havuz ")][0]
+    hucre = int(havuz_satiri.split()[1].replace(".", ""))
+    assert sum(int(r[1]) for r in satirlar) == hucre, (satirlar, hucre)
+    assert "ortadaki iki değerin ortalaması" in havuz_blok
+    yer = _blok(metin, "SAHNE", "sahnenin havuzdaki yeri")
+    assert "doğrusal aradeğerleme" in yer
+    assert "komşu alt" in yer and "ağırlık" in yer and "sıra" in yer
+    for q in rapor.hikaye.YUZDELIKLER:
+        assert f"\n  {q}  " in yer or f"\n  {q} " in yer, (q, yer)
+
+
+def test_sahne_prozası_nicelik_iddia_etmiyor(kurulu):
+    """SAHNE'nin **basılan** cümlelerinde kodun hesaplamadığı nicelik olmamalı (efsane bloğundaki
+    yasak aynı kökle burada da geçerli): "çoğu hücre", "hepsi", "biri" gibi bir niteleme ölçülmemiş
+    bir dağılım iddiasıdır. Yerindeki niteleme (`kümenin en büyüğü`, `medyanın üstünde`) **koddan**
+    gelir: basılan medyan ve uçlarla karşılaştırılarak hesaplanır."""
+    ortam, _ = kurulu
+    metin = rapor.yaz(ortam)
+    bolum = metin.split("=== SAHNE ===")[1].split("\n=== ")[0]
+    for satir in bolum.splitlines():
+        m = UYELIK_SAYISI.search(satir)
+        assert not m, (m.group(0), satir)
+    # Ölçülen niteleme basılı olmalı, yoksa test yalnız sessizliği ödüllendirir
+    assert "Ölçülen yer:" in bolum
+    assert ("kümenin en büyüğü" in bolum or "medyanın üstünde" in bolum
+            or "medyanın altında" in bolum or "kümenin en küçüğü" in bolum), bolum
+
+
+def test_sahne_kaydi_tazeligi_denetleniyor(ortam):
+    """Eski ya da başka ölçekte yazılmış bir sahne kaydı reddedilir (eski sahne hikâye yazısına
+    girmesin); kayıt hiç yoksa rapor **yazılmaz**."""
+    sr.yaz(Path(ortam.cikti), analiz_kodu=analiz.kod_ozeti())
+    (Path(ortam.cikti) / rapor.hikaye.SAHNE_ADI).unlink()
+    with pytest.raises(rapor.Eksik) as hata:
+        rapor.yaz(ortam)
+    assert rapor.hikaye.SAHNE_ADI in str(hata.value)
+    assert not (Path(ortam.cikti) / rapor.RAPOR_ADI).exists()
 
 
 def test_yol_medyani_bes_yolu_basiyor(kurulu):
@@ -1108,6 +1238,7 @@ def test_sahte_kayit_gercegin_sekliyle_ayni():
 GERCEK_RAPOR = Path(__file__).resolve().parents[1] / "cikti" / "rapor.txt"
 GERCEK_ANALIZ = Path(__file__).resolve().parents[1] / "cikti" / "analiz.json"
 GERCEK_KALIBRASYON = Path(__file__).resolve().parents[1] / "cikti" / "kalibrasyon.json"
+GERCEK_SAHNE = Path(__file__).resolve().parents[1] / "cikti" / rapor.hikaye.SAHNE_ADI
 # Yayımlanacak manşet sayıları (ölçülen kayıttan; yazılar bunları alıntılayacak). Izgara yeniden
 # koşulup bu sayılar değişirse test **yüksek sesle** düşsün: yazıdaki sayı sessizce eskimesin.
 # Ölçüm **pinlenmez**: ızgara meşru olarak yeniden koşulduğunda testin kırmızıya dönmesi, en kolay
@@ -1117,17 +1248,18 @@ GERCEK_KALIBRASYON = Path(__file__).resolve().parents[1] / "cikti" / "kalibrasyo
 
 
 @pytest.mark.skipif(not (GERCEK_KAYIT.is_file() and GERCEK_ANALIZ.is_file()
-                         and GERCEK_KALIBRASYON.is_file()),
-                    reason="cikti/oyun.json ya da analiz.json yok (`cikti/` .gitignore'da): GERÇEK "
-                           "kayıtla raporun basılabildiği ve manşet medyanlarının basıldığı "
-                           "DENETLENMEDİ; korunum tabanları yalnız sahte kayıtla sınanıyor")
+                         and GERCEK_KALIBRASYON.is_file() and GERCEK_SAHNE.is_file()),
+                    reason="cikti/oyun.json, analiz.json ya da sahne.json yok (`cikti/` "
+                           "gitignore'da): GERÇEK kayıtla raporun basılabildiği ve manşet "
+                           "medyanlarının basıldığı DENETLENMEDİ; korunum tabanları yalnız sahte "
+                           "kayıtla sınanıyor")
 def test_gercek_rapor_korunumlari_gecer(tmp_path):
     """**Izgara bitti: ölçülen kayıtla rapor gerçekten basılabiliyor.** Girdiler `tmp_path`e
     kopyalanır (test gerçek `cikti/rapor.txt`'i ezmesin) ve rapor orada üretilir: bütün korunumlar
     tutmalı, taban dolmalı ve yayımlanacak manşet sayıları kayıttakilerle aynı çıkmalı."""
     cikti = tmp_path / "cikti"
     cikti.mkdir()
-    for ad in ("oyun.json", "analiz.json", "kalibrasyon.json"):
+    for ad in ("oyun.json", "analiz.json", "kalibrasyon.json", rapor.hikaye.SAHNE_ADI):
         shutil.copy2(GERCEK_KAYIT.parent / ad, cikti / ad)
     ortam = md_oyun.Ortam(olcek="tam", onbellek=tmp_path / "k", cikti=cikti,
                           ogrenme=tmp_path / "o")

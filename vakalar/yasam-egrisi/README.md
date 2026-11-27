@@ -31,13 +31,16 @@ koşulmuşsa yol-Lumoda koşuları, öğrenme önbelleği ve `kalibrasyon.json` 
     PYTHONIOENCODING=utf-8 .venv/Scripts/python -m yasam_egrisi.oyun dogruluk  # cikti/oyun.json
     PYTHONIOENCODING=utf-8 .venv/Scripts/python -m yasam_egrisi.oyun para      # cikti/oyun.json
     PYTHONIOENCODING=utf-8 .venv/Scripts/python analiz.py                      # cikti/analiz.json
+    PYTHONIOENCODING=utf-8 .venv/Scripts/python -m yasam_egrisi.hikaye         # cikti/sahne.json
     PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py                       # cikti/rapor.txt
     PYTHONIOENCODING=utf-8 .venv/Scripts/python senaryolar.py                  # demo JSON (rapordan)
     PYTHONIOENCODING=utf-8 .venv/Scripts/python sayi_denetimi.py               # yazıdaki sayılar
 
 `cikti/rapor.txt` dizinin tek doğruluk kaynağıdır: demo dosyası (`senaryolar.py`) ve yazılar
 sayılarını oradan alır, `sayi_denetimi.py` bunu zorlar. Hikâyenin sahnesi
-`yasam_egrisi.hikaye.sahne_adaylari()` ile seçilir (ölçüm tarafı: gizli gerçeği okur).
+`yasam_egrisi.hikaye.sahne_adaylari()` ile seçilir (ölçüm tarafı: gizli gerçeği okur);
+`python -m yasam_egrisi.hikaye` seçilen sahneyi, evre 2 haftalarını ve sahnenin Kazak havuzundaki
+yerini `cikti/sahne.json`'a yazar ve raporun SAHNE bölümü oradan basılır (rapor veri okumaz).
 
 ## Testler
 

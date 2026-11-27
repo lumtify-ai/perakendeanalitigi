@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from yasam_egrisi import hakem, olcutler, oyun, sabitler
+from yasam_egrisi import hakem, hikaye, olcutler, oyun, sabitler
 
 SUTUN = ["sezon_tipi", "duzey", "grup", "dalga", "hafta", "carpan", "kaynak"]
 ALTLAR = (("Kazak", "Üst Giyim", 1, 4.0), ("Kazak", "Üst Giyim", 2, 3.0),
@@ -373,6 +373,93 @@ def kalibrasyon_kaydi(olcum_kodu: str = OLCUM_KODU) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Sahne kaydı (cikti/sahne.json)
+# ---------------------------------------------------------------------------
+
+# Enjekte edilen havuz, **gerçek** `hikaye` koduyla ölçülür (doğruluk kaydının `olcutler.dogruluk`
+# ile ölçüldüğü gibi): raporun okuduğu her alan adı ve her kimlik kaydı yazan koddan gelir.
+# Pencere hafta 0–1, evre 1 hafta 3, evre 2 hafta 4–6 (yarı açık aralıklar); pencerenin günlük
+# eğilim hızı 10, günlük λ0 hızı 25 (ikisi birbirinin sabit katı DEĞİL).
+SAHNE_EVRE = olcutler.Evre(pencere=(0, 2), evre1=(3, 4), evre2=(4, 7))
+# Evre 2'nin ortasındaki hafta yalnız **bir** gün stoklu (o yüzden günlük hızı yüksek): gerçek
+# oranın `gün ağırlıklı` ortalama olduğu ancak eşit olmayan günlerde ölçülebilir — bütün haftalar
+# 7 günse ağırlıklı ortalama düz ortalamanın kendisidir ve ağırlığı düşüren bir mutasyon fikstürde
+# ayırt edilemez (ölçülen raporda bütün haftalar 7 gün: orada ayrım yapılamıyor).
+SAHNE_TABAN = {0: (7, 140.0, 70.0), 1: (7, 210.0, 70.0), 2: (7, 140.0, 70.0), 3: (7, 140.0, 70.0),
+               4: (7, 70.0, 35.0), 5: (1, 28.0, 14.0), 6: (7, 14.0, 7.0)}
+SAHNE_ALT, SAHNE_UST = "Kazak", "Üst Giyim"
+SAHNE_MAGAZALAR = (("M001", 3.0), ("M002", 2.0), ("M003", 1.0))
+# Mağaza başına çarpan kayması: `0,0054 + 0,013 · i`. Kaymanın **sıfır olmaması** gerekiyor, yoksa
+# oranlar üç ondalıkta tam çıkar ve haftalık `fazla`yı HAM değerlerden hesaplayan bir uygulama
+# basılan hücrelerin farkıyla aynı sayıyı verir: fikstür o mutasyonu ayırt edemez. 0,0054 sahnenin
+# hücresinde hafta 4'ü yuvarlama sınırının (0,xxx5) üstüne taşıyor — ham fark 0,613, basılan
+# hücrelerin farkı 0,612 (ölçülen gerçek raporda da aynı ayrışma var: hafta 16).
+SAHNE_KAYMA = (0.0054, 0.013)
+# option → (dalga, evre 2 eğilim çarpanı). Çarpan küçükse gerçek düşük, yani **fazla** büyük.
+# `KZK9`un çarpanı 4: gerçek E1'in ÜSTÜNDE kalıyor (fazla negatif) ve havuzda sayılıyor ama aday
+# olamıyor. `KZK0` çarpanı en küçük ama hücresi mikroskobik (adet 0): aday süzgeci onu da düşürür,
+# yani sahne havuzun en büyük fazlası DEĞİL — kaydın `sahne` araması gerçekten iş yapıyor.
+SAHNE_OPTIONLARI = (("KZK1", 1, 0.25), ("KZK2", 1, 0.50), ("KZK3", 1, 0.80),
+                    ("KZK4", 2, 0.20), ("KZK5", 2, 0.45), ("KZK6", 2, 0.75),
+                    ("KZK7", 3, 0.30), ("KZK8", 3, 0.60), ("KZK9", 3, 4.00))
+SAHNE_MIKRO = ("KZK0", 1, 0.15, 0.0005)
+
+
+def _sahne_hucresi(carpan: float, olcek: float, kayma: float = 0.0) -> dict:
+    """Hafta → (gün, λ0, λ0 eğilimi): evre 2 eğilimi `carpan + kayma` ile ölçeklenir (gerçek oran,
+    yani fazla değişir), bütün λ0 `olcek` ile büyür (fazla beklenen adet değişir, oranlar
+    değişmez). `kayma` mağaza başına küçük bir fark verir: yüzdeliklerin komşuları eşit çıkmasın,
+    yoksa aradeğerleme ağırlığını bozan bir mutasyon fikstürde ayırt edilemez."""
+    return {h: (g, l * olcek, e * olcek * (carpan + kayma if h >= 4 else 1.0))
+            for h, (g, l, e) in SAHNE_TABAN.items()}
+
+
+def sahne_egilimi() -> hakem.Egilim:
+    """Kazak havuzu: 9 option × 3 mağaza + mikroskobik bir hücre (28 hücre, üç dalga)."""
+    satir = []
+    hucreler = {(o, m, dalga): _sahne_hucresi(carpan, olcek, SAHNE_KAYMA[0] + SAHNE_KAYMA[1] * i)
+                for o, dalga, carpan in SAHNE_OPTIONLARI
+                for i, (m, olcek) in enumerate(SAHNE_MAGAZALAR)}
+    o, dalga, carpan, olcek = SAHNE_MIKRO
+    hucreler[(o, SAHNE_MAGAZALAR[0][0], dalga)] = _sahne_hucresi(carpan, olcek)
+    for (option, magaza, dalga), haftalar in hucreler.items():
+        for hafta, (gun, lam0, egilimi) in haftalar.items():
+            satir.append({"option_id": option, "magaza_id": magaza, "dalga": int(dalga),
+                          "alt_kategori": SAHNE_ALT, "ust_kategori": SAHNE_UST, "hafta": hafta,
+                          "gun": gun, "lam0": lam0, "lam0_egilim": egilimi})
+    return hakem.Egilim(pd.DataFrame(satir), {"sezon": "AW24"})
+
+
+SAHNE_EGRISI = [1.0, 1.0, 1.0, 1.0, 0.7153, 0.8, 0.8]
+
+
+def sahne_egrisi() -> pd.DataFrame:
+    """Üç dalgada aynı eğri: pencerede 1,0, evre 2'de 0,7153 · 0,8 · 0,8. İlk evre 2 haftasının
+    çarpanı **tam değil**: sahnenin hücresinde haftalık fazlanın ham farkı (0,613) basılan
+    hücrelerin farkından (0,612) ayrılıyor, yani `·hafta·fazla basılan oranlardan` korunumunu
+    fikstür de ısırabiliyor (ölçülen raporda aynı ayrışma hafta 16'da var)."""
+    return pd.DataFrame([{"sezon_tipi": "AW", "duzey": "alt_kategori", "grup": SAHNE_ALT,
+                          "dalga": d, "hafta": h, "carpan": c, "kaynak": "alt_kategori"}
+                         for d in (1, 2, 3) for h, c in enumerate(SAHNE_EGRISI)])
+
+
+def sahne_kaydi(olcek: str = "tam") -> dict:
+    """Sahte `cikti/sahne.json`: **gerçek** `hikaye` koduyla, enjekte edilmiş havuz üstünde."""
+    e, egri = sahne_egilimi(), sahne_egrisi()
+    evreler = {d: SAHNE_EVRE for d in (1, 2, 3)}
+    cizelge = hikaye.sahne_cizelgesi(e, egri, alt=SAHNE_ALT, evreler=evreler)
+    adaylar = hikaye.sirala(hikaye.dersi_tasiyanlar(cizelge)).head(5).copy()
+    adaylar["ad"] = [f"{x} Kazak" for x in adaylar["option_id"]]
+    adaylar["magaza_ad"] = [f"Mağaza {x[-1]}" for x in adaylar["magaza_id"]]
+    bas = adaylar.iloc[0]
+    haftalar = hikaye.hucre_haftalari(e, egri, bas["option_id"], bas["magaza_id"],
+                                      int(hikaye._sahne_satiri(cizelge, bas)["dalga"]),
+                                      alt=SAHNE_ALT, evreler=evreler)
+    return hikaye.kayit(adaylar, cizelge, haftalar, yol=0, sezon="AW24", evre=SAHNE_EVRE,
+                        alt=SAHNE_ALT, olcek=olcek)
+
+
+# ---------------------------------------------------------------------------
 # Tam kayıt ve bozmalar
 # ---------------------------------------------------------------------------
 
@@ -627,7 +714,99 @@ BOZMALAR: dict = {
                                .update(ogrenilen="baskakimlik"), "KEŞİF"),
     "ayristirma_evre_orani": (lambda o, a, k: _ayrinti(o)["ayristirma"]["evre1"].update(tahmin=0.0),
                               "AYRIŞTIRMA"),
+    # SAHNE'nin önsözünün dayandığı ölçüm: sahnenin alt kategorisi λ0 ağırlığında en büyük
+    "sahne_alt_agirligi": (lambda o, a, k: _agirligi_takasla(o), "SAHNE"),
 }
+
+def _agirligi_takasla(o: dict, sezon: str = "AW24") -> None:
+    """Sahnenin alt kategorisinin λ0 ağırlığını başka bir alt kategoriyle **takaslar**: SAHNE'nin
+    önsözü "en ağır alt kategori" diyor ve o cümle bir `bulgu` korunumuna dayanıyor. Takas, ağırlık
+    toplamını (1) ve pozitifliği bozmaz — bu yüzden yalnız o bulgu düşer, komşu korunumlar değil."""
+    for kol in _ayrinti(o, 0, sezon)["kollar"].values():
+        alt_ = kol["alt"]
+        oteki = sorted(a for a in alt_ if a != hikaye.ALT_KATEGORI)[0]
+        alt_[hikaye.ALT_KATEGORI]["agirlik"], alt_[oteki]["agirlik"] = (
+            alt_[oteki]["agirlik"], alt_[hikaye.ALT_KATEGORI]["agirlik"])
+
+
+def _haftayi_kaydir(sh: dict) -> None:
+    """Özetin haftasını, fazlanın en büyük olmadığı bir evre 2 haftasına taşır — **aday kopyasını
+    da** aynı haftaya. Hedef hafta bir kez hesaplanır: iki kopyayı ayrı ayrı hesaplayan bir bozma,
+    ilk güncellemeden sonra başka bir hafta seçip ikisini ayırıyor ve `·aday listesinin başı`
+    korunumunu da düşürüyordu (bozma iki korunumu birden alıyordu)."""
+    hedef = int([h["hafta"] for h in sh["haftalar"]
+                 if int(h["hafta"]) != int(sh["sahne"]["hafta"])][0])
+    sh["sahne"]["hafta"] = hedef
+    sh["adaylar"][0]["hafta"] = hedef
+
+
+# Sahne bozmaları **sahne kaydını** alır (öbürleri üç kaydı); `yaz` hangi imzayı çağıracağını
+# `SAHNE_BOZMALARI` üyeliğinden bilir. Her bozma mümkün olduğunca **tek** korunumu yalıtıyor:
+# yorumlarda hangi korunumu düşürdüğü ve yalıtıp yalıtmadığı yazılı.
+SAHNE_BOZMALARI: dict = {
+    # Kaydın tazeliği `hazirla`da denetli (korunum değil, `Eksik`): mesaj dosyayı adlandırır
+    "sahne_kod": (lambda sh: sh.update(kod="eskikod"), "sahne.json"),
+    "sahne_surum": (lambda sh: sh.update(surum=99), "sahne.json"),
+    "sahne_olcek": (lambda sh: sh.update(olcek="kucuk"), "sahne.json"),
+    "sahne_yolu": (lambda sh: sh.update(yol=3), "SAHNE"),          # ·yol, sezon ve alt kategori
+    # Sahnenin kimliği aday listesinin başından ayrılıyor (ZORUNLU korunum; yalıtır: sıralama ve
+    # oranlar olduğu gibi kalıyor)
+    "sahne_aday_basi": (lambda sh: sh["sahne"].update(option_id=sh["adaylar"][1]["option_id"]),
+                        "SAHNE"),
+    # Aday listesinin sırası bozuluyor, sahne yerinde kalıyor (yalıtır: ·adaylar fazlaya göre sıralı)
+    "sahne_aday_sirasi": (lambda sh: sh["adaylar"].insert(1, sh["adaylar"].pop(3)), "SAHNE"),
+    # Özetin fazlası basılan iki orandan ayrışıyor (yalıtır: ·sahne·fazla basılan oranlardan;
+    # aralık ve yüzdelik denetimleri bir binde kaymaya duyarsız)
+    "sahne_fazla": (lambda sh: sh["sahne"].update(fazla=sh["sahne"]["fazla"] - 0.001), "SAHNE"),
+    # Bir haftanın fazlası basılan hücrelerinden ayrışıyor (·hafta·fazla basılan oranlardan)
+    "sahne_haftalik_fazla": (lambda sh: sh["haftalar"][2].update(
+        fazla=sh["haftalar"][2]["fazla"] + 0.002), "SAHNE"),
+    # Özetin haftası, basılan fazlanın en büyük olduğu hafta DEĞİL (hangi hafta olduğu kayıttan
+    # okunur: fikstürde en büyük fazla son haftada, sabit bir dizin bozmayı etkisiz bırakıyordu).
+    # Aday kopyası da birlikte kaydırılıyor ki yalnız `·en fazla veren hafta` düşsün (yoksa
+    # `·aday listesinin başı` da düşer ve bozma iki korunumu birden alır)
+    "sahne_hafta": (_haftayi_kaydir, "SAHNE"),
+    "sahne_ustte_hafta": (lambda sh: sh["sahne"].update(
+        ustte_hafta=sh["sahne"]["ustte_hafta"] - 1), "SAHNE"),
+    "sahne_evre2_araligi": (lambda sh: sh["sahne"].update(
+        evre2_araligi=[sh["sahne"]["evre2_araligi"][0], sh["sahne"]["evre2_araligi"][1] + 1]),
+        "SAHNE"),
+    "sahne_evre2_gun": (lambda sh: sh["sahne"].update(evre2_gun=sh["sahne"]["evre2_gun"] + 7),
+                        "SAHNE"),
+    "sahne_kesirli_gun": (lambda sh: sh["haftalar"][0].update(gun=6.5), "SAHNE"),
+    # Gün ağırlıklı ortalamadan ayrışma: özetin gerçek oranı iki binde kayıyor, `fazla` ile aday
+    # kopyası birlikte kaydırılıyor ki yalnız bu korunum düşsün
+    "sahne_gercek_oran": (lambda sh: (sh["sahne"].update(
+        gercek_oran=sh["sahne"]["gercek_oran"] + 0.002, fazla=sh["sahne"]["fazla"] - 0.002),
+        sh["adaylar"][0].update(gercek_oran=sh["adaylar"][0]["gercek_oran"] + 0.002)), "SAHNE"),
+    "sahne_e1_oran": (lambda sh: (sh["sahne"].update(
+        e1_oran=sh["sahne"]["e1_oran"] - 0.002, fazla=sh["sahne"]["fazla"] - 0.002),
+        sh["adaylar"][0].update(e1_oran=sh["adaylar"][0]["e1_oran"] - 0.002)), "SAHNE"),
+    # Haftalık adetlerin toplamı özetten ayrışıyor (yalıtır: ·fazla beklenen adet haftalardan;
+    # tanımdan kurma `fazla` sütununu okuyor, haftalık adedi değil)
+    "sahne_haftalik_adet": (lambda sh: sh["haftalar"][0].update(
+        fazla_beklenen_adet=sh["haftalar"][0]["fazla_beklenen_adet"] * 3), "SAHNE"),
+    # Tanımdan kurma penceresinden çıkıyor (yalıtır: ·fazla beklenen adet tanımdan)
+    "sahne_pencere_lam0": (lambda sh: sh["sahne"].update(
+        pencere_lam0=sh["sahne"]["pencere_lam0"] * 1.2), "SAHNE"),
+    "sahne_dalga_hucre": (lambda sh: sh["konum"]["dalgalar"][0].update(
+        hucre=sh["konum"]["dalgalar"][0]["hucre"] + 1), "SAHNE"),
+    "sahne_havuz_araligi": (lambda sh: sh["konum"]["dalgalar"][0].update(
+        en_az_fazla=sh["konum"]["dalgalar"][0]["en_cok_fazla"]), "SAHNE"),
+    # Medyan 90. yüzdeliğin üstüne çıkıyor ama uçların içinde kalıyor (yalıtır: ·yüzdelikler sıralı)
+    "sahne_yuzdelik_sirasi": (lambda sh: sh["konum"]["havuz"].update(
+        medyan_fazla=sh["konum"]["havuz"]["yuzdelik"]["90"] + 0.001), "SAHNE"),
+    # Aradeğerleme ağırlığı (yalıtır: ·yüzdelik komşu sıra istatistiklerinden)
+    "sahne_yuzdelik_agirligi": (lambda sh: sh["konum"]["havuz"]["yuzdelik_komsu"]["95"].update(
+        agirlik=0.0), "SAHNE"),
+    "sahne_yuzdelik_ustu": (lambda sh: sh["konum"]["havuz"]["yuzdelik_ustu"].update(
+        **{"95": sh["konum"]["havuz"]["yuzdelik_ustu"]["90"] + 5}), "SAHNE"),
+    # Sahnenin fazlası dalgasının aralığının dışına çıkıyor (kümenin kendi aralığı sıralı kalıyor)
+    "sahne_dalga_disinda": (lambda sh: [
+        d.update(en_cok_fazla=d["medyan_fazla"]) for d in sh["konum"]["dalgalar"]
+        if int(d["dalga"]) == int(sh["sahne"]["dalga"])], "SAHNE"),
+}
+BOZMALAR = {**BOZMALAR, **SAHNE_BOZMALARI}
 
 
 def olcutleri_ayristir(o: dict, yol: int = 0, sezonlar=sabitler.TEST_SEZONLARI) -> None:
@@ -677,13 +856,15 @@ def yaz(cikti: Path, bozuk: str | None = None, yollar=sabitler.YOLLAR,
         kalibrasyon: dict | None = None, olcut_ayrisir=False,
         sezon_ayrisir: bool = False, manset_isareti: int | None = None,
         yan_sifir: bool = False) -> dict:
-    """Sahte `oyun.json`, `analiz.json` ve `kalibrasyon.json`'u `cikti`ya yazar; `bozuk` verilirse
-    `BOZMALAR[bozuk]` uygulanır. **Yalnız** verilen dizine yazar (testte `tmp_path`)."""
+    """Sahte `oyun.json`, `analiz.json`, `kalibrasyon.json` ve `sahne.json`'u `cikti`ya yazar;
+    `bozuk` verilirse `BOZMALAR[bozuk]` uygulanır. **Yalnız** verilen dizine yazar (testte
+    `tmp_path`)."""
     cikti = Path(cikti)
     cikti.mkdir(parents=True, exist_ok=True)
     o = oyun_kaydi(yollar, sezonlar, olcek, sezon_ayrisir)
     a = analiz_kaydi(0, sezonlar, olcek, analiz_kodu)
     k = kalibrasyon if kalibrasyon is not None else kalibrasyon_kaydi()
+    sh = sahne_kaydi(olcek)
     if olcut_ayrisir:
         # `olcut_ayrisir="AW24"` yalnız o sezonu ayrıştırır: SINIRLAR'ın "bir hücre ayrışıyor, öbürü
         # hemfikir" dalı (mesajın sezon listesi) ancak böyle koşulur
@@ -692,7 +873,11 @@ def yaz(cikti: Path, bozuk: str | None = None, yollar=sabitler.YOLLAR,
     if manset_isareti is not None or yan_sifir:
         manseti_isaretle(o, 1 if manset_isareti is None else manset_isareti, yan_sifir)
     if bozuk is not None:
-        BOZMALAR[bozuk][0](o, a, k)
-    for ad, icerik in (("oyun.json", o), ("analiz.json", a), ("kalibrasyon.json", k)):
+        if bozuk in SAHNE_BOZMALARI:
+            BOZMALAR[bozuk][0](sh)
+        else:
+            BOZMALAR[bozuk][0](o, a, k)
+    for ad, icerik in (("oyun.json", o), ("analiz.json", a), ("kalibrasyon.json", k),
+                       (hikaye.SAHNE_ADI, sh)):
         (cikti / ad).write_text(json.dumps(icerik, ensure_ascii=False, indent=1), encoding="utf-8")
-    return {"oyun": o, "analiz": a, "kalibrasyon": k}
+    return {"oyun": o, "analiz": a, "kalibrasyon": k, "sahne": sh}
