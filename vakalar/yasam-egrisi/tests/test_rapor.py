@@ -602,6 +602,120 @@ def test_sahne_aday_listesi_basiliyor_ve_siralama_kurulabiliyor(kurulu):
     assert fazlalar[0] == ozet_fazla, (fazlalar[0], ozet_fazla)
 
 
+def test_sahne_fazlanin_magazaya_gore_degistigini_soyluyor(kurulu, monkeypatch):
+    """**İnceleme C1.** Bölüm "ölçülen fazla option-dalga düzeyinde aynı; mağaza yalnız ölçeği
+    değiştiriyor" diyordu, oysa aynı bölümün option bloğu fazlayı bir aralık olarak basıyor:
+    `hikaye._olc`'de `e1_oran` eğriden (option-dalga düzeyi), `gercek_oran` hücreden gelir, yani
+    `fazla` mağazaya göre değişir. Rapor artık ölçüleni söylüyor: `E1 oranı` option'ın bütün
+    mağazalarında aynı (korunum), değişen `gerçek oran`, ve aday satırı option'ın **en büyük**
+    hücresi. Sıralamanın ölçeği de basılı: option içi yayılım, 1. ile 2. aday arasındaki farkın kaç
+    katı."""
+    ortam, kayit = kurulu
+    metin = rapor.yaz(ortam)
+    bolum = metin.split("=== SAHNE ===")[1].split("\n=== ")[0]
+    for yasak in ("fazla option-dalga düzeyinde aynı", "mağaza yalnız ölçeği değiştiriyor",
+                  "Mağaza sahneyi değiştirmez"):
+        assert yasak not in bolum, yasak
+    opt = kayit["sahne"]["konum"]["option"]
+    yayilim = rapor.fark(opt["en_az_fazla"], opt["en_cok_fazla"], 3)
+    assert yayilim > 0, "fikstürde option içi yayılım yok: C1 sınanamaz"
+    adaylar = kayit["sahne"]["adaylar"]
+    aday_farki = rapor.fark(adaylar[1]["e1_oran"] - adaylar[1]["gercek_oran"],
+                            adaylar[0]["e1_oran"] - adaylar[0]["gercek_oran"], 3)
+    assert rapor.oran3(yayilim) in bolum, (yayilim, bolum[:400])
+    assert rapor.oran3(aday_farki) in bolum, (aday_farki, bolum[:400])
+    kat = rapor.bolum(yayilim, aday_farki, 3, 3)
+    assert f"{rapor.s(kat, 0)} katı" in bolum, (kat, bolum)
+    # `E1 oranı`nın option içinde sabit olduğu **korunumla** sınanıyor
+    ek = _korunum_listesi(ortam, monkeypatch)
+    turler = {t for t, _m, _o, _s in ek}
+    assert "SAHNE/konum·option'ın E1 oranı mağazalar arası aynı" in turler, sorted(
+        t for t in turler if t.startswith("SAHNE/konum"))
+
+
+def test_sahne_zorunlu_korunum_ne_yaptigini_dogru_soyluyor(kurulu, monkeypatch):
+    """**İnceleme I1.** Bölüm "kayıt sahneyi iki ayrı yoldan üretilmiş iki kopya hâlinde taşır"
+    diyordu; `hikaye.kayit`'ta türetme **tek**, iki okuma var (`adaylar[0]` ve onun kimlikleriyle
+    bulunan çizelge satırı), yani o korunum yazan tarafa göre yapı gereği doğrudur ve yalnız eski ya
+    da elle düzenlenmiş JSON'da düşer. İki sonuç: (a) rapor korunumun ne yaptığını ve ölçüm
+    sürüklenmesini neyin yakaladığını (`veri` testi) söylemeli; (b) türün sınıfı `kayıt sağlaması`,
+    `kimlik` değil — basılan "bağımsız üretilmiş iki değeri karşılaştırıyor" sayısı yoksa şişer."""
+    ortam, _ = kurulu
+    metin = rapor.yaz(ortam)
+    bolum = metin.split("=== SAHNE ===")[1].split("\n=== ")[0]
+    assert "iki ayrı yoldan üretilmiş" not in bolum
+    assert "test_sahne_kaydi_adaylarin_ilkini_tasiyor" in bolum, bolum[:1200]
+    assert "elle düzenlenmiş" in bolum, bolum[:1200]
+    tur = "SAHNE/sahne·aday listesinin başı"
+    assert tur in rapor.KAYIT_SAGLAMASI, "zorunlu korunum kayıt sağlaması olarak sınıflanmalı"
+    assert rapor.korunum_sinifi(tur) == "kayit"
+
+
+def test_sahne_lam0_bolmesini_kendisi_soyluyor(kurulu):
+    """**İnceleme I2.** `evre 2 λ0` satırı okuru `(evre 2 λ0 ÷ gün) ÷ (pencere λ0 ÷ gün)` bölmesine
+    davet ediyor, ama o bölme basılan `gerçek oran`ı vermiyor: oranlar λ0'ın **eğilim** bileşeni
+    üstünden ölçülüyor, λ0 satırları talebin büyüklüğünü veriyor. Rapor bölmenin sonucunu ve ölçülen
+    ayrışmayı kendisi basmalı."""
+    ortam, kayit = kurulu
+    metin = rapor.yaz(ortam)
+    bolum = metin.split("=== SAHNE ===")[1].split("\n=== ")[0]
+    sahne = kayit["sahne"]["sahne"]
+    lam0_orani = rapor.yuv((rapor.yuv(sahne["evre2_lam0"], 1) / rapor.yuv(sahne["evre2_gun"], 0))
+                           / (rapor.yuv(sahne["pencere_lam0"], 1)
+                              / rapor.yuv(sahne["pencere_gun"], 0)), 3)
+    assert rapor.oran3(lam0_orani) in bolum, (lam0_orani, bolum)
+    ayrisma = abs(lam0_orani - rapor.yuv(sahne["gercek_oran"], 3))
+    assert rapor.s(ayrisma, 4) in bolum, (ayrisma, bolum)
+    assert "eğilim" in bolum and "lam0_egilim" in bolum
+
+
+def test_sahne_sayim_etiketleri_sayi_diyor(kurulu):
+    """**İnceleme I3.** `E1'in gerçeğin üstünde kaldığı hafta  7` bir **sayım**, ama etiket hafta
+    numarası gibi okunuyor ve iki satır yukarıda "pencere hafta 7–10" basılı. `sayi_denetimi` bunu
+    yakalayamaz (7 ≤ 10). Etiketler sayım olduğunu söylemeli."""
+    ortam, _ = kurulu
+    metin = rapor.yaz(ortam)
+    ozet = _blok(metin, "SAHNE", "sahne: kimlik ve özet")
+    etiketler = [x.strip() for x in ozet.splitlines() if x.startswith("  ") and "hafta" in x]
+    sayim = [x for x in etiketler if x.startswith("E1'in gerçeğin üstünde")
+             or x.startswith("ölçülen evre 2 haftası")]
+    assert len(sayim) == 2, etiketler
+    for satir in sayim:
+        assert "sayısı" in satir, satir
+
+
+def test_sahne_kirilgan_korunumlari_ve_yarma_capini_basiyor(kurulu, monkeypatch):
+    """**İnceleme I4.** Dört korunum sahnenin bugünkü biçimine bağlıdır (evre 2'de tek bir stoksuz
+    hafta ikisini, ham ile basılan argmax/işaret ayrışması öbür ikisini düşürür) ve biri düştüğünde
+    `korunum()` patladığı için **bütün** `cikti/rapor.txt` basılmaz. Rapor bunu adıyla söylemeli;
+    liste eskimesin diye adlar koddan basılıyor ve her adın gerçekten koştuğu sınanıyor."""
+    ortam, _ = kurulu
+    metin = rapor.yaz(ortam)
+    bolum = metin.split("=== SAHNE ===")[1].split("\n=== ")[0]
+    assert len(rapor.SAHNE_KIRILGAN_TURLERI) == 4, rapor.SAHNE_KIRILGAN
+    ek = _korunum_listesi(ortam, monkeypatch)
+    kosan = {t for t, _m, _o, _s in ek}
+    for tur in rapor.SAHNE_KIRILGAN_TURLERI:
+        assert tur in kosan, f"{tur} hiç koşmuyor: kırılgan listesi eskimiş"
+        assert tur.split("·")[-1] in bolum, (tur, bolum)
+    assert "bütün" in bolum and rapor.RAPOR_ADI in bolum
+
+
+def test_uc_sozu_beraberligi_olcuyor():
+    """**İnceleme m1.** `_uc_sozu` `d >= en_cok` olduğunda "kümenin en büyüğü" basıyordu: beraberlik
+    kesin maksimum gibi görünüyordu. Ölçülen gerçek raporda havuzun en büyük fazlasına **eşit yedi
+    hücre** var. Söz artık uca eşit hücre sayısını okuyor."""
+    tek = {"medyan_fazla": 0.3, "en_cok_fazla": 0.5, "en_az_fazla": 0.1,
+           "en_cok_fazla_hucre": 1, "en_az_fazla_hucre": 1}
+    coklu = dict(tek, en_cok_fazla_hucre=7)
+    assert rapor._uc_sozu(0.5, tek) == "kümenin en büyüğü"
+    assert "eşit" in rapor._uc_sozu(0.5, coklu) and "7" in rapor._uc_sozu(0.5, coklu)
+    assert rapor._uc_sozu(0.4, tek) == "medyanın üstünde"
+    assert rapor._uc_sozu(0.2, tek) == "medyanın altında"
+    assert rapor._uc_sozu(0.1, dict(tek, en_az_fazla_hucre=3)) == (
+        "kümenin en küçüğüne eşit (3 hücre)")
+
+
 def test_sahne_havuzu_ve_yuzdelikleri_tanimli(kurulu):
     """Havuz sayıları **tanımıyla** basılır: dalga hücreleri havuzu toplar, medyanın tanımı yazılı ve
     yüzdeliğin tanımı (doğrusal aradeğerleme) ile komşu sıra istatistikleri basılı — yoksa okuyucu
@@ -622,6 +736,24 @@ def test_sahne_havuzu_ve_yuzdelikleri_tanimli(kurulu):
     assert "komşu alt" in yer and "ağırlık" in yer and "sıra" in yer
     for q in rapor.hikaye.YUZDELIKLER:
         assert f"\n  {q}  " in yer or f"\n  {q} " in yer, (q, yer)
+    # **İnceleme m2.** 630 değerlik dizi raporda basılı DEĞİL; basılı olan hane. Satır komşulardan
+    # kurulabiliyor, mesele sözcük: "basılan değerlerinin dizisi" olmayan bir şeye atıf yapıyordu.
+    assert "basılan `fazla` değerlerinin sıralı dizisinden" not in yer, yer[:400]
+    assert "basıldığı hanede" in yer, yer[:400]
+
+
+def test_sahne_gun_agirligi_bu_hucrede_ayrim_yapmiyorsa_soyluyor(kurulu):
+    """**İnceleme m7.** Bölüm "**gün ağırlıklı**" ile "**düz**" ayrımını kalınla vurguluyor; bu
+    ölçümde yedi haftanın stoklu günü de eşitse iki kural aynı aritmetiği koşuyor. Rapor hangisinin
+    geçerli olduğunu **ölçüp** söylemeli (fikstürde günler eşit değil: orada ayrım gerçek)."""
+    ortam, kayit = kurulu
+    metin = rapor.yaz(ortam)
+    blok = _blok(metin, "SAHNE", "sahnenin evre 2 haftaları")
+    gunler = {rapor.yuv(h["gun"], 0) for h in kayit["sahne"]["haftalar"]}
+    if len(gunler) == 1:
+        assert "aynı aritmetiği" in blok, blok[:900]
+    else:
+        assert "stoklu günü eşit değil" in blok, blok[:900]
 
 
 def test_sahne_prozası_nicelik_iddia_etmiyor(kurulu):

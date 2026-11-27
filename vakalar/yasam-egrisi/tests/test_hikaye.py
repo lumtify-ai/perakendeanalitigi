@@ -186,12 +186,15 @@ def hucre(carpan: float = 1.0, olcek: float = 1.0) -> dict:
 
 # Enjekte edilen havuz: dalga 1'de üç option, dalga 2'de iki option, her option iki mağazada.
 # `carpan` küçükten büyüğe sıralanırsa fazla büyükten küçüğe gider: sahne A1 olmalı (en küçük
-# çarpan), ve mağazalar arasında oran aynı, adet `olcek` ile değişiyor.
-HAVUZ = {("A1", "M001", 1): hucre(0.2, 3.0), ("A1", "M002", 1): hucre(0.2, 1.0),
-         ("A2", "M001", 1): hucre(0.5, 2.0), ("A2", "M002", 1): hucre(0.5, 1.0),
-         ("A3", "M001", 1): hucre(0.9, 2.0), ("A3", "M002", 1): hucre(0.9, 1.0),
-         ("B1", "M001", 2): hucre(0.4, 2.0), ("B1", "M002", 2): hucre(0.4, 1.0),
-         ("B2", "M001", 2): hucre(0.7, 2.0), ("B2", "M002", 2): hucre(0.7, 1.0)}
+# çarpan). Aynı option'ın iki mağazası **farklı** çarpan taşıyor (0,03 kayma): gerçek ölçümde de
+# `gercek_oran` hücreye özgüdür (mağazaya göre değişir) ve yalnız `e1_oran` option-dalga
+# düzeyindedir. Mağazaların eşit çarpan taşıdığı eski havuz, "mağaza yalnız ölçeği değiştirir"
+# diyen yanlış cümleyi destekliyordu (inceleme C1).
+HAVUZ = {("A1", "M001", 1): hucre(0.2, 3.0), ("A1", "M002", 1): hucre(0.23, 1.0),
+         ("A2", "M001", 1): hucre(0.5, 2.0), ("A2", "M002", 1): hucre(0.53, 1.0),
+         ("A3", "M001", 1): hucre(0.9, 2.0), ("A3", "M002", 1): hucre(0.93, 1.0),
+         ("B1", "M001", 2): hucre(0.4, 2.0), ("B1", "M002", 2): hucre(0.43, 1.0),
+         ("B2", "M001", 2): hucre(0.7, 2.0), ("B2", "M002", 2): hucre(0.73, 1.0)}
 EVRELER_IKI = {1: EVRE, 2: EVRE}
 EGRI_IKI = egri_dalgali([1.0, 1.0, 1.0, 1.0, 0.8, 0.8, 0.8])
 
@@ -228,10 +231,39 @@ def test_yuzdelik_numpy_tanimiyla_ayni_ve_komsulardan_kurulabilir():
         assert komsu["alt"] <= p <= komsu["ust"]
 
 
+def test_ozet_e1_uclarini_ve_beraberlikleri_sayiyor():
+    """`_ozet` iki şeyi daha ölçüyor, çünkü rapor ikisini de **cümle** olarak basıyor:
+
+    * `en_az_e1` / `en_cok_e1`: `e1_oran` option-dalga düzeyindedir, yani bir option'ın bütün
+      hücrelerinde aynı olmalı — rapor bunu korunumla sınıyor (inceleme C1).
+    * `en_cok_fazla_hucre` / `en_az_fazla_hucre` (ve adet ikizleri): uca **eşit** hücre sayısı.
+      `rapor._uc_sozu` "kümenin en büyüğü" derken beraberliği kesin maksimum gibi gösteriyordu
+      (inceleme m1); artık sayıyor."""
+    e = egilim_dalgali(HAVUZ)
+    cizelge = hikaye.sahne_cizelgesi(e, EGRI_IKI, evreler=EVRELER_IKI)
+    o = cizelge[cizelge["option_id"] == "A1"]
+    ozet = hikaye._ozet(o)
+    # Aynı option'ın iki mağazası: e1 aynı (eğri option-dalga düzeyinde), fazla farklı (gerçek
+    # hücreye özgü), adet farklı (λ0 ölçeği)
+    assert ozet["en_az_e1"] == ozet["en_cok_e1"] == 0.8, ozet
+    assert ozet["en_az_fazla"] < ozet["en_cok_fazla"], ozet
+    assert ozet["en_cok_fazla_hucre"] == 1 and ozet["en_az_fazla_hucre"] == 1, ozet
+    # Havuzda e1 dalgaya göre değişebilir (ayrı eğri grubu değilse aynı), fazla kesinlikle değişir
+    havuz = hikaye._ozet(cizelge)
+    assert havuz["hucre"] == 10 and havuz["en_az_fazla"] < havuz["en_cok_fazla"]
+    assert havuz["en_cok_fazla_hucre"] == 1, havuz
+    # Beraberlik gerçekten sayılıyor: iki hücreyi aynı uca getiren bir dilim
+    beraber = cizelge[cizelge["fazla"] == cizelge["fazla"].max()]
+    assert hikaye._ozet(pd.concat([beraber, beraber.assign(magaza_id="M999")]))[
+        "en_cok_fazla_hucre"] == 2
+
+
 def test_kayit_sahnesi_aday_listesinin_basi_ve_havuzu_olcuyor():
-    """Kayıt (`cikti/sahne.json`'un içeriği) iki ayrı yoldan üretilmiş iki kopya taşır: `sahne`
-    bloğu çizelgeden bulunur, `adaylar` listesi `sirala`nın çıktısıdır — rapor ikisini karşılaştırır.
-    Havuz ölçümleri de buradan gelir: dalga hücreleri alt kategoriyi toplar."""
+    """Kayıt (`cikti/sahne.json`'un içeriği) sahneyi iki kez **okur** (`adaylar[0]` ve çizelge
+    satırı) ve rapor ikisinin kayıt içinde uyuştuğunu sınar; türetme tektir (`sirala`nın başı), bu
+    yüzden o korunum eski ya da elle düzenlenmiş JSON'u yakalar, ölçüm sürüklenmesini `veri`
+    işaretli test yakalar (inceleme I1). Havuz ölçümleri de buradan gelir: dalga hücreleri alt
+    kategoriyi toplar."""
     e = egilim_dalgali(HAVUZ)
     cizelge = hikaye.sahne_cizelgesi(e, EGRI_IKI, evreler=EVRELER_IKI)
     adaylar = hikaye.sirala(hikaye.dersi_tasiyanlar(cizelge)).head(5)
@@ -254,9 +286,13 @@ def test_kayit_sahnesi_aday_listesinin_basi_ve_havuzu_olcuyor():
     assert konum["havuz"]["hucre"] == 10 == sum(d["hucre"] for d in konum["dalgalar"])
     assert [d["dalga"] for d in konum["dalgalar"]] == [1, 2]
     assert konum["option"]["option_id"] == "A1" and konum["option"]["hucre"] == 2
-    # Aynı option'ın iki mağazası aynı oranı, farklı adedi taşır (mağaza yalnız ölçeği değiştirir)
-    assert konum["option"]["en_az_fazla"] == konum["option"]["en_cok_fazla"]
+    # Aynı option'ın iki mağazası: `e1_oran` aynı (option-dalga düzeyinde), `fazla` ve adet farklı
+    assert konum["option"]["en_az_e1"] == konum["option"]["en_cok_e1"]
+    assert konum["option"]["en_az_fazla"] < konum["option"]["en_cok_fazla"]
     assert konum["option"]["en_az_adet"] < konum["option"]["en_cok_adet"]
+    # Hücre sayımı mağaza ve option sayılarıyla tutarlı (inceleme m5: sayımı çiviliyen sınır)
+    for blok in [konum["havuz"], konum["option"], *konum["dalgalar"]]:
+        assert blok["magaza"] <= blok["hucre"] <= blok["option"] * blok["magaza"], blok
     for q in hikaye.YUZDELIKLER:
         p = konum["havuz"]["yuzdelik"][str(q)]
         assert konum["havuz"]["medyan_fazla"] <= p <= konum["havuz"]["en_cok_fazla"]

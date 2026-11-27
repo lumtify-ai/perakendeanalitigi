@@ -42,6 +42,13 @@ sayılarını oradan alır, `sayi_denetimi.py` bunu zorlar. Hikâyenin sahnesi
 `python -m yasam_egrisi.hikaye` seçilen sahneyi, evre 2 haftalarını ve sahnenin Kazak havuzundaki
 yerini `cikti/sahne.json`'a yazar ve raporun SAHNE bölümü oradan basılır (rapor veri okumaz).
 
+**Sahne değişirse.** SAHNE bölümünün dört korunumu sahnenin bugünkü biçimine bağlıdır
+(`rapor.SAHNE_KIRILGAN`; raporun "sahne değişirse ne olur" bloğu sebepleriyle basar): evre 2'de tek
+bir stoksuz hafta ya da ham değerlerle basılan hücrelerin ayrışması onları meşru olarak düşürür.
+Düştüklerinde `korunum()` patlar ve **bütün** `cikti/rapor.txt` basılmaz — yalnız o bölüm değil, demo
+ve yazıların sayı denetimi de onunla durur. Bu bilinçli: yeni sahne seçildiğinde rapor sessizce
+yanlış basmaz, hiç basmaz ve kararı bir insan verir.
+
 ## Testler
 
     .venv/Scripts/python -m pytest tests -q -m "not veri"

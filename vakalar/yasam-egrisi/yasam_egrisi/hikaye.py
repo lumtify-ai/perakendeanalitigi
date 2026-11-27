@@ -17,9 +17,13 @@
 **Raporun SAHNE bölümü** bu kayıttan basılır (`rapor.py`): rapor veriyi okumaz ve simülasyon
 koşmaz, bu yüzden sahne de öbür ölçümler gibi (`analiz.json`, `oyun.json`) bir JSON'dan gelir.
 Kayıt `kod` alanında bu modülün ve `olcutler`in özetini taşır; rapor eski bir kaydı reddeder.
-Kayıt sahneyi **iki ayrı yoldan** üretilmiş iki kopya hâlinde taşır — `adaylar[0]` aday
-listesinden (`sirala`nın başı), `sahne` bloğu çizelge satırının kendisinden — ve rapor ikisini
-korunumla karşılaştırır: basılan sahnenin aday listesinin başı olduğu çivili kalır.
+**Sahnenin aday listesinin başı olduğunu ne çiviliyor** (tur 1 incelemesi I1). Kayıt sahneyi **iki
+kez okur** (`adaylar[0]` ve aynı hücrenin çizelge satırı), ama **tek kez türetir** (`sirala`nın
+başı): raporun o iki kopyayı karşılaştıran korunumu bu yüzden *yazan tarafa göre* yapı gereği
+doğrudur ve yalnız eski ya da elle düzenlenmiş bir `sahne.json`'u yakalar. Ölçümün sürüklenmesini
+yakalayan şey `tests/test_hikaye.py`'deki `test_sahne_kaydi_adaylarin_ilkini_tasiyor`: diskteki
+kaydı `sahne_kaydi` ile canlı yeniden hesaplar, bayt bayt karşılaştırır ve `sahne_adaylari`nın ilk
+satırıyla alan alan eşler. Rapor bu zinciri olduğu gibi anlatmak zorundadır.
 
 **Ölçüm tarafındadır** (`tests/test_sizinti.py` `OLCUM_MODULLERI`): `hakem.egilim` üstünden gizli
 gerçeği okur, bu yüzden karar modülleri (`egri`, `maruziyet`) bunu içe aktaramaz. Eğriyi üretmez,
@@ -69,9 +73,16 @@ hiç gerçeğin altına inmemiş.
 
 **Süzgeç ve sıralama** ayrı tutulur: `sahne_cizelgesi` ölçümdür (bütün hücreler), `dersi_tasiyanlar`
 seçimdir (E1 gerçeğin üstünde **ve** fazla beklenen adet ≥ 1: dersi taşımayan hücre sahne olamaz) ve
-`sirala` sunumdur. Aday listesi option başına **tek** hücre taşır: `e1_oran` option-dalga düzeyinde
-sabit, `gercek_oran` mağazalar arasında binde mertebesinde değişiyor (ölçüldü), yani aynı option'ın
-beş mağazası beş ayrı sahne değil, aynı sahnenin beş ölçeğidir; menüde beş ayrı ürün durur.
+`sirala` sunumdur.
+
+**Aday listesi option başına tek hücre taşır ve o hücre option'ın EN BÜYÜĞÜdür** (`sirala`: fazlaya
+göre sıralayıp `groupby("option_id").head(1)`). Menüde beş ayrı ürün durması için, "aynı sahnenin
+beş ölçeği" olduğu için değil: `e1_oran` option-dalga düzeyinde sabittir (eğri grubun eğrisidir),
+ama `gercek_oran` **hücreye özgüdür**, yani `fazla` mağazaya göre değişir — ölçülen sahnede aynı
+option'ın 24 mağazası arasında 0,033 (tur 1 incelemesi C1: eski not "mağaza yalnız ölçeği
+değiştirir" diyordu ve bu, kendi ölçümüyle çürütülüyordu). Aday sıralaması bu yüzden option
+maksimumlarının sıralamasıdır ve ardışık iki aday arasındaki fark (ölçülende 0,001) option içi
+yayılımın çok altında kalabilir; raporun SAHNE bölümü ikisini de basar.
 """
 
 import argparse
@@ -333,17 +344,28 @@ def _yuzdelik(sirali: list[float], q: float) -> tuple[float, dict]:
 
 def _ozet(d: pd.DataFrame) -> dict:
     """Bir hücre kümesinin sayımları ve `fazla` / `fazla_beklenen_adet` dağılımı. Medyan **çift**
-    sayıda hücrede ortadaki iki değerin ortalamasıdır (`statistics.median`)."""
+    sayıda hücrede ortadaki iki değerin ortalamasıdır (`statistics.median`).
+
+    `en_az_e1` / `en_cok_e1` ayrıca ölçülüyor: `e1_oran` option-dalga düzeyindedir (eğri grubun
+    eğrisidir), yani bir option'ın hücrelerinde **aynı** olmalı — raporun o cümlesi bir korunuma
+    dayanıyor. Uçlara **eşit** hücre sayısı da sayılıyor (`en_cok_fazla_hucre` ve kardeşleri):
+    beraberliği kesin maksimum gibi basan bir cümle yanlış olur (tur 1 incelemesi, m1)."""
     f = [float(x) for x in d["fazla"]]
     a = [float(x) for x in d["fazla_beklenen_adet"]]
-    return {"hucre": int(len(d)), "option": int(d["option_id"].nunique()),
+    e1 = [float(x) for x in d["e1_oran"]]
+    ozet = {"hucre": int(len(d)), "option": int(d["option_id"].nunique()),
             "magaza": int(d["magaza_id"].nunique()),
             # Süzgecin düşürdüğü hücre sayısı: havuzun gerçekten süzgeçsiz olduğunu raporun
             # basabilmesi için (dersi taşımayan hücre de ölçümde sayılıyor)
             "fazlasi_pozitif_olmayan": int(sum(1 for x in f if x <= 0)),
             "adedi_az": int(sum(1 for x in a if x < EN_AZ_ADET)),
-            "en_az_fazla": min(f), "medyan_fazla": float(statistics.median(f)), "en_cok_fazla": max(f),
-            "en_az_adet": min(a), "medyan_adet": float(statistics.median(a)), "en_cok_adet": max(a)}
+            "en_az_e1": min(e1), "en_cok_e1": max(e1)}
+    for alan, deger in (("fazla", f), ("adet", a)):
+        ozet[f"en_az_{alan}"], ozet[f"en_cok_{alan}"] = min(deger), max(deger)
+        ozet[f"medyan_{alan}"] = float(statistics.median(deger))
+        ozet[f"en_az_{alan}_hucre"] = int(sum(1 for x in deger if x == min(deger)))
+        ozet[f"en_cok_{alan}_hucre"] = int(sum(1 for x in deger if x == max(deger)))
+    return ozet
 
 
 def konum(cizelge: pd.DataFrame, sahne: dict) -> dict:
@@ -383,8 +405,9 @@ def kayit(adaylar: pd.DataFrame, cizelge: pd.DataFrame, haftalar: pd.DataFrame, 
     """`cikti/sahne.json`'un içeriği; saf (verilen üç tablodan kurulur, veri okumaz).
 
     `adaylar` `sahne_adaylari`nın çıktısı (sahne **ilk** satırdır), `cizelge` süzgeçsiz çizelge,
-    `haftalar` sahnenin `hucre_haftalari` tablosu. `sahne` bloğu çizelgeden **ayrıca** bulunur:
-    kayıt sahneyi iki kopya hâlinde taşır ve rapor ikisini karşılaştırır."""
+    `haftalar` sahnenin `hucre_haftalari` tablosu. `sahne` bloğu aynı hücrenin çizelge satırından
+    **ikinci bir okuma**dır (türetme değil: hangi hücre olduğu `adaylar[0]`'dan gelir, modül notu);
+    rapor iki kopyanın kaydın içinde uyuştuğunu sınar."""
     if adaylar.empty:
         raise ValueError("aday listesi boş: sahne yok")
     bas = adaylar.iloc[0]

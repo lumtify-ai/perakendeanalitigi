@@ -791,6 +791,13 @@ SAHNE_BOZMALARI: dict = {
         pencere_lam0=sh["sahne"]["pencere_lam0"] * 1.2), "SAHNE"),
     "sahne_dalga_hucre": (lambda sh: sh["konum"]["dalgalar"][0].update(
         hucre=sh["konum"]["dalgalar"][0]["hucre"] + 1), "SAHNE"),
+    # Option bloğunun hücre sayımı mağaza sayısının altına düşüyor: bir (option × mağaza) kümesinde
+    # olamaz (yalıtır: dalga toplamı kimliği option bloğunu görmüyor)
+    "sahne_option_hucre": (lambda sh: sh["konum"]["option"].update(hucre=1), "SAHNE"),
+    # Option'ın mağazaları arasında E1 oranı değişiyor: eğri option-dalga düzeyinde okunuyor, bu
+    # yüzden değişemez — raporun "bu hücrelerde E1 oranı aynı" cümlesi buna dayanıyor
+    "sahne_option_e1": (lambda sh: sh["konum"]["option"].update(
+        en_az_e1=sh["konum"]["option"]["en_cok_e1"] - 0.01), "SAHNE"),
     "sahne_havuz_araligi": (lambda sh: sh["konum"]["dalgalar"][0].update(
         en_az_fazla=sh["konum"]["dalgalar"][0]["en_cok_fazla"]), "SAHNE"),
     # Medyan 90. yüzdeliğin üstüne çıkıyor ama uçların içinde kalıyor (yalıtır: ·yüzdelikler sıralı)
