@@ -26,6 +26,5 @@ Gerçek eğri doğrulukta bir tavan işlevi görür; hiçbir şirketin eline ge�
 Dizi her yöntemin ona ne kadar yaklaştığını ölçer, sonra farkı tek bir karar
 zincirinde — indirim takviminde — paraya çevirir. Eğri range planın her
 yerine girer; parayla ölçülen karar bu dizide yalnız o birdir. İki
-düzeltmenin her ölçütte aynı sırayı vermemesi ve paradaki farkın kararın
-kendi değerinin yanında küçük kalması, bulguların bir parçasıdır; dizi
-bunları saklamadan anlatır.
+düzeltmenin her ölçütte aynı sırayı vermemesi bulguların bir parçasıdır;
+dizi bunu saklamadan anlatır.
