@@ -25,6 +25,12 @@ Her şey tek bir tabloyla başlıyor: her option × mağaza çifti (buna kısaca
 diyoruz) için, lansmandan sayılan her hafta bir satır. Satırda iki şey var: o
 hafta kaç gün rafta durduğu ve o günlerde ne sattığı.
 
+Tablonun hangi satışlardan kurulduğu önemli: eğri **geçmiş** sezonlardan
+öğreniliyor. Bir sezonun eğrisi için aynı tipte kapanmış sezonlar kullanılıyor;
+test sezonunun kendi haftaları tabloya hiç girmiyor. AW24 için bu AW23, SS25
+için SS23 ile SS24. Rapor tabloyu test sezonunun adıyla etiketliyor, ama
+satırlar o sezondan değil.
+
 İlk kural burada: tabloya yalnız **stoklu günler** giriyor. Rafın boş olduğu
 gün (<T k="stoksuz-gun">stoksuz gün</T>) ne satışa ne de güne sayılıyor. Çünkü
 bir haftanın hızını yedi güne
@@ -32,16 +38,17 @@ bölerseniz, üç gün stoksuz kalmış bir hücre hızını kendiliğinden dü�
 eğri gerçekte olmayan bir sönüş çizer. Oysa o günlerde talep durmadı, yalnız
 kaydedilmedi (<T k="sansurlu-talep">sansürlü talep</T>).
 
-AW24'ün kayıt tablosu 358.957 satır: 24.680 hücre, 934 <T k="option">option</T>,
-71 mağaza, 16 alt kategori ve en geç 26. hafta. Bu satırlarda 2.413.013 stoklu
+AW24 için kurulan kayıt tablosu 358.957 satır: 24.680 hücre, 934
+<T k="option">option</T>, 71 mağaza, 16 alt kategori ve en geç 26. hafta. Bu satırlarda 2.413.013 stoklu
 gün ve 714.722 adet düzeltilmiş satış duruyor.
 Aynı hücrelerin stoksuz günleri de sayan ham tablosu 522.845 satır, yani kayıt
 tablosunun 1,457 katı. Aradaki satırlar o hafta rafta hiç durmamış hücreler:
 eğrinin kullanabildiği her hücre-haftaya karşılık ham tabloda 1,457 hücre-hafta
 var.
 
-SS25 daha büyük: 877.490 satır, 51.368 hücre, 1.964 option, 72 mağaza, en geç
-27. hafta, 5.955.968 stoklu gün, 1.804.825 adet düzeltilmiş satış. Ham tablosu
+SS25 için kurulan tablo iki kapanmış sezondan besleniyor ve daha büyük: 877.490
+satır, 51.368 hücre, 1.964 option, 72 mağaza, en geç 27. hafta, 5.955.968
+stoklu gün, 1.804.825 adet düzeltilmiş satış. Ham tablosu
 1.130.959 satır, yani oran 1,289 — yazın bu oran kıştan düşük çıkıyor.
 
 ## Karakter bölmesi
@@ -79,12 +86,11 @@ değil, oran dizisi veriyor — tahmin de iki haftanın oranını kullanıyor. P
 ekranında gördüğü 0,596 bu dizinin indirim dönemi haftalarının ortalamasının,
 pencere haftalarının ortalamasına bölümüydü.
 
-Buraya kadar bugünkü yöntemin üç ayrı aleti geçti ve her biri başka bir sorunu
-kapatıyor. Stoklu gün süzgeci sansürü kapatıyor: raf boş olduğu için eksik
-görünen hafta düzeliyor. Karakter bölmesi haftanın karakterini kapatıyor:
-kampanyaya denk gelmiş hafta tepe görünmüyor. Eşleşmiş zincir bileşim kaymasını
-kapatıyor: hücrelerin tablodan düşmesi yüzünden eksik görünen hafta düzeliyor.
-Üçü ayrı sorun.
+Buraya kadar bugünkü yöntemin üç ayrı aleti geçti ve her biri başka bir sorun
+için kurulmuş. Stoklu gün süzgeci sansür için: raf boş olduğu için eksik
+görünen hafta düzelsin. Karakter bölmesi haftanın karakteri için: kampanyaya
+denk gelmiş hafta tepe görünmesin. Eşleşmiş zincir bileşim kayması için:
+hücrelerin tablodan düşmesi eğriyi düşürmesin. Üçü ayrı sorun.
 
 ## Yedek düzeyler
 
@@ -126,10 +132,13 @@ okunacak: WAPE **asimetrik**. Fazla tahmin sınırsız cezalanır, eksik tahmin 
 
 AW24, yol 0: E0'ın WAPE'i 0,427, simetrik ölçütü 0,630. E1'in WAPE'i 0,260,
 simetrik ölçütü 0,195. SS25'te E0 0,337 | 0,417, E1 0,169 | 0,148. Dikkat edin:
-E0'ın simetrik sayısı WAPE'inden **kötü**, E1'in ise daha **iyi**. Bu rastgele
-değil. E0 eksik tahmin ediyor — AW24'te evre 1 yanlılığı 0,558 — ve asimetrik
-ölçüt onu kolluyor; E1 fazla tahmin ediyor (1,202) ve asimetrik ölçüt onu
-cezalandırıyor. İki sütunu birlikte okumadan E0 hakkında hiçbir cümle kurulmaz.
+E0'ın simetrik sayısı WAPE'inden **kötü**, E1'in ise daha **iyi**. Raporun
+bunun için verdiği açıklama AW24'ün tam fiyat dönemi üstünden kurulu: orada E0
+eksik tahmin ediyor — evre 1 yanlılığı (tahmin ÷ gerçek) 0,558 — ve asimetrik
+ölçüt onu kolluyor; E1 ise fazla tahmin ediyor (1,202) ve asimetrik ölçüt onu
+cezalandırıyor. Bu açıklama öbür hücrelere olduğu gibi genişletilemez: indirim
+döneminde E0 da fazla tahmin ediyor (aşağıdaki sayılar). Ama kural kalıyor: iki
+sütunu birlikte okumadan E0 hakkında hiçbir cümle kurulmaz.
 
 Fark büyük; ama bu farkın **ne kadarının hangi aletten** geldiği ölçülmedi. Üç
 alet aynı anda değişiyor ve vaka E0 ile E1 arasındaki farkı bileşenlerine
