@@ -84,7 +84,7 @@ kapatıyor. Stoklu gün süzgeci sansürü kapatıyor: raf boş olduğu için ek
 görünen hafta düzeliyor. Karakter bölmesi haftanın karakterini kapatıyor:
 kampanyaya denk gelmiş hafta tepe görünmüyor. Eşleşmiş zincir bileşim kaymasını
 kapatıyor: hücrelerin tablodan düşmesi yüzünden eksik görünen hafta düzeliyor.
-Üçü ayrı sorun; biri çözülüp öteki çözülmezse eğri yine yanlış çıkar.
+Üçü ayrı sorun ve her alet yalnız kendi sorununu kapatıyor.
 
 ## Yedek düzeyler
 
@@ -112,9 +112,10 @@ değil, taban çizgisi.
 E0 ile E1 üç yerde ayrılıyor ve üçünü birlikte saymak gerekiyor. E0 stoksuz
 günleri de içeren ham tabloyu kullanıyor; satışı karaktere bölmüyor; ve bağı
 eşleştirmeden kuruyor — grubun o haftadaki bütün satışını bütün günlerine bölüp
-ardışık iki haftanın oranını alıyor. Üçüncüsü kolun etiketinde yazmaz ama
-mekanizması yukarıda anlattığım şeydir: hücreleri tek potada toplayan bir bağ,
-hızlı satan hücre tükendiğinde kayar.
+ardışık iki haftanın oranını alıyor. Üçüncüsü kolun etiketinde yazmaz; adı da
+yok, ama mekanizması yukarıda anlattığım şeydir — hücreleri tek potada toplayan
+bir bağ, hızlı satan hücre tükendiğinde kayabilir. Bu vakada o kayma ayrıca
+ölçülmedi.
 
 Ölçüt şu: eğrinin bir haftadaki oranının gerçeğin aynı haftadaki oranına
 bölümü 1'den ne kadar sapıyor; sapmalar o grubun o haftadaki gerçek talebiyle
@@ -135,25 +136,28 @@ alet aynı anda değişiyor ve vaka E0 ile E1 arasındaki farkı bileşenlerine
 ayırmıyor. Söylenebilen şey toplamdır; "stoklu gün şu kadarını getirdi"
 diyemiyoruz.
 
-Bir şeyi de düzeltmiyor: E1 indirim döneminde fazla tahmin etmeye devam ediyor.
+E1 bir şeyi düzeltmiyor: indirim döneminde fazla tahmin etmeye devam ediyor.
 AW24'te E1'in evre 2 yanlılığı 1,501 — bütün alt kategoriler birlikte
-tartıldığında çıkan bir sayı, tek bir hücrenin değil; Pelin'in kazağı aynı
-yanlılığın bir hücrede en açık göründüğü örnekti. Aynı sezonda E0'ın evre 2
+tartıldığında çıkan bir sayı, tek bir hücrenin değil; Pelin'in kazağı bu
+sayının içindeki alt kategoriden bir hücreydi. Aynı sezonda E0'ın evre 2
 yanlılığı ise 1'e daha yakın: 1,206. SS25'te tersi oluyor: E0 1,963, E1 1,070;
 evre 1'de de E0 0,867, E1 1,037.
 
 Buradan "E0 daha iyiymiş" çıkmıyor — birleşik ölçütlerde E1 her iki sezonda da
 E0'ın epey önünde. Çıkan iki şey var ve ikisini karıştırmamak gerekiyor.
 
-**E1'in kalan hatası yönlü, ve yönü mevsime göre değişmiyor.** İki sezonun
-ikisinde de, iki evrenin ikisinde de yanlılığı 1'in üstünde: yukarıdaki dört
-sayı da bunu söylüyor. Yani E1 kışın da yazın da, tam fiyatta da indirimde de
-fazla tahmin ediyor. Mevsime göre değişen şey büyüklüğü.
+**E1'in kalan hatası yönlü.** Evre 2'de rapor beş talep yolunun hepsini basıyor
+ve E1'in yanlılığı iki sezonda da beş yolun beşinde 1'in üstünde; yol medyanı
+AW24'te 1,442, SS25'te 1,081. Evre 1 için rapor yol medyanı basmıyor, elimizde
+yol 0 ölçümü var: 1,202 ve 1,037, ikisi de 1'in üstünde. Yani evre 2'de yön ne
+yola ne mevsime göre değişiyor; evre 1'de de elimizdeki tek yolun iki ölçümü
+aynı yönde. Değişen şey büyüklük.
 
 **İşaret değiştiren şey E0 ile E1'in farkı.** Rapor bu farkı ayrı basıyor: evre
 2 yanlılığı farkı AW24'te −0,295, SS25'te +0,893. Yani kışın E0 bu tek ölçütte
-E1'den daha az yanlı, yazın çok daha fazla. Tek bir sezonun tek bir sütunundan
-kol sıralaması kurulmamasının sebebi tam olarak bu.
+E1'den daha az yanlı, yazın çok daha fazla. Bu, tek bir sütundan kol sıralaması
+kurulmamasının bir örneği. Raporun kendi gerekçesi daha genel: sıralama ölçüte
+göre değişiyor ve WAPE asimetrik olduğu için tek bir ölçütle sıra kurulmuyor.
 
 ## Sizin verinizde zor olan
 

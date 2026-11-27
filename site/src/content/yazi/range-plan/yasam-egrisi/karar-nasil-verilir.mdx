@@ -99,22 +99,22 @@ toplamda %40,49.
 
 Burada iki yanlış anlamayı baştan kesmek gerekiyor.
 
-**Bu paylar doğruluk ölçümünün kapsamı değil.** Doğruluk ızgarası sezonun bütün
-haftalarını ölçüyor: raporun `kapsam` sütunu her kolda 1,000, yani gerçek
-eğrinin tanımlı olduğu her haftanın ağırlığı ölçüme giriyor. Yukarıdaki paylar
-başka bir şeyi söylüyor — kararın kendi penceresinin ve evrelerinin, gizli
-gerçekteki talebin ne kadarına denk geldiğini.
+**Bu paylar doğruluk ölçümünün kapsamı değil.** Doğruluk ızgarası, gerçek
+eğrinin tanımlı olduğu her haftayı ölçüyor: raporun `kapsam` sütunu her kolda
+1,000, yani o haftaların bütün ağırlığı ölçüme giriyor. Yukarıdaki paylar başka
+bir şeyi söylüyor — kararın kendi penceresinin ve evrelerinin, gizli gerçekteki
+talebin ne kadarına denk geldiğini. Pencereyle iki evre sezonun tamamını
+kaplamıyor; dışarıda kalan haftalar var, örneğin lansman rampası ve indirimin
+başladığı kısmi hafta. Hangi haftaların dışarıda kaldığı dalgaya göre
+değişiyor, çünkü her dalganın kendi hafta numaraları var. Bu bir kusur değil,
+kararın kendi kapsamı; indirim kararı zaten sezonun bir kesitinde veriliyor.
 
-**Kuyruk da dışarıda değil.** Lansmandan 20. hafta ve sonrasına kuyruk diyoruz
-ve dalgaların evre 2'si o haftalara uzanıyor; yani kuyruk kuralın içinde.
-Kuyruğun özelliği görünmezlik değil, **hafiflik**: AW24 yol 0'da λ0 ağırlığının
-%1,38'i (121 grup-hafta çifti). Rapor bu yüzden kuyruk satırını ağırlıksız
-basıyor: ağırlıklı okunduğunda birleşik ölçütü hemen hiç oynatmıyor, ayrı
-basıldığında kolların geç haftalardaki davranışı yine görünüyor.
-
-Kuralın gerçekten görmediği haftalar şunlar: pencereden önceki lansman rampası,
-kararın verildiği hafta ve indirimin başladığı kısmi hafta. Bu bir kusur değil,
-kararın kendi kapsamı; indirim kararı zaten sezonun bu kesitinde veriliyor.
+**Kuyruk da ölçülmeyen bir kesit değil.** Lansmandan 20. hafta ve sonrasına
+kuyruk diyoruz; doğruluk ölçümü o haftaları da kapsıyor. Kuyruğun özelliği
+görünmezlik değil, **hafiflik**: AW24 yol 0'da λ0 ağırlığının %1,38'i (121
+grup-hafta çifti). Rapor bu yüzden kuyruk satırını ağırlıksız basıyor:
+ağırlıklı okunduğunda birleşik ölçütü hemen hiç oynatmıyor, ayrı basıldığında
+kolların geç haftalardaki davranışı yine görünüyor.
 
 İki ayrıntı daha. Eğriler sonlu bir haftaya kadar öğrenilebiliyor: AW24'te en
 geç 26. hafta, SS25'te 27. hafta. Ötesi için son değer taşınıyor. Ve pencere
