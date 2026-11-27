@@ -22,8 +22,8 @@ bugünkü yöntem, ki satışı yalnız rafta durulan günlere bölüp benzer
 komşu ürüne kayması yüzünden kalan şişkinliği arındırmayı deneyen iki
 yöntem. Bir de simülasyonun bildiği gerçek eğri vardır.
 
-Gerçek eğri bir tavan işlevi görür; hiçbir şirketin eline geçmez. Dizi her
-yöntemin ona ne kadar yaklaştığını ölçer, sonra farkı tek bir karar
+Gerçek eğri doğrulukta bir tavan işlevi görür; hiçbir şirketin eline geçmez.
+Dizi her yöntemin ona ne kadar yaklaştığını ölçer, sonra farkı tek bir karar
 zincirinde — indirim takviminde — paraya çevirir. Eğri range planın her
 yerine girer; parayla ölçülen karar bu dizide yalnız o birdir. İki
 düzeltmenin her ölçütte aynı sırayı vermemesi ve paradaki farkın kararın

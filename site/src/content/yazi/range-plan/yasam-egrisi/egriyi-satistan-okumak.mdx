@@ -26,10 +26,10 @@ diyoruz) için, lansmandan sayılan her hafta bir satır. Satırda iki şey var:
 hafta kaç gün rafta durduğu ve o günlerde ne sattığı.
 
 Tablonun hangi satışlardan kurulduğu önemli: eğri **geçmiş** sezonlardan
-öğreniliyor. Bir sezonun eğrisi için aynı tipte kapanmış sezonlar kullanılıyor;
-test sezonunun kendi haftaları tabloya hiç girmiyor. AW24 için bu AW23, SS25
-için SS23 ile SS24. Rapor tabloyu test sezonunun adıyla etiketliyor, ama
-satırlar o sezondan değil.
+öğreniliyor. Ölçülen sezonun (AW24, SS25) eğrisi için aynı tipte (kış için kış,
+yaz için yaz) kapanmış sezonlar kullanılıyor; ölçülen sezonun kendi haftaları
+tabloya hiç girmiyor. AW24 için bu AW23, SS25 için SS23 ile SS24. Rapor tabloyu
+ölçülen sezonun adıyla etiketliyor, ama satırlar o sezondan değil.
 
 İlk kural burada: tabloya yalnız **stoklu günler** giriyor. Rafın boş olduğu
 gün (<T k="stoksuz-gun">stoksuz gün</T>) ne satışa ne de güne sayılıyor. Çünkü
@@ -74,7 +74,7 @@ bitirir, beşinci haftada tablodan düşer, kalanlar yavaş satanlardır ve eğr
 ürün sönmediği hâlde söner. Düşen şey ürünün hızı değil, hücre topluluğunun
 bileşimi.
 
-Zincir bunu şöyle kapatıyor. Haftadan haftaya geçişi — diyelim dördüncü
+Zincir bunu şöyle ele alıyor. Haftadan haftaya geçişi — diyelim dördüncü
 haftadan beşincisine — yalnız **iki haftada da stoklu günü olan** hücrelerden
 kuruyor. Her hücrenin her haftadaki düzeltilmiş günlük hızı var; iki haftanın
 stoklu gün sayısından **küçüğü** ağırlık oluyor. Bağ, bu hücrelerin ağırlıklı
@@ -136,8 +136,8 @@ E0'ın simetrik sayısı WAPE'inden **kötü**, E1'in ise daha **iyi**. Raporun
 bunun için verdiği açıklama AW24'ün tam fiyat dönemi üstünden kurulu: orada E0
 eksik tahmin ediyor — evre 1 yanlılığı (tahmin ÷ gerçek) 0,558 — ve asimetrik
 ölçüt onu kolluyor; E1 ise fazla tahmin ediyor (1,202) ve asimetrik ölçüt onu
-cezalandırıyor. Bu açıklama öbür hücrelere olduğu gibi genişletilemez: indirim
-döneminde E0 da fazla tahmin ediyor (aşağıdaki sayılar). Ama kural kalıyor: iki
+cezalandırıyor. Bu açıklama öbür sezon ve evrelere olduğu gibi genişletilemez:
+indirim döneminde E0 da fazla tahmin ediyor (aşağıdaki sayılar). Ama kural kalıyor: iki
 sütunu birlikte okumadan E0 hakkında hiçbir cümle kurulmaz.
 
 Fark büyük; ama bu farkın **ne kadarının hangi aletten** geldiği ölçülmedi. Üç
@@ -190,11 +190,11 @@ iner. Kimse uyarı görmez.
 hafta hattın bağıyla dolmuşsa o hafta ürüne ait değildir. Bu bilgiyi tutmayan
 kurulumda "alt kategorinin eğrisi" cümlesi doğrulanamaz.
 
-**Sıfır satırı çoğu yerde hiç yoktur.** Kayıt tablosuyla ham tablonun arasındaki
-fark, ancak "bu hafta rafta hiç durmadı" satırını üretebiliyorsanız görünür.
-Çoğu veri ambarında satış satırı yoksa satır da yoktur: stoksuz hafta tabloda
-sıfır olarak değil, yokluk olarak durur. Neyi düştüğünüzü sayamazsanız
-düzeltmenin ne kadar iş yaptığını da ölçemezsiniz.
+**Sıfır satırı çoğu yerde hiç yoktur.** İki tablonun arasındaki fark, ancak
+"bu hafta rafta hiç durmadı" satırını üretebiliyorsanız görünür. Çoğu veri
+ambarında satış satırı yoksa satır da yok: stoksuz hafta sıfır olarak değil,
+yokluk olarak durur. Neyi düştüğünüzü sayamazsanız düzeltmenin ne kadar iş
+yaptığını da ölçemezsiniz.
 
 Sonraki yazı E1'in kalan hatasının **yerini** aramıyor; bu vaka o soruyu
 dürüstçe cevaplayamıyor, çünkü kollar tek bir eğri üretiyor ve hatayı
