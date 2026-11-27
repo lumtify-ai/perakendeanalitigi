@@ -84,11 +84,18 @@ KORUNUM_TABANI = 3_040          # en az bu kadar korunum **örneği**
 # `çarpım` sütununu **basılan** hücrelerden kuruyor ve bastığı pencereyi (0,002) iddia ediyor; o
 # iddiayı `log payı` bloğundaki kardeşi gibi bir korunum zorluyor. Ham eşitlik (`çarpım gerçeği
 # verir`) ayrıca duruyor: biri basım yolunu, öteki matematiği savunur.
-# 131 → 152 (Görev 9b): SAHNE bölümü. Yirmi bir tür — sahnenin aday listesinin başı olduğunu çivileyen
-# kimlik, haftalık tablonun kendi aritmetiği (fazla = basılan E1 − basılan gerçek), hücre özetinin
-# haftalardan iki yoldan yeniden kurulması (gün ağırlıklı oran, düz oran, adet toplamı, adet tanımı)
-# havuz ölçümlerinin sayım / aralık / yüzdelik sınırları ve bölümün önsözünün dayandığı
-# ölçüm (sahnenin alt kategorisi DOĞRULUK'ta ağırlıkta ve yanlılıkta en büyük: `bulgu`).
+# 131 → 152 (Görev 9b): SAHNE bölümü. Yirmi bir tür — sahnenin aday listesinin başı olduğunu
+# çivileyen kayıt sağlaması, haftalık tablonun kendi aritmetiği (fazla = basılan E1 − basılan
+# gerçek), hücre özetinin haftalardan iki yoldan yeniden kurulması (gün ağırlıklı oran, düz oran,
+# adet toplamı, adet tanımı), havuz ölçümlerinin sayım / aralık / yüzdelik sınırları ve bölümün
+# önsözünün dayandığı ölçüm (sahnenin alt kategorisi DOĞRULUK'ta ağırlıkta ve yanlılıkta en büyük:
+# `bulgu`).
+# 152 → 154 (Görev 9b, düzeltme turu 1): inceleme iki basılan cümleyi ölçüme bağlattı.
+# `SAHNE/konum·option'ın E1 oranı mağazalar arası aynı` (`bulgu`) "E1 oranı option'ın bütün
+# mağazalarında aynı, değişen gerçek oran" cümlesini savunur; `SAHNE/konum·hücre sayımı option ile
+# mağaza arasında` (tripwire) **ne sayıldığını** çiviler (hücre yerine option sayan bir ölçüm dalga
+# toplamı kimliğini geçiyordu). Defter bu satırla birlikte okunur: sayı değişince gerekçesi de
+# buraya yazılır.
 KORUNUM_TUR_SAYISI = 154
 KORUNUM_TUR_TABANI = KORUNUM_TUR_SAYISI - 1   # raporun kendi zorladığı taban (bir tür düşebilir)
 SEZONLAR = sabitler.TEST_SEZONLARI
@@ -1204,6 +1211,59 @@ def _yuzdelik_sozu(deger: float, yuzdelikler: dict) -> str:
     return f"{s(int(ustunde[-1]))}. yüzdeliğe eşit ya da onun üstünde"
 
 
+def _olcek_sozu(yayilim, aday_farki) -> str:
+    """Aday sıralamasının option içi yayılıma göre ölçeği, **ölçülerek** (C1'in açıklaması).
+
+    Beş dal ve her dal ayrı bir sonuç söyler: sıralanacak çift yok; adaylar basılan hanede eşit;
+    fark yayılımın içinde; yayılım basılan hanede sıfır; fark yayılımı aşıyor. Oran her zaman
+    **büyük olanın küçüğe** bölümüdür
+    (yeniden inceleme 1: eski cümle 0,009 ÷ 0,018'i "1 katı" diye basıyordu) ve sonuç cümlesi dalın
+    kendisinden gelir — eski cümle `sıra option seçimidir`i iki dalda da basıyordu, yani ölçüm
+    sonucu değiştirse bile sonuç aynı kalıyordu."""
+    y = yuv(yayilim, 3)
+    f = None if _yok(aday_farki) else yuv(aday_farki, 3)
+    if f is None:
+        return ("aday listesinde sıralanacak bir çift yok (tek satır), bu yüzden sıranın ölçeği "
+                "ölçülmüyor")
+    if f == 0:
+        return (f"fark basılan hanede sıfır ({oran3(f)}): bu çiftin sırası `sirala`'nın eşitlik "
+                "bozmasından (fazla beklenen adet) geliyor, yani sıra mağaza farkının **içinde** "
+                "kalıyor — sıra option seçimidir, hücreyi `sirala` seçiyor")
+    if f <= y:
+        return (f"yayılım farkın {s(bolum(y, f, 3, 3), 0)} katı: listedeki sıra, aynı option'ın "
+                "mağazaları arasındaki yayılımın **içinde** kalıyor — sıra option seçimidir, "
+                "hücreyi `sirala` seçiyor")
+    if y == 0:
+        return ("option içi yayılım basılan hanede sıfır: bu sahnede sıra tamamen option farkından "
+                "geliyor, mağaza farkı basılan hanede görünmüyor")
+    return (f"fark yayılımın {s(bolum(f, y, 3, 3), 0)} katı: listedeki sıra option içi yayılımı "
+            "**aşıyor** — bu sahnede adaylar arasındaki fark mağaza farkının üstünde")
+
+
+def _lam0_sozu(sahne: dict) -> str:
+    """λ0 satırlarından kurulan evre 2 ÷ pencere bölmesi ve basılan gerçek orandan ayrışması (I2).
+
+    Basılan paydalardan biri sıfırsa bölme **kurulamaz**: o zaman onu söyler. Eski kod bir None
+    koruması yazıp kullanmıyordu ve `None > bant` karşılaştırması `TypeError` atardı (yeniden
+    inceleme 6)."""
+    ortak = ("λ0 satırları sahnenin **büyüklüğünü** verir (adet hesabının girdisi), oranını değil: "
+             "oranlar λ0'ın **eğilim** bileşeni (`lam0_egilim`) üstünden ölçülüyor, λ0 ise talebin "
+             "kendisidir (karakter dahil). ")
+    lam0_hiz = bolum(sahne["evre2_lam0"], sahne["evre2_gun"], 1, 0)
+    pencere_hiz = bolum(sahne["pencere_lam0"], sahne["pencere_gun"], 1, 0)
+    bolme = (f"({s(sahne['evre2_lam0'], 1)} ÷ {s(sahne['evre2_gun'])}) ÷ "
+             f"({s(sahne['pencere_lam0'], 1)} ÷ {s(sahne['pencere_gun'])})")
+    if _yok(lam0_hiz) or _yok(pencere_hiz) or not pencere_hiz:
+        return (ortak + f"Bu sahnede o bölme — {bolme} — basılan değerlerden **kurulamıyor** "
+                "(basılan bir payda sıfır), bu yüzden karşılaştırma yapılmıyor.")
+    oran = yuv(lam0_hiz / pencere_hiz, 3)
+    ayrisma = abs(oran - yuv(sahne["gercek_oran"], 3))
+    return (ortak + f"Bu yüzden λ0 satırlarından kurulan evre 2 ÷ pencere bölmesi — {bolme} = "
+            f"{oran3(oran)} — basılan gerçek oranı ({oran3(sahne['gercek_oran'])}) "
+            + ("**vermez**" if ayrisma > ORAN_ORTALAMA_BANDI else "basım penceresi içinde verir")
+            + f"; ölçülen ayrışma {s(ayrisma, 4)}, basım penceresi {s(ORAN_ORTALAMA_BANDI, 3)}.")
+
+
 def _havuz_satiri(etiket: str, o: dict) -> list[str]:
     return [etiket, s(int(o["hucre"])), s(int(o["option"])), s(int(o["magaza"])),
             oran3(o["en_az_fazla"]), oran3(o["medyan_fazla"]), oran3(o["en_cok_fazla"]),
@@ -1215,9 +1275,17 @@ def _havuz_korunumlari(ek: list, etiket: str, o: dict) -> None:
         f"{etiket}: en az ≤ medyan ≤ en çok (fazla ve adet)",
         o["en_az_fazla"] <= o["medyan_fazla"] <= o["en_cok_fazla"]
         and o["en_az_adet"] <= o["medyan_adet"] <= o["en_cok_adet"])
-    # Ne sayıldığını çiviliyen iki yanlı sınır (tur 1 incelemesi m5): hücre bir (option × mağaza)
-    # çiftidir, bu yüzden mağaza sayısı hücreden çok olamaz ve hücre çarpımı geçemez. Hücre yerine
-    # option sayan bir ölçüm buradan düşer; dalga toplamı kimliği onu geçiriyordu.
+    # Ne sayıldığını çiviliyen iki yanlı sınır (tur 1 incelemesi m5): hücre yerine option sayan bir
+    # ölçüm buradan düşer, dalga toplamı kimliği onu geçiriyordu.
+    #
+    # Sınırın dayanağı (yeniden inceleme 5; eski yorum "tanımdan gelir" diyordu ve `_sahne_satiri`'yı
+    # gerekçe gösteriyordu — o işlev **yalnız sahnenin kendi hücresini** denetler, havuzun geri
+    # kalanını değil). Gerçek dayanak: çizelgenin hücresi (option × mağaza × **dalga**) üçlüsüdür,
+    # ama `dalga` `hakem`de option düzeyinde bir niteliktir (`opt["dalga"]`), yani bir option'ın
+    # bütün hücreleri aynı dalgadadır ve (option, mağaza) çifti option içinde **tekildir**. Üst sınır
+    # `hücre ≤ option × mağaza` buradan gelir; alt sınır `mağaza ≤ hücre` her mağazanın en az bir
+    # hücresi olmasından. Option bloğunda bu yüzden sıkı çıkıyor (24 ≤ 24 ≤ 24): orada hücre başına
+    # bir mağaza var.
     kor(ek, "SAHNE/konum·hücre sayımı option ile mağaza arasında",
         f"{etiket}: mağaza ≤ hücre ≤ option × mağaza "
         f"({s(int(o['magaza']))} ≤ {s(int(o['hucre']))} ≤ "
@@ -1242,9 +1310,12 @@ def sahne_bolumu(v: Veri, ek: list) -> None:
           "türetir (`sirala`nın başı), bu yüzden bu bölümün o iki kopyayı karşılaştıran korunumu "
           "eski ya da elle düzenlenmiş bir kaydı yakalar — ölçümün sürüklenmesini değil. Ölçümün "
           "sürüklenmesini `tests/test_hikaye.py`'deki `test_sahne_kaydi_adaylarin_ilkini_tasiyor` "
-          "yakalar: diskteki kaydı canlı yeniden hesaplar, bayt bayt karşılaştırır ve "
-          "`sahne_adaylari`'nın ilk satırıyla alan alan eşler. Kaydın bugünkü kodla yazıldığını "
-          "`kod` özeti zorlar (tutmazsa rapor basılmaz).")
+          "yakalar: diskteki kaydı canlı yeniden hesaplar, **sözlük sözlük** karşılaştırır (bayt "
+          "karşılaştırması değil) ve `sahne_adaylari`'nın ilk satırıyla alan alan eşler. O test "
+          "`veri` işaretlidir: yalnız gerçek v4 verisi (`PERAKENDE_V4_DB`) ve `cikti/sahne.json` "
+          "yerindeyken koşar, temiz bir kopyada **atlanır** — yani bu güvence her koşumda değil, "
+          "ölçümün yapıldığı yerde çalışır. Kaydın bugünkü kodla yazıldığını `kod` özeti her "
+          "koşumda zorlar (tutmazsa rapor basılmaz).")
     # Seçim gerekçesi (F4) DOĞRULUK'ta basılı iki tablodan **ölçülür**: ağırlığın ve yanlılığın en
     # büyüğü gerçekten bu alt kategoride mi. İddiayı ölçmeden basmak, raporun hesaplamadığı bir
     # cümle olurdu (bu planı beş tur ısıran kusur). "En büyük" bir maksimum iddiasıdır, kesin
@@ -1296,20 +1367,7 @@ def sahne_bolumu(v: Veri, ek: list) -> None:
     # davet ediyor (adet cümlesi λ0 ÷ gün'ü günlük hız olarak öğretiyor), ama o bölme basılan
     # `gerçek oran`ı **vermiyor**: oranlar λ0'ın eğilim bileşeni (`lam0_egilim`) üstünden ölçülüyor,
     # λ0 talebin büyüklüğüdür (karakter dahil). Rapor bölmeyi kendisi yapıp ayrışmayı basıyor.
-    lam0_hiz = bolum(sahne["evre2_lam0"], sahne["evre2_gun"], 1, 0)
-    pencere_hiz = bolum(sahne["pencere_lam0"], sahne["pencere_gun"], 1, 0)
-    lam0_orani = yuv(lam0_hiz / pencere_hiz, 3) if lam0_hiz and pencere_hiz else None
-    lam0_ayrismasi = (abs(lam0_orani - yuv(sahne["gercek_oran"], 3))
-                      if lam0_orani is not None else None)
-    print(f"  λ0 satırları sahnenin **büyüklüğünü** verir (adet hesabının girdisi), oranını değil: "
-          f"oranlar λ0'ın **eğilim** bileşeni (`lam0_egilim`) üstünden ölçülüyor, λ0 ise talebin "
-          f"kendisidir (karakter dahil). Bu yüzden λ0 satırlarından kurulan evre 2 ÷ pencere "
-          f"bölmesi — ({s(sahne['evre2_lam0'], 1)} ÷ {s(sahne['evre2_gun'])}) ÷ "
-          f"({s(sahne['pencere_lam0'], 1)} ÷ {s(sahne['pencere_gun'])}) = {oran3(lam0_orani)} — "
-          f"basılan gerçek oranı ({oran3(sahne['gercek_oran'])}) "
-          + ("**vermez**" if lam0_ayrismasi > ORAN_ORTALAMA_BANDI else "basım penceresi içinde verir")
-          + f"; ölçülen ayrışma {s(lam0_ayrismasi, 4)}, basım penceresi "
-          f"{s(ORAN_ORTALAMA_BANDI, 3)}.")
+    print("  " + _lam0_sozu(sahne))
     kor(ek, "SAHNE/sahne·aday listesinin başı",
         f"basılan sahne aday listesinin ilk satırı: {sahne['option_id']} × {sahne['magaza_id']}",
         bool(adaylar) and all(sahne[a] == adaylar[0][a] for a in
@@ -1333,22 +1391,23 @@ def sahne_bolumu(v: Veri, ek: list) -> None:
     # option'ın **en büyük** hücresidir (`sirala` ... `groupby("option_id").head(1)`).
     e1_tekil = {oran3(a["e1_oran"]) for a in adaylar}
     yayilim = fark(opt["en_az_fazla"], opt["en_cok_fazla"], 3)
-    aday_farki = fazlalar[0] - fazlalar[1] if len(fazlalar) > 1 else None
-    kat = bolum(yayilim, aday_farki, 3, 3) if aday_farki else None
-    print("  Option başına **tek** hücre var, ama o hücre option'ın bir hücresi değil, **en büyük "
-          "fazlası**: `sirala` fazlaya göre sıralayıp option başına ilk satırı tutuyor. Ölçülen "
-          f"ayrım şu: `E1 oranı` option-dalga düzeyinde (eğri grubun eğrisi), option'ın bütün "
-          f"mağazalarında aynı — korunum; bu listenin {s(len(adaylar))} adayında da "
+    aday_farki = fark(fazlalar[1], fazlalar[0], 3) if len(fazlalar) > 1 else None
+    # Yeniden inceleme 2: o hücre option'ın hücrelerinden **biri** — en büyük fazlalı olanı.
+    # "Option'ın bir hücresi değil" olduğu gibi yanlıştı.
+    print("  Option başına **tek** hücre var ve o hücre option'ın hücreleri arasından **en büyük "
+          "fazlalı** olanı (rastgele seçilmiş bir hücre değil): `sirala` fazlaya göre sıralayıp option başına ilk "
+          f"satırı tutuyor. Ölçülen ayrım şu: `E1 oranı` option-dalga düzeyinde (eğri grubun "
+          f"eğrisi), option'ın bütün mağazalarında aynı — korunum; bu listenin {s(len(adaylar))} "
+          "adayında da "
           + ("tek bir değer" if len(e1_tekil) == 1
              else f"{s(len(e1_tekil))} ayrı değer") + f" ({', '.join(sorted(e1_tekil))}). Değişen "
           "`gerçek oran`, yani `fazla` da mağazaya göre değişiyor.")
-    if kat is not None:
-        print(f"  Sıralamanın ölçeği: sahnenin option'ında mağazalar arası fazla yayılımı "
-              f"{oran3(yayilim)} (aşağıdaki option bloğu), listenin 1. ve 2. adayı arasındaki fark "
-              f"{oran3(aday_farki)} — yayılım farkın {s(kat, 0)} katı. Yani listedeki sıra, aynı "
-              f"option'ın mağazaları arasındaki yayılımın "
-              + ("içinde kalıyor" if yuv(aday_farki, 3) <= yuv(yayilim, 3) else "dışına çıkıyor")
-              + ": sıra option seçimidir, hücre seçimi değil.")
+    # C1'in açıklaması **her sahnede** basılıyor (yeniden inceleme 1): eski kod aday farkı 0,000'e
+    # yuvarlandığında cümleyi hiç basmıyordu, yani düzeltmenin kendisi sessizce kaybolabiliyordu.
+    print(f"  Sıralamanın ölçeği: sahnenin option'ında mağazalar arası fazla yayılımı "
+          f"{oran3(yayilim)} (aşağıdaki option bloğu), listenin 1. ve 2. adayı arasındaki fark "
+          + ("—" if _yok(aday_farki) else oran3(aday_farki))
+          + f"; {_olcek_sozu(yayilim, aday_farki)}.")
     tablo(["sıra", "option", "ad", "mağaza", "en fazla veren hafta", "E1 oranı", "gerçek oran",
            "fazla", "fazla beklenen adet"],
           [[s(i + 1), a["option_id"], a["ad"], f"{a['magaza_id']} ({a['magaza_ad']})",

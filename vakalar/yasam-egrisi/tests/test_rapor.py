@@ -614,7 +614,10 @@ def test_sahne_fazlanin_magazaya_gore_degistigini_soyluyor(kurulu, monkeypatch):
     metin = rapor.yaz(ortam)
     bolum = metin.split("=== SAHNE ===")[1].split("\n=== ")[0]
     for yasak in ("fazla option-dalga düzeyinde aynı", "mağaza yalnız ölçeği değiştiriyor",
-                  "Mağaza sahneyi değiştirmez"):
+                  "Mağaza sahneyi değiştirmez",
+                  # **Yeniden inceleme 2.** O hücre option'ın hücrelerinden **biri** (en büyük
+                  # fazlalı olanı); "bir hücresi değil" olduğu gibi yanlış.
+                  "option'ın bir hücresi değil"):
         assert yasak not in bolum, yasak
     opt = kayit["sahne"]["konum"]["option"]
     yayilim = rapor.fark(opt["en_az_fazla"], opt["en_cok_fazla"], 3)
@@ -624,13 +627,66 @@ def test_sahne_fazlanin_magazaya_gore_degistigini_soyluyor(kurulu, monkeypatch):
                             adaylar[0]["e1_oran"] - adaylar[0]["gercek_oran"], 3)
     assert rapor.oran3(yayilim) in bolum, (yayilim, bolum[:400])
     assert rapor.oran3(aday_farki) in bolum, (aday_farki, bolum[:400])
-    kat = rapor.bolum(yayilim, aday_farki, 3, 3)
+    # Oran **büyük olanın küçüğe** bölümü ve sonuç cümlesi dala bağlı: fikstürde fark yayılımı
+    # aşıyor (0,018 ↔ 0,009), ölçülen raporda tersi (0,001 ↔ 0,033)
+    kat = rapor.bolum(max(yayilim, aday_farki), min(yayilim, aday_farki), 3, 3)
     assert f"{rapor.s(kat, 0)} katı" in bolum, (kat, bolum)
+    olcek = [x for x in bolum.splitlines() if "Sıralamanın ölçeği" in x]
+    assert len(olcek) == 1, bolum
+    if rapor.yuv(aday_farki, 3) > rapor.yuv(yayilim, 3):
+        assert "aşıyor" in olcek[0] and "içinde" not in olcek[0], olcek[0]
+    else:
+        assert "içinde" in olcek[0] and "aşıyor" not in olcek[0], olcek[0]
     # `E1 oranı`nın option içinde sabit olduğu **korunumla** sınanıyor
     ek = _korunum_listesi(ortam, monkeypatch)
     turler = {t for t, _m, _o, _s in ek}
     assert "SAHNE/konum·option'ın E1 oranı mağazalar arası aynı" in turler, sorted(
         t for t in turler if t.startswith("SAHNE/konum"))
+
+
+def test_olcek_sozu_dort_dali_da_olcuyor():
+    """**Yeniden inceleme 1.** "Sıralamanın ölçeği" cümlesi iki kusur taşıyordu: (a) 1. ile 2. aday
+    arasındaki fark 0,000'e yuvarlanırsa cümle **hiç basılmıyordu** — yani C1'in düzelttiği açıklama
+    sessizce kayboluyordu; (b) sonuç cümlesi (`sıra option seçimidir`) kendi hesapladığı
+    karşılaştırmanın iki dalında da basılıyordu, üstüne oran ters bölünüyordu (fikstürde yayılım
+    0,009, fark 0,018 iken "yayılım farkın 1 katı" basıyordu). Dört dal da ölçülen şeyi söylüyor."""
+    icinde = rapor._olcek_sozu(0.033, 0.001)
+    assert "33 katı" in icinde and "içinde" in icinde and "aşıyor" not in icinde
+    asan = rapor._olcek_sozu(0.009, 0.018)
+    assert "2 katı" in asan and "aşıyor" in asan and "içinde" not in asan
+    esit = rapor._olcek_sozu(0.033, 0.0)
+    assert "0,000" in esit and "eşitlik bozması" in esit and "katı" not in esit
+    tek = rapor._olcek_sozu(0.033, None)
+    assert "tek satır" in tek and "katı" not in tek
+    # Yayılım basılan hanede sıfırken oran kurulamaz: bölme yapılmaz, ölçülen şey yazılır
+    yayilimsiz = rapor._olcek_sozu(0.0, 0.018)
+    assert "katı" not in yayilimsiz and "sıfır" in yayilimsiz
+
+
+def test_sahne_aday_farki_sifirsa_olcek_cumlesi_yine_basiliyor(ortam):
+    """**Yeniden inceleme 1.** C1'in açıklaması her sahnede basılmalı: 1. ile 2. aday basılan hanede
+    eşitse de yayılım ve fark görünür, cümle yalnız **dalını** değiştirir."""
+    kayit = sr.yaz(Path(ortam.cikti), analiz_kodu=analiz.kod_ozeti())
+    sh = kayit["sahne"]
+    sh["adaylar"][1]["e1_oran"] = sh["adaylar"][0]["e1_oran"]
+    sh["adaylar"][1]["gercek_oran"] = sh["adaylar"][0]["gercek_oran"]
+    (Path(ortam.cikti) / rapor.hikaye.SAHNE_ADI).write_text(
+        json.dumps(sh, ensure_ascii=False, indent=1), encoding="utf-8")
+    metin = rapor.yaz(ortam)
+    blok = _blok(metin, "SAHNE", "aday listesi")
+    assert "Sıralamanın ölçeği" in blok, blok
+    assert "eşitlik bozması" in blok, blok
+    opt = sh["konum"]["option"]
+    assert rapor.oran3(rapor.fark(opt["en_az_fazla"], opt["en_cok_fazla"], 3)) in blok
+
+
+def test_sahne_tur_sayisi_defteri_bugunku_sayiyi_soyluyor():
+    """**Yeniden inceleme 3.** `rapor.py`'nin kuralı: tür sayısındaki her artış satırın üstündeki
+    defter yorumunda gerekçelenir ("değiştirmek bilinçli bir eylem olur"). Yorum bayatlayınca satırla
+    çelişiyordu (`131 → 152` yazarken satır 154 diyordu)."""
+    onceki = Path(rapor.__file__).read_text(encoding="utf-8").split("KORUNUM_TUR_SAYISI = ")[0]
+    defter = onceki[onceki.rindex("# 131"):]           # tür sayımının defter bloğu
+    assert str(rapor.KORUNUM_TUR_SAYISI) in defter, defter
 
 
 def test_sahne_zorunlu_korunum_ne_yaptigini_dogru_soyluyor(kurulu, monkeypatch):
@@ -646,6 +702,12 @@ def test_sahne_zorunlu_korunum_ne_yaptigini_dogru_soyluyor(kurulu, monkeypatch):
     assert "iki ayrı yoldan üretilmiş" not in bolum
     assert "test_sahne_kaydi_adaylarin_ilkini_tasiyor" in bolum, bolum[:1200]
     assert "elle düzenlenmiş" in bolum, bolum[:1200]
+    # **Yeniden inceleme 4.** O test sözlük eşitliği karşılaştırıyor, bayt eşitliği değil; ve `veri`
+    # işaretli olduğu için temiz bir kopyada atlanıyor. Sürüklenmeyi yakalayan tek şey olarak
+    # gösterilen bir güvencenin ne zaman **koşmadığı** da basılmalı (I1'in kendi mantığı).
+    assert "bayt bayt" not in bolum
+    assert "PERAKENDE_V4_DB" in bolum, bolum[:1600]
+    assert "atlanıyor" in bolum or "atlanır" in bolum, bolum[:1600]
     tur = "SAHNE/sahne·aday listesinin başı"
     assert tur in rapor.KAYIT_SAGLAMASI, "zorunlu korunum kayıt sağlaması olarak sınıflanmalı"
     assert rapor.korunum_sinifi(tur) == "kayit"
@@ -667,6 +729,11 @@ def test_sahne_lam0_bolmesini_kendisi_soyluyor(kurulu):
     ayrisma = abs(lam0_orani - rapor.yuv(sahne["gercek_oran"], 3))
     assert rapor.s(ayrisma, 4) in bolum, (ayrisma, bolum)
     assert "eğilim" in bolum and "lam0_egilim" in bolum
+    # **Yeniden inceleme 6.** Bölme kurulamıyorsa (basılan payda sıfır) `None > bant` karşılaştırması
+    # `TypeError` atardı: yazılan koruma kullanılmıyordu. Artık gerçekten koruyor.
+    kurulamaz = rapor._lam0_sozu(dict(sahne, evre2_gun=0.0))
+    assert "kurulamıyor" in kurulamaz, kurulamaz
+    assert rapor._lam0_sozu(sahne) in bolum
 
 
 def test_sahne_sayim_etiketleri_sayi_diyor(kurulu):
