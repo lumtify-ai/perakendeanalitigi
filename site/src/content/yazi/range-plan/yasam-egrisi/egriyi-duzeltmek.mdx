@@ -3,7 +3,7 @@ baslik: Eğriyi Düzeltmek
 tip: anlatici
 sira: 5
 ozet: >-
-  Komşusu tükenen ürünün satışı kendi talebinden fazla olur. İki yöntem bu
+  Komşusu tükenen ürünün satışı kendi talebinden fazla olabilir. İki yöntem bu
   şişkinliği yayımlanan izinden arındırmayı deniyor: en temiz kesitten bağ
   kurmak ve maruziyeti sıfıra uzatmak. WAPE ikisini de iyileştiriyor, simetrik
   ölçüt birini geri alıyor — ve asıl akış ölçülemiyor.
@@ -19,7 +19,7 @@ tükendiğinde onu arayan müşterinin bir kısmı yanındaki ürünü alıyor
 (<T k="ikame">ikame</T>) ve o fazla satış, alıcı ürünün stoklu gününde normal
 satış gibi kayda geçiyor.
 
-Düzeltmenin dayandığı düşünce şu: zincirin her bağı o fazlayı taşıyor ve eğri
+Düzeltmenin dayandığı düşünce şu: zincirin her bağı o fazla satışı taşıyor ve eğri
 bağların çarpımı olarak ilerlediği için etki hafta hafta birikebilir. Bu bir
 varsayım, ölçüm değil — bu vaka birikimi ayrı bir sayı olarak ölçmüyor.
 Ölçtüğü şey, o şişkinliği arındırmayı deneyen iki yöntemin doğruluğu ne kadar
@@ -37,8 +37,8 @@ taban penceresindeki stoklu gün hızıyla ağırlıklandırılıyor — hızlı
 kardeşin boş kalması, yavaş satan bir kardeşin boş kalmasından daha çok
 anlamlı. Çıkan sayı `0` ile `1` arasında ve adı **maruziyet**.
 
-Ölçülen dağılım AW24 kayıt tablosunun `358.957` satırında şöyle: ortalama
-`0,205`, medyan `0,112`, onuncu yüzdelik `0,000`, doksanıncı yüzdelik `0,574`.
+Ölçülen dağılım AW24 kayıt tablosunda şöyle: ortalama `0,205`, medyan
+`0,112`, onuncu yüzdelik `0,000`, doksanıncı yüzdelik `0,574`.
 Yazın dağılım daha aşağıda; ortalaması `0,148`. Yani maruziyet çok dengesiz
 dağılıyor: satırların yarısı kışın `0,112`'nin altında, en üstteki onda bir
 ise `0,574`'ün üstünde.
@@ -49,11 +49,10 @@ kardeş yok. Ölçülemeyen satır ise hiç çıkmadı: her iki sezonda da payı
 ## İki düzeltme, iki ayrı fikir
 
 **En temiz kesitten bağ kurmak.** Birinci yöntemin adı bu dizide E2a. Kayıt
-satırları maruziyete göre dört eşit kütleli dilime bölünüyor — kışın dilim
-kenarları `0,000` · `0,112` · `0,333` — ve bağ **yalnız en alt dilimdeki**
-eşleşmiş hücre-haftalardan kuruluyor. Fikir basit: akışın en az olduğu
-kesitte zincir en temizdir. O dilimde kışın `95.651` kayıt satırı var.
-Örneklem eşiğin altına düşerse bugünkü yöntemin yedek düzeylerine iniliyor,
+satırları maruziyete göre dört eşit kütleli dilime bölünüyor — kışın en alt
+dilimin üst kenarı `0,000` — ve bağ **yalnız en alt dilimdeki** eşleşmiş
+hücre-haftalardan kuruluyor. Fikir basit: akışın en az olduğu kesitte zincir
+en temizdir. Örneklem eşiğin altına düşerse bugünkü yöntemin yedek düzeylerine iniliyor,
 yani üçüncü yazıdaki basamaklar burada da var.
 
 **Maruziyeti sıfıra uzatmak.** İkinci yöntemin adı E2b. Bu kez dilim süzgeci
@@ -79,16 +78,16 @@ Bunun tek bir çekilişin tesadüfü olmadığını WAPE'in yol medyanları
 gösteriyor: rapor beş yolu ve medyanını ayrı basıyor ve o medyanda da iki
 düzeltme, iki sezonda, bugünkü yöntemin altında kalıyor.
 
-İndirim dönemindeki yanlılık da düzeliyor. AW24'te bugünkü yöntemin `1,501`'i
-E2a'da `1,123`, E2b'de `1,212` oluyor; SS25'te `1,070`'i `0,913` ve `1,042`.
-Kışın ikisi de fazla tahmini azaltıyor; yazın E2a `1`'in altına geçiyor, yani
-artık eksik tahmin ediyor.
+İndirim dönemindeki yanlılık kışın düzeliyor, yazın karışık. AW24'te bugünkü
+yöntemin `1,501`'i E2a'da `1,123`, E2b'de `1,212` oluyor — iki kol da `1`'e
+yaklaşıyor. SS25'te `1,070`'i `0,913` ve `1,042`: E2b yaklaşıyor, E2a `1`'in
+altına geçiyor ve `1`'den uzaklığı artıyor, yani artık eksik tahmin ediyor.
 
 Buradan bir kazanan çıkmıyor ve çıkmaması raporun kendi kuralı: iki sütun
 birlikte okunuyor, tek ölçütle kol sıralaması kurulmuyor. Fark tablosu bunu
 açıkça gösteriyor. E2a WAPE'i iki sezonda da düşürüyor ama simetrik ölçütte
-iki sezonda da **kötüleşiyor** (`+0,007` ve `+0,006`). E2b ise her iki
-ölçütü iki sezonda birlikte düşürüyor.
+iki sezonda da **kötüleşiyor**. E2b ise her iki ölçütü iki sezonda birlikte
+düşürüyor.
 
 Geç haftalarda sıra bir daha değişiyor, ve burada hangi yola baktığınız
 sonucu çeviriyor. AW24'ün kuyruk sütunu — lansmandan yirminci hafta ve
@@ -122,8 +121,7 @@ karşı iki dilimde `1,299`.
 Eşiği `50`'ye indirmek kışın yönü çeviriyor: `0,263` ve `0,277`, ikisi de
 bugünkü yöntemin `0,260`'ının üstünde. Yazın aynı şey olmuyor; orada iki
 değer de bugünkü yöntemin altında kalıyor. Daha gevşek bir eşik daha az
-örnekle kurulmuş bağ demek; kışın bu gürültü düzeltmeyi yiyor, yazın
-yemiyor. Bu bir sezon bulgusu ve iki sezona genellenemez.
+örnekle kurulmuş bağ demek. Bu bir sezon bulgusu ve iki sezona genellenemez.
 
 Varsayılan yine de değiştirilmedi. Gerekçe ölçümün kendi kuralı: ayarı
 ölçülen sezonlara bakarak seçmek, cevabı görüp parametreyi ona uydurmak olur.
@@ -179,8 +177,8 @@ verinizde bir tek sezon olacak; o sezonda en iyi çıkan ayarı seçerseniz,
 dürüst.
 
 **Düzeltmenin yönü ölçüte ve yola bağlı kalacak.** Bu vakada E2a bir ölçütte
-iyileşti, öbüründe kötüleşti; E2b'nin kuyruktaki yönü yol 0 ile yol medyanı
-arasında döndü. Tek bir ölçüt ve tek bir çekilişle karar verirseniz,
+iyileşti, öbüründe kötüleşti; E2b'nin AW24 kuyruğundaki yönü yol 0 ile yol
+medyanı arasında döndü. Tek bir ölçüt ve tek bir çekilişle karar verirseniz,
 seçtiğiniz ölçüt ve çekiliş kolu seçmiş olur. Sonraki
 yazı tam bu sorunun en sert hâlini ölçüyor: doğruluk ölçütleriyle paranın
 aynı kolu seçip seçmediğini.

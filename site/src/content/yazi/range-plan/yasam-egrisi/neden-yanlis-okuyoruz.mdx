@@ -73,7 +73,7 @@ bir korunumla sınanıyor.
 
 Tek bakışta görünen şey şu: gerçeğin düşüşünün büyüğü `yasam` sütununda.
 Gerçek `0,257`'ye inerken yaşam çarpanı tek başına `0,258`'e iniyor. Öbür dört
-çarpanın hepsi `1`'in yakınında.
+çarpanın hiçbiri `1`'den bu kadar uzaklaşmıyor.
 
 ## Salt yaşam eğrisinin kaçıracağı çarpan
 
@@ -81,14 +81,14 @@ Gerçek `0,257`'ye inerken yaşam çarpanı tek başına `0,258`'e iniyor. Öbü
 yöntem ne kadarını kaçırır? Rapor bunu ayrı bir sütun olarak basıyor — yaşam
 ve statik dışındaki bileşenlerin çarpımı.
 
-AW24 evre 2'de bu çarpan `0,999`. Yani indirim döneminde dört çarpan tek tek
-`1`'den uzaktayken çarpımları neredeyse tam `1`: mevsim ve mağaza trafiğinin
+AW24 evre 2'de bu çarpan `0,999`. Yani indirim döneminde dördü de tek tek
+`1`'den ayrıyken çarpımları neredeyse tam `1`: mevsim ve mağaza trafiğinin
 yukarı çektiği şeyi sürüklenme ile kanibalizasyon aşağı çekip götürüyor.
 SS25'te aynı çarpan `0,985`.
 
-Bu bir sezon ve bir evre özelliği, genel bir kural değil. Tam fiyat döneminde
-(evre 1) aynı çarpan AW24'te `1,005`, SS25'te `1,035`. Bileşenler her evrede
-birbirini götürmüyor; evre 2'de götürüyor.
+Götürme her sezon ve evrede bu kadar temiz değil. Tam fiyat döneminde (evre 1)
+aynı çarpan AW24'te `1,005`, SS25'te `1,035`; en zayıf kaldığı yer SS25'in tam
+fiyat dönemi.
 
 Aynı şeyi ikinci bir yoldan okumak mümkün. Rapor düşüşü log paylarına da
 ayırıyor; paylar toplamı `1` ve negatif pay düşüşe karşı çalışan bileşeni
@@ -125,8 +125,7 @@ gösteriyor; hatanın adresini vermiyor.
 ## Havuzda götüren şey her alt kategoride götürmüyor
 
 Yukarıdaki `0,999` havuzun tamamı için basılan değer: ölçüm birimi (alt
-kategori × üst kategori × dalga) grubu ve gruplar pencere talebine göre
-ağırlıklanıyor. Aynı ayrıştırma alt kategori havuzları için de basılı — her
+kategori × dalga) grubu ve gruplar pencere talebine göre ağırlıklanıyor. Aynı ayrıştırma alt kategori havuzları için de basılı — her
 alt kategorinin kendi grupları birlikte tartılarak — ve orada götürme o kadar
 temiz değil.
 
