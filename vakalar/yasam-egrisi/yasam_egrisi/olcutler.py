@@ -55,7 +55,8 @@ bileşenlerinden türetmek ise her kola aynı sayıyı verir ve "hata yaşamdad�
 `yanlilik = tahmin ÷ gerçek` sayılarıdır. "Hata yaşam bileşenindedir" türü cümle bu çıktıdan çıkarılamaz.
 
 **Bedel.** Para ızgarası `KOLLAR = (E1, E2a, E2b, E3)` koşar (R5). Girdi `{kol: {yol: opt'un sezon katkısı}}`
-(bir sezon için). Manşet `e3_eksi_e1` ("eğriyi yanlış okumanın bedeli"), düzeltmenin getirisi `e2a_eksi_e1` ve
+(bir sezon için). Manşet `e3_eksi_e1` (kahin eğrisinin E1'e göre katkı farkı; bu veride **negatif**, yani
+"eğriyi yanlış okumanın bedeli" diye okunamaz), düzeltmenin getirisi `e2a_eksi_e1` ve
 `e2b_eksi_e1`; her biri yol farklarının medyanı ve kaç yolun medyanla aynı işaretli olduğu. Test dışı option'lara
 akan ciro (YAN ETKİ, K6/markdown R31) **aynı yapıda ama ayrı anahtarda** döner, manşetin hiçbir yerine girmez.
 """

@@ -195,6 +195,7 @@ def test_rapor_atomik_yazilir(kurulu, monkeypatch):
         rapor.yaz(ortam)
     assert cagri, "yazım yer değiştirmeden geçmiyor (doğrudan son yola yazıyor)"
     assert hedef.read_text(encoding="utf-8") == once, "kesilen yazım önceki raporu bozdu"
+    assert not list(hedef.parent.glob(".*yaziliyor*")), "kesilen yazım PID adlı geçicisini bıraktı"
 
 
 def _en_iyi_tablosu(metin: str, sezon: str) -> dict:

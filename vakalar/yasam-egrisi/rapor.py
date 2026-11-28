@@ -119,8 +119,8 @@ KOL_ACIKLAMALARI = {
     "E2a": "katmanlı bağ (kardeş stoksuzluğunun en düşük dilimi)",
     "E2b": "regresyonla arındırma (maruziyet sürekli değişken)",
     "E3": "kahin (gizli gerçeğin eğilimi)",
-    "E2b_fark": "ablasyon: E2b'nin fark terimi",
-    "E2b_duzey": "ablasyon: E2b'nin düzey terimi",
+    "E2b_fark": "bırakılan regresyon biçimi: haftalık farkın regresyonu (ana kol değil)",
+    "E2b_duzey": "bırakılan regresyon biçimi: düzey regresyonu (ana kol değil)",
 }
 ANLATI_VARSAYIMLARI = {
     "kadro": "Pelin planner ve yaşam eğrisinin sahibi (K10); Ali ve Veli allocator, Pars veriyi açan "
@@ -703,7 +703,9 @@ def kesif_bolumu(v: Veri, ek: list) -> None:
     tablo(bas, sat)
 
     alt("kardeş stoksuzluğu maruziyeti")
-    print("  Maruziyet: kardeşin taban penceresindeki stoklu gün hızıyla ağırlıklı stoksuz gün payı "
+    print("  Kardeş = **aynı mağazada**, aynı alt kategori ve aynı fiyat segmentindeki öbür option'lar "
+          "(`maruziyet.kardes_kumesi`; ikame mağaza içinde olduğu için küme mağazayı da ayırır). "
+          "Maruziyet: kardeşin taban penceresindeki stoklu gün hızıyla ağırlıklı stoksuz gün payı "
           "(0–1; ölçülemeyen NaN). DEVAMLI kardeşler kümededir, ayrıca sayılır.")
     bas = ["sezon", "satır", "ölçülemeyen", "ölç.yen payı", "ortalama", "p10", "p50", "p90",
            "dilim kenarları", "kardeş ort.", "DEVAMLI ort.", "kardeşsiz satır"]
@@ -1113,7 +1115,8 @@ def dogruluk_bolumu(v: Veri, ek: list) -> None:
                            + [oran3(medyan(degerler, 3))])
         tablo(bas, sat)
 
-    alt("ablasyon (R1: E2b'nin iki terimi ayrı ayrı) ve E2a süpürmesi (R3: varsayılan değişmez)")
+    alt("ablasyon (R1: bırakılan iki regresyon biçimi, ayrı kol olarak) ve E2a süpürmesi "
+        "(R3: varsayılan değişmez)")
     sat = []
     for sezon in v.sezonlar:
         for kol in (*ABLASYONLAR, *SWEEP):
@@ -1682,6 +1685,11 @@ def ayristirma_bolumu(v: Veri, ek: list) -> None:
     print(f"  Bileşen sırası: {', '.join(bilesen)} (`hakem.EGILIM_BILESENLERI`); basamaklı oranların "
           "çarpımı **ham değerlerde** gerçek oranın kendisidir, artık terim yok. Basılan hücrelerin "
           "çarpımı aşağıdaki blokta kendi penceresiyle veriliyor.")
+    # Birim satırı DOĞRULUK'takinin karşılığı: havuz oranı `olcutler._havuz_orani` ile aynı gruplar
+    # üstünde ve aynı ağırlıkla kurulur, ama DOĞRULUK'un λ0 ağırlığı değil **pencere** λ0'ıdır.
+    print("  Ölçüm birimi (alt kategori × dalga) grubu; havuz oranı grupların pencere λ0'ıyla "
+          "ağırlıklı ortalamasıdır (`olcutler._havuz_orani`: pencerede talebi olmayan grup oransızdır, "
+          "havuza girmez). Alt kategori blokları aynı oranı o alt kategorinin grupları üstünde kurar.")
 
     alt(f"gerçeğin bileşimi — yol {s(ANA_YOL)} (evre ÷ pencere oranları)")
     bas = ["sezon", "evre", "gerçek oran"] + bilesen + ["çarpım", "yaşam dışı çarpan"]
@@ -2469,8 +2477,13 @@ def yaz(ortam=None, taslak: bool = False) -> str:
     hedef = rapor_yolu(ortam, taslak)
     hedef.parent.mkdir(parents=True, exist_ok=True)
     gecici = hedef.with_name(f".{hedef.name}.{os.getpid()}.yaziliyor")
-    gecici.write_text(icerik, encoding="utf-8")
-    os.replace(gecici, hedef)
+    try:
+        gecici.write_text(icerik, encoding="utf-8")
+        os.replace(gecici, hedef)
+    finally:
+        # `os.replace` başarılıysa geçici yoktur; patlarsa artığı burada siliyoruz (yoksa yarıda
+        # kesilen her koşum PID adlı bir dosya bırakır). `missing_ok`: iki dal da sessiz geçer.
+        gecici.unlink(missing_ok=True)
     return icerik
 
 

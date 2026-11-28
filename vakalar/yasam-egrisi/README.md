@@ -3,8 +3,9 @@
 Lumoda v4 sentetik verisinde ürün yaşam eğrisi vakası: yayımlanan satıştan yaşam eğrisini öğrenmek ve
 v4 motorunda aynı malla ölçmek. Beş eğri kolu (`E0` ham satış, `E1` sitenin bugünkü yöntemi, `E2a`
 katmanlı bağ, `E2b` maruziyeti sıfıra uzatma, `E3` gizli gerçeğin eğilimi = kahin) iki sezonda ve beş
-talep yolunda hem **doğrulukta** hem **parada** yan yana koşuldu; para zincirine eğri İndirim Takvimi
-vakasının `opt` koluna enjekte edilerek girdi ve kararın kuralı hiç değişmedi.
+talep yolunda **doğrulukta** yan yana koşuldu; **parada** bunların dördü koşuldu (`E0` para kolu
+değildir: naif yol, yayımlanacak öneri değil — raporun kendi ikinci satırı). Para zincirine eğri
+İndirim Takvimi vakasının `opt` koluna enjekte edilerek girdi ve kararın kuralı hiç değişmedi.
 
 **Ölçülen sonuç.** Doğrulukta kahin tanım gereği hatasız. Parada kahin, bugünkü yöntemin **altında**:
 iki sezon toplamında yol medyanı −2,72 M TL, beş yolun beşinde aynı yönde. Aynı kol daha çok indirim
@@ -61,6 +62,14 @@ koşulmuşsa yol-Lumoda koşuları, öğrenme önbelleği ve `kalibrasyon.json` 
 Devir "varsa atla" biçiminde çalışır: var olan dosya üzerine yazılmaz. Devralınan anahtar markdown
 **kodunun** özetini taşır — markdown değişirse anahtar değişir ve koşular yeniden simüle edilir.
 
+**Yayımlanan koşuda devir hiç kullanılmadı.** Bu makinede `vakalar/markdown/cikti` yalnız
+`kalibrasyon.json` taşıyor; `kosular` ve `ogrenme` yok. Yani yukarıdaki iki daldan ikincisi
+gerçekleşti: eksik raporlandı ve 55 TAM koşunun hepsi sıfırdan simüle edildi (aşağıdaki süreler bu
+koşumun süreleri). Kalibrasyon da devralınmadı; bu vakanın kendi `cikti/kalibrasyon.json`'u
+("varsa atla" dalı) TAM ölçekte kendi ızgarasıyla ölçüldü, markdown'ınki KÜÇÜK ölçektir. Rapordaki
+hiçbir sayı markdown'ın önbelleğinden gelmiyor. Devrin kopyalama yolu bu yüzden gerçek bir devirle
+hiç sınanmadı ve `test_ortam.py`'nin iki testi kalıcı olarak atlanıyor.
+
 ## Üretim sırası
 
     PYTHONIOENCODING=utf-8 .venv/Scripts/python -m yasam_egrisi.oyun dogruluk  # cikti/oyun.json
@@ -82,8 +91,11 @@ Sıra bağlayıcıdır: `rapor.py` veri okumaz, yalnız `cikti/`'daki JSON'ları
 | `oyun para` | ~4 saat | 55 TAM koşu: 5 yol × (Lumoda + 2 sezon × (4 `opt` + `kural`)) |
 | `analiz.py` | dakikalar | tek DuckDB oturumu; keşif tabloları ve maruziyet dağılımı |
 | `hikaye` | dakikalar | sahne adaylarını gerçek veride ölçer |
-| `rapor.py` | ızgaraların yanında ihmal edilebilir | veri okumaz; 3.309 korunum denetimiyle basar |
-| `senaryolar.py`, `sayi_denetimi.py` | saniyeler | raporu okur, hesap yapmaz |
+| `rapor.py` | 2,58 sn | veri okumaz; 3.309 korunum denetimiyle basar |
+| `senaryolar.py`, `sayi_denetimi.py` | 0,13 sn ve 0,13 sn | raporu okur, hesap yapmaz |
+
+Son iki satırın üç betiği birer koşumda ölçüldü (tekrar edilmedi); ilk dördü yayımlanan koşunun
+süreleri. Tabloda tahmin yok.
 
 Önbellek dolu bir makinede ızgaralar yeniden simüle etmez. Diskte tuttuğu yer küçük değil: `cikti/`
 bugün ~13 GB (`kosular` 11 GB, `ogrenme` 1,7 GB, `kucuk` 624 MB, `hakem` 73 MB). `cikti/`
@@ -133,6 +145,11 @@ sayısı düşerse `korunum()` patlar ve rapor **hiç** basılmaz. Yani bir sat�
 vakanın fiyatı bu ve küçültmüyoruz. Türlerin yalnız 84'ü bağımsız kimlik (iki ayrı yoldan üretilmiş
 değerin karşılaştırması); gerisi aralık tripwire'ı, kayıt sağlaması, ölçülen okuma ve sıkı tekrar.
 
+**Korunumun ısırdığı mutasyonla gösterilir.** `araclar/` altındaki yedi koşucu, defterdeki mutasyon
+gösterimlerinin aracıdır: her mutasyonu uygular, koruduğu testi koşar, dosyayı geri yazar
+(`PYTHONIOENCODING=utf-8 .venv/Scripts/python araclar/mutasyon_g8f.py M32`). Kullanımı ve hangi
+hedeflerin bugünkü kodda artık tutmadığı `araclar/README.md`'de.
+
 ## Sınırlar
 
 Tam liste `cikti/rapor.txt`'in SINIRLAR bölümünde, on madde. En çok yanlış okunanlar:
@@ -156,8 +173,9 @@ Tam liste `cikti/rapor.txt`'in SINIRLAR bölümünde, on madde. En çok yanlış
 - **Kalibrasyon düz.** `kural` kontrol kolunun α'sı seçildi, bulunmadı: en iyi ile ikinci arasındaki
   fark 0,28 M TL, yani %0,04.
 
-İki bilinen boşluk kayda geçiyor. Birincisi, yazılar eğriyi besleyen kaynak sezonları (AW23; SS23 +
-SS24) adıyla anıyor ama bu kodlar raporda kaynak olarak **basılı değil**; üç bağımsız yoldan
+İki bilinen boşluk kayda geçiyor. Birincisi, yazılar eğriyi besleyen kaynak sezonları sayıyor
+(ölçülen kış için bir önceki kış; ölçülen yaz için kendinden önceki iki yaz — kodlarıyla AW23 ve
+SS23 + SS24) ama bu demetler raporda kaynak olarak **basılı değil**; üç bağımsız yoldan
 doğrulandı (`markdown/ogrenme.py` süzgeci, `markdown/tests/test_ogrenme.py` kilidi, gerçek DB
 sorgusu), yine de "yazıdaki her sayı raporda" iddiasının kenarında bir delik. İkincisi, markdown'ın
 koşu önbelleği bu makinede yok; `onbellek_devral`'ın kopyalama yolu bu yüzden gerçek bir devirle hiç
