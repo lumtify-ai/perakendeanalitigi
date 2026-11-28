@@ -491,6 +491,11 @@ describe('Yaşam Eğrisi dizisi', () => {
     // ki proza mevsim kelimesini kullanabilsin). Kural demo sayfası için burada,
     // yazı kaynakları için aşağıdaki expect'te zorlanıyor; dal incelemesi C1 bu
     // sınıfın görev başına okunduğunda görünmediğini ölçtü.
+    //
+    // Kapının kapsamı, abartmamak için: aşağıdaki expect kuralın **yalnız sezon
+    // kodu** kısmını zorlar. Yıl ve takvim tarihi kapıda değil (bugün ikisi de
+    // temiz: yazı kaynaklarında yıl ve tarih yok). Onları da kapıya bağlamak yeni
+    // bir davranış ve kendi incelemesini hak ediyor.
     expect(html).toContain('kış sezonu')
     expect(html).not.toContain('AW24')
 

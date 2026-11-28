@@ -32,9 +32,20 @@ Dal incelemesinin düzeltme dalgasında ölçüldü: 87 hedef metinden **67'si**
 **20'si** tutmuyor ve `ATLANDI` basıyor. Tutmayanların 19'u bu dalın kendi geliştirme tarihinde
 eskidi (`rapor.py` mutasyonların yazıldığı andan sonra 28 commit boyunca yeniden yazıldı):
 `mutasyon_g8.py` M6–M12 ve M18, `mutasyon_g8f.py` M33, M34, M37b, `mutasyon_g8f2.py` M42, M43, M45,
-`mutasyon_g8f3.py` M54, M56, `mutasyon_g8f4.py` M58, `mutasyon_g8f5.py` M65, M66. Hepsi `rapor.py`
-hedefli. **Onarılmadılar**: çapayı bugünkü koda taşımak, o mutasyonun o gün gösterdiği şeyi
-göstermeye devam ettiğini iddia etmek olurdu ve bu ölçülmedi. Tutan 67 hedef bugün koşulabilir.
+`mutasyon_g8f3.py` M54, M56, `mutasyon_g8f4.py` M58, `mutasyon_g8f5.py` M65, M66 — bunların hepsi
+`rapor.py` hedefli. **Onarılmadılar**: çapayı bugünkü koda taşımak, o mutasyonun o gün gösterdiği
+şeyi göstermeye devam ettiğini iddia etmek olurdu ve bu ölçülmedi.
+
+**Düzeltme: bayat çıpalar yalnız `rapor.py` hedefli değil.** Bu bölümün ilk hâli öyle diyordu,
+yanlıştı. Dalganın sonrasındaki yeniden inceleme üç çıpa daha ölçtü — `mutasyon_g8.py` M22,
+`mutasyon_g8f2.py` M46 ve M47, üçü de **`sayi_denetimi.py`** hedefli — ve toplamı 22 atlama / 20
+ayrık çıpa olarak buldu. Sebep koşucuların kendi düzeltmesi: ham bayt eşleşmesine geçildi, oysa
+`sayi_denetimi.py` diskte CRLF (64 CRLF, 0 yalın LF; `rapor.py` ve `oyun.py` LF), çıpalar ise `\n`
+yazıyor, yani eşleşme ham baytta düşüp normalize edildiğinde tutuyor. Bu üç gösterim yeniden
+üretilemiyor; savundukları şey canlı `test_sayi_denetimi_*` testlerinde duruyor.
+
+**Sayıya değil koşuma güvenin:** bayat çıpaların yetkili listesi koşucuların bastığı `ATLANDI`
+satırlarıdır. Yukarıdaki adlar ölçüldüğü günün kaydı; kod değiştikçe liste de değişir.
 
 Yirmincisi (`mutasyon_g8f.py` M32) bu düzeltme dalgasında eskidi, çünkü `rapor.yaz`'ın atomik
 yazımına `try/finally` eklendi; o yüzden **yalnız o** yeniden çapalandı ve entry'nin içinde

@@ -14,7 +14,7 @@ TL'si üretiyor, sezon çıkışında daha az mal ve daha az ölü stok bırakı
 doğru okumanın karşılığı ölçüte göre işaret değiştiriyor. Eğriyi hiç tüketmeyen `kural` kontrol kolu
 kahini beş yolun beşinde geçiyor.
 
-Bütün sayılar `cikti/rapor.txt`'te (700 satır) basılı; yazılar ve demo dosyası sayılarını **yalnız**
+Bütün sayılar `cikti/rapor.txt`'te (701 satır) basılı; yazılar ve demo dosyası sayılarını **yalnız**
 oradan alır ve `sayi_denetimi.py` bunu zorlar.
 
 ## Okuma sırası
