@@ -5,7 +5,7 @@ sira: 4
 ozet: >-
   Gizli gerçeğin indirim dönemindeki düşüşü neyden yapılmış? Ölçüm şunu
   veriyor: neredeyse tamamı ürünün kendi yaşam eğrisi, ve salt yaşam eğrisinin
-  kaçıracağı çarpan AW24 evre 2'de 0,999. Bugünkü yöntemin yanlılığı yine de
+  kaçıracağı çarpan kışın evre 2'de 0,999. Bugünkü yöntemin yanlılığı yine de
   1,501. Bu ikisi aynı cinsten sayı değil; bölüm hatanın yerini söylemiyor.
 yazar: Sabri Suyunu
 durum: yayinda
@@ -50,7 +50,7 @@ kendinden öncekilere koşullu ve hücreye özgü bileşenlerde basamakların de
 sıraya bağlı. "Mevsim şu kadar" derken okunan şey, yaşam ve sürüklenme
 eklendikten **sonra** mevsimin eklediği çarpan.
 
-AW24'ün evre 2 satırı, yol 0 (her sayı rapordan, basıldığı gibi):
+Kış sezonunun evre 2 satırı, yol 0 (her sayı rapordan, basıldığı gibi):
 
 - gerçeğin oranı `0,257`
 - `yasam` `0,258`
@@ -81,19 +81,19 @@ Gerçek `0,257`'ye inerken yaşam çarpanı tek başına `0,258`'e iniyor. Öbü
 yöntem ne kadarını kaçırır? Rapor bunu ayrı bir sütun olarak basıyor — yaşam
 ve statik dışındaki bileşenlerin çarpımı.
 
-AW24 evre 2'de bu çarpan `0,999`. Yani indirim döneminde dördü de tek tek
+Kışın evre 2'de bu çarpan `0,999`. Yani indirim döneminde dördü de tek tek
 `1`'den ayrıyken çarpımları neredeyse tam `1`: mevsim ve mağaza trafiğinin
 yukarı çektiği şeyi sürüklenme ile kanibalizasyon aşağı çekip götürüyor.
-SS25'te aynı çarpan `0,985`.
+Yazın aynı çarpan `0,985`.
 
 Götürme her sezon ve evrede bu kadar temiz değil. Tam fiyat döneminde (evre 1)
-aynı çarpan AW24'te `1,005`, SS25'te `1,035`; en zayıf kaldığı yer SS25'in tam
+aynı çarpan kışın `1,005`, yazın `1,035`; en zayıf kaldığı yer yazın tam
 fiyat dönemi.
 
 Aynı şeyi ikinci bir yoldan okumak mümkün. Rapor düşüşü log paylarına da
 ayırıyor; paylar toplamı `1` ve negatif pay düşüşe karşı çalışan bileşeni
-gösteriyor. AW24 evre 2'de `yasam`'ın payı `0,999`, `kanibalizasyon` `0,045`,
-`suruklenme` `0,013`, `mevsim` `−0,034` ve `magaza_gun` `−0,023`. SS25 evre
+gösteriyor. Kışın evre 2'de `yasam`'ın payı `0,999`, `kanibalizasyon` `0,045`,
+`suruklenme` `0,013`, `mevsim` `−0,034` ve `magaza_gun` `−0,023`. Yazın evre
 2'de `yasam` `0,988`, `kanibalizasyon` `0,043`, `mevsim` `−0,018`,
 `magaza_gun` `−0,013`, `suruklenme` `0,001`. Her iki sezonda da düşüşün
 neredeyse tamamını ürünün kendi yaşam eğrisi açıklıyor, mevsim ise düşüşe
@@ -104,13 +104,13 @@ karşı çalışıyor.
 Şimdi kurulmaması gereken cümleye geliyoruz, çünkü kurmak çok kolay.
 
 Yanlılık — tahmin bölü gerçek, `1` yansız demek — kola bağlı tek sayıdır.
-Yol 0'da bugünkü yöntemin yanlılığı AW24'te evre 1 `1,202` ve evre 2 `1,501`;
-SS25'te `1,037` ve `1,070`. Aynı tabloda sonraki yazının iki düzeltmesi de
+Yol 0'da bugünkü yöntemin yanlılığı kışın evre 1 `1,202` ve evre 2 `1,501`;
+yazın `1,037` ve `1,070`. Aynı tabloda sonraki yazının iki düzeltmesi de
 duruyor — biri en temiz kesitten bağ kuruyor, öbürü komşu stoksuzluğunu
-arındırıyor: AW24 evre 2'de sırasıyla `1,123` ve `1,212`, SS25'te `0,913` ve
+arındırıyor: kışın evre 2'de sırasıyla `1,123` ve `1,212`, yazın `0,913` ve
 `1,042`.
 
-Elimizde iki sayı var. Biri, salt yaşam eğrisinin kaçıracağı çarpan: AW24
+Elimizde iki sayı var. Biri, salt yaşam eğrisinin kaçıracağı çarpan: kışın
 evre 2'de `0,999`. Öbürü, bugünkü yöntemin aynı sezon ve evredeki yanlılığı:
 `1,501`. İlk sayı kola hiç bağlı değil, ikincisi yalnız kola bağlı. Bu yüzden
 birini öbürünün sebebi diye okumak ölçülmemiş bir cümle olur — bu vaka
@@ -129,7 +129,7 @@ kategori × dalga) grubu ve gruplar pencere talebine göre ağırlıklanıyor. A
 alt kategorinin kendi grupları birlikte tartılarak — ve orada götürme o kadar
 temiz değil.
 
-AW24 evre 2'nin Kazak satırı — Pelin'in kazağının alt kategorisi — şöyle:
+Kış sezonunda evre 2'nin Kazak satırı — Pelin'in kazağının alt kategorisi — şöyle:
 gerçeğin oranı `0,219`, `yasam` `0,200`, `suruklenme` `1,000`, `mevsim`
 `1,129`, `magaza_gun` `1,031`, `kanibalizasyon` `0,943`, basılan hücrelerin
 çarpımı `0,220`. Mevsim çarpanı burada `1,129`, yani havuzun `1,048`'inden

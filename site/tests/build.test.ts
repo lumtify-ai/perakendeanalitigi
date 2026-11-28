@@ -486,9 +486,24 @@ describe('Yaşam Eğrisi dizisi', () => {
     for (const olcut of olcutler) {
       expect(html, olcut).not.toContain(`<dt>${olcut}</dt>`)
     }
-    // Sayfada sezon kodu geçmez (yazım kuralı): kadran mevsim etiketleri taşır
+    // Yazım kuralı, dizi geneli: yayımlanan metinde takvim tarihi, yıl ya da sezon
+    // kodu geçmez — ölçülen sezonlar mevsim adıyla anılır (rapor `AW24 (kış)` basar
+    // ki proza mevsim kelimesini kullanabilsin). Kural demo sayfası için burada,
+    // yazı kaynakları için aşağıdaki expect'te zorlanıyor; dal incelemesi C1 bu
+    // sınıfın görev başına okunduğunda görünmediğini ölçtü.
     expect(html).toContain('kış sezonu')
     expect(html).not.toContain('AW24')
+
+    // Bütün yazı kaynakları (yalnız bu dizi değil): tek `expect`, kaçan dosyayı adıyla söyler.
+    const kodlar = (readdirSync(YAZI_KOKU, { recursive: true }) as string[])
+      .filter((ad) => ad.endsWith('.mdx'))
+      .flatMap((ad) => {
+        const metin = readFileSync(join(YAZI_KOKU, ad), 'utf-8')
+        return [...metin.matchAll(/\b(?:AW|SS)\d{2}\b/g)].map(
+          ([kod]) => `${ad.split(sep).join('/')}: ${kod}`,
+        )
+      })
+    expect(kodlar).toEqual([])
   })
 
   it('yaşam eğrisi senaryosu sözleşmeye uyar, oran kartları üç ondalıkla basılır', async () => {

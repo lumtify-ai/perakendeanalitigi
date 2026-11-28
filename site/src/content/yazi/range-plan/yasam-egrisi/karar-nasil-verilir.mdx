@@ -71,8 +71,8 @@ tarihlerden çıkıyor ve bütün dizide aynı kalıyor.
 
 **Haftalar lansmandan sayılır.** Takvim haftası değil, ürünün kendi haftası.
 Aynı dönemde mağazaya giren ürün kümesine dalga diyoruz; her dalganın kendi
-lansman tarihi, dolayısıyla kendi hafta numaraları var. Pelin'in kazağı AW24'ün
-ikinci dalgasındaydı.
+lansman tarihi, dolayısıyla kendi hafta numaraları var. Pelin'in kazağı kış
+sezonunun ikinci dalgasındaydı.
 
 **Karar günü** indirimin pazartesisinden üç hafta öncedir. Erken karar verirsen
 ürünün son hızını görmemiş olursun, geç verirsen malın satacak günü kalmaz.
@@ -92,18 +92,19 @@ kısmi hafta hiçbir evreye girmez, çünkü o hafta hem tam fiyatlı hem indiri
 günler taşır. Dışarıda bırakmak, o haftayı iki evreden birine yazmaktan daha
 dürüst.
 
-Bu kuralın gördüğü talep ölçülmüş. AW24'te ölçüm birimi 44 grup (alt kategori ×
-dalga) ve bu grupların gizli gerçekteki talep toplamı 1.231.238. Pencere o
-talebin %24,52'sini, evre 1 %7,30'unu, evre 2 %10,31'ini görüyor; üçü birlikte
-%42,13. SS25'te 43 grup, 1.588.691 talep, sırasıyla %21,63, %7,08, %11,78 ve
-toplamda %40,49.
+Bu kuralın gördüğü talep ölçülmüş. Kış sezonunda ölçüm birimi 44 grup (alt
+kategori × dalga) ve bu grupların gizli gerçekteki talep toplamı 1.231.238.
+Pencere o talebin %24,52'sini, evre 1 %7,30'unu, evre 2 %10,31'ini görüyor; üçü
+birlikte %42,13. Yaz sezonunda 43 grup, 1.588.691 talep, sırasıyla %21,63,
+%7,08, %11,78 ve toplamda %40,49.
 
 Burada iki yanlış anlamayı baştan kesmek gerekiyor.
 
 **Bu paylar doğruluk ölçümünün kapsamı değil.** Doğruluk ızgarası, gerçek
-eğrinin tanımlı olduğu her haftayı ölçüyor: raporun `kapsam` sütunu her kolda
-1,000, yani o haftaların bütün ağırlığı ölçüme giriyor. Yukarıdaki paylar başka
-bir şeyi söylüyor — kararın kendi penceresinin ve evrelerinin, gizli gerçekteki
+eğrinin tanımlı olduğu her haftayı ölçüyor: raporun `kapsam` sütunu — yalnız
+yol 0 bloklarında basılı — orada iki sezonun her kolunda 1,000, yani o
+haftaların bütün ağırlığı ölçüme giriyor. Yukarıdaki paylar başka bir şeyi
+söylüyor — kararın kendi penceresinin ve evrelerinin, gizli gerçekteki
 talebin ne kadarına denk geldiğini. Pencereyle iki evre sezonun tamamını
 kaplamıyor; dışarıda kalan haftalar var, örneğin ürünün mağazaya girdiği ilk
 haftalar — lansman rampası — ve indirimin başladığı kısmi hafta. Hangi haftaların dışarıda kaldığı dalgaya göre
@@ -112,15 +113,16 @@ kararın kendi kapsamı; indirim kararı zaten sezonun bir kesitinde veriliyor.
 
 **Kuyruk da ölçülmeyen bir kesit değil.** Lansmandan 20. hafta ve sonrasına
 kuyruk diyoruz; doğruluk ölçümü o haftaları da kapsıyor. Kuyruğun özelliği
-görünmezlik değil, **hafiflik**: AW24 yol 0'da gizli gerçeğin talep ağırlığının
+görünmezlik değil, **hafiflik**: kışın yol 0'da gizli gerçeğin talep ağırlığının
 %1,38'i (121 grup-hafta çifti). Rapor bu yüzden kuyruk satırını ağırlıksız basıyor:
 ağırlıklı okunduğunda birleşik ölçütü hemen hiç oynatmıyor, ayrı basıldığında
 kolların geç haftalardaki davranışı yine görünüyor.
 
-İki ayrıntı daha. Eğriler sonlu bir haftaya kadar öğrenilebiliyor: AW24 için en
-geç 26. hafta, SS25 için 27. hafta. Ötesi için son değer taşınıyor. Ve pencere
-kuralının tanımı AW24 karar gününden türetildi, SS25'e ölçülmeden uygulandı;
-yukarıdaki paylar o kuralın her sezonda ne kadar talep gördüğünü ölçüyor,
+İki ayrıntı daha. Eğriler sonlu bir haftaya kadar öğrenilebiliyor: kış için en
+geç 26. hafta, yaz için 27. hafta. Ötesi için son değer taşınıyor. Ve pencere
+kuralının tanımı kış sezonunun karar gününden türetildi, yaz sezonuna
+ölçülmeden uygulandı; yukarıdaki paylar o kuralın her sezonda ne kadar talep
+gördüğünü ölçüyor,
 kuralın sezona uyduğunu ölçmüyor.
 
 ## Kahin bu veri setinde kurulabiliyor
@@ -138,9 +140,9 @@ doğru okuduğunu ölçmek için duruyor. Doğrulukta üst sınır olmak parada 
 sınır olmak demek değil; o ayrım dizinin son yazısının konusu.
 
 Kahin bile "her şey" değil. Ölçüm yalnız ölçmenin anlamlı olduğu yerde
-yapılıyor: AW24'te 3.767.358 hücre-günde ölçüm var, 1.236.606 hücre-gün ölçümden düşüyor —
+yapılıyor: kışın 3.767.358 hücre-günde ölçüm var, 1.236.606 hücre-gün ölçümden düşüyor —
 296.156'sı kapalı mağaza, 940.450'si lansman öncesi günler. Düşen pay %32,82;
-SS25'te %31,52. Yani kahinin "gerçeği" de bir kapsamın içindedir: ölçülen
+yazın %31,52. Yani kahinin "gerçeği" de bir kapsamın içindedir: ölçülen
 hücre-günlerin gerçeği.
 
 Son tanım, yolların tanımı. Talep motoru beş kez çekiliyor ve bu beş yol bir

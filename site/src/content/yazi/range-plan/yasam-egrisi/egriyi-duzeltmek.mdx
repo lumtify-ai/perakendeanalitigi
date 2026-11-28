@@ -31,13 +31,15 @@ anlatıyor.
 Elimizde ikame akışının kendisi yok; akışın bir **izi** var. Bir hücrenin o
 haftasında, o ürünün kardeşleri ne kadar stoksuz kaldı?
 
-Kardeş kümesini ürünün kendi tablosu veriyor: aynı alt kategori ve aynı fiyat
-segmentindeki öbür option'lar. Bu kümedeki stoksuz gün payı, her kardeşin
-taban penceresindeki stoklu gün hızıyla ağırlıklandırılıyor — hızlı satan bir
-kardeşin boş kalması, yavaş satan bir kardeşin boş kalmasından daha çok
-anlamlı. Çıkan sayı `0` ile `1` arasında ve adı **maruziyet**.
+Kardeş kümesini ürünün kendi tablosu veriyor: aynı mağazadaki, aynı alt
+kategori ve aynı fiyat segmentindeki öbür option'lar. Küme mağazayı da
+ayırıyor, çünkü ikame mağaza içinde oluyor: başka şehirdeki bir kardeşin
+boşluğu bu hücrenin maruziyetine girmiyor. Bu kümedeki stoksuz gün payı, her
+kardeşin taban penceresindeki stoklu gün hızıyla ağırlıklandırılıyor — hızlı
+satan bir kardeşin boş kalması, yavaş satan bir kardeşin boş kalmasından daha
+çok anlamlı. Çıkan sayı `0` ile `1` arasında ve adı **maruziyet**.
 
-Ölçülen dağılım AW24 kayıt tablosunda şöyle: ortalama `0,205`, medyan
+Ölçülen dağılım kışın kayıt tablosunda şöyle: ortalama `0,205`, medyan
 `0,112`, onuncu yüzdelik `0,000`, doksanıncı yüzdelik `0,574`.
 Yazın dağılım daha aşağıda; ortalaması `0,148`. Yani maruziyet çok dengesiz
 dağılıyor: satırların yarısı kışın `0,112`'nin altında, en üstteki onda bir
@@ -49,11 +51,13 @@ kardeş yok. Ölçülemeyen satır ise hiç çıkmadı: her iki sezonda da payı
 ## İki düzeltme, iki ayrı fikir
 
 **En temiz kesitten bağ kurmak.** Birinci yöntemin adı bu dizide E2a. Kayıt
-satırları maruziyete göre dört eşit kütleli dilime bölünüyor — kışın en alt
-dilimin üst kenarı `0,000` — ve bağ **yalnız en alt dilimdeki** eşleşmiş
-hücre-haftalardan kuruluyor. Fikir basit: akışın en az olduğu kesitte zincir
-en temizdir. Örneklem eşiğin altına düşerse bugünkü yöntemin yedek düzeylerine iniliyor,
-yani üçüncü yazıdaki basamaklar burada da var.
+satırları maruziyete göre dört dilime bölünüyor — kışın en alt dilimin üst
+kenarı `0,000`; eşit maruziyet değerleri aynı dilimde kaldığı için dilimlerin
+satır sayısı eşit çıkmıyor, rapor dört sayımı ayrı basıyor — ve bağ **yalnız
+en alt dilimdeki** eşleşmiş hücre-haftalardan kuruluyor. Fikir basit: akışın
+en az olduğu kesitte zincir en temizdir. Örneklem eşiğin altına düşerse
+bugünkü yöntemin yedek düzeylerine iniliyor, yani üçüncü yazıdaki basamaklar
+burada da var.
 
 **Maruziyeti sıfıra uzatmak.** İkinci yöntemin adı E2b. Bu kez dilim süzgeci
 yok: her dilimde bağ ayrı ayrı kuruluyor, sonra grup-dalga-hafta başına dilim
@@ -69,9 +73,9 @@ duruyor.
 
 ## Ölçülen
 
-Yol 0, AW24 — WAPE ve yanında simetrik karşılığı, çünkü bu dizide ikisi
+Yol 0, kış — WAPE ve yanında simetrik karşılığı, çünkü bu dizide ikisi
 birlikte okunuyor: bugünkü yöntem `0,260` | `0,195`, E2a `0,234` | `0,202`,
-E2b `0,234` | `0,182`. SS25'te bugünkü yöntem `0,169` | `0,148`, E2a `0,165`
+E2b `0,234` | `0,182`. Yazın bugünkü yöntem `0,169` | `0,148`, E2a `0,165`
 | `0,154`, E2b `0,143` | `0,132`.
 
 Bunun tek bir çekilişin tesadüfü olmadığını WAPE'in yol medyanları
@@ -79,8 +83,8 @@ gösteriyor: rapor beş yolu ve medyanını ayrı basıyor ve o medyanda da iki
 düzeltme, iki sezonda, bugünkü yöntemin altında kalıyor.
 
 İndirim dönemindeki yanlılık da düzeliyor ve burada yön sezona göre
-değişmiyor. Yol medyanında AW24'te bugünkü yöntemin `1,442`'si E2a'da
-`1,136`, E2b'de `1,212` oluyor; SS25'te `1,081`'i `0,940` ve `1,042`. Dört
+değişmiyor. Yol medyanında kışın bugünkü yöntemin `1,442`'si E2a'da
+`1,136`, E2b'de `1,212` oluyor; yazın `1,081`'i `0,940` ve `1,042`. Dört
 ölçümün dördünde de kol `1`'e yaklaşıyor. E2a yazın `1`'in altına geçiyor,
 yani fazla tahminden eksik tahmine dönüyor.
 
@@ -91,7 +95,7 @@ iki sezonda da **kötüleşiyor**. E2b ise her iki ölçütü iki sezonda birlik
 düşürüyor.
 
 Geç haftalarda sıra bir daha değişiyor, ve burada hangi yola baktığınız
-sonucu çeviriyor. AW24'ün kuyruk sütunu — lansmandan yirminci hafta ve
+sonucu çeviriyor. Kışın kuyruk sütunu — lansmandan yirminci hafta ve
 sonrası — yol 0'da şöyle: bugünkü yöntem `1,111`, E2a `0,583`, E2b `1,663`.
 Aynı ölçütün yol medyanı ise `1,056`, `0,583` ve `0,873`. Yani E2a iki
 okumada da en iyi, ama E2b'nin yol 0'daki `1,663`'ü beş çekilişin en kötüsü:
@@ -105,18 +109,18 @@ gösteriyor.
 **Apaçık regresyon biçimleri işe yaramadı.** E2b'yi kurmanın en bariz yolu
 hücre başına logaritma alıp maruziyeti bir katsayıyla regresyona sokmaktı.
 İki biçim denendi ve ikisi de ayrı kol olarak koşuldu: haftalık farkın
-regresyonu ve düzey regresyonu. Sonuç, AW24'te WAPE `0,318` ve `0,381` —
-bugünkü yöntemin `0,260`'ının ikisi de epey üstünde. SS25'te ikisi yine
+regresyonu ve düzey regresyonu. Sonuç, kışın WAPE `0,318` ve `0,381` —
+bugünkü yöntemin `0,260`'ının ikisi de epey üstünde. Yazın ikisi yine
 bugünkü yöntemin gerisinde. Bu yüzden ikisi de ana kol olmadı; kalan biçim,
 bağı toplamların oranı olarak tutan biçim.
 
 **E2a'nın varsayılan ayarı en iyisi değil.** Dilim sayısı ve dilim başına en
 az eşleşmiş hücre-gün eşiği birer ayardır, ve rapor dört kombinasyonu yol
-0'da yan yana basıyor. AW24'te iki dilim ve `200` eşiğiyle WAPE `0,233`, varsayılan
-dört dilim ve `200` eşiğiyle `0,234`. SS25'te aradaki fark büyük: iki dilim
+0'da yan yana basıyor. Kışın iki dilim ve `200` eşiğiyle WAPE `0,233`, varsayılan
+dört dilim ve `200` eşiğiyle `0,234`. Yazın aradaki fark büyük: iki dilim
 `0,144`, varsayılan `0,165`. Yani WAPE'te iki sezonda da iki dilim
 varsayılanı geçiyor. Ama bu ızgarada da tek ölçütle sıra kurulmuyor: aynı
-satırlarda AW24'ün indirim dönemi yanlılığı varsayılanı seçiyor — `1,123`'e
+satırlarda kışın indirim dönemi yanlılığı varsayılanı seçiyor — `1,123`'e
 karşı iki dilimde `1,299`.
 
 Eşiği `50`'ye indirmek kışın yönü çeviriyor: `0,263` ve `0,277`, ikisi de
@@ -153,10 +157,10 @@ oynattığıdır. "İkame sorunu çözüldü" cümlesi kurulamaz.
 ## Sizin verinizde zor olan
 
 **Kardeş kümesini tanımlamak bir karardır, veri değil.** Burada kardeş, aynı
-alt kategori ve aynı fiyat segmentindeki option'lar. Sizin zincirinizde
-müşteri belki bedene göre, belki renge göre, belki de mağazadaki komşu rafa
-göre geçiyor. Kümeyi geniş kurarsanız maruziyet herkes için aynı çıkar ve
-ayırt etmez; dar kurarsanız örneklem biter.
+mağazadaki, aynı alt kategori ve aynı fiyat segmentindeki option'lar. Sizin
+zincirinizde müşteri belki bedene göre, belki renge göre, belki de mağazadaki
+komşu rafa göre geçiyor. Kümeyi geniş kurarsanız maruziyet herkes için aynı
+çıkar ve ayırt etmez; dar kurarsanız örneklem biter.
 
 **Stoksuzluk tarihi geriye doğru yoktur.** Maruziyet, kardeşin o haftadaki
 stoksuz gününü bilmeyi gerektiriyor. Çoğu veri ambarı bugünkü stoğu tutar,
@@ -178,7 +182,7 @@ verinizde bir tek sezon olacak; o sezonda en iyi çıkan ayarı seçerseniz,
 dürüst.
 
 **Düzeltmenin yönü ölçüte ve yola bağlı kalacak.** Bu vakada E2a bir ölçütte
-iyileşti, öbüründe kötüleşti; E2b'nin AW24 kuyruğundaki yönü yol 0 ile yol
+iyileşti, öbüründe kötüleşti; E2b'nin kış kuyruğundaki yönü yol 0 ile yol
 medyanı arasında döndü. Tek bir ölçüt ve tek bir çekilişle karar verirseniz,
 seçtiğiniz ölçüt ve çekiliş kolu seçmiş olur. Sonraki
 yazı tam bu sorunun en sert hâlini ölçüyor: doğruluk ölçütleriyle paranın

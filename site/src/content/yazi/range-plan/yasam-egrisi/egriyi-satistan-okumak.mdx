@@ -5,7 +5,7 @@ sira: 3
 ozet: >-
   Eğri hiçbir tabloda durmaz; tabloda satış durur. Bugünkü yöntem satışı stoklu
   güne böler, karakterini ayırır ve eşleşmiş hücre zinciriyle hafta hafta
-  ilerler. Satışı olduğu gibi çizmekle arasındaki fark ölçülü: AW24'te WAPE
+  ilerler. Satışı olduğu gibi çizmekle arasındaki fark ölçülü: kışın WAPE
   0,427 yerine 0,260. Yine de evre 2'de fazla tahmin ediyor.
 yazar: Sabri Suyunu
 durum: yayinda
@@ -26,10 +26,11 @@ diyoruz) için, lansmandan sayılan her hafta bir satır. Satırda iki şey var:
 hafta kaç gün rafta durduğu ve o günlerde ne sattığı.
 
 Tablonun hangi satışlardan kurulduğu önemli: eğri **geçmiş** sezonlardan
-öğreniliyor. Ölçülen sezonun (AW24, SS25) eğrisi için aynı tipte (kış için kış,
-yaz için yaz) kapanmış sezonlar kullanılıyor; ölçülen sezonun kendi haftaları
-tabloya hiç girmiyor. AW24 için bu AW23, SS25 için SS23 ile SS24. Rapor tabloyu
-ölçülen sezonun adıyla etiketliyor, ama satırlar o sezondan değil.
+öğreniliyor. Ölçülen sezonun eğrisi için aynı tipte (kış için kış, yaz için
+yaz) kapanmış sezonlar kullanılıyor; ölçülen sezonun kendi haftaları tabloya
+hiç girmiyor. Ölçülen kış için bu bir önceki kış, ölçülen yaz için kendinden
+önceki iki yaz. Rapor tabloyu ölçülen sezonun adıyla etiketliyor, ama satırlar
+o sezondan değil.
 
 İlk kural burada: tabloya yalnız **stoklu günler** giriyor. Rafın boş olduğu
 gün (<T k="stoksuz-gun">stoksuz gün</T>) ne satışa ne de güne sayılıyor. Çünkü
@@ -38,7 +39,7 @@ bölerseniz, üç gün stoksuz kalmış bir hücre hızını kendiliğinden dü�
 eğri gerçekte olmayan bir sönüş çizer. Oysa o günlerde talep durmadı, yalnız
 kaydedilmedi (<T k="sansurlu-talep">sansürlü talep</T>).
 
-AW24 için kurulan kayıt tablosu 358.957 satır: 24.680 hücre, 934
+Kış için kurulan kayıt tablosu 358.957 satır: 24.680 hücre, 934
 <T k="option">option</T>, 71 mağaza, 16 alt kategori ve en geç 26. hafta. Bu satırlarda 2.413.013 stoklu
 gün ve 714.722 adet düzeltilmiş satış duruyor.
 Aynı hücrelerin stoksuz günleri de sayan ham tablosu 522.845 satır, yani kayıt
@@ -46,7 +47,7 @@ tablosunun 1,457 katı. Aradaki satırlar o hafta rafta hiç durmamış hücrele
 eğrinin kullanabildiği her hücre-haftaya karşılık ham tabloda 1,457 hücre-hafta
 var.
 
-SS25 için kurulan tablo iki kapanmış sezondan besleniyor ve daha büyük: 877.490
+Yaz için kurulan tablo iki kapanmış sezondan besleniyor ve daha büyük: 877.490
 satır, 51.368 hücre, 1.964 option, 72 mağaza, en geç 27. hafta, 5.955.968
 stoklu gün, 1.804.825 adet düzeltilmiş satış. Ham tablosu
 1.130.959 satır, yani oran 1,289 — yazın bu oran kıştan düşük çıkıyor.
@@ -130,10 +131,10 @@ okunacak: WAPE **asimetrik**. Fazla tahmin sınırsız cezalanır, eksik tahmin 
 çok 1 cezalanır. Bu yüzden her satırda bir de simetrik karşılığı basılıyor
 (k kat fazla ile k kat eksiği eşit sayan hâli).
 
-AW24, yol 0: E0'ın WAPE'i 0,427, simetrik ölçütü 0,630. E1'in WAPE'i 0,260,
-simetrik ölçütü 0,195. SS25'te E0 0,337 | 0,417, E1 0,169 | 0,148. Dikkat edin:
+Kış, yol 0: E0'ın WAPE'i 0,427, simetrik ölçütü 0,630. E1'in WAPE'i 0,260,
+simetrik ölçütü 0,195. Yazın E0 0,337 | 0,417, E1 0,169 | 0,148. Dikkat edin:
 E0'ın simetrik sayısı WAPE'inden **kötü**, E1'in ise daha **iyi**. Raporun
-bunun için verdiği açıklama AW24'ün tam fiyat dönemi üstünden kurulu: orada E0
+bunun için verdiği açıklama kışın tam fiyat dönemi üstünden kurulu: orada E0
 eksik tahmin ediyor — evre 1 yanlılığı (tahmin ÷ gerçek) 0,558 — ve asimetrik
 ölçüt onu kolluyor; E1 ise fazla tahmin ediyor (1,202) ve asimetrik ölçüt onu
 cezalandırıyor. Bu açıklama öbür sezon ve evrelere olduğu gibi genişletilemez:
@@ -146,10 +147,10 @@ ayırmıyor. Söylenebilen şey toplamdır; "stoklu gün şu kadarını getirdi"
 diyemiyoruz.
 
 E1 bir şeyi düzeltmiyor: indirim döneminde fazla tahmin etmeye devam ediyor.
-AW24'te E1'in evre 2 yanlılığı 1,501 — bütün alt kategoriler birlikte
+Kışın E1'in evre 2 yanlılığı 1,501 — bütün alt kategoriler birlikte
 tartıldığında çıkan bir sayı, tek bir hücrenin değil; Pelin'in kazağı bu
 sayının içindeki alt kategoriden bir hücreydi. Aynı sezonda E0'ın evre 2
-yanlılığı ise 1'e daha yakın: 1,206. SS25'te tersi oluyor: E0 1,963, E1 1,070;
+yanlılığı ise 1'e daha yakın: 1,206. Yazın tersi oluyor: E0 1,963, E1 1,070;
 evre 1'de de E0 0,867, E1 1,037.
 
 Buradan "E0 daha iyiymiş" çıkmıyor — birleşik ölçütlerde E1 her iki sezonda da
@@ -157,13 +158,13 @@ E0'ın epey önünde. Çıkan iki şey var ve ikisini karıştırmamak gerekiyor
 
 **E1'in kalan hatası yönlü.** Evre 2'de rapor beş talep yolunun hepsini basıyor
 ve E1'in yanlılığı iki sezonda da beş yolun beşinde 1'in üstünde; yol medyanı
-AW24'te 1,442, SS25'te 1,081. Evre 1 için rapor yol medyanı basmıyor, elimizde
+kışın 1,442, yazın 1,081. Evre 1 için rapor yol medyanı basmıyor, elimizde
 yol 0 ölçümü var: 1,202 ve 1,037, ikisi de 1'in üstünde. Yani evre 2'de yön ne
 yola ne mevsime göre değişiyor; evre 1'de de elimizdeki tek yolun iki ölçümü
 aynı yönde. Değişen şey büyüklük.
 
 **İşaret değiştiren şey E0 ile E1'in farkı.** Rapor bu farkı ayrı basıyor: yol
-0'da evre 2 yanlılığı farkı AW24'te −0,295, SS25'te +0,893. Yani kışın E0 bu tek ölçütte
+0'da evre 2 yanlılığı farkı kışın −0,295, yazın +0,893. Yani kışın E0 bu tek ölçütte
 E1'den daha az yanlı, yazın çok daha fazla. Bu, tek bir sütundan kol sıralaması
 kurulmamasının bir örneği. Raporun kendi gerekçesi daha genel: sıralama ölçüte
 göre değişiyor ve WAPE asimetrik olduğu için tek bir ölçütle sıra kurulmuyor.
