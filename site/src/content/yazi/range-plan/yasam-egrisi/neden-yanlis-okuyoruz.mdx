@@ -1,0 +1,201 @@
+---
+baslik: Neden Yanlış Okuyoruz
+tip: anlatici
+sira: 4
+ozet: >-
+  Gizli gerçeğin indirim dönemindeki düşüşü neyden yapılmış? Ölçüm şunu
+  veriyor: neredeyse tamamı ürünün kendi yaşam eğrisi, ve salt yaşam eğrisinin
+  kaçıracağı çarpan kışın evre 2'de 0,999. Bugünkü yöntemin yanlılığı yine de
+  1,501. Bu ikisi aynı cinsten sayı değil; bölüm hatanın yerini söylemiyor.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+import T from '../../../../components/T.astro'
+
+Önceki yazı bugünkü yöntemin kalan hatasını ölçtü: indirim döneminde — bu
+dizide evre 2 — bugünkü yöntem fazla tahmin ediyor. Doğal soru şu: bu hata
+nereden geliyor?
+
+Bu vaka o soruya dürüstçe cevap veremiyor ve nedenini baştan söylemek
+gerekiyor. Kollar tek bir eğri üretir; o tek eğri ürünün kendi sönüşünü de,
+mevsimi de, takvimi de birlikte taşımak zorundadır. Bir kolun hatasını
+bileşenlere paylaştırmanın dürüst bir yolu yok. Kola bağlı tek sayı yanlılık.
+
+Cevaplanabilen soru daha mütevazı ve bu yazı onu soruyor: **gizli gerçeğin
+indirim dönemindeki düşüşü hangi parçalardan yapılmış?** Bu sorunun cevabı
+kola hiç bağlı değil — aynı gerçeği bütün kollar paylaşıyor.
+
+## Gerçeğin düşüşü neyden yapılmış
+
+Lumoda'da bir hücrenin günlük talep eğilimi çarpanların çarpımıdır ve
+çarpanlar tek tek biliniyor. Sırayla:
+
+- **statik**: o option × mağaza çiftinin zamanla değişmeyen taban hızı.
+- **yasam**: ürünün kendi yaşam eğrisi, yani bu dizinin aradığı şey.
+- **suruklenme**: option düzeyinde haftadan haftaya rastgele sürüklenme.
+- **mevsim**: ürünün mevsim çarpanı.
+- **magaza_gun**: mağazanın o günkü trafiği.
+- **kanibalizasyon**: çeşidin başka ürünlerinin bu ürünün payını yemesi
+  (<T k="kanibalizasyon">kanibalizasyon</T>).
+
+Ölçüm bu çarpanları **basamaklı** veriyor. Çarpanlar yukarıdaki sırayla tek
+tek ekleniyor ve her basamakta bir eğri çıkıyor; o eğrinin indirim dönemi ÷
+pencere oranı hesaplanıyor. Bir bileşenin satırdaki sayısı, kendi basamağının
+oranının bir öncekine bölümü. Altısının çarpımı gerçeğin kendi oranını veriyor
+— artık terim yok.
+
+Buradaki ince nokta: bunlar bağımsız marjinal etkiler **değil**. Her bileşen
+kendinden öncekilere koşullu ve hücreye özgü bileşenlerde basamakların değeri
+sıraya bağlı. "Mevsim şu kadar" derken okunan şey, yaşam ve sürüklenme
+eklendikten **sonra** mevsimin eklediği çarpan.
+
+Kış sezonunun evre 2 satırı, yol 0 (her sayı rapordan, basıldığı gibi):
+
+- gerçeğin oranı `0,257`
+- `yasam` `0,258`
+- `suruklenme` `0,983`
+- `mevsim` `1,048`
+- `magaza_gun` `1,031`
+- `kanibalizasyon` `0,941`
+- `statik` `1,000`
+
+`statik` basamağı `1,000` çıkıyor. Bu satır hücrenin kendi ölçeğini ve hücre
+bileşiminin kaymasını taşıyor: hafta başına hücre kümesi sabit kaldığı sürece
+`1`'e yakın kalıyor. Geri kalanların hepsi `1`'in bir tarafında: mevsim ve
+mağaza trafiği talebi bu dönemde yukarı, sürüklenme ve kanibalizasyon aşağı
+çekiyor.
+
+Satır elle yeniden kurulabiliyor: basılan altı hücrenin çarpımı `0,258`,
+basılan gerçek oran `0,257`. İkisi arasındaki ayrışma raporun bu blok için
+verdiği `0,002` penceresinin içinde; eşitliğin kendisi ham değerler üstünde
+bir korunumla sınanıyor.
+
+Tek bakışta görünen şey şu: gerçeğin düşüşünün büyüğü `yasam` sütununda.
+Gerçek `0,257`'ye inerken yaşam çarpanı tek başına `0,258`'e iniyor. Öbür dört
+çarpanın hiçbiri `1`'den bu kadar uzaklaşmıyor.
+
+## Salt yaşam eğrisinin kaçıracağı çarpan
+
+Önceki yazıyı şu soruyla kapatmıştım: yalnız yaşam eğrisini modelleyen bir
+yöntem ne kadarını kaçırır? Rapor bunu ayrı bir sütun olarak basıyor — yaşam
+ve statik dışındaki bileşenlerin çarpımı.
+
+Kışın evre 2'de bu çarpan `0,999`. Yani indirim döneminde dördü de tek tek
+`1`'den ayrıyken çarpımları neredeyse tam `1`: mevsim ve mağaza trafiğinin
+yukarı çektiği şeyi sürüklenme ile kanibalizasyon aşağı çekip götürüyor.
+Yazın aynı çarpan `0,985`.
+
+Götürme her sezon ve evrede bu kadar temiz değil. Tam fiyat döneminde (evre 1)
+aynı çarpan kışın `1,005`, yazın `1,035`; en zayıf kaldığı yer yazın tam
+fiyat dönemi.
+
+Aynı şeyi ikinci bir yoldan okumak mümkün. Rapor düşüşü log paylarına da
+ayırıyor; paylar toplamı `1` ve negatif pay düşüşe karşı çalışan bileşeni
+gösteriyor. Kışın evre 2'de `yasam`'ın payı `0,999`, `kanibalizasyon` `0,045`,
+`suruklenme` `0,013`, `mevsim` `−0,034` ve `magaza_gun` `−0,023`. Yazın evre
+2'de `yasam` `0,988`, `kanibalizasyon` `0,043`, `mevsim` `−0,018`,
+`magaza_gun` `−0,013`, `suruklenme` `0,001`. Her iki sezonda da düşüşün
+neredeyse tamamını ürünün kendi yaşam eğrisi açıklıyor, mevsim ise düşüşe
+karşı çalışıyor.
+
+## Bu bölüm hatanın yerini söylemiyor
+
+Şimdi kurulmaması gereken cümleye geliyoruz, çünkü kurmak çok kolay.
+
+Yanlılık — tahmin bölü gerçek, `1` yansız demek — kola bağlı tek sayıdır.
+Yol 0'da bugünkü yöntemin yanlılığı kışın evre 1 `1,202` ve evre 2 `1,501`;
+yazın `1,037` ve `1,070`. Aynı tabloda sonraki yazının iki düzeltmesi de
+duruyor — biri en temiz kesitten bağ kuruyor, öbürü komşu stoksuzluğunu
+arındırıyor: kışın evre 2'de sırasıyla `1,123` ve `1,212`, yazın `0,913` ve
+`1,042`.
+
+Elimizde iki sayı var. Biri, salt yaşam eğrisinin kaçıracağı çarpan: kışın
+evre 2'de `0,999`. Öbürü, bugünkü yöntemin aynı sezon ve evredeki yanlılığı:
+`1,501`. İlk sayı kola hiç bağlı değil, ikincisi yalnız kola bağlı. Bu yüzden
+birini öbürünün sebebi diye okumak ölçülmemiş bir cümle olur — bu vaka
+bugünkü yöntemin `1,501`'inin ne kadarının hangi bileşenden geldiğini
+ölçmüyor.
+
+Ölçülen şey şu: gerçeğin evre 2'deki düşüşü neredeyse tamamen yaşam
+eğrisinden yapılmış, ve yaşam dışı çarpanların çarpımı o evrede `1`'e çok
+yakın. Bu iki sayı "eksik bileşen" anlatısının bu veride nereye oturduğunu
+gösteriyor; hatanın adresini vermiyor.
+
+## Havuzda götüren şey her alt kategoride götürmüyor
+
+Yukarıdaki `0,999` havuzun tamamı için basılan değer: ölçüm birimi (alt
+kategori × dalga) grubu ve gruplar pencere talebine göre ağırlıklanıyor. Aynı ayrıştırma alt kategori havuzları için de basılı — her
+alt kategorinin kendi grupları birlikte tartılarak — ve orada götürme o kadar
+temiz değil.
+
+Kış sezonunda evre 2'nin Kazak satırı — Pelin'in kazağının alt kategorisi — şöyle:
+gerçeğin oranı `0,219`, `yasam` `0,200`, `suruklenme` `1,000`, `mevsim`
+`1,129`, `magaza_gun` `1,031`, `kanibalizasyon` `0,943`, basılan hücrelerin
+çarpımı `0,220`. Mevsim çarpanı burada `1,129`, yani havuzun `1,048`'inden
+belirgin yukarıda: kazaklarda mevsim, düşüşe havuz ortalamasından daha çok
+karşı çalışıyor.
+
+Yayılım iki yöne de gidiyor. Aynı sezon ve evrede Ceket'in mevsim çarpanı
+`0,865`, Mont'un `1,224`. Yani "mevsim bu dönemde talebi yukarı çekiyor"
+cümlesi havuz için doğru, Ceket için yanlış.
+
+Bunun pratik anlamı şu: bir eğri tablosunu alt kategori düzeyinde
+öğreniyorsanız — bugünkü yöntem öyle yapıyor — her grubun eğrisinin içinde o
+grubun mevsimi de oturuyor. Ölçülen gerçeğin bileşimi grup başına farklı, ama
+eğri tek bir sayı dizisi: ürünün sönüşünü mevsiminden ayırmıyor, ayırmak için
+kurulmuş da değil.
+
+## Eğri satıştan okunurken ikinci bir kanal var
+
+Buraya kadar her şey gerçeğin kendisiyle ilgiliydi. Bugünkü yöntemin hatası
+ise gerçeğin değil, **okumanın** tarafında olabilir — yani satıştan eğri
+çıkarma işleminde.
+
+İkinci yazıda geçen ayrımı hatırlayın: raf boş olduğu gün talep durmuyor,
+yalnız kaydedilmiyor (<T k="sansurlu-talep">sansürlü talep</T>). Bugünkü
+yöntem bunun bir yarısını ele alıyor: hücrenin kendi stoksuz günlerini
+tablodan düşürüyor (<T k="stoksuz-gun">stoksuz gün</T>).
+
+Ele almadığı bir yarısı var. Bir ürün tükendiğinde onu arayan müşterinin bir
+kısmı yanındaki ürünü alıyor; buna <T k="ikame">ikame</T> diyoruz. Yani
+komşusu tükenmiş bir ürünün satışı, kendi talebinden fazla olabilir. Bu fazla
+satış o ürünün stoklu günlerinde kayda geçiyor ve stoklu gün süzgeci onu
+görmüyor: süzgeç hücrenin kendi boşluğunu düzeltir, komşusunun boşluğunu
+düzeltmez.
+
+Buradan bir iddia çıkarmıyorum. Bu vaka ikame akışını ölçmüyor; ölçtüğü şey
+her hücrenin **kardeşlerinin** ne kadar stoksuz kaldığı — buna maruziyet
+diyoruz — ve o maruziyete göre eğriyi arındırmayı deneyen iki yöntem. Sonraki
+yazı o iki yöntemi ve ikisinin de duvara çarptığı yeri anlatıyor.
+
+## Sizin verinizde zor olan
+
+**Gerçeğin bileşimi sizde hiç yok.** Yukarıdaki ayrıştırma Lumoda'nın
+simülasyon çarpanlarından geliyor. Kendi verinizde elinizde satış var,
+çarpanlar yok; "düşüşün ne kadarı mevsim" sorusunu ancak bir model kurarak
+cevaplarsınız ve o modelin hatası cevabın içinde kalır.
+
+**Mevsim ile yaşam eğrisi aynı eksende yarışır.** Bir ürünün sönüşü de,
+mevsiminin geçmesi de lansmandan sayılan haftalarla birlikte gider. İkisini
+ayırt etmenin yolu aynı ürünü farklı mevsim konumlarında görmektir; çoğu
+zincirde bir ürün tek bir sezonda tek bir pencerede yaşar, yani o
+karşılaştırma hiç kurulamaz ve mevsimin payı eğriye yaşam olarak yazılır.
+
+**Grup eğrisi grubun mevsimini taşır.** Eğriyi alt kategori × dalga düzeyinde
+öğreniyorsanız, o eğri o alt kategorinin o dönemdeki mevsim çarpanını da
+içinde taşır. Ürün karması değiştiğinde — yeni bir line, farklı bir iklim
+dağılımı — geçen yılın eğrisi yalnız yaşam biçimini değil, geçen yılın mevsim
+konumunu da taşımış olur.
+
+**Kanibalizasyonu kendi ürün gamınızda göremezsiniz.** Yukarıdaki ayrıştırma
+kanibalizasyonu ayrı bir çarpan olarak biliyor. Sizin verinizde yeni ürünün
+eskisinden ne kadar aldığı satış satırında yazmaz; ikameyle de karışır.
+İkisini ayırmak için stok durumunu bilmek gerekir ve o bilgi tam da en çok
+ihtiyaç duyulduğu yerde eksiktir.
+
+**En büyük tuzak ölçüm birimi.** Bu yazıda iki ayrı düzeyde sayı geçti —
+havuzun tamamı ve alt kategori — ve bir de kola bağlı olan tek sayı,
+yanlılık. Üçü birbirinin yerine kullanılamaz. Kendi raporunuzda da en kolay
+hata burada çıkar: bir alt kategori sayısını tek bir ürünün sayısı gibi
+okumak, ya da bir kolun hatasını gerçeğin bileşimine atfetmek.

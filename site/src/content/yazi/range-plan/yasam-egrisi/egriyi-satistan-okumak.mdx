@@ -1,0 +1,204 @@
+---
+baslik: Eğriyi Satıştan Okumak
+tip: anlatici
+sira: 3
+ozet: >-
+  Eğri hiçbir tabloda durmaz; tabloda satış durur. Bugünkü yöntem satışı stoklu
+  güne böler, karakterini ayırır ve eşleşmiş hücre zinciriyle hafta hafta
+  ilerler. Satışı olduğu gibi çizmekle arasındaki fark ölçülü: kışın WAPE
+  0,427 yerine 0,260. Yine de evre 2'de fazla tahmin ediyor.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+import T from '../../../../components/T.astro'
+
+Pelin'in ekranındaki eğri bir yerden geliyor. Ama hiçbir tabloda "yaşam eğrisi"
+diye bir sütun yok. Tabloda satış var: hangi mağazada, hangi gün, kaç adet. Bu
+yazıda eğrinin o satıştan nasıl kurulduğuna bakıyoruz — tek tek hangi işlemler
+yapılıyor, neden yapılıyor — ve satışı olduğu gibi çizmekle arasındaki farkın
+ölçülen büyüklüğüne.
+
+## Kayıt tablosu
+
+Her şey tek bir tabloyla başlıyor: her option × mağaza çifti (buna kısaca hücre
+diyoruz) için, lansmandan sayılan her hafta bir satır. Satırda iki şey var: o
+hafta kaç gün rafta durduğu ve o günlerde ne sattığı.
+
+Tablonun hangi satışlardan kurulduğu önemli: eğri **geçmiş** sezonlardan
+öğreniliyor. Ölçülen sezonun eğrisi için aynı tipte (kış için kış, yaz için
+yaz) kapanmış sezonlar kullanılıyor; ölçülen sezonun kendi haftaları tabloya
+hiç girmiyor. Ölçülen kış için bu bir önceki kış, ölçülen yaz için kendinden
+önceki iki yaz. Rapor tabloyu ölçülen sezonun adıyla etiketliyor, ama satırlar
+o sezondan değil.
+
+İlk kural burada: tabloya yalnız **stoklu günler** giriyor. Rafın boş olduğu
+gün (<T k="stoksuz-gun">stoksuz gün</T>) ne satışa ne de güne sayılıyor. Çünkü
+bir haftanın hızını yedi güne
+bölerseniz, üç gün stoksuz kalmış bir hücre hızını kendiliğinden düşürür ve
+eğri gerçekte olmayan bir sönüş çizer. Oysa o günlerde talep durmadı, yalnız
+kaydedilmedi (<T k="sansurlu-talep">sansürlü talep</T>).
+
+Kış için kurulan kayıt tablosu 358.957 satır: 24.680 hücre, 934
+<T k="option">option</T>, 71 mağaza, 16 alt kategori ve en geç 26. hafta. Bu satırlarda 2.413.013 stoklu
+gün ve 714.722 adet düzeltilmiş satış duruyor.
+Aynı hücrelerin stoksuz günleri de sayan ham tablosu 522.845 satır, yani kayıt
+tablosunun 1,457 katı. Aradaki satırlar o hafta rafta hiç durmamış hücreler:
+eğrinin kullanabildiği her hücre-haftaya karşılık ham tabloda 1,457 hücre-hafta
+var.
+
+Yaz için kurulan tablo iki kapanmış sezondan besleniyor ve daha büyük: 877.490
+satır, 51.368 hücre, 1.964 option, 72 mağaza, en geç 27. hafta, 5.955.968
+stoklu gün, 1.804.825 adet düzeltilmiş satış. Ham tablosu
+1.130.959 satır, yani oran 1,289 — yazın bu oran kıştan düşük çıkıyor.
+
+## Karakter bölmesi
+
+Satış rafta olup olmamaya bağlı değil yalnız. Cumartesi günü pazartesiden çok
+satar, kampanya haftası normal haftadan çok satar, indirimli fiyat tam fiyattan
+çok satar. Bunların hiçbiri ürünün yaşam eğrisi değil; haftanın karakteri.
+
+Bu yüzden kayıt tablosuna giren satış, önce karaktere bölünüyor: haftanın günü,
+özel gün ve fiyat etkisi. Tabloda duran "düzeltilmiş satış" bu bölmenin
+sonucudur. Böylece kampanyaya denk gelmiş bir hafta eğride tepe gibi
+görünmüyor.
+
+Bölmenin dışında bırakılan tek çarpan yaşam çarpanının kendisi. Bu bilerek
+yapılıyor: eğriyi kurarken satışı eğriye bölerseniz, aradığınız şeyi kendi
+varsayımınızla bölmüş olursunuz ve ne bulduğunuz belli olmaz.
+
+## Eşleşmiş zincir
+
+Şimdi asıl numara. Eğri doğrudan "beşinci haftanın satışı ÷ dördüncü haftanın
+satışı" diye kurulmuyor. Kurulsaydı şu olurdu: iyi satan hücreler malı erken
+bitirir, beşinci haftada tablodan düşer, kalanlar yavaş satanlardır ve eğri
+ürün sönmediği hâlde söner. Düşen şey ürünün hızı değil, hücre topluluğunun
+bileşimi.
+
+Zincir bunu şöyle ele alıyor. Haftadan haftaya geçişi — diyelim dördüncü
+haftadan beşincisine — yalnız **iki haftada da stoklu günü olan** hücrelerden
+kuruyor. Her hücrenin her haftadaki düzeltilmiş günlük hızı var; iki haftanın
+stoklu gün sayısından **küçüğü** ağırlık oluyor. Bağ, bu hücrelerin ağırlıklı
+hızlarının oranı: payda dördüncü hafta, pay beşinci hafta.
+
+Sonra eğri bu bağların çarpımı olarak ilerliyor: lansman haftası 1, sonraki
+hafta bir önceki değer çarpı o haftanın bağı. Eğri böylece bir adet dizisi
+değil, oran dizisi veriyor — tahmin de iki haftanın oranını kullanıyor. Pelin'in
+ekranında gördüğü 0,596 bu dizinin indirim dönemi haftalarının ortalamasının,
+pencere haftalarının ortalamasına bölümüydü.
+
+Buraya kadar bugünkü yöntemin üç ayrı aleti geçti ve her biri başka bir sorun
+için kurulmuş. Stoklu gün süzgeci sansür için: raf boş olduğu için eksik
+görünen hafta düzelsin. Karakter bölmesi haftanın karakteri için: kampanyaya
+denk gelmiş hafta tepe görünmesin. Eşleşmiş zincir bileşim kayması için:
+hücrelerin tablodan düşmesi eğriyi düşürmesin. Üçü ayrı sorun.
+
+## Yedek düzeyler
+
+Bir bağ her zaman kurulamaz. Dalganın geç haftalarında, küçük bir alt
+kategoride, iki haftada da stoklu kalmış hücre neredeyse kalmamış olabilir.
+Böyle bir haftada o bağı kurmakta diretmek, gürültüyü eğri sanmak olur.
+
+Yöntem bu yüzden basamaklı. Alt kategori × dalga bağı yeterli eşleşmiş stoklu
+gün taşıyorsa o kullanılır. Taşımıyorsa üst kategori × dalga bağına, o da
+taşımıyorsa bütün hattın dalga bağına inilir; hiçbiri yoksa o hafta için 1
+kullanılır, yani eğri o hafta düz gider. Hangi haftanın hangi düzeyden geldiği
+çıktıda bir sütun olarak duruyor; bakmaya değer, çünkü "alt kategorinin eğrisi"
+diye okuduğunuz şeyin bir kısmı aslında hattın eğrisi olabilir.
+
+Bu basamakların eşiği ve her düzeyin kaç haftayı beslediği bu dizinin raporunda
+sayıyla basılmış değil; o yüzden burada sayı vermiyorum. Kurulumunuzda bakmanız
+gereken yer belli: bağın kaynağını tutan sütun.
+
+## Satışı olduğu gibi çizmek
+
+Bütün bunların bir karşılaştırma kolu var: satışı hiç düzeltmeden, ham haftalık
+satışı eğri saymak. Bu dizide ona E0, bugünkü yönteme E1 diyoruz. E0 bir öneri
+değil, taban çizgisi.
+
+E0 ile E1 üç yerde ayrılıyor ve üçünü birlikte saymak gerekiyor. E0 stoksuz
+günleri de içeren ham tabloyu kullanıyor; satışı karaktere bölmüyor; ve bağı
+eşleştirmeden kuruyor — grubun o haftadaki bütün satışını bütün günlerine bölüp
+ardışık iki haftanın oranını alıyor. Üçüncüsü kolun etiketinde yazmaz; adı da
+yok, ama mekanizması yukarıda anlattığım şeydir — hücreleri tek potada toplayan
+bir bağ, hızlı satan hücre tükendiğinde kayabilir. Bu vakada o kayma ayrıca
+ölçülmedi.
+
+Ölçüt şu: eğrinin bir haftadaki oranının gerçeğin aynı haftadaki oranına
+bölümü 1'den ne kadar sapıyor; sapmalar o grubun o haftadaki gerçek talebiyle
+ağırlıklanıyor. Buna WAPE diyoruz. Bir tuzağı var ve bu dizide hep yanında
+okunacak: WAPE **asimetrik**. Fazla tahmin sınırsız cezalanır, eksik tahmin en
+çok 1 cezalanır. Bu yüzden her satırda bir de simetrik karşılığı basılıyor
+(k kat fazla ile k kat eksiği eşit sayan hâli).
+
+Kış, yol 0: E0'ın WAPE'i 0,427, simetrik ölçütü 0,630. E1'in WAPE'i 0,260,
+simetrik ölçütü 0,195. Yazın E0 0,337 | 0,417, E1 0,169 | 0,148. Dikkat edin:
+E0'ın simetrik sayısı WAPE'inden **kötü**, E1'in ise daha **iyi**. Raporun
+bunun için verdiği açıklama kışın tam fiyat dönemi üstünden kurulu: orada E0
+eksik tahmin ediyor — evre 1 yanlılığı (tahmin ÷ gerçek) 0,558 — ve asimetrik
+ölçüt onu kolluyor; E1 ise fazla tahmin ediyor (1,202) ve asimetrik ölçüt onu
+cezalandırıyor. Bu açıklama öbür sezon ve evrelere olduğu gibi genişletilemez:
+indirim döneminde E0 da fazla tahmin ediyor (aşağıdaki sayılar). Ama kural kalıyor: iki
+sütunu birlikte okumadan E0 hakkında hiçbir cümle kurulmaz.
+
+Fark büyük; ama bu farkın **ne kadarının hangi aletten** geldiği ölçülmedi. Üç
+alet aynı anda değişiyor ve vaka E0 ile E1 arasındaki farkı bileşenlerine
+ayırmıyor. Söylenebilen şey toplamdır; "stoklu gün şu kadarını getirdi"
+diyemiyoruz.
+
+E1 bir şeyi düzeltmiyor: indirim döneminde fazla tahmin etmeye devam ediyor.
+Kışın E1'in evre 2 yanlılığı 1,501 — bütün alt kategoriler birlikte
+tartıldığında çıkan bir sayı, tek bir hücrenin değil; Pelin'in kazağı bu
+sayının içindeki alt kategoriden bir hücreydi. Aynı sezonda E0'ın evre 2
+yanlılığı ise 1'e daha yakın: 1,206. Yazın tersi oluyor: E0 1,963, E1 1,070;
+evre 1'de de E0 0,867, E1 1,037.
+
+Buradan "E0 daha iyiymiş" çıkmıyor — birleşik ölçütlerde E1 her iki sezonda da
+E0'ın epey önünde. Çıkan iki şey var ve ikisini karıştırmamak gerekiyor.
+
+**E1'in kalan hatası yönlü.** Evre 2'de rapor beş talep yolunun hepsini basıyor
+ve E1'in yanlılığı iki sezonda da beş yolun beşinde 1'in üstünde; yol medyanı
+kışın 1,442, yazın 1,081. Evre 1 için rapor yol medyanı basmıyor, elimizde
+yol 0 ölçümü var: 1,202 ve 1,037, ikisi de 1'in üstünde. Yani evre 2'de yön ne
+yola ne mevsime göre değişiyor; evre 1'de de elimizdeki tek yolun iki ölçümü
+aynı yönde. Değişen şey büyüklük.
+
+**İşaret değiştiren şey E0 ile E1'in farkı.** Rapor bu farkı ayrı basıyor: yol
+0'da evre 2 yanlılığı farkı kışın −0,295, yazın +0,893. Yani kışın E0 bu tek ölçütte
+E1'den daha az yanlı, yazın çok daha fazla. Bu, tek bir sütundan kol sıralaması
+kurulmamasının bir örneği. Raporun kendi gerekçesi daha genel: sıralama ölçüte
+göre değişiyor ve WAPE asimetrik olduğu için tek bir ölçütle sıra kurulmuyor.
+
+## Sizin verinizde zor olan
+
+**Stoklu gün bayrağı.** Bütün yöntemin dayandığı sütun bu ve gerçek zincirlerde
+tam da ihtiyaç duyulduğu anda bozuk olur: eksi stok, hayalet stok, yolda
+görünen mal, mağazanın saymadığı kutu. Rafta duruyor sanılan bir gün hızı
+aşağı çeker ve eğriyi erken söndürür.
+
+**Karakter çarpanlarının hatası eğriye geçer.** Haftanın günü, özel gün ve fiyat
+etkisini eğriden önce kestirmek zorundasınız. Fiyat esnekliğini olduğundan
+küçük tahmin ederseniz kampanya haftasının fazlası eğride kalır ve o hafta tepe
+gibi görünür.
+
+**Hücre kimliği haftalar boyunca aynı kalmalı.** Eşleşmiş zincir aynı hücreyi
+iki ardışık haftada arıyor. Mağaza kodu değişen, sezon ortasında kapanan,
+ana veride birleştirilen ya da ikinci kez lansman yapılan ürünlerde eşleşme
+sessizce kopar: bağ yanlış çıkmaz, zayıflar — ve zayıfladığı için yedek düzeye
+iner. Kimse uyarı görmez.
+
+**Yedek düzeylerin kaynağı kayıtlı değilse eğrinin sahibi belirsizdir.** Bir
+hafta hattın bağıyla dolmuşsa o hafta ürüne ait değildir. Bu bilgiyi tutmayan
+kurulumda "alt kategorinin eğrisi" cümlesi doğrulanamaz.
+
+**Sıfır satırı çoğu yerde hiç yoktur.** İki tablonun arasındaki fark, ancak
+"bu hafta rafta hiç durmadı" satırını üretebiliyorsanız görünür. Çoğu veri
+ambarında satış satırı yoksa satır da yok: stoksuz hafta sıfır olarak değil,
+yokluk olarak durur. Neyi düştüğünüzü sayamazsanız düzeltmenin ne kadar iş
+yaptığını da ölçemezsiniz.
+
+Sonraki yazı E1'in kalan hatasının **yerini** aramıyor; bu vaka o soruyu
+dürüstçe cevaplayamıyor, çünkü kollar tek bir eğri üretiyor ve hatayı
+bileşenlere paylaştırmanın bir yolu yok. Kola bağlı tek sayı yanlılıktır.
+Cevaplanabilen soru şu: gizli gerçeğin indirim dönemindeki düşüşü hangi
+parçalardan yapılmış ve salt bir yaşam eğrisinin kaçıracağı çarpan ne kadar?

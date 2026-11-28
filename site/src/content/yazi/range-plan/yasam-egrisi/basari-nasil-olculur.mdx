@@ -1,0 +1,233 @@
+---
+baslik: Başarı Nasıl Ölçülür
+tip: sonuc
+sira: 6
+ozet: >-
+  Gerçeğin eğrisini bilen kol, indirim takvimi zincirinde bugünkü yöntemden
+  daha az para getiriyor: iki sezonda yol medyanı −2,72 M TL, beş yolun
+  beşinde aynı yönde. Aynı kol daha çok indirim TL'si üretiyor ve daha az ölü
+  stok bırakıyor. Doğruluk sıralamasından para sıralaması çıkmıyor.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+import Demo from '../../../../components/Demo.astro'
+import Lumtify from '../../../../components/Lumtify.astro'
+import T from '../../../../components/T.astro'
+
+İkinci yazıda bir söz verdim: kahin kolu — gizli gerçeğin eğrisini doğrudan
+kullanan kol — doğrulukta bir üst sınırdır, ve doğrulukta üst sınır olmak
+parada da üst sınır olmak demek değil. O ayrım bu yazının konusu.
+
+Şimdi aynı eğrileri bir karar zincirine sokup parayı ölçüyoruz. Ölçüt sezon
+katkısı: ciro toplamı eksi arz alış değeri. Zincir İndirim Takvimi vakasının
+optimizasyon kolu; mal, fiyat kademeleri ve kararın kuralı sabit, değişen tek
+şey kuralın beslendiği eğri. Kollar aynı malı satıyor, o yüzden katkı farkı
+ciro farkıdır.
+
+## Manşet
+
+İki sezonun toplamında kahinin bugünkü yönteme göre katkı farkı beş yolda
+şöyle: `−3,40`, `−2,20`, `−4,86`, `−1,95`, `−2,72` M TL. Yol medyanı
+**`−2,72` M TL** ve beş yolun beşi aynı yönde.
+
+Yani gerçeğin eğrisini bilmek bu karar zincirinde para **kaybettiriyor**.
+Doğrulukta kahin tanım gereği hatasızdır — WAPE sıfır, yanlılık bir — ama
+parada bugünkü yöntemin altında kalıyor.
+
+Bu sayıyı okumanın iki tuzağı var.
+
+**Manşet, yol başına farkların medyanıdır; medyanların farkı değil.** İki
+sezon tablosunda bugünkü yöntemin yol medyanı `893,02` M TL, kahinin
+`890,47`. Bu ikisini çıkarmak manşeti vermez, çünkü medyan doğrusal değil.
+Rapor bu yüzden fark satırlarını ayrı basıyor ve her farkı yolun kendi iki
+katkısından kuruyor.
+
+**Sezon medyanları toplanmaz.** Aynı fark kışın yol medyanı `−1,14` M TL
+(beş yolun beşi aynı yönde), yazın `−2,38` M TL (beşte beş). İki sezonun
+medyanı `−2,72`; sezonların medyanlarının toplamı değil. Medyan yol başına
+alınıyor, mevsimler üstünde toplanmıyor.
+
+## Düzeltmeler para tarafında ne yaptı
+
+Katmanlı bağ iki sezonda da bugünkü yöntemin altında: kışın yol medyanı
+`−0,58` M TL (beş yolun dördü aynı yönde), yazın `−2,42` M TL (beşte beş).
+İki sezonu birlikte alan satırda yol medyanı `−3,19` M TL (beşte beş).
+
+Maruziyeti sıfıra uzatan yöntem ise **mevsime göre yön değiştiriyor.** Kışın
+yol medyanı `+0,20` M TL ve yalnız beş yolun üçü aynı yönde — yani kışın
+işaret kararsız. Yazın `−1,44` M TL (beşte dört); iki sezonu birlikte alan
+satırda `−1,45` M TL (beşte dört). Yani "bütün düzeltmeler para kaybettiriyor"
+cümlesi kurulamıyor: bu kol kışın önde ama işaret kararsız, yazın geride.
+
+## Katkının saymadığı
+
+Manşet yalnız test option'larının katkısından geliyor. İndirimli ürün erken
+bitince onu arayan müşterinin bir kısmı yanındaki ürünü alıyor
+(<T k="ikame">ikame</T>) ve o ciro test dışına akıyor. Rapor bu akışı ayrı
+bir satırda basıyor ve manşete **katmıyor**.
+
+Oradaki sayılar: kahinin test dışı ciro farkı iki sezonda `−0,12` M TL (beş
+yolun dördü aynı yönde), katmanlı bağın `+1,94` (beşte beş), maruziyeti
+sıfıra uzatanın `−0,48` (beşte beş). Bu
+`−0,12` manşet **değil**; manşet `−2,72`'dir.
+
+## Eğrisiz bir kural neyi gösteriyor
+
+Izgaranın gürültüsünü görmek için bir kontrol kolu var: eğriyi **hiç
+tüketmeyen**, yalnız stoğa bakan bir indirim kuralı. Bugünkü yöntemin bu
+kurala göre farkı yol başına işaret değiştiriyor: iki
+yolda pozitif, üçünde negatif, uçlar `−3,30` ve `+2,32` M TL. Yani bugünkü
+yöntemle eğrisiz kural arasında net bir yön yok. Kahinin aynı kurala göre
+farkı ise beş yolun beşinde negatif, uçlar `−0,40` ve `−5,25` M TL. Eğriyi
+hiç kullanmayan bir stok kuralı, eğriyi doğru bilen kolu her yolda geçiyor.
+(KONTROL tablosu beş yolu basıyor ama "aynı yönde" sütunu basmıyor; iki
+işaret sayımı da benim.)
+
+Kuralın kendi ayarı da sağlam değil: kalibrasyon ızgarası düz, en iyi
+katsayıyla ikincisi arasındaki fark `0,28` M TL, yani `%0,04`. Kalibrasyon
+bir değer **seçti**; doğru olduğunu göstermedi.
+
+## Elde kalan adet azalıyor, ölçüt kötüleşiyor
+
+Dizinin asıl bulgusu burada. Raporun öbür ölçütler tablosunda, yol 0'da iki
+sezonun toplamı şöyle. <T k="markdown">İndirim</T> TL bugünkü yöntemde `313,03` M TL, kahinde
+`334,90` M TL. Sezon çıkışında kalan adet `294.832`'den `280.250`'ye iniyor.
+<T k="olu-stok">Ölü stok</T> `145.028`'den `134.921`'e iniyor.
+
+Rapor bu ölçütler için yol medyanı basmıyor; beş yolu tek tek basıyor ve
+üçünde de yön beş yolda aynı — sayım benim, "aynı yönde" sütunu yok.
+
+Üç ölçüt birlikte şunu söylüyor: gerçeğin eğrisini bilen kol malı daha çok
+indirimle satıyor, sezon sonunda elinde daha az mal ve daha az ölü stok
+bırakıyor. Dizinin ölçütünde — sezon katkısında — aynı kol geriye düşüyor.
+
+İndirimin ne kadarının daha erken başlamaktan, ne kadarının daha derin
+kademeden geldiği bu raporda ayrılmıyor; ayrı sayılar olarak basılı değil.
+Yan yana duran iki ölçüm şu: bugünkü yöntem indirim döneminde fazla tahmin
+ediyor (kış, evre 2, yol 0: yanlılık `1,501`) ve daha az indirim TL'si
+üretiyor. İkisinin ilişkisi ayrıştırılmış değil.
+
+Buradan "kahin aslında daha iyi" ya da "katkı yanlış ölçüt" sonucu
+çıkarmıyorum. Çıkan şey daha dar: **hangi ölçüte baktığınız hangi eğrinin
+kazandığını belirliyor.**
+
+## Doğrulukta da bir kazanan ilan etmiyoruz
+
+Para tarafı sıralamayı bozuyor, ama doğruluk tarafı da tek bir sıra vermiyor.
+Kışın WAPE iki düzeltmeyi **basılan hanede ayırmıyor**: `0,234` ve `0,234`.
+Yazın aynı ölçüt maruziyeti sıfıra uzatan kolu seçiyor (`0,143`). Aynı
+tabloların öbür sütunları da tek bir kol vermiyor: simetrik ölçüt iki
+sezonda da maruziyeti sıfıra uzatan kolu seçiyor, kuyruk sütunu iki sezonda
+da katmanlı bağı, ve kol değiştiren tek sütun indirim dönemi yanlılığı —
+kışın katmanlı bağ, yazın öbürü. Rapor bu yüzden ölçüt başına en iyi kolu
+ayrı basıyor, tek bir üstünlük satırı kurmuyor. Kurulabilen cümle şu:
+**ölçüt sıralamayı değiştiriyor.**
+
+## İndirim Takvimi'nin yayımlanan sayıları
+
+İndirim Takvimi'nde optimizasyon kolunun yayımlanan sayıları bugünkü yöntemin
+eğrileriyle üretildi; aynı yazının `kural` kontrol kolu ile Lumoda tabanı
+eğriyi hiç tüketmiyor. O eğri yanlışsa o sonuçlar devrildi mi?
+
+Yayımlanan rakam yanlış değil: o, bugünkü yöntemin eğrisiyle gerçekten alınan
+katkı. Ama yön şaşırtıcı. Bu vaka o eğriyi kahinle
+değiştirmenin katkıyı `−2,72` M TL oynattığını ölçüyor, yani yayımlanan katkı
+gerçeğin eğrisiyle elde edilecek olanın **üstünde**. Eğriyi gerçeğinkiyle
+değiştirmek o sayıyı yükseltmiyor, düşürüyor.
+
+Devrilen bir cümle yine de var. İndirim Takvimi, optimizasyon kolunun eğrisiz
+kuralla başa baş olduğunu yayımladı; bu vakada bugünkü yöntemin kurala göre
+farkı gerçekten karışık işaretli. Ama kahinle koşulduğunda aynı karşılaştırma
+beş yolun beşinde kuralın lehine çıkıyor. Yani "başa baş" ifadesi bugünkü
+yöntemin eğrisine bağlı bir ifade; eğri değişince o cümle de değişiyor.
+
+İş notu ayrı duruyor: ölçülen üç eğri kolunun hiçbiri, iki sezonun yol
+medyanında bugünkü yöntemin katkısını aşmıyor — kahin `−2,72`, katmanlı bağ
+`−3,19`, maruziyeti sıfıra uzatan `−1,45` M TL. Kahinin öne geçtiği yer ölü
+stok ve kalan adet — ve o ölçütler bu dizinin manşeti değil. Eğriyi
+iyileştirmeyi bir proje olarak savunacaksanız, dayanağınız katkı olmayacak.
+
+## Kadranı kendiniz çevirin
+
+Aşağıdaki kartlar eğri yöntemini ve sezonu değiştiriyor ve dizinin çelişkisini
+tek ekranda gösteriyor: kahinin WAPE'i sıfır, yanlılığı bir, katkısı altta.
+Bütün kartlar **tek bir talep yolundan** geliyor — yol 0 — yani manşetin
+kullandığı yol medyanı değil: bugünkü yöntemin kış katkısı burada `417,87`
+M TL, aynı kolun yol medyanı ise `419,27` M TL.
+
+<Demo dizi="yasam-egrisi" />
+
+## Sizin verinizde zor olan
+
+**Kahin yok, o yüzden bu karşılaştırma kurulamaz.** Kurulabilen şey daha
+mütevazı: bugünkü eğriyle verilmiş kararları sonradan gerçekleşen satışla
+karşılaştırmak ve eğrinin yönlü yanıldığı yerleri bulmak.
+
+**Ölçütü ölçümden önce seçmek gerekiyor.** Burada eğriyi gerçeğinkiyle
+değiştirmek ölü stoğu da katkıyı da düşürdü; hangisinin önemli olduğunu
+sonradan seçerseniz ölçüm size istediğinizi söyler.
+
+**Yan etki sizde ölçülemez.** Test dışı option'ların cirosunu burada ayrı
+satırda görebiliyoruz, çünkü test kümesini biz tanımladık. Gerçek bir
+zincirde fiyat zincir genelinde ve ürünler ikameyle bağlı; deneme grubunun
+indirimi karşılaştırma grubunu da oynatır.
+
+**Eğri tek bir kararda ölçülürse eksik ölçülür.** Bu vaka yalnız indirim
+takvimini ölçüyor; aynı eğri alım planına ve tekrar siparişe de giriyor,
+başka para üretiyor. "Eğri iyileşti" cümlesi, üç kararın hepsinde yönü
+ölçülmedikçe eksik kalır.
+
+**En kolay hata ölçüm biriminin karışması.** Bu dizide hücre, alt kategori,
+havuz, yol 0 ve yol medyanı sayıları yan yana durdu; beşi birbirinin yerine
+kullanılamaz.
+
+## Baştaki soru
+
+Pelin lacivert hırka kazağı indirmemişti, çünkü eğri "hâlâ satıyor" dedi:
+karar öncesi hızının `0,596`'sı. Gerçek `0,139` çıktı; yedi haftanın
+yedisinde eğri gerçeğin üstündeydi. Veli de sormuştu: eğri neden böyle dedi?
+
+Altı yazı sonra elimizde şu var. Eğri satıştan okunuyor ve satış talep değil:
+arada hücrenin kendi boş günleri, kardeşlerinin boş günleri ve haftanın
+karakteri duruyor. Bu dizi üçünü tek tek anlattı ama hiçbirine pay yazmadı:
+kollar tek bir eğri üretiyor ve hatayı bileşenlere paylaştırmanın dürüst bir
+yolu yok. Ölçülen şu: bugünkü yöntem indirim döneminde fazla tahmin ediyor;
+kardeş stoksuzluğundan arındırmak bazı ölçütleri iyileştirip bazılarını
+kötüleştiriyor; ikame akışının kendisi hiç çözülmüyor.
+
+Ve beklenmeyen kısım. En doğru eğri — gerçeğin kendisi — katkıyı iki sezonda
+`−2,72` M TL oynatıyor, beş yolun beşinde aynı yönde; eğriyi hiç kullanmayan
+bir stok kuralı aynı kolu her yolda geçiyor. Ama aynı doğru eğri daha az ölü
+stok bırakıyor. Yani eğrinin yönlü hatası gerçek bir hata; bu zincirde
+ölçülen bedeli sezon katkısında değil, sezon sonunda depoda kalan **adette**
+çıkıyor — o adedin parası bu vakada hiç ölçülmedi.
+
+Bu konuyu neden sevdiğimi ilk yazıda söylemiştim: eğri planlamanın en çok
+güvendiği ve en az sınanan parçasıdır. Bir parçayı iyileştirmeye karar vermek
+için onun yanlış olduğunu bilmek yetmiyor; o
+yanlışın hangi ölçütte ne ettiğini de bilmek gerekiyor. Burada iki cevap zıt
+yöne çıktı ve ikisini de yazdım. 🙂
+
+<Lumtify>
+
+Bu dizinin hesabı yayımlanabilir olması için sadeleştirildi. Lumoda sentetik
+bir zincir olduğu için gizli gerçeğin eğilimi okunabiliyor ve her eğri aynı
+malla, aynı müşteri akışıyla, aynı indirim kuralıyla yarışabiliyor. Gerçek
+bir zincirde rafta olmayan haftanın talebi hiçbir yere yazılmıyor, kardeşinin
+boşluğu çoğu zaman kaydedilmiyor ve bir eğrinin ne kadar yanıldığını söyleyecek bir
+hakem yok: sezon bir kez yaşanıyor. Karar ise her sezon yüzlerce option için
+veriliyor.
+
+<Fragment slot="son">
+
+Yaşam eğrisini kendi satış kaydınızdan, stoklu günleri ve haftanın
+karakterini ayırarak kurar; kardeş stoksuzluğunun bıraktığı izi ölçer ve
+eğriyi ondan arındırmanın işe yarayıp yaramadığını sizin verinizde sınar.
+Sonra aynı eğriyi alım planı, indirim takvimi ve tekrar sipariş kararlarına
+sokup her birinde ne ettiğini ayrı ayrı gösterir — çünkü bu vaka yalnız bir
+karar zincirini ölçtü ve öbür ikisinde eğrinin ne ettiğini ölçmedi.
+
+</Fragment>
+
+</Lumtify>

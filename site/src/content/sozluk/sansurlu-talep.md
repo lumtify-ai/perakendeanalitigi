@@ -12,3 +12,6 @@ bulamaz ve çıkar; bu hiçbir yere yazılmaz.
 Bu yüzden satış verisi talebin kendisi değil, talep ile stoğun küçüğüdür.
 Talebi geri kurmanın en basit yolu hızı takvim gününe değil, stoklu güne
 bölmektir.
+
+Ürünün yaşam eğrisini satıştan okumak bu yüzden yanıltır: eğrinin boş
+haftaları gerçekte talebin sürdüğü haftalardır (bkz. yaşam eğrisi).

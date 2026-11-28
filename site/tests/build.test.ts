@@ -454,6 +454,123 @@ describe('İndirim Takvimi dizisi', () => {
   })
 })
 
+describe('Yaşam Eğrisi dizisi', () => {
+  const KOK = 'range-plan/yasam-egrisi/'
+
+  it('alan ve dizi kapağı üretilir, alan kapağı diziyi listeler, kapak demoya bağlanır', () => {
+    const alan = oku('range-plan/index.html')
+    expect(alan).toContain(`href="/${KOK}"`)
+    const kapak = oku(KOK + 'index.html')
+    expect(kapak).toContain('Yaşam Eğrisi')
+    expect(kapak).toContain(`href="/${KOK}demo/"`)
+  })
+
+  it('demo sayfası üretilir, kartların etiketi var ve ham anahtar sızmıyor', async () => {
+    // Kartlar (iki WAPE, evre 2 yanlılığı, kuyruk ortalaması, sezon katkısı)
+    // Demo.astro'nun ETIKETLER sözlüğünden, basamak demoBicim.ts'ten gelir;
+    // etiket eksikse okuyucu 'evre2_yanlilik' görür.
+    const { default: veri } = await import('../src/data/senaryolar/yasam-egrisi.json')
+    const ilk = Object.keys(veri.sonuclar)[0]
+    const olcutler = Object.keys(veri.sonuclar[ilk as keyof typeof veri.sonuclar].ozet)
+    expect([...olcutler].sort()).toEqual(['evre2_yanlilik', 'katki_mtl', 'kuyruk_ort', 'simetrik_wape', 'wape'])
+    const html = oku(KOK + 'demo/index.html')
+    for (const etiket of [
+      'Eğri hatası, WAPE',
+      'Eğri hatası, simetrik WAPE',
+      'İndirim döneminde yanlılık (tahmin ÷ gerçek)',
+      'Kuyrukta ortalama sapma',
+      'Sezon katkısı (milyon TL)',
+    ]) {
+      expect(html, etiket).toContain(`<dt>${etiket}</dt>`)
+    }
+    for (const olcut of olcutler) {
+      expect(html, olcut).not.toContain(`<dt>${olcut}</dt>`)
+    }
+    // Yazım kuralı, dizi geneli: yayımlanan metinde takvim tarihi, yıl ya da sezon
+    // kodu geçmez — ölçülen sezonlar mevsim adıyla anılır (rapor `AW24 (kış)` basar
+    // ki proza mevsim kelimesini kullanabilsin). Kural demo sayfası için burada,
+    // yazı kaynakları için aşağıdaki expect'te zorlanıyor; dal incelemesi C1 bu
+    // sınıfın görev başına okunduğunda görünmediğini ölçtü.
+    //
+    // Kapının kapsamı, abartmamak için: aşağıdaki expect kuralın **yalnız sezon
+    // kodu** kısmını zorlar. Yıl ve takvim tarihi kapıda değil (bugün ikisi de
+    // temiz: yazı kaynaklarında yıl ve tarih yok). Onları da kapıya bağlamak yeni
+    // bir davranış ve kendi incelemesini hak ediyor.
+    expect(html).toContain('kış sezonu')
+    expect(html).not.toContain('AW24')
+
+    // Bütün yazı kaynakları (yalnız bu dizi değil): tek `expect`, kaçan dosyayı adıyla söyler.
+    const kodlar = (readdirSync(YAZI_KOKU, { recursive: true }) as string[])
+      .filter((ad) => ad.endsWith('.mdx'))
+      .flatMap((ad) => {
+        const metin = readFileSync(join(YAZI_KOKU, ad), 'utf-8')
+        return [...metin.matchAll(/\b(?:AW|SS)\d{2}\b/g)].map(
+          ([kod]) => `${ad.split(sep).join('/')}: ${kod}`,
+        )
+      })
+    expect(kodlar).toEqual([])
+  })
+
+  it('yaşam eğrisi senaryosu sözleşmeye uyar, oran kartları üç ondalıkla basılır', async () => {
+    const { default: veri } = await import('../src/data/senaryolar/yasam-egrisi.json')
+    const beklenen = veri.parametreler.reduce(
+      (carpim: number, p: { degerler: unknown[] }) => carpim * p.degerler.length,
+      1,
+    )
+    expect(Object.keys(veri.sonuclar).length).toBe(beklenen)
+    const html = oku(KOK + 'demo/index.html')
+    for (const [etiket, ondalik] of [
+      ['Eğri hatası, WAPE', 3],
+      ['Sezon katkısı (milyon TL)', 2],
+    ] as [string, number][]) {
+      const degerler = html
+        .split(`<dt>${etiket}</dt><dd>`)
+        .slice(1)
+        .map((parca) => parca.slice(0, parca.indexOf('</dd>')))
+      expect(degerler.length, etiket).toBe(beklenen)
+      for (const deger of degerler) {
+        expect(deger, etiket).toMatch(new RegExp(`^-?\\d{1,3}(\\.\\d{3})*,\\d{${ondalik}}$`))
+      }
+    }
+  })
+
+  it('range plan aşaması içerikten türeyen durumda: alan var, aktiflik yayındaki yazıdan gelir', () => {
+    // Durum elle yazılmaz: yazı yayına girince aşama kendiliğinden aktif olur
+    // ve bu beklenti de kendiliğinden onu bekler (tests/yardimci/icerikDurumu.ts).
+    const asama = asamalar().find((a) => a.slug === 'range-plan')
+    expect(asama?.alanVar).toBe(true)
+    const yayinda = yayindakiYaziSayisi('range-plan', 'yasam-egrisi') > 0
+    expect(asama?.aktif).toBe(yayinda)
+    const harita = oku('sezon-oncesi/index.html')
+    expect(harita.includes('href="/range-plan/"')).toBe(yayinda)
+    expect(oku('range-plan/index.html').includes(NOINDEX)).toBe(!yayinda)
+  })
+
+  it('demo devri: senaryo verisi geldiyse dizi demo: true olmalı', () => {
+    // Tripwire: veri dosyası eklenip bayrak false bırakılırsa demo sayfası
+    // sessizce hiç üretilmez. Dosya geldi, bayrak true.
+    const veri = existsSync(fileURLToPath(new URL('../src/data/senaryolar/yasam-egrisi.json', import.meta.url)))
+    const dizi = diziler().find((d) => d.alan === 'range-plan' && d.dizi === 'yasam-egrisi')
+    expect(dizi).toBeDefined()
+    if (veri) expect(dizi!.demo, 'senaryo JSON var, demo: true yapılmadı').toBe(true)
+  })
+
+  it('sözlük bağları çift yönlü: yaşam eğrisi ikame ve sansürlü talebe, onlar da ona bakar', () => {
+    const sozluk = oku('sozluk/index.html')
+    const madde = (id: string) => {
+      const bas = sozluk.indexOf(`id="${id}"`)
+      expect(bas, id).toBeGreaterThan(-1)
+      const son = sozluk.indexOf('</section>', bas)
+      return sozluk.slice(bas, son).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+    }
+    const yasam = madde('yasam-egrisi')
+    expect(yasam).toContain('bkz. ikame')
+    expect(yasam).toContain('bkz. sansürlü talep')
+    expect(madde('ikame')).toContain('bkz. yaşam eğrisi')
+    expect(madde('sansurlu-talep')).toContain('bkz. yaşam eğrisi')
+  })
+})
+
 describe('dizi sayfası', () => {
   it('altı yazıyı sırayla listeler', () => {
     const html = oku('transfer/blok-transfer/index.html')
@@ -958,6 +1075,7 @@ describe('site geneli vaatler', () => {
       'assortment/beden-koli/basari-nasil-olculur/index.html',
       'indirim/indirim-takvimi/basari-nasil-olculur/index.html',
       'transfer/kiriklik-transferi/basari-nasil-olculur/index.html',
+      'range-plan/yasam-egrisi/basari-nasil-olculur/index.html',
     ]
 
     const gecenler = tumSayfalar().filter(({ html }) => html.includes('lumtify-koprusu'))
