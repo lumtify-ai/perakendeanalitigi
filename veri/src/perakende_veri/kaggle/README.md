@@ -1,0 +1,73 @@
+# Kaggle paketi
+
+Lumoda v4'ü (perakende ve CRM katmanı, 24 tablo) Kaggle'a yüklenecek hâle
+getirir. Veri sentetik, lisans CC BY 4.0.
+
+| Dosya | Ne işe yarar |
+|---|---|
+| `sutunlar.py` | Her tablonun ve her sütunun İngilizce açıklaması. Kaggle'ın veri görüntüleyicisinde görünür. |
+| `aciklama.md` | Veri setinin Kaggle sayfasındaki tanıtım metni (İngilizce, sonunda Türkçe paragraf). |
+| `hazirla.py` | Yükleme klasörünü üretir; açıklanmamış ya da fazla açıklanmış sütunda durur. |
+| `lumoda-baslangic.ipynb` | Başlangıç defteri, çıktılarıyla birlikte. |
+| `defter_kur.py` | Defterin hücrelerini yeniden yazar (çıktısız). |
+
+Sütun adları Türkçe kalır: sitedeki kod ve yazılar bu adları kullanıyor.
+Bütün bağlantılar `?k=kaggle` taşır; gelen okur sitenin sayacında `kaggle`
+kanalında görünür.
+
+## Paketi üretmek
+
+Önce v4 ve CRM verisi üretilmiş olmalı (`cikti/v4/parquet`,
+`cikti/v4_crm/parquet`).
+
+```
+python -m perakende_veri.kaggle.hazirla --kullanici <kaggle-kullanici-adi>
+```
+
+Çıktı `cikti/kaggle/` (git dışı): `veri/` altında 24 Parquet ve
+`dataset-metadata.json`, `defter/` altında defter ve `kernel-metadata.json`.
+Parquet dosyaları aynı diskte sabit bağlantıyla gelir, 1 GB ikinci kez
+yazılmaz.
+
+## Yüklemek
+
+Kaggle hesabı ve API anahtarı (`kaggle.json`) kullanıcıdadır.
+
+```
+kaggle datasets create -p cikti/kaggle/veri
+kaggle kernels push -p cikti/kaggle/defter
+```
+
+Veri seti `kaggle datasets create` ile **gizli** başlar; `--public` verilmez.
+Defter de `is_private: true` ile gider. İkisi Kaggle'da gözden geçirildikten
+sonra sayfadan herkese açılır. Defter veri setine bağlı olduğu için veri seti
+önce yüklenmeli.
+
+Web arayüzünden yüklenecekse: `veri/` klasöründeki Parquet dosyaları
+sürüklenir, başlık, alt başlık ve açıklama `dataset-metadata.json`'dan
+kopyalanır. Sütun açıklamalarını arayüzden tek tek girmek yerine API yolu
+önerilir; `resources` alanı onları kendisi yazar.
+
+Önerilen etiketler (Kaggle arayüzünden eklenir): retail, business,
+time series analysis, tabular, clothing and accessories, e-commerce services.
+
+## Defteri yeniden çalıştırmak
+
+Defter veriyi Kaggle'da `/kaggle/input` altında kendisi bulur; yerelde
+`LUMODA_DATA` ortam değişkeni yükleme klasörünü göstermelidir:
+
+```
+LUMODA_DATA=cikti/kaggle/veri jupyter nbconvert --to notebook --execute --inplace src/perakende_veri/kaggle/lumoda-baslangic.ipynb
+```
+
+Defter pandas, pyarrow ve matplotlib ister; yerel tam koşu birkaç dakika
+sürüyor (`satis` 18 milyon, `stok` 10 milyon satır). Bellek kullanımı
+ölçülmedi; Kaggle'ın standart defter makinesinde çalışacağı varsayımı henüz
+sınanmadı.
+
+## Sürüm
+
+Paket v4 içindir. Veri sürümü değişince (`veri-v5` gibi) `sutunlar.py`
+güncellenir, `hazirla.py` eksik açıklamada durarak bunu hatırlatır; Kaggle'a
+`kaggle datasets version -p cikti/kaggle/veri -m "v5"` ile yeni sürüm
+yüklenir.
