@@ -31,7 +31,8 @@ def test_kart_yaml_yapilandirma_ve_sutun_tablolarini_kurar():
     ust = kart.split("---")[1]
     assert "license: cc-by-4.0" in ust
     assert "- 1M<n<10M" in ust
-    # Perakende önce, her tablo kendi klasöründe ayrı yapılandırma.
+    # Perakende önce, her tablo kendi klasöründe ayrı yapılandırma; görüntüleyici satis ile açılır.
+    assert "config_name: satis\n  data_files: retail/satis.parquet\n  default: true" in ust
     assert re.findall(r"config_name: (\w+)\n  data_files: (\S+)", ust) == [
         ("satis", "retail/satis.parquet"),
         ("musteri", "crm/musteri.parquet"),
