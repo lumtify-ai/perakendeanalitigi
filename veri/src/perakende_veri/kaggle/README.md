@@ -10,6 +10,8 @@ getirir. Veri sentetik, lisans CC BY 4.0.
 | `hazirla.py` | Yükleme klasörünü üretir; açıklanmamış ya da fazla açıklanmış sütunda durur. |
 | `lumoda-baslangic.ipynb` | Başlangıç defteri, çıktılarıyla birlikte. |
 | `defter_kur.py` | Defterin hücrelerini yeniden yazar (çıktısız). |
+| `kapak.png`, `kapak-564x284.png` | Kaggle başlık ve küçük resmi (2x ve tam ölçü). Desen gerçek veriden: mağaza × hafta ızgarasında SKU'ların rafta kaldığı gün oranı; turuncu boş raf. |
+| `kapak_kur.py` | Kapağı yeniden çizer (`python kapak_kur.py <izgara.parquet klasörü> <çıktı.png>`; ızgara `stok`'tan mağaza × hafta ortalama `stoklu_gun / 7`). |
 
 Sütun adları Türkçe kalır: sitedeki kod ve yazılar bu adları kullanıyor.
 Bütün bağlantılar `?k=kaggle` taşır; gelen okur sitenin sayacında `kaggle`
