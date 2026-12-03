@@ -15,6 +15,7 @@ function satir(degisen: Partial<Satir> = {}): Satir {
     goruntuleme: 1,
     tekil: 1,
     yeni: 1,
+    kanal: '',
     ...degisen,
   }
 }
@@ -97,6 +98,18 @@ describe('ozetle', () => {
     ])
   })
 
+  it('kanalları görüntülemeye göre sıralar, etiketsizi de sayar, elenenleri katmaz', () => {
+    const ozet = ozetle([
+      satir({ kanal: 'linkedin', goruntuleme: 3 }),
+      satir({ kanal: '', goruntuleme: 1 }),
+      satir({ kanal: 'kaggle', goruntuleme: 1, ag: 'OVH SAS' }),
+    ])
+    expect(ozet.kanallar).toEqual([
+      ['linkedin', 3],
+      ['', 1],
+    ])
+  })
+
   it('hiç veri yoksa boş özet döner', () => {
     const ozet = ozetle([])
     expect(ozet.gunler).toEqual([])
@@ -113,6 +126,8 @@ describe('sorgu', () => {
     expect(sql).toContain("INTERVAL '30' DAY")
     expect(sql).toContain('FROM perakende_sayac')
     expect(sql).toContain('FORMAT JSON')
+    expect(sql).toContain('blob6 AS kanal')
+    expect(sql).toMatch(/GROUP BY.*kanal/)
   })
 
   it('geçersiz gün sayısını reddeder', () => {

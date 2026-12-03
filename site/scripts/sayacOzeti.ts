@@ -15,6 +15,8 @@ export interface Satir {
   goruntuleme: number
   tekil: number
   yeni: number
+  /** Paylaşılan bağlantının `?k=` etiketi; etiketsiz girişte boş. */
+  kanal: string
 }
 
 const BOT =
@@ -56,6 +58,7 @@ export function ozetle(satirlar: Satir[]) {
   const gunler = new Map<number, { goruntuleme: number; tekil: number; yeni: number }>()
   const sayfalar = new Map<string, number>()
   const ulkeler = new Map<string, number>()
+  const kanallar = new Map<string, number>()
   const elenen: Partial<Record<Neden, number>> = {}
   const toplam = { goruntuleme: 0, tekil: 0, yeni: 0 }
 
@@ -74,6 +77,7 @@ export function ozetle(satirlar: Satir[]) {
     gunler.set(s.gun, gun)
     ekle(sayfalar, s.sayfa, s.goruntuleme)
     ekle(ulkeler, s.ulke, s.goruntuleme)
+    ekle(kanallar, s.kanal, s.goruntuleme)
   }
 
   return {
@@ -86,6 +90,7 @@ export function ozetle(satirlar: Satir[]) {
     toplam,
     sayfalar: sirala(sayfalar),
     ulkeler: sirala(ulkeler),
+    kanallar: sirala(kanallar),
     elenen,
   }
 }
@@ -103,12 +108,13 @@ export function sorgu(gun: number): string {
       blob3 AS ag,
       blob4 AS tarayici,
       blob5 AS istekTuru,
+      blob6 AS kanal,
       SUM(_sample_interval) AS goruntuleme,
       SUM(_sample_interval * double1) AS tekil,
       SUM(_sample_interval * double2) AS yeni
     FROM perakende_sayac
     WHERE timestamp > NOW() - INTERVAL '${gun}' DAY
-    GROUP BY gun, sayfa, ulke, ag, tarayici, istekTuru
+    GROUP BY gun, sayfa, ulke, ag, tarayici, istekTuru, kanal
     LIMIT 100000
     FORMAT JSON`
 }

@@ -104,6 +104,42 @@ describe('tekil sayım (çerezsiz)', () => {
   })
 })
 
+describe('kanal etiketi', () => {
+  // Paylaşılan bağlantıya eklenen ?k=linkedin, okurun girdiği sayfanın
+  // adresinde kalır. Site Referrer-Policy: strict-origin-when-cross-origin
+  // kullandığı için aynı sitedeki görsel isteği adresi sorgusuyla birlikte
+  // taşır; sayaç etiketi oradan okur. Sayfa alanına sorgu yine yazılmaz.
+  const kanal = async (referer: string) => {
+    const { env, yazilanlar } = ortam()
+    await calistir(istek({ Referer: referer }), env)
+    return yazilanlar[0].blobs[5]
+  }
+
+  it('k etiketini altıncı alana yazar, sayfa alanı sorgusuz kalır', async () => {
+    const { env, yazilanlar } = ortam()
+    await calistir(istek({ Referer: SAYFA + '?k=linkedin' }), env)
+    expect(yazilanlar[0].blobs[0]).toBe('/sozluk/')
+    expect(yazilanlar[0].blobs[5]).toBe('linkedin')
+  })
+
+  it('k yoksa utm_source okunur, ikisi birlikteyse k kazanır', async () => {
+    expect(await kanal(SAYFA + '?utm_source=Bulten')).toBe('bulten')
+    expect(await kanal(SAYFA + '?k=kaggle&utm_source=bulten')).toBe('kaggle')
+  })
+
+  it('etiketsiz sayfada ve başka siteden gelen istekte kanal boştur', async () => {
+    expect(await kanal(SAYFA)).toBe('')
+    expect(await kanal('https://baska.example/sozluk/?k=linkedin')).toBe('')
+  })
+
+  it('etiketi temizler: küçük harf, yalnız harf, rakam, nokta, tire ve alt çizgi, en çok 32 karakter', async () => {
+    expect(await kanal(SAYFA + '?k=LinkedIn%3Cscript%3E')).toBe('linkedinscript')
+    expect(await kanal(SAYFA + '?k=hacker_news.2-a')).toBe('hacker_news.2-a')
+    expect(await kanal(SAYFA + '?k=' + 'a'.repeat(100))).toHaveLength(32)
+    expect(await kanal(SAYFA + '?k=%C3%A7%C4%B1')).toBe('')
+  })
+})
+
 describe('yazılan veri noktası', () => {
   it('sayfa, ülke, ağ, tarayıcı ve istek türünü sabit sırayla yazar', async () => {
     const { env, yazilanlar } = ortam()
@@ -117,6 +153,7 @@ describe('yazılan veri noktası', () => {
       'Turk Telekom',
       'Mozilla/5.0 Deneme',
       'image',
+      '',
     ])
     expect(yazilanlar[0].indexes).toEqual(['/sozluk/'])
   })

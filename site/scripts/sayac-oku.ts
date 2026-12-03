@@ -34,6 +34,7 @@ const satirlar: Satir[] = data.map((d) => ({
   goruntuleme: Number(d.goruntuleme),
   tekil: Number(d.tekil),
   yeni: Number(d.yeni),
+  kanal: String(d.kanal ?? ''),
 }))
 
 const ozet = ozetle(satirlar)

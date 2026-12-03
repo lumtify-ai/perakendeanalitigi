@@ -25,26 +25,44 @@ const ISTANBUL_FARKI_MS = 3 * 3_600_000
 // yüzde kodlu geldiği için ASCII'dir; karakter sayısı bayt sayısına eşittir.
 const INDEKS_SINIRI = 96
 const TARAYICI_SINIRI = 512
+const KANAL_SINIRI = 32
 
 /** İstanbul'da içinde bulunulan günün başlangıcı (epoch ms). */
 function gunBasi(simdi: number): number {
   return Math.floor((simdi + ISTANBUL_FARKI_MS) / GUN_MS) * GUN_MS - ISTANBUL_FARKI_MS
 }
 
-/** Görseli isteyen sayfanın yolu. Bu siteden gelmiyorsa boş. */
-function sayfaYolu(istek: Request): string {
+/** Görseli isteyen sayfanın adresi. Bu siteden gelmiyorsa null. */
+function sayfaAdresi(istek: Request): URL | null {
   const yonlendiren = istek.headers.get('Referer')
-  if (!yonlendiren) return ''
+  if (!yonlendiren) return null
   try {
     const adres = new URL(yonlendiren)
-    return adres.host === new URL(istek.url).host ? adres.pathname : ''
+    return adres.host === new URL(istek.url).host ? adres : null
   } catch {
-    return ''
+    return null
   }
 }
 
+/**
+ * Paylaşılan bağlantıya eklenen kanal etiketi: `?k=linkedin`, yoksa
+ * `utm_source`. Okurun girdiği sayfanın adresinde kalır; site
+ * `Referrer-Policy: strict-origin-when-cross-origin` kullandığı için aynı
+ * sitedeki görsel isteği adresi sorgusuyla taşır (public/_headers). Değer
+ * okurun elindedir; küçük harfe çevrilir, yalnız ASCII harf, rakam, nokta,
+ * tire ve alt çizgi kalır.
+ */
+function kanalEtiketi(adres: URL | null): string {
+  const ham = adres?.searchParams.get('k') ?? adres?.searchParams.get('utm_source') ?? ''
+  return ham
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]/g, '')
+    .slice(0, KANAL_SINIRI)
+}
+
 function yaz(istek: Request, env: Env, gununIlki: boolean, ilkKez: boolean): void {
-  const sayfa = sayfaYolu(istek)
+  const adres = sayfaAdresi(istek)
+  const sayfa = adres?.pathname ?? ''
   try {
     env.SAYAC.writeDataPoint({
       blobs: [
@@ -53,6 +71,8 @@ function yaz(istek: Request, env: Env, gununIlki: boolean, ilkKez: boolean): voi
         String(istek.cf?.asOrganization ?? ''),
         (istek.headers.get('User-Agent') ?? '').slice(0, TARAYICI_SINIRI),
         istek.headers.get('Sec-Fetch-Dest') ?? '',
+        // Sona eklendi: eski veri noktalarında blob6 boş okunur.
+        kanalEtiketi(adres),
       ],
       doubles: [gununIlki ? 1 : 0, ilkKez ? 1 : 0],
       indexes: [sayfa.slice(0, INDEKS_SINIRI) || 'yok'],
