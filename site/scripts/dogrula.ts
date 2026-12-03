@@ -21,6 +21,7 @@ import {
   type YaziGirdi,
 } from '../src/lib/dogrula'
 import { agacSekliniDogrula, type AgacDosyasi, type Koleksiyon } from '../src/lib/agacSekli'
+import { sozlukSayfalariniDogrula, type TerimGirdi } from '../src/lib/sozlukSayfasi'
 
 type Girdi = { id: string; data: Record<string, unknown>; body: string }
 type KoleksiyonSonucu = { girdiler: Girdi[]; eksik: boolean }
@@ -198,7 +199,15 @@ function calistir(): void {
     return
   }
 
-  const hatalar = hepsiniDogrula(yazilar, diziler, alanlar, terimler)
+  const terimGirdileri: TerimGirdi[] = sozlukSonuc.girdiler.map((g) => ({
+    id: g.id,
+    body: g.body,
+    data: g.data as TerimGirdi['data'],
+  }))
+  const hatalar = [
+    ...hepsiniDogrula(yazilar, diziler, alanlar, terimler),
+    ...sozlukSayfalariniDogrula(terimGirdileri, yazilar),
+  ]
 
   if (hatalar.length === 0) {
     console.log(`İçerik doğrulandı: ${yazilar.length} yazı, ${terimler.length} terim.`)

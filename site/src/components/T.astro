@@ -1,6 +1,7 @@
 ---
 // site/src/components/T.astro
 import { getEntry } from 'astro:content'
+import { terimAdresi } from '../lib/sozlukSayfasi'
 
 interface Props {
   k: string
@@ -17,6 +18,6 @@ if (!madde) {
 ---
 
 <span class="terim">
-  <a href={`/sozluk/#${k}`}><slot /></a>
+  <a href={terimAdresi(k, madde.data.sayfa)}><slot /></a>
   <span class="tanim" role="note">{madde.data.kisa}</span>
 </span>

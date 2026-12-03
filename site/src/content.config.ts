@@ -11,6 +11,9 @@ const alan = defineCollection({
     // dışı raf (temeller) kendi başlığını taşır. Okuma src/lib/alanBasligi.ts
     // üzerinden yapılır, doğrudan data.baslik okunmaz.
     baslik: z.string().optional(),
+    // Arama sonucunda görünen <title>. H1 ve kırıntı yolu haritadaki adı
+    // korur; bu alan yalnız aranan soruyu (ör. "RPT nedir?") başlığa taşır.
+    aramaBasligi: z.string().optional(),
     // İlk paragraf doğrudan tanımla açılır; hikâyeyle açılan sayfa alıntılanmaz.
     // Alt sınır olmadan boş dize geçiyordu; aynı sınır ağaç doğrulamasında da
     // uygulanır (src/lib/agacSekli.ts).
@@ -57,6 +60,11 @@ const sozluk = defineCollection({
     kisa: z.string().max(200), // tooltip metni
     ingilizce: z.string().optional(),
     esanlam: z.array(z.string()).default([]),
+    // Kendi sayfası (/sozluk/<terim>/) olan madde. Kuralları:
+    // src/lib/sozlukSayfasi.ts · sozlukSayfalariniDogrula.
+    sayfa: z.boolean().default(false),
+    // Sayfanın <title>'ı ve H1'i; aranan soruyla açılır ("STR nedir?").
+    aramaBasligi: z.string().optional(),
   }),
 })
 

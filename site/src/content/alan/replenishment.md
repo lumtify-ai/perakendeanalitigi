@@ -1,4 +1,5 @@
 ---
+aramaBasligi: Replenishment nedir? Depodan mağazaya stok yenileme
 tanim: >-
   Replenishment, depodaki kısıtlı stoğun hangi mağazaya, hangi bedende ve
   koli mi açık adet mi olarak gideceğine karar veren haftalık ya da günlük

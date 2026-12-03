@@ -3,6 +3,7 @@
 import { getCollection } from 'astro:content'
 import Temel from '../layouts/Temel.astro'
 import KirintiYolu from '../components/KirintiYolu.astro'
+import { terimAdresi } from '../lib/sozlukSayfasi'
 
 const maddeler = (await getCollection('sozluk')).sort((a, b) =>
   a.data.terim.localeCompare(b.data.terim, 'tr'),
@@ -14,7 +15,7 @@ const isaretleme = {
   name: 'Perakende Analitiği Sözlüğü',
   hasDefinedTerm: maddeler.map((m) => ({
     '@type': 'DefinedTerm',
-    '@id': new URL(`/sozluk/#${m.id}`, Astro.site).href,
+    '@id': new URL(terimAdresi(m.id, m.data.sayfa), Astro.site).href,
     name: m.data.terim,
     description: m.data.kisa,
   })),
@@ -42,7 +43,16 @@ const isaretleme = {
           {madde.data.ingilizce && <span class="ingilizce"> · {madde.data.ingilizce}</span>}
         </h2>
         <p class="kisa-tanim">{madde.data.kisa}</p>
-        <Fragment set:html={madde.rendered?.html ?? ''} />
+        {/* Sayfası olan maddenin gövdesi kendi sayfasında; burada tekrar
+            basılırsa iki adres aynı metni taşır ve arama motoru hangisini
+            göstereceğini seçemez. */}
+        {madde.data.sayfa ? (
+          <p class="ayrinti">
+            <a href={terimAdresi(madde.id, true)}>{madde.data.aramaBasligi} →</a>
+          </p>
+        ) : (
+          <Fragment set:html={madde.rendered?.html ?? ''} />
+        )}
         {madde.data.esanlam.length > 0 && (
           <p class="esanlam">Ayrıca: {madde.data.esanlam.join(', ')}</p>
         )}

@@ -1,6 +1,7 @@
 ---
+aramaBasligi: RPT nedir? Tekrar sipariş (repeat) kararı
 tanim: >-
-  Tekrar sipariş (RPT), sezon içinde beklenenden hızlı satan bir ürünün
+  RPT, repeat yani tekrar siparişin kısaltmasıdır. Tekrar sipariş, sezon içinde beklenenden hızlı satan bir ürünün
   tedarikçiye yeniden ürettirilmesi kararıdır. Planın sezon içindeki en
   pahalı ve en geç verilebilen düzeltmesidir.
 ---

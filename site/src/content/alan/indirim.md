@@ -1,6 +1,7 @@
 ---
+aramaBasligi: Markdown nedir? İndirim planı ve indirim takvimi
 tanim: >-
-  İndirim planı, sezon boyunca hangi ürünün hangi fiyattan, ne zaman ve ne
+  İndirim planı (markdown), sezon boyunca hangi ürünün hangi fiyattan, ne zaman ve ne
   kadar indirimle satılacağını kuran plandır. Bir indirimin oranına değil,
   takvimine bakar: hangi ürüne, hangi hafta, hangi kademe.
 ---

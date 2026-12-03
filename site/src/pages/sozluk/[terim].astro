@@ -1,0 +1,84 @@
+---
+// site/src/pages/sozluk/[terim].astro
+//
+// Sözlük maddesinin kendi sayfası. Yalnız `sayfa: true` olan maddeler için
+// üretilir; kuralları src/lib/sozlukSayfasi.ts'te. Sayfa aranan soruyla açılır
+// ("STR nedir?"), ilk cümlesi doğrudan tanımdır ve altında terimin geçtiği
+// yayındaki yazılar listelenir.
+import { getCollection, render } from 'astro:content'
+import Temel from '../../layouts/Temel.astro'
+import KirintiYolu from '../../components/KirintiYolu.astro'
+import { terimiGecenYazilar } from '../../lib/sozlukSayfasi'
+import { yaziAdresi, yaziYolunuAyristir } from '../../lib/yol'
+
+export async function getStaticPaths() {
+  const maddeler = await getCollection('sozluk', (m) => m.data.sayfa)
+  return maddeler.map((madde) => ({ params: { terim: madde.id }, props: { madde } }))
+}
+
+const { madde } = Astro.props
+const { Content } = await render(madde)
+const baslik = madde.data.aramaBasligi!
+
+const [yazilar, diziler] = await Promise.all([getCollection('yazi'), getCollection('dizi')])
+const diziAdi = new Map(diziler.map((d) => [d.id, d.data.baslik]))
+const gecenler = terimiGecenYazilar(
+  yazilar.map((y) => ({ ...y, body: y.body ?? '' })),
+  madde.id,
+).map((y) => {
+  const yol = yaziYolunuAyristir(y.id)
+  return {
+    adres: yaziAdresi(yol),
+    baslik: y.data.baslik,
+    dizi: yol.dizi ? diziAdi.get(`${yol.alan}/${yol.dizi}`) : undefined,
+  }
+})
+
+const isaretleme = {
+  '@context': 'https://schema.org',
+  '@type': 'DefinedTerm',
+  '@id': new URL(`/sozluk/${madde.id}/`, Astro.site).href,
+  name: madde.data.terim,
+  ...(madde.data.ingilizce ? { alternateName: [madde.data.ingilizce, ...madde.data.esanlam] } : {}),
+  description: madde.data.kisa,
+  inLanguage: 'tr',
+  inDefinedTermSet: {
+    '@type': 'DefinedTermSet',
+    name: 'Perakende Analitiği Sözlüğü',
+    url: new URL('/sozluk/', Astro.site).href,
+  },
+}
+---
+
+<Temel baslik={baslik} aciklama={madde.data.kisa} isaretleme={isaretleme}>
+  <KirintiYolu basamaklar={[{ ad: 'Sözlük', adres: '/sozluk/' }, { ad: madde.data.terim }]} />
+
+  <article class="terim-sayfasi">
+    <h1>{baslik}</h1>
+    <Content />
+
+    {
+      (madde.data.ingilizce || madde.data.esanlam.length > 0) && (
+        <p class="esanlam">
+          {madde.data.ingilizce && <>İngilizcesi: {madde.data.ingilizce}. </>}
+          {madde.data.esanlam.length > 0 && <>Ayrıca: {madde.data.esanlam.join(', ')}.</>}
+        </p>
+      )
+    }
+
+    <section>
+      <h2 id="bu-sitede">Bu sitede nerede geçiyor?</h2>
+      <ul>
+        {
+          gecenler.map((g) => (
+            <li>
+              <a href={g.adres}>{g.baslik}</a>
+              {g.dizi && <span class="dizi-adi"> · {g.dizi}</span>}
+            </li>
+          ))
+        }
+      </ul>
+      <p><a href="/sozluk/">Bütün terimler: Perakende Sözlüğü</a></p>
+    </section>
+  </article>
+</Temel>

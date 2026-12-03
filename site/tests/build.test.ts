@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process'
 import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import matter from 'gray-matter'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { algoritmaBul, asamaBul, HARITA } from '../src/data/harita'
 import {
@@ -172,6 +173,85 @@ describe('temel düzen', () => {
   })
 })
 
+describe('sözlük terim sayfaları', () => {
+  // Sözlük tek sayfaydı; aranan terimler kendi sayfasını aldı
+  // (src/lib/sozlukSayfasi.ts). İlk dalga Search Console ve arama
+  // önerilerinden seçildi; RPT, replenishment ve markdown bilerek yok,
+  // onların aynı aramayı karşılayan alan sayfası var.
+  const SOZLUK_KOKU = fileURLToPath(new URL('../src/content/sozluk/', import.meta.url))
+  const sayfaliMaddeler = () =>
+    readdirSync(SOZLUK_KOKU)
+      .filter((ad) => ad.endsWith('.md'))
+      .map((ad) => ({ id: ad.slice(0, -3), data: matter(readFileSync(SOZLUK_KOKU + ad, 'utf-8')).data }))
+      .filter((m) => m.data.sayfa === true)
+
+  it('ilk dalganın on maddesi sayfalı', () => {
+    expect(sayfaliMaddeler().map((m) => m.id).sort()).toEqual(
+      ['asorti', 'atil-stok', 'kanibalizasyon', 'kiriklik', 'moq', 'option', 'ros', 'safety-stock', 'sku', 'str'].sort(),
+    )
+  })
+
+  it('her terim sayfası arama başlığını, tanımı, işaretlemeyi ve yazı bağlarını taşır', () => {
+    for (const { id, data } of sayfaliMaddeler()) {
+      const html = oku(`sozluk/${id}/index.html`)
+      expect(html, id).toContain(`<title>${data.aramaBasligi} · perakendeanalitigi.com</title>`)
+      expect(html, id).toContain(`<h1>${data.aramaBasligi}</h1>`)
+      expect(html, id).toContain(`<link rel="canonical" href="${SITE}/sozluk/${id}/">`)
+      expect(html, id).toContain('"@type":"DefinedTerm"')
+      expect(html, id).toContain('href="/sozluk/"')
+      expect(html, id).not.toContain('noindex')
+      const bolum = html.slice(html.indexOf('id="bu-sitede"'))
+      expect(bolum.match(/<li><a href="\/[a-z-]+\/[a-z0-9/-]+\/">/g)?.length ?? 0, id).toBeGreaterThan(0)
+    }
+  })
+
+  it('sözlük sayfası sayfalı maddeyi kısa tanımla bırakır ve sayfasına bağlar', () => {
+    const html = oku('sozluk/index.html')
+    for (const { id } of sayfaliMaddeler()) {
+      const bas = html.indexOf(`id="${id}"`)
+      expect(bas, id).toBeGreaterThan(-1)
+      const bolum = html.slice(bas, html.indexOf('</section>', bas))
+      expect(bolum, id).toContain(`href="/sozluk/${id}/"`)
+      expect(bolum, id).toContain('class="ayrinti"')
+    }
+  })
+
+  it('hiçbir sayfa sayfalı maddeye çapayla bağlanmaz, bütün sözlük bağları çözülür', () => {
+    const sayfali = new Set(sayfaliMaddeler().map((m) => m.id))
+    const sozluk = oku('sozluk/index.html')
+    for (const { yol, html } of tumSayfalar()) {
+      for (const [, madde] of html.matchAll(/href="\/sozluk\/#([^"]+)"/g)) {
+        expect(sayfali.has(madde), `${yol} → #${madde}`).toBe(false)
+        expect(sozluk, `${yol} → #${madde}`).toContain(`id="${madde}"`)
+      }
+      for (const [, madde] of html.matchAll(/href="\/sozluk\/([a-z0-9-]+)\/"/g)) {
+        expect(existsSync(DIST + `sozluk/${madde}/index.html`), `${yol} → ${madde}`).toBe(true)
+      }
+    }
+  })
+
+  it('yazıdaki terim bağı terim sayfasına gider', () => {
+    const html = oku('temeller/urun-hiyerarsisi/index.html')
+    expect(html).toContain('href="/sozluk/option/"')
+    expect(html).toContain('href="/sozluk/sku/"')
+  })
+
+  it('terim sayfaları site haritasında', () => {
+    const harita = oku('sitemap-0.xml')
+    for (const { id } of sayfaliMaddeler()) {
+      expect(harita, id).toContain(`<loc>${SITE}/sozluk/${id}/</loc>`)
+    }
+  })
+
+  it('RPT, replenishment ve indirim alan sayfaları aranan soruyu başlıkta taşır, H1 haritadaki adda kalır', () => {
+    const rpt = oku('rpt/index.html')
+    expect(rpt).toMatch(/<title>RPT nedir\?[^<]* · perakendeanalitigi\.com<\/title>/)
+    expect(rpt).toContain('<h1>RPT</h1>')
+    expect(oku('replenishment/index.html')).toMatch(/<title>Replenishment nedir\?[^<]*<\/title>/)
+    expect(oku('indirim/index.html')).toMatch(/<title>[^<]*[Mm]arkdown[^<]*<\/title>/)
+  })
+})
+
 describe('sözlük', () => {
   it('sözlük sayfası her maddeyi çapayla basar', () => {
     const html = oku('sozluk/index.html')
@@ -185,12 +265,14 @@ describe('sözlük', () => {
     for (const madde of ['atil-stok', 'tekleme', 'asorti', 'std']) {
       expect(html, madde).toContain(`id="${madde}"`)
     }
-    expect(html).toContain('Net kırıklık')
-    expect(html).toContain('Brüt kırıklık')
-    expect(html).toContain('yüzde 40')
-    expect(html).toContain('4/7')
-    expect(html).toContain('Blok Transfer dizisi alıcı seçerken daha dar bir tanımla çalışır')
-    expect(html).toContain('biri sıfırsa set kırık sayılır.')
+    // Kırıklığın gövdesi kendi sayfasına taşındı (sözlük terim sayfaları).
+    const kiriklik = oku('sozluk/kiriklik/index.html')
+    expect(kiriklik).toContain('Net kırıklık')
+    expect(kiriklik).toContain('Brüt kırıklık')
+    expect(kiriklik).toContain('yüzde 40')
+    expect(kiriklik).toContain('4/7')
+    expect(kiriklik).toContain('Blok Transfer dizisi alıcı seçerken daha dar bir tanımla çalışır')
+    expect(kiriklik).toContain('biri sıfırsa set kırık sayılır.')
   })
 
   it('kırıklık transferi yayında: haritada etkin, altı yazısı sırayla, kapak ve yazılar dizinlenir', () => {
