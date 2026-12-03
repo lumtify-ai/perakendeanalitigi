@@ -31,11 +31,21 @@ yazılmaz.
 
 ## Yüklemek
 
-Kaggle hesabı ve API anahtarı (`kaggle.json`) kullanıcıdadır.
+Kaggle hesabı ve API anahtarı kullanıcıdadır. İlk yükleme 2026-12-03'te
+Kaggle CLI 2.2.5 ile yapıldı (`uv tool install kaggle --with six`; `six`
+bağımlılığı eksik geliyor). İki tuzak:
+
+- **Yeni biçim anahtar (`KGAT_…`) `kaggle.json`'dan okunmaz.** Okuma
+  komutları anahtarsız da çalıştığı için bağlantı varmış gibi görünür, yazma
+  ise giriş uyarısıyla sessizce düşer (çıkış kodu 0). Anahtar
+  `KAGGLE_API_TOKEN` ortam değişkeniyle verilir.
+- **Windows'ta göreli `-p cikti/kaggle/veri` yüklemeyi bozar:** araç yükleme
+  önbelleğinin dosya adını bu yoldan kurar ve var olmayan bir klasöre yazmaya
+  çalışır. Komutu klasörün içinden `-p .` ile çalıştırın.
 
 ```
-kaggle datasets create -p cikti/kaggle/veri
-kaggle kernels push -p cikti/kaggle/defter
+cd cikti/kaggle/veri   && kaggle datasets create -p .
+cd cikti/kaggle/defter && kaggle kernels push -p .
 ```
 
 Veri seti `kaggle datasets create` ile **gizli** başlar; `--public` verilmez.
