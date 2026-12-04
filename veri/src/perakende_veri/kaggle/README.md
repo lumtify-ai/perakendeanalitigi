@@ -58,6 +58,12 @@ ile verilir. Güncelleme komutu lisansı kısa adla (`CC-BY-4.0`) reddeder
 (`Attribution 4.0 International (CC BY 4.0)`) yazılır. 2026-12-04'te
 etiketler, kaynak, sıklık ve dosya açıklamaları böyle işlendi; sütun
 açıklamaları aynı istekle gitti ama sayfada görünmedi (doğrulanmadı).
+Usability 8,2'de kaldı ("missing file descriptions"): Kaggle'ın önizleme
+gösteremediği dört büyük dosyada (`satis`, `fis`, `fis_satir`, `online_olay`,
+80 MB üstü) açıklama sayfada hiç çizilmiyor; şemasız yeniden göndermek de
+değiştirmedi. 25 MB'lık `stok`'ta görünüyor. Puanı tamamlamanın tek bilinen
+yolu bu dosyaları bölmek; tablo başına tek dosya düzenini bozduğu için
+yapılmadı.
 
 Veri seti `kaggle datasets create` ile **gizli** başlar; `--public` verilmez.
 Defter de `is_private: true` ile gider. İkisi Kaggle'da gözden geçirildikten
