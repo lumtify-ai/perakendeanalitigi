@@ -50,6 +50,15 @@ cd cikti/kaggle/veri   && kaggle datasets create -p .
 cd cikti/kaggle/defter && kaggle kernels push -p .
 ```
 
+**Oluşturmadan sonra tanımı güncellemek gerekir.** Kaggle `create` sırasında
+dosya açıklamalarını, etiketleri, kaynağı ve güncelleme sıklığını almıyor;
+bunlar `kaggle datasets metadata --update -p <klasör> suyunu/lumoda-synthetic-fashion-retail`
+ile verilir. Güncelleme komutu lisansı kısa adla (`CC-BY-4.0`) reddeder
+("invalid license"); JSON'un bir kopyasında Kaggle'ın uzun adı
+(`Attribution 4.0 International (CC BY 4.0)`) yazılır. 2026-12-04'te
+etiketler, kaynak, sıklık ve dosya açıklamaları böyle işlendi; sütun
+açıklamaları aynı istekle gitti ama sayfada görünmedi (doğrulanmadı).
+
 Veri seti `kaggle datasets create` ile **gizli** başlar; `--public` verilmez.
 Defter de `is_private: true` ile gider. İkisi Kaggle'da gözden geçirildikten
 sonra sayfadan herkese açılır. Defter veri setine bağlı olduğu için veri seti
