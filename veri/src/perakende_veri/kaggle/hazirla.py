@@ -5,8 +5,9 @@
 Çıktı `cikti/kaggle/` altına gider (git dışı):
 
 - `veri/`: 24 Parquet dosyası ve `dataset-metadata.json`. Kaggle API ile
-  `kaggle datasets create -p cikti/kaggle/veri` yüklenir; web arayüzünden
-  yüklenirse açıklama ve sütun açıklamaları JSON'dan kopyalanır.
+  `kaggle datasets create -p .` yüklenir. Kaggle oluşturma sırasında dosya ve
+  sütun açıklamalarını, etiketleri ve kaynağı almıyor; yüklemeden sonra
+  `kaggle datasets metadata --update -p . <kullanici>/<slug>` ile verilir.
 - `defter/`: başlangıç defteri ve `kernel-metadata.json`
   (`kaggle kernels push -p cikti/kaggle/defter`).
 
@@ -42,6 +43,18 @@ DEFTER_DOSYASI = "lumoda-baslangic.ipynb"
 
 BASLIK = "Lumoda: Synthetic Fashion Retail Chain"
 ALT_BASLIK = "84 stores + online, 3 years, 8.5K SKUs: sales, stock, shipments, plans and CRM"
+
+# Kaggle etiketleri (adıyla); usability puanı etiketsiz veri setini düşürür.
+ETIKETLER = ["retail and shopping", "business", "time series analysis", "tabular",
+             "clothing and accessories", "e-commerce services"]
+# Usability'nin "veri toplama kaynağı" alanı. Sentetik veri: kaynak üreticinin kendisi.
+KAYNAK = (
+    "Fully synthetic. Simulated by the open-source generator at "
+    "https://github.com/lumtify-ai/perakendeanalitigi (veri/src/perakende_veri/v4; retail layer seed 2026, "
+    "CRM layer seed 4242). No real company, customer or personal data."
+)
+# Kaggle'ın değerlerinden biri; yeni veri sürümü bir takvime bağlı değil.
+GUNCELLEME_SIKLIGI = "never"
 
 # Kaggle'ın kabul ettiği alan türleri arasından.
 _ENLEM_BOYLAM = {"enlem": "latitude", "boylam": "longitude"}
@@ -100,6 +113,9 @@ def veri_tanimi(kullanici: str, semalar: dict[str, pa.Schema], aciklama: str, ta
         "subtitle": ALT_BASLIK,
         "id": f"{kullanici}/{VERI_SLUG}",
         "licenses": [{"name": "CC-BY-4.0"}],
+        "keywords": ETIKETLER,
+        "userSpecifiedSources": KAYNAK,
+        "expectedUpdateFrequency": GUNCELLEME_SIKLIGI,
         "description": aciklama,
         "resources": [
             {

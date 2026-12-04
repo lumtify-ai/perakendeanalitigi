@@ -58,6 +58,10 @@ def test_veri_tanimi_kaggle_alanlarini_ve_sirayi_kurar():
     tanim = h.veri_tanimi("ornek", semalar, "Açıklama", SAHTE)
     assert tanim["id"] == "ornek/lumoda-synthetic-fashion-retail"
     assert tanim["licenses"] == [{"name": "CC-BY-4.0"}]
+    # Usability puanının üç alanı: etiket, kaynak, güncelleme sıklığı.
+    assert tanim["keywords"] and all(isinstance(k, str) for k in tanim["keywords"])
+    assert "github.com/lumtify-ai/perakendeanalitigi" in tanim["userSpecifiedSources"]
+    assert tanim["expectedUpdateFrequency"] == "never"
     assert 6 <= len(tanim["title"]) <= 50
     assert 20 <= len(tanim["subtitle"]) <= 80
     # Perakende katmanı önce gelir.
