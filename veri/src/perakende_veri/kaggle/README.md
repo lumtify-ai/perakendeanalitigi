@@ -50,6 +50,12 @@ cd cikti/kaggle/veri   && kaggle datasets create -p .
 cd cikti/kaggle/defter && kaggle kernels push -p .
 ```
 
+**Kaggle aracını `PYTHONUTF8=1` ile çalıştırın.** `metadata --update` tanım
+dosyasını kodlama belirtmeden açıyor; Windows'ta UTF-8 metin cp1252 okunur ve
+Kaggle'a bozuk gider ("satış" → "satÄ±ÅŸ"). 2026-12-04'te tanıtım ve
+açıklamalar bu yüzden bir gün bozuk kaldı, UTF-8 kipinde yeniden gönderilince
+düzeldi. `kernels push` defteri UTF-8 okuyor, onda sorun yok.
+
 **Oluşturmadan sonra tanımı güncellemek gerekir.** Kaggle `create` sırasında
 dosya açıklamalarını, etiketleri, kaynağı ve güncelleme sıklığını almıyor;
 bunlar `kaggle datasets metadata --update -p <klasör> suyunu/lumoda-synthetic-fashion-retail`
