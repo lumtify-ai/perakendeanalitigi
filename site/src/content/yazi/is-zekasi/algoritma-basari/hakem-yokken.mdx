@@ -1,0 +1,169 @@
+---
+baslik: Hakem Yokken
+tip: sonuc
+sira: 3
+ozet: >-
+  On dizinin karnesi tek tabloda: hangi yöntem neye göre kazandı, hangisi
+  başa baş kaldı. Sonra asıl soru: sezon bir kez yaşanırken, gerçek bir
+  zincirde bir algoritmanın başarısı nasıl ölçülür?
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+import T from '../../../../components/T.astro'
+import Lumtify from '../../../../components/Lumtify.astro'
+
+Sitedeki her dizi yeni bir yöntemi bugünkü yöntemle yarıştırdı ve sonucu
+yazdı. Bunu yapabilmemizin nedeni, sahada hiçbir zaman olmayan bir şeydi: bir
+hakem. Bu yazıda önce o hakemin ne olduğuna, sonra on dizinin karnesine,
+en son da hakem yokken neyin ölçülebildiğine bakıyoruz.
+
+## Lumoda'nın hakemi
+
+Lumoda sentetik bir zincir ve verisini ben ürettim. Bu bize üç şey verdi.
+
+**Aynı sezonu iki kez yaşamak.** Her kol sezonu baştan oynadı: aynı müşteri,
+aynı mal, aynı fiyat. Değişen yalnız sınanan karardı. Kırıklık transferinin
+gönderen mağazada neye mal olduğunu bu yüzden görebildik.
+
+**Gizli gerçek.** Rafı boş bulup giden müşteri, mağazanın gerçek beden
+kayması, müşteri profili. Hiçbir yöntem bunları görmedi; yalnız sınav
+kâğıdını okumak için vardı.
+
+**Beş yol.** Aynı dünyada beş ayrı müşteri akışı. Bir sonucun şans olup
+olmadığını bununla sınadık.
+
+Gerçek bir zincirde üçü de yok. Sezon bir kez yaşanır, rafı boş bulan
+müşteri hiçbir yere yazılmaz ve elinizde tek bir müşteri akışı vardır.
+
+## On dizinin karnesi
+
+Her dizinin kendi seçtiği ölçütle, yeni yöntemin bugünkü yönteme ya da en
+yakın rakibine göre sonucu:
+
+| Dizi | Karşılaştırma | Ölçüt | Sonuç |
+|---|---|---|---|
+| [Satış Kaybı](/is-zekasi/satis-kaybi/uc-yontem-bir-hakem/) | Basit yöntem, makine öğrenmesi | Hücre hatası (WAPE) | %47,1'e %58,0; basit önde |
+| [Blok Transfer](/transfer/blok-transfer/basari-nasil-olculur/) | Açgözlü plan, ölçülen ihtimallerle | Net kâr, düşük / orta maliyet | 974.205 TL / −278.799 TL |
+| [Kırıklık Transferi](/transfer/kiriklik-transferi/basari-nasil-olculur/) | Uzmanın kuralı, serbest optimizasyon | Net, orta maliyet | 0,0 / +2,4 M TL |
+| [Tekrar Sipariş](/rpt/tekrar-siparis/rpt-geldi/) | Gelen RPT'nin dağıtımı: bugünkü kural, stoklu gün hızı | Uzak Doğu RPT'lerinin sonbahar-kış kaybı | 19.697.766 TL'den 10.899.477 TL'ye |
+| [Depodan Mağazaya](/replenishment/depodan-magazaya/basari-nasil-olculur/) | Kural, LightGBM + taban, Lumoda | Bulunabilirlik | %65,10 / %65,00 / %73,87 |
+| [İlk Sevkiyat](/allocation/ilk-sevkiyat/basari-nasil-olculur/) | Model, Lumoda'nın planı | Bulunabilirlik, beş yol | +1,45 puan, 5/5 |
+| [Mağaza Gruplama](/magaza-kumeleme/magaza-gruplama/basari-nasil-olculur/) | Satış karışımı kümesi, mağazanın geçmiş payı | Bulunabilirlik, beş yol | 0,0 puan, 3/5 |
+| [Beden ve Koli](/assortment/beden-koli/basari-nasil-olculur/) | Üç tipli on iki adetlik koli, Lumoda'nın kolisi | Sezon brüt kârı | +11.077.966 TL |
+| [İndirim Takvimi](/indirim/indirim-takvimi/basari-nasil-olculur/) | Optimizasyon, kapsama kuralı | Sezon katkısı, beş yol | −0,28 M TL, 2/5 |
+| [Yaşam Eğrisi](/range-plan/yasam-egrisi/basari-nasil-olculur/) | Gerçeğin eğrisi, bugünkü yöntem | Sezon katkısı, beş yol | −2,72 M TL, 5/5 |
+
+Tabloyu bir kez de yöntemin türüne göre okuyalım.
+
+Daha karmaşık yöntemin açıkça kazandığı üç yer var. İlk Sevkiyat'ta mağaza
+mağaza tahmin yapan model planı beş yolun beşinde geçti. Kırıklık
+Transferi'nde optimizasyon uzmanın kuralını parada belirgin biçimde geçti.
+Beden ve Koli'de tasarlanan koliler tek koliyi geçti.
+
+Kazanamadığı yerler de var. Satış Kaybı'nda makine öğrenmesi basit yönteme
+yenildi. Depodan Mağazaya'da LightGBM öngörüde öndeydi ama sonucu
+iyileştirmedi; kayıp oranında politikanın etkisi öngörününkinin 2,09 katıydı.
+İndirim Takvimi'nde optimizasyon iyi kurulmuş bir kuralla başa baş kaldı.
+Mağaza Gruplama'da küme, mağazanın kendi geçmişine bir şey eklemedi. Yaşam
+Eğrisi'nde eğriyi hiç kullanmayan bir stok kuralı, gerçeğin eğrisini bilen
+kolu her yolda geçti.
+
+Benim okumam şu: kazananı yöntemin karmaşıklığı belirlemedi. Kazanan
+yöntemlerin bir kısmı, eski yöntemin hesaba katmadığı bir şeyi hesaba kattı:
+uzmanın kuralı taşımanın maliyetine bakmıyordu, tek koli mağazanın beden
+eğrisine bakmıyordu. Kaybedenlerin çoğu ise aynı bilgiyi daha karmaşık bir
+yoldan okudu.
+
+Bir uyarı da tablonun kendisi için. Satırlar aynı ölçütü kullanmıyor ve
+birbiriyle toplanmaz. Her biri kendi dizisinin sorusuna cevap.
+
+## Hakem yokken ne yapılır
+
+Hakemi geri getiremezsiniz. Ama dizilerin her biri, sahada da yapılabilecek
+bir şey bıraktı.
+
+**Bugünkü kuralı taban çizgisi alın.** Yeni yöntemi sıfırla değil, yerine
+geçeceği şeyle karşılaştırın; mümkünse aynı stok düzeyinde. Depodan
+Mağazaya'da Lumoda'nın kuralı öndeydi ama daha çok stok taşıyordu. Aynı
+stokta farkın büyük kısmı kapandı.
+
+**Ölçütü önceden yazın.** Tek bir ölçüt, kararı vermeden önce. Satılanla
+satılmayanı birlikte sayan bir para ölçütü en az yanıltanı. Öbür sayılar
+teşhis için kalsın.
+
+**Bir kontrol grubu ayırın.** Vericinin kaybını görmenin tek yolu, bir kısım
+üründe ya da mağazada kararı bilerek uygulamamak. Bunun bedeli var: o
+ürünlerde satış kaybetmeyi göze alırsınız. Tuzağı da var: fiyat zincir
+genelinde olduğunda ve ürünler birbirinin yerine satıldığında, deneme
+grubunun kararı kontrol grubunun satışını da oynatır.
+
+**Geriye dönün.** Bir yıl önceki karar gününe gidin, yalnız o güne kadarki
+veriyle kararı yeniden verin ve gerçekleşenle karşılaştırın. Beden ve Koli
+dizisi beden eğrisini böyle seçti; Yaşam Eğrisi, eğrinin yönlü yanıldığı
+yerleri sahada böyle bulmayı öneriyor.
+
+**Kaybı kestirin ve doğru düzeyde okuyun.** Rafı boş bulup giden müşteri
+yazılmaz, ama kestirilebilir. Satış Kaybı'nın basit yöntemi tek bir hücrenin
+haftasında %47,1, bütün zincirin haftasında %10,4 yanıldı. Kestirime hücrede
+değil, toplamda güvenin.
+
+**Ölçtüğünüzü, varsaydığınızı ve bilmediğinizi ayırın.** Blok Transfer'in
+fayda hesabında brüt kâr ölçülen, stok tutma maliyeti varsayılan bir
+kalemdi; taşınmayan malın sezon sonunda ne olduğu ise ölçülemedi. Bilmediğinizi ihtiyat diye lehinize
+yazmayın; boş bırakın.
+
+## Sizin verinizde zor olan
+
+Bunların hiçbiri teknik olarak zor değil. Zor olan, ölçümün bir kurum
+alışkanlığı olması.
+
+Her masa kendi sayısını tutar ve o sayı kendi işini iyi gösterir.
+Allocation'ın raporunda gönderen mağaza yoktur, indirimin raporunda satılmayan
+mal yoktur. Ortak bir ölçüt, birinin kendi masasının sayısından vazgeçmesi
+demektir.
+
+Kontrol grubu satış kaybetmeyi göze almak demektir ve bunu sezon sonunda göze
+alan azdır. Ölçütü önceden yazmak, sonuç beklendiği gibi çıkmazsa onu
+değiştirmemek demektir. Geriye dönük sınama için o günün verisini, o günkü
+hâliyle saklamış olmak gerekir; sistemler stoğun dünkü fotoğrafını çoğu zaman tutmaz.
+
+Ve ölçüm bir kez yapılıp biten bir analiz değildir. Yöntem her hafta karar
+verir; başarısı da her sezon yeniden ölçülmelidir.
+
+## Baştaki soru
+
+Toplantının sonunda Banu sormuştu: bu odada herkes kazandı, kim kaybetti?
+
+Kimse kaybetmemişti. Ali'nin %97,8'i doğruydu, ama transferin zincire
+kazandırdığı %17,8'di. Veli'nin yedi günü doğruydu, ama müşteri bedenini daha
+seyrek buluyordu. Pelin'in markdown'ı doğruydu, ama satılmayan mal katkıyı
+düşürüyordu. Her sayı kendi masasında doğruydu; hiçbiri kararın verilmediği
+dünyaya bakmıyordu.
+
+On dizi sonra aklımda kalan şu. Bir algoritmayı kurmak çoğu zaman işin kolay
+kısmı. Zor olan, onun gerçekten işe yaradığını göstermek: neyle
+karşılaştırdığınızı, neyi sabit tuttuğunuzu ve neye baktığınızı kararı
+vermeden önce söylemek. Bunu söyleyemiyorsanız elinizde bir başarı sayısı
+vardır, başarı yoktur. 🙂
+
+<Lumtify>
+
+Bu dizideki karşılaştırmalar yayımlanabilir olması için sentetik bir
+zincirde kuruldu. Lumoda'da aynı sezonu istediğimiz kadar yaşayabildik,
+rafı boş bulup giden müşteriyi de, mağazanın gerçek talebini de bildik.
+Gerçek bir zincirde sezon bir kez yaşanır, her masanın raporu kendi sayısını
+tutar ve bir yöntemin gerçekten işe yarayıp yaramadığını söyleyecek bir hakem
+yoktur. Ölçüm ise tek seferlik bir analizle değil, her sezon aynı kuralla
+işleyen bir rutinle yürür.
+
+<Fragment slot="son">
+
+Bugünkü kuralınızı taban çizgisi alır, ölçütü kararı vermeden önce sizinle
+birlikte yazar, kontrol grubunu ve geriye dönük sınamayı kendi satış ve stok
+kayıtlarınızdan kurar. Böylece yeni bir yöntemin size ne kazandırdığını
+sezgiyle değil, ölçümle söyler.
+
+</Fragment>
+
+</Lumtify>

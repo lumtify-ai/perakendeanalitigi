@@ -1158,6 +1158,7 @@ describe('site geneli vaatler', () => {
       'indirim/indirim-takvimi/basari-nasil-olculur/index.html',
       'transfer/kiriklik-transferi/basari-nasil-olculur/index.html',
       'range-plan/yasam-egrisi/basari-nasil-olculur/index.html',
+      'is-zekasi/algoritma-basari/hakem-yokken/index.html',
     ]
 
     const gecenler = tumSayfalar().filter(({ html }) => html.includes('lumtify-koprusu'))

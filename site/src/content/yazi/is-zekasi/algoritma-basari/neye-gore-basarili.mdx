@@ -1,0 +1,163 @@
+---
+baslik: Neye Göre Başarılı
+tip: anlatici
+sira: 2
+ozet: >-
+  Bir başarı sayısına sorulacak beş soru: neyle karşılaştırıldı, paydayı kim
+  seçti, ölçüt ne zaman seçildi, ne zaman bakıldı, bir kez mi oldu? Her sorunun
+  sitedeki dizilerden bir örneği var.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+import T from '../../../../components/T.astro'
+
+Bir algoritmanın işe yaradığını söyleyen bir sayı gördüğünüzde ona ne
+sormalısınız? Bu yazının sorusu bu. Geçen yazıdaki toplantıda dört sayı
+vardı ve dördü de doğruydu. Hiçbiri yanlış hesaplanmamıştı; yanlış soruya
+cevap veriyordu.
+
+Sitedeki diziler bu soruları tek tek, kendi kararları için sordu. Burada
+hepsini bir arada topluyorum. Beş soru var ve her birinin bir dizide
+yaşanmış bir örneği var.
+
+## 1. Neyle karşılaştırıyorsunuz?
+
+Bir kararın başarısı tek başına ölçülmez, bir şeye göre ölçülür. İki ayrı
+karşılaştırma var ve ikisi de gerekli.
+
+Birincisi **taban çizgisi**: bugünkü yöntem. Yeni yöntem, yerine geçeceği
+şeyden iyi olmalı; sıfırdan değil. Sitedeki her dizi bu yüzden Lumoda'nın
+kendi kararını bir kol olarak koşturdu ve yeni yöntemi onunla aynı malla
+yarıştırdı.
+
+İkincisi **karar verilmeseydi ne olurdu**. Bir transferin alıcıda sattığı
+mal, gönderen mağazada da satılacak olabilir. [Kırıklık
+Transferi](/transfer/kiriklik-transferi/basari-nasil-olculur/) dizisinde
+uzmanın kuralı alıcıda 1.122 adet satış kazandırdı, vericide 581 adet
+kaybettirdi. Kalanın da çoğunu outlet ve online geri aldı. Sahanın gördüğü
+%97,8, zincirin gördüğü %17,8 oldu.
+
+Aynı şey modelin kendi hesabında da olur. [Blok
+Transfer](/transfer/blok-transfer/basari-nasil-olculur/) dizisinde model,
+taşıdığı bloğun alıcıda ortalama %84,2'sinin satacağını varsaydı. Kararın
+ardından gelen sekiz haftaya bakınca bu oran %15,4 çıktı. Mal vericide kalsa
+en fazla %10,5'i satılacaktı. Modelin gözünde kırk puanı aşan fark, veride
+4,9 puan.
+
+Bir de farkın ne kadarının kararın kendisinden geldiği sorusu var. [İlk
+Sevkiyat](/allocation/ilk-sevkiyat/basari-nasil-olculur/) dizisinde ilk
+dağıtım değişince tekrar sipariş ve indirim de ona tepki veriyordu. Kolları
+bir kez de bu iki kararı sabitleyerek koşturduk. Modelin Lumoda'ya göre
++1,43 puanlık farkının tamamı dağıtımın kendisinden geldi. Eşit dağıtımın
+−1,36 puanlık farkının −0,35 puanı ise tepkinin payıydı.
+
+## 2. Paydayı kim seçti?
+
+Oranların çoğu bir paydaya bölünür ve payda çoğu zaman yöntemin kendi
+kararıdır.
+
+[Depodan Mağazaya](/replenishment/depodan-magazaya/basari-nasil-olculur/)
+dizisinde <T k="kiriklik">kırık</T> çift sayısı üç kolu sıraladı ve en
+kötü kolu en iyi gösterdi: yalnız LightGBM 7.530 kırık çiftle en azdı. Kırık
+çift, stoğu olan bir çifttir; tamamen boş raf sayılmaz. Bu kolda 3.918 çift
+dört ayın sonunda tamamen boştu. Stoklu çiftlere oranlayınca sıra döndü: bu
+kolun %85,0'i kırıktı, üç kolun en kırığı. Satışa dönme günü de aynı tuzağa
+düştü. Yalnız satılan adedi sayar; az mal gönderen yöntem hızlı satar.
+
+Blok Transfer'de aynı hata başka bir kılıkta çıktı. Malın çıktığı mağazada
+<T k="str">STR</T> %29,1, gittiği mağazada %84,8'di. Fark etkileyici, ama
+bir kısmı seçim kuralının kendisi: verici bol stoklu olduğu için seçiliyordu,
+yani tanım gereği STR'ı düşüktü. Alıcı rafı boşaldığı için seçiliyordu, yani
+tanım gereği STR'ı yüksekti.
+
+Depodan Mağazaya'nın cümlesi bu sorunun özeti: bir ölçüte bakmadan önce
+paydasını kimin belirlediğini sorun. Paydası müşterinin talebi olan bir ölçütü
+yöntem değiştiremez. Bulunabilirlik ve kayıp satış bu yüzden önce gelir.
+
+## 3. Ölçütü ne zaman seçtiniz?
+
+Aynı kollar, başka ölçütle, başka sırayla dizilir. Bunu en açık gösteren
+dizi [İndirim Takvimi](/indirim/indirim-takvimi/basari-nasil-olculur/). İki
+sezonun toplamında üç takvim:
+
+| | Lumoda | Kapsama kuralı | Optimizasyon |
+|---|---:|---:|---:|
+| Sezon katkısı | 867,53 | 892,44 | 891,16 |
+| <T k="markdown">Markdown</T> TL | 86,97 | 278,92 | 313,03 |
+| Brüt kâr | 1.021,27 | 985,61 | 977,25 |
+| <T k="olu-stok">Ölü stok</T> alış değeri | 136,19 | 75,53 | 68,45 |
+
+M TL.
+
+Brüt kâra bakan biri Lumoda'nın takvimini seçer. Brüt kâr satılan malın
+maliyetini düşer; satılmayan malın maliyeti depoda durur ve bu satırda hiç
+görünmez. Markdown TL'ye bakan biri de aynı takvimi seçer. Satılanla
+satılmayanı birlikte sayan sezon katkısı ise öbür iki takvimi öne koyar.
+
+[Yaşam Eğrisi](/range-plan/yasam-egrisi/basari-nasil-olculur/) dizisinde
+ölçüt sıralamayı tersine çevirdi. Gerçeğin eğrisini bilen kol doğrulukta
+tanım gereği hatasızdı. Aynı indirim kuralına girince sezon katkısını
+bugünkü yönteme göre beş yolun beşinde düşürdü; medyan −2,72 M TL. Ama aynı
+kol sezon sonunda daha az mal bıraktı: yayımlanan akışta ölü stok
+145.028'den 134.921'e indi. Hangi ölçüte baktığınız, hangi eğrinin
+kazandığını belirledi.
+
+Ölçütü sonuç görüldükten sonra seçerseniz, ölçüm size istediğinizi söyler.
+[Mağaza Gruplama](/magaza-kumeleme/magaza-gruplama/basari-nasil-olculur/)
+dizisinde üç makul ölçüt üç ayrı gruplamayı seçti. Kararlılığa bakan,
+gerçek müşteri profiliyle uyumu 0,055 olan bir bölmeyi; yıllar arası uyuma
+bakan, uyumu 0,035 olan ciro sınıfını seçerdi. Uyumu 1,000 olan bölme üç
+ölçütün hiçbirinde birinci değildi.
+
+Kural basit: ölçütü kararı vermeden önce yazın. Tek bir ölçüt seçin ve
+mümkünse satılanla satılmayanı birlikte sayan bir para ölçütü olsun.
+Öbürlerini atmayın; o sayının nereden geldiğini anlatırlar.
+
+## 4. Ne zaman baktınız?
+
+Bir kararın etkisi hemen görünmez. Erken bakan, etkiyi kaçırır.
+
+İlk Sevkiyat'ta sezonun ilk dört haftasında beş kolun bulunabilirliği
+%96,13 ile %97,30 arasındaydı. Sezonun tamamında %67,62 ile %71,23 arasında.
+İlk haftalarda raflar yeni dolmuştur; kolları sezonun geri kalanı ayırır.
+
+[Beden ve Koli](/assortment/beden-koli/basari-nasil-olculur/) dizisinde
+tersini bekliyorduk. <T k="replenishment">Replenishment</T> kolinin hatasını
+sezon içinde düzeltir, fark ilk haftalarda kalır diye başlığı ilk dört
+haftaya koymuştuk. Fark büyüdü. On iki adetlik üç tipli koli beden kaybını
+ilk dört haftada 8,7 puan, sezonun tamamında 14,6 puan düşürdü.
+
+Pencerenin öbür ucu da var. Blok Transfer'in sekiz haftalık penceresi
+indirim başlamadan kapanıyordu. Taşınmayan kırık setin sezon sonunda ne
+olduğunu göremedi; dizi o kalemi boş bıraktı. Pencerenin dışında kalan şey
+yok sayılmaz, ölçülmemiş diye yazılır.
+
+## 5. Bir kez mi oldu?
+
+Tek bir sezonun sonucu o müşteri akışının şansı olabilir. Dizilerin çoğu
+aynı dünyada dört müşteri akışı daha koşturdu; yayımlanan akışla birlikte
+beş yol. İki sayı bastı: kaç yolda önde ve farkın yol medyanı.
+
+Bu iki sayı, aynı görünen iki sonucu ayırdı. İlk Sevkiyat'ta model
+Lumoda'nın beş yolun beşinde önündeydi; medyan +1,45 puan. Bu bir
+bulgu. İndirim Takvimi'nde optimizasyon kapsama kuralının beş yolun yalnız
+ikisinde önündeydi; medyan −0,28 M TL. Bu bir başa baş.
+
+Beş yolun da bir sınırı var: yalnız müşteri akışını değiştirir. Ürünlerin
+başka türlü tuttuğu bir sezona karşı sınamaz. Rastlantıya karşı bir
+sigortadır, başka bir yıla karşı değil.
+
+## Sizin verinizde zor olan
+
+Beş sorunun dördünü kendi verinizle sorabilirsiniz. Paydayı görebilir,
+ölçütü önceden yazabilir, pencereyi uzatabilir, sonucu birkaç sezonda
+tekrarlayabilirsiniz.
+
+Zor olan birincisi. Bu dizilerde karar verilmeseydi ne olacağını biliyorduk,
+çünkü aynı sezonu iki kez yaşayabiliyorduk. Sizin zincirinizde sezon bir kez
+yaşanır. Bugünkü yöntemi de yeni yöntemi de aynı mala, aynı müşteriye
+uygulayamazsınız. Gönderen mağazanın kaybı, satılmayan malın sezon sonundaki
+değeri ve rafı boş bulup giden müşteri hiçbir raporda yazmaz.
+
+Bu karşılaştırmanın sahada nasıl kurulabileceği sıradaki yazının konusu. 🙂
