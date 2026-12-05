@@ -4,9 +4,10 @@
     adaylar(con, "AW24")                     # sezonun Collection option'ları + plan adedi
     gecmis(con, t)                           # t'den önce lansmanı olan Collection option'ları
     stoksuzluk_olaylari(con, t)              # option × mağaza × gün gün durumu (geçiş kestirimi girdisi)
+    gunluk_satis(con, t)                     # option × mağaza × gün brüt satış (geçiş kestirimi girdisi)
 
-**Karar anı kuralı.** `gecmis` ve `stoksuzluk_olaylari` `t`'de ve sonrasındaki hiçbir satışı, stok
-fotoğrafını ya da sevkiyat varışını görmez: ne değerini ne varlığını (`tests/test_karar_ani.py` bunları
+**Karar anı kuralı.** `gecmis`, `stoksuzluk_olaylari` ve `gunluk_satis` `t`'de ve sonrasındaki hiçbir
+satışı, stok fotoğrafını ya da sevkiyat varışını görmez: ne değerini ne varlığını (`tests/test_karar_ani.py` bunları
 bozar, çıktı birebir aynı kalır). Kapı bunu bir imleç (`con.cursor()`) üstünde `satis`, `stok`,
 `sevkiyat` ve `siparis` için `t`'den önceki satırları gösteren geçici görünümler kurarak sağlar; ortak
 paketin `temiz_satis` ve `stok.gunluk_magaza` işlevleri aynı adlarla bu görünümleri okur (kendi kuralları
@@ -175,3 +176,33 @@ def stoksuzluk_olaylari(con: duckdb.DuckDBPyConnection, t, gun: int = GECMIS_GUN
     d["durum"] = d["kod"].map(_ADI)
     d = d.join(opt[["alt_kategori", "fiyat_segmenti"]], on="option_id")
     return d[["magaza_id", "option_id", "alt_kategori", "fiyat_segmenti", "gun", "durum"]].reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# Günlük satış (geçiş kestirimi girdisi)
+# ---------------------------------------------------------------------------
+
+
+def gunluk_satis(con: duckdb.DuckDBPyConnection, t, gun: int = GECMIS_GUN) -> pd.DataFrame:
+    """`t`'den önceki `gun` günde mağaza × option × gün brüt satış adedi: `magaza_id, option_id,
+    alt_kategori, fiyat_segmenti, gun, adet`. Bütün line'lar (Basic, NOS ve Outlet de ikameyle satış
+    alır; spec §3), yalnız mağazalar (`ONL` yok), `temiz_satis` (mükerrer satır tek), yalnız pozitif
+    satırlar (iade gecikmeli gelir ve satıldığı günün talebini değil, iade gününü gösterir). Sıra
+    `gun, magaza_id, option_id`."""
+    t = _gun(t)
+    bas = t - pd.Timedelta(days=gun)
+    c = _kapi(con, t)
+    try:
+        sat = ortak_kaynak.temiz_satis(c)
+        d = c.execute(f"""
+            select a.magaza_id::varchar as magaza_id, u.option_id::varchar as option_id,
+                   any_value(u.alt_kategori) as alt_kategori, any_value(u.fiyat_segmenti) as fiyat_segmenti,
+                   a.tarih::date as gun, sum(a.adet)::bigint as adet
+            from {sat} a join urun u on u.urun_id::varchar = a.urun_id::varchar
+            where a.adet > 0 and a.magaza_id::varchar <> 'ONL' and a.tarih >= date '{bas}'
+            group by a.magaza_id::varchar, u.option_id::varchar, a.tarih::date
+            order by gun, magaza_id, option_id""").df()
+    finally:
+        c.close()
+    d["gun"] = pd.to_datetime(d["gun"])
+    return d.astype({"adet": "int64"})

@@ -5,6 +5,8 @@
     YOLLAR             talep yolları; yol 0 yayımlanan dünya (`allocation.oyun.talep_tohumu`)
     KURAL_DERINLIK     `kural` kolunun kestiği option payı (sezonun Collection option'larının kesri)
     DERINLIK_TARAMASI  derinlik duyarlılığı taraması
+    GECIS_EN_AZ_OLAY   geçiş kestiriminde alt kategorinin kendi payını alması için gereken en az
+                       stoksuzluk olayı; altında kalan alt kategori zincirin havuzlanmış payını alır
 
 Karar modülüdür: `perakende_veri`'yi ve ölçüm modüllerini içe aktarmaz.
 """
@@ -14,3 +16,4 @@ KOLLAR = ("lumoda", "kural", "model", "kahin_talep", "kahin_pay")
 YOLLAR = (0, 1, 2, 3, 4)
 KURAL_DERINLIK = 0.10
 DERINLIK_TARAMASI = (0.05, 0.10, 0.20)
+GECIS_EN_AZ_OLAY = 200

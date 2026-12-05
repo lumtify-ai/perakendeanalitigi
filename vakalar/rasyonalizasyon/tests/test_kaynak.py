@@ -122,6 +122,44 @@ def test_stoksuzluk_option_gunu_en_iyi_beden_durumudur(con):
     assert (m["durum"].map(sira) == m["k"]).all()
 
 
+# ------------------------------------------------------------------ günlük satış
+
+
+def test_gunluk_satis_bicim_ve_toplam(con):
+    """Mağaza × option × gün brüt satış (iadeler hariç), bütün line'lar, `ONL` yok, yalnız `t`'den önceki
+    `gun` gün; toplam elle hesaplananla aynı."""
+    s = kaynak.gunluk_satis(con, T)
+    assert list(s.columns) == ["magaza_id", "option_id", "alt_kategori", "fiyat_segmenti", "gun", "adet"]
+    assert len(s) > 0 and s["gun"].max() < T
+    assert "ONL" not in set(s["magaza_id"])
+    assert not s.duplicated(["magaza_id", "option_id", "gun"]).any()
+    assert (s["adet"] > 0).all() and s["adet"].dtype.kind == "i"
+    assert s.equals(s.sort_values(["gun", "magaza_id", "option_id"]).reset_index(drop=True))
+    elle = con.execute("""
+        select u.option_id, sum(a.adet) from (select distinct * from satis) a join urun u using (urun_id)
+        where a.tarih < ? and a.magaza_id::varchar <> 'ONL' and a.adet > 0 group by 1""", [T]).fetchall()
+    assert s.groupby("option_id")["adet"].sum().to_dict() == {o: n for o, n in elle}
+    a1 = s[s["option_id"] == "A1"].iloc[0]
+    assert (a1["alt_kategori"], a1["fiyat_segmenti"]) == ("Kazak", "orta")
+    kisa = kaynak.gunluk_satis(con, T, gun=7)
+    assert kisa["gun"].min() >= T - pd.Timedelta(days=7) and kisa["gun"].max() < T
+
+
+def test_gunluk_satis_iade_ve_mukerrer():
+    """İade satırı (negatif adet) sayılmaz; mükerrer satış satırı tek sayılır."""
+    t = tablolar()
+    c0 = baglan(t)
+    once = kaynak.gunluk_satis(c0, T)
+    c0.close()
+    satir = t["satis"][t["satis"]["urun_id"].eq("B1-S") & t["satis"]["tarih"].lt(T)].iloc[[0]]
+    iade = satir.assign(adet=-1, tutar=-150.0, tarih=satir["tarih"] + pd.Timedelta(days=1))
+    t["satis"] = pd.concat([t["satis"], satir, iade], ignore_index=True)
+    c1 = baglan(t)
+    sonra = kaynak.gunluk_satis(c1, T)
+    c1.close()
+    pd.testing.assert_frame_equal(once, sonra)
+
+
 # ------------------------------------------------------------------ yayımlanan v4
 
 
