@@ -228,7 +228,7 @@ def test_negatif_ya_da_nan_reddedilir(kucuk_dunya, kotu):
     with pytest.raises(ValueError):
         ilk_alim_olcekle(
             kucuk_dunya.ilk_alim, kucuk_dunya.ilk_siparisler, kucuk_dunya.optionlar,
-            {oid: kotu}, urunler=kucuk_dunya.urunler,
+            {oid: kotu}, urunler=kucuk_dunya.urunler, gizli_tedarikci=kucuk_dunya.gizli_tedarikci,
         )
 
 
@@ -236,7 +236,7 @@ def test_bilinmeyen_option_reddedilir(kucuk_dunya):
     with pytest.raises(ValueError, match="YOK-999"):
         ilk_alim_olcekle(
             kucuk_dunya.ilk_alim, kucuk_dunya.ilk_siparisler, kucuk_dunya.optionlar,
-            {"YOK-999": 0.0}, urunler=kucuk_dunya.urunler,
+            {"YOK-999": 0.0}, urunler=kucuk_dunya.urunler, gizli_tedarikci=kucuk_dunya.gizli_tedarikci,
         )
     with pytest.raises(ValueError, match="YOK-999"):
         dunya_kur(Olcek.KUCUK, ilk_alim_carpani={"YOK-999": 0.0})
@@ -269,10 +269,118 @@ def test_olcekle_saf_ve_girdiyi_bozmaz(kucuk_dunya, carpan):
         for s in w.ilk_siparisler
     ]
     alim, sip = ilk_alim_olcekle(
-        w.ilk_alim, w.ilk_siparisler, w.optionlar, carpan, urunler=w.urunler
+        w.ilk_alim, w.ilk_siparisler, w.optionlar, carpan, urunler=w.urunler,
+        gizli_tedarikci=w.gizli_tedarikci,
     )
     _esit(once, w.ilk_siparisler, "girdi siparisler")
     assert alim is not w.ilk_alim
-    alim0, sip0 = ilk_alim_olcekle(w.ilk_alim, w.ilk_siparisler, w.optionlar, {}, urunler=w.urunler)
+    alim0, sip0 = ilk_alim_olcekle(w.ilk_alim, w.ilk_siparisler, w.optionlar, {}, urunler=w.urunler,
+        gizli_tedarikci=w.gizli_tedarikci)
     _esit(np.asarray(w.ilk_alim), alim0, "bos harita alim")
     _esit(w.ilk_siparisler, sip0, "bos harita siparisler")
+
+
+# ---------------------------------------------------------------------------
+# Kapasite sınırı (defter R1)
+# ---------------------------------------------------------------------------
+
+
+def _grup(w):
+    """SEZON'da en az üç Collection adayı olan ilk (tedarikçi, sezon) grubu:
+    (tedarikçi satırı, grubun bütün sipariş option'ları, gruptaki adaylar)."""
+    sezon = w.optionlar["sezon_kodu"].to_numpy()
+    gruplar: dict = {}
+    for s in w.ilk_siparisler:
+        gruplar.setdefault((s["tedarikci"], sezon[s["option"]]), []).append(s["option"])
+    aday = set(_adaylar(w).tolist())
+    for (t, sz), oo in gruplar.items():
+        secilen = [o for o in oo if o in aday]
+        if sz == SEZON and len(secilen) >= 3:
+            return t, np.asarray(oo), secilen
+    pytest.skip("KÜÇÜK dünyada üç adaylı tedarikçi-sezon yok")
+
+
+def _kapasiteli(w, t: int, kapasite: int) -> pd.DataFrame:
+    """`gizli_tedarikci`'nin t satırının sezon kapasitesi değiştirilmiş kopyası."""
+    g = w.gizli_tedarikci.copy()
+    k = g["kapasite_sezon_adet"].to_numpy().copy()
+    k[t] = kapasite
+    g["kapasite_sezon_adet"] = k
+    return g
+
+
+def _olcekle(w, carpan_o: dict[int, float], gizli):
+    ids = w.optionlar["option_id"].to_numpy()
+    return ilk_alim_olcekle(
+        w.ilk_alim, w.ilk_siparisler, w.optionlar, {str(ids[o]): c for o, c in carpan_o.items()},
+        urunler=w.urunler, gizli_tedarikci=gizli,
+    )
+
+
+def _tutarli(alim, sip) -> None:
+    for s in sip:
+        assert s["adetler"].sum() == alim[s["option"]]
+        assert s["hatali"].sum() <= s["adetler"].sum()
+
+
+def test_artis_kapasiteyi_asmaz(kucuk_dunya):
+    """Kapasitesi dolu tedarikçide artışlar küçülür, toplam sınırı aşmaz;
+    adet Lumoda'nınkinin altına inmez, 10'un katıdır."""
+    w = kucuk_dunya
+    y = sabitler.YUVARLAMA_ADET
+    L = np.asarray(w.ilk_alim)
+    t, oo, (a, b, c) = _grup(w)
+    lum_toplam = int(L[oo].sum())
+    digerleri = np.setdiff1d(np.arange(len(L)), [a, b])
+
+    # Tam dolu: boşluk yok, artışlar sıfıra iner.
+    alim, sip = _olcekle(w, {a: 2.0, b: 1.5}, _kapasiteli(w, t, lum_toplam))
+    assert alim[a] == L[a] and alim[b] == L[b]
+    assert alim[oo].sum() == lum_toplam
+    np.testing.assert_array_equal(alim[digerleri], L[digerleri])
+    _tutarli(alim, sip)
+
+    # 250 adet boşluk: artışlar aynı oranla küçülür, 10'un katına aşağı.
+    bosluk = 250
+    alim, sip = _olcekle(w, {a: 2.0, b: 1.5}, _kapasiteli(w, t, lum_toplam + bosluk))
+    istenen = {a: int(L[a]), b: int(np.ceil(L[b] * 0.5 / y - 1e-9)) * y}
+    assert sum(istenen.values()) > bosluk
+    for o in (a, b):
+        beklenen = istenen[o] * bosluk // sum(istenen.values()) // y * y
+        assert alim[o] - L[o] == beklenen
+        assert alim[o] >= L[o] and alim[o] % y == 0
+    assert lum_toplam < alim[oo].sum() <= lum_toplam + bosluk
+    np.testing.assert_array_equal(alim[digerleri], L[digerleri])
+    _tutarli(alim, sip)
+
+    # Kapasite Lumoda'nın toplamının altında: sınır Lumoda'nın toplamı (Lumoda
+    # kırpılmaz), artış yine sığmaz.
+    alim, _ = _olcekle(w, {a: 2.0, c: 1.0}, _kapasiteli(w, t, lum_toplam - 500))
+    assert alim[a] == L[a] and alim[c] == L[c]
+    assert alim[oo].sum() == lum_toplam
+
+
+def test_kesilenin_boslugu_artisa_acik(kucuk_dunya):
+    """Dolu tedarikçide bir option kesilince aynı tedarikçi-sezondaki başka
+    option kesilenin boşalttığı adede kadar büyüyebilir, fazlası değil."""
+    w = kucuk_dunya
+    y = sabitler.YUVARLAMA_ADET
+    L = np.asarray(w.ilk_alim)
+    t, oo, (a, b, _) = _grup(w)
+    lum_toplam = int(L[oo].sum())
+    gizli = _kapasiteli(w, t, lum_toplam)
+
+    # İstenen artış boşluktan büyük: b tam olarak kesilenin adedi kadar büyür.
+    buyuk = 1.0 + float(L[a]) / float(L[b]) + 1.0
+    alim, sip = _olcekle(w, {a: 0.0, b: buyuk}, gizli)
+    assert alim[a] == 0 and all(s["option"] != a for s in sip)
+    assert alim[b] == L[b] + L[a]
+    assert alim[oo].sum() == lum_toplam
+    _tutarli(alim, sip)
+
+    # İstenen artış boşluğa sığıyorsa dokunulmaz.
+    kucuk = 1.0 + 0.5 * float(L[a]) / float(L[b])
+    alim, _ = _olcekle(w, {a: 0.0, b: kucuk}, gizli)
+    assert alim[b] == int(np.ceil(L[b] * kucuk / y - 1e-9)) * y
+    assert alim[b] - L[b] <= L[a]
+    assert alim[oo].sum() <= lum_toplam

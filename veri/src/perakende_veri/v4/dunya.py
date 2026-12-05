@@ -402,8 +402,10 @@ def dunya_kur(
     ≥ 1). İlk alım ve ilk siparişler önce bugünkü çekilişlerle (Lumoda)
     kurulur, sonra `plan.ilk_alim_olcekle` ile ölçeklenir: çarpanı 0 olan
     option hiç mal almaz (sipariş yok, MOQ'ya yükseltilmez), öbür option'ların
-    sapması ve hatalısı değişmez. Tedarikçi seçimi, kapasite ve plan
-    tabloları Lumoda'nın alımıyla kurulur (sabit). None ve boş sözlük
+    sapması ve hatalısı değişmez. Tedarikçi seçimi ve plan tabloları
+    Lumoda'nın alımıyla kurulur (sabit); artışlar tedarikçinin sezon
+    kapasitesine sığdırılır, kesilenin boşalttığı adet artışa açıktır
+    (`ilk_alim_olcekle`, defter R1). None ve boş sözlük
     hiçbir aritmetiği değiştirmez (yayımlanan v4 bayt bayt aynı);
     `Dunya.ilk_alim_carpani_kimligi` çarpanın içerik özetidir.
     """
@@ -467,7 +469,8 @@ def dunya_kur(
     dunya_alim = alim
     if ilk_alim_carpani is not None:
         dunya_alim, siparisler = ilk_alim_olcekle(
-            alim, siparisler, optionlar, ilk_alim_carpani, urunler=urunler
+            alim, siparisler, optionlar, ilk_alim_carpani,
+            urunler=urunler, gizli_tedarikci=gizli_ted,
         )
 
     # --- Kampanya, esneklik --------------------------------------------------

@@ -479,6 +479,36 @@ def carpan_degerlerini_dogrula(carpan: Mapping[str, float]) -> None:
         raise ValueError(f"ilk_alim_carpani değerleri sonlu ve ≥ 0 olmalı: {kotu}")
 
 
+def _kapasiteye_sigdir(
+    yeni: np.ndarray,
+    lumoda: np.ndarray,
+    siparisler: list[dict],
+    optionlar: pd.DataFrame,
+    gizli_tedarikci: pd.DataFrame,
+) -> None:
+    """`yeni`'deki artışları (tedarikçi, sezon) sınırına sığdırır (yerinde;
+    bkz. `ilk_alim_olcekle`, defter R1). `lumoda` ≤ sınır olduğu için
+    kullanılabilir artış hiç negatif olmaz."""
+    y = sabitler.YUVARLAMA_ADET
+    kapasite = gizli_tedarikci["kapasite_sezon_adet"].to_numpy(dtype=np.int64)
+    sezon = optionlar["sezon_kodu"].to_numpy()
+    gruplar: dict[tuple[int, str], list[int]] = {}
+    for s in siparisler:
+        o = int(s["option"])
+        gruplar.setdefault((int(s["tedarikci"]), sezon[o]), []).append(o)
+    for (t, _), oo in gruplar.items():
+        oo = np.asarray(oo)
+        sinir = max(int(kapasite[t]), int(lumoda[oo].sum()))
+        toplam = int(yeni[oo].sum())
+        if toplam <= sinir:
+            continue
+        artis = np.maximum(yeni[oo] - lumoda[oo], 0)
+        toplam_artis = int(artis.sum())
+        kullanilabilir = sinir - (toplam - toplam_artis)
+        assert 0 <= kullanilabilir < toplam_artis, "kapasite sınırı: artışsız toplam sınırı aşmamalı"
+        yeni[oo] = yeni[oo] - artis + artis * kullanilabilir // toplam_artis // y * y
+
+
 def ilk_alim_olcekle(
     alim: np.ndarray,
     siparisler: list[dict],
@@ -486,6 +516,7 @@ def ilk_alim_olcekle(
     carpan: Mapping[str, float],
     *,
     urunler: pd.DataFrame,
+    gizli_tedarikci: pd.DataFrame,
 ) -> tuple[np.ndarray, list[dict]]:
     """Lumoda'nın ilk alımını ve ilk siparişlerini option başına çarpanla
     ölçekler (spec 2026-12-05-sku-rasyonalizasyonu §2, §5, §6).
@@ -504,12 +535,23 @@ def ilk_alim_olcekle(
       `planlanan_gun`, `numune`, `tedarikci`, `skular` değişmez.
     - Haritada olmayan option değişmez (sözlük nesnesi aynen geçer).
 
-    MOQ tabanı ve tedarikçi kapasitesi yeniden uygulanmaz: tedarikçi
-    seçimi ve kapasite Lumoda'nın alımıyla sabittir; kesilen option'ın
-    boşalttığı kapasite başka option'a dağıtılmaz.
+    **Kapasite sınırı (defter R1).** Tedarikçi seçimi Lumoda'nın alımıyla
+    sabittir; MOQ tabanı yeniden uygulanmaz. Ölçeklemeden sonra her
+    (tedarikçi, sezon) için son toplam ≤ `max(kapasite_sezon_adet, Lumoda'nın
+    o tedarikçi-sezondaki toplamı)` olmalıdır (ikinci terim: Lumoda kapasiteyi
+    MOQ yüzünden aştıysa sınır onun toplamıdır, Lumoda'nın kendi alımı hiç
+    kırpılmaz). Kesilen (ve küçülen) option'ın boşalttığı adet boşluk
+    sayılır. Aşılırsa yalnız **artışlar** (`adet − Lumoda adedi`, çarpanı > 1
+    olanlar) aynı oranla küçültülür: `artış × kullanılabilir // toplam artış`,
+    `YUVARLAMA_ADET`'in katına aşağı; adet Lumoda'nınkinin altına inmez.
+    Kesilenler 0, haritada olmayanlar aynen kalır; küçülen option'ın
+    `adetler`/`hatali`'sı yukarıdaki gibi yeniden bölünür. Tedarikçi
+    option'ın Lumoda siparişindeki `tedarikci`'dir.
 
-    `urunler` (SKU tablosu, `skular` indisleri bu sıradadır) beden eğrisi
-    için gerekir. Girdiler değiştirilmez; yeni dizi ve liste döner.
+    `urunler` (SKU tablosu, `skular` indisleri bu sıradadır) beden eğrisi,
+    `gizli_tedarikci` (`kapasite_sezon_adet`, `tedarikciler` satır
+    sırasıyla) kapasite sınırı için gerekir. Girdiler değiştirilmez; yeni
+    dizi ve liste döner.
     """
     optionlar = optionlar.reset_index(drop=True)
     carpan_degerlerini_dogrula(carpan)
@@ -521,8 +563,10 @@ def ilk_alim_olcekle(
     c_o = {int(option_idx[k]): float(v) for k, v in carpan.items()}
     y = sabitler.YUVARLAMA_ADET
     yeni = np.array(alim, dtype=np.int64, copy=True)
+    lumoda = np.array(alim, dtype=np.int64, copy=True)
     for o, c in c_o.items():
         yeni[o] = int(np.ceil(int(yeni[o]) * c / y - 1e-9)) * y if c > 0 else 0
+    _kapasiteye_sigdir(yeni, lumoda, siparisler, optionlar, gizli_tedarikci)
 
     sku_pay = _siparis_beden_payi(urunler)
     cikti = []
