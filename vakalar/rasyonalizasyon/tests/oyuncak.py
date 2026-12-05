@@ -70,9 +70,9 @@ def tablolar(tohum: int = 5) -> dict[str, pd.DataFrame]:
             for b in BEDENLER:
                 siparis.append((f"SP-{o}-{b}", "ilk", o, f"{o}-{b}", "T01", tarih, tarih, tarih,
                                 adet))
-    # satış ve stok yalnız T'nin iki yanında yaşayan option'larda (AW23, SS24) ve ayrıca bir
-    # AW24 SKU'sunda (T'den sonraki satış: aday kapısı bunu da görmemeli)
-    for o in ("A1", "A2", "B1", "B2", "C1"):
+    # satış ve stok yalnız T'nin iki yanında yaşayan option'larda (AW23, SS24, A1/A2'nin grubundaki Outlet
+    # OA1) ve ayrıca bir AW24 SKU'sunda (T'den sonraki satış: aday kapısı bunu da görmemeli)
+    for o in ("A1", "A2", "OA1", "B1", "B2", "C1"):
         lans = pd.Timestamp(OPTIONLAR[o][6])
         for b in BEDENLER:
             u = f"{o}-{b}"

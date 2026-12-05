@@ -1,11 +1,13 @@
 """`rasyonalizasyon.gecis`: geçiş payı kestirimi oyuncak akışta (pay bilinir) ve yayımlanan v4'te (`veri`).
 
-Oyuncak akış motorun ikame adımının gözlenen biçimini taklit eder: her (mağaza, alt kategori, fiyat
-segmenti) grubunda birkaç Collection option'ı ve durumu yayımlanmayan bir Basic option'ı (hep stoklu)
-vardır. Collection option'ları rastgele tükenir (tükendiği gün `tukenen`, sonra `bos`, bir süre sonra
-yeniden `stoklu`). Option stoksuzken günlük talebinin `pay`'ı grubun stoklu option'larına, onların
-talebi ağırlığıyla geçer (tek tur); kalanı kaybolur. Talep `λ_option × mağaza çarpanı × mevsim(gün)`;
-mevsim bütün mağazalarda ortaktır. Kestirici payı yalnız `olaylar` ve `satis` tablolarından görür.
+Oyuncak akış motorun ikame adımının gözlenen biçimini taklit eder: her (mağaza, alt kategori, fiyat segmenti)
+grubunda birkaç Collection option'ı ve bir Basic option'ı vardır; her option'ın gün durumu `olaylar`'dadır
+(`kaynak.grup_durumlari` gibi). Collection option'ları rastgele tükenir (tükendiği gün `tukenen`, sonra `bos`,
+bir süre sonra yeniden `stoklu`). Option stoksuzken günlük talebinin `pay`'ı grubun stoklu option'larına,
+onların talebi ağırlığıyla geçer (tek tur); kalanı kaybolur. Talep `λ_option × mağaza çarpanı × mevsim(gün)`;
+mevsim bütün mağazalarda ortaktır. Basic ya hep stokludur ya da (`basic="ikmal"`) kendisi tükenir ve grubunda
+bir Collection option'ı tükendiğinin ertesi günü yeniden stoklanır (aynı ikmal; gerçek veride eşlerin olayla
+birlikte değişen stoğunun oyuncağı). Kestirici payı yalnız `olaylar` ve `satis`'ten görür.
 """
 
 import numpy as np
@@ -21,14 +23,18 @@ BAS = pd.Timestamp("2023-01-02")
 
 def akis(paylar: dict[str, float], *, magaza: int = 40, gun: int = 240, option: int = 4,
          mevsim=None, tehlike: float = 0.03, tehlike_mevsimle: bool = False, bosluk: float = 10.0,
-         magazalar: dict[str, int] | None = None, tohum: int = 0) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """(olaylar, satis): `kaynak.stoksuzluk_olaylari` ve `kaynak.gunluk_satis` biçiminde oyuncak akış.
+         magazalar: dict[str, int] | None = None, basic: str = "hep", basic_carpan: float = 1.0,
+         basic_tehlike: float = 0.08, tohum: int = 0) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(olaylar, satis): `kaynak.grup_durumlari` ve `kaynak.gunluk_satis` biçiminde oyuncak akış.
 
     `paylar` alt kategori → gerçek geçiş payı; her alt kategoride iki fiyat segmenti, segment başına
     `option` Collection option'ı + bir Basic option'ı. `mevsim(d)` ortak talep çarpanı (varsayılan 1);
     `tehlike` stoklu option'ın günlük tükenme olasılığı (`tehlike_mevsimle`: mevsimle orantılı, yani
     olaylar talebin yükseldiği günlere yığılır); `bosluk` tükenen option'ın ortalama boş kalma süresi
-    (gün). `magazalar` alt kategori → o alt kategorinin satıldığı mağaza sayısı (varsayılan hepsi)."""
+    (gün). `magazalar` alt kategori → o alt kategorinin satıldığı mağaza sayısı (varsayılan hepsi).
+    `basic`: "hep" (hep stoklu) ya da "ikmal" (günlük `basic_tehlike` olasılıkla tükenir; grubun bir
+    Collection option'ı tükendiğinin ertesi günü ya da 40 gün sonra yeniden stoklanır); `basic_carpan`
+    Basic'in talep çarpanı."""
     rng = np.random.default_rng(tohum)
     d = np.arange(gun)
     s = np.ones(gun) if mevsim is None else np.asarray([mevsim(x) for x in d], dtype=float)
@@ -40,6 +46,7 @@ def akis(paylar: dict[str, float], *, magaza: int = 40, gun: int = 240, option: 
             ids = [f"{ak}-{fs}-{i}" for i in range(option)] + [f"{ak}-{fs}-B"]
             k = option + 1
             baz = rng.uniform(0.8, 2.5, k)
+            baz[-1] *= basic_carpan
             for m in range(n_mag):
                 mid = f"M{m + 1:03d}"
                 lam_ = baz[:, None] * rng.uniform(0.6, 1.4) * s[None, :]          # (k, gün)
@@ -55,6 +62,18 @@ def akis(paylar: dict[str, float], *, magaza: int = 40, gun: int = 240, option: 
                         else:
                             dur[i, g] = 2
                             st -= 1
+                if basic == "ikmal":
+                    tuk = (dur[:option] == 1).any(axis=0)
+                    bos_gun = 0
+                    for g in range(gun):
+                        if bos_gun == 0:
+                            if rng.random() < basic_tehlike:
+                                dur[-1, g], bos_gun = 1, 1
+                        elif (g > 0 and tuk[g - 1]) or bos_gun > 40:
+                            bos_gun = 0                                            # ikmal: stoklu
+                        else:
+                            dur[-1, g] = 2
+                            bos_gun += 1
                 stoklu = dur == 0
                 # karşılanmayan talep: tükenen gün yarısı, boş gün tamamı
                 karsilanmayan = lam_ * np.where(dur == 1, 0.5, np.where(dur == 2, 1.0, 0.0))
@@ -67,11 +86,12 @@ def akis(paylar: dict[str, float], *, magaza: int = 40, gun: int = 240, option: 
                 for i in range(k):
                     for g in np.flatnonzero(adet[i]):
                         satis_satir.append((mid, ids[i], ak, fs, gunler[g], int(adet[i, g])))
-                    if i < option:
-                        for g in range(gun):
-                            olay_satir.append((mid, ids[i], ak, fs, gunler[g], ("stoklu", "tukenen", "bos")[dur[i, g]]))
-    olaylar = pd.DataFrame(olay_satir, columns=["magaza_id", "option_id", "alt_kategori", "fiyat_segmenti",
-                                                "gun", "durum"])
+                    line = "Collection" if i < option else "Basic"
+                    for g in range(gun):
+                        olay_satir.append((mid, ids[i], line, ak, fs, gunler[g],
+                                           ("stoklu", "tukenen", "bos")[dur[i, g]]))
+    olaylar = pd.DataFrame(olay_satir, columns=["magaza_id", "option_id", "line", "alt_kategori",
+                                                "fiyat_segmenti", "gun", "durum"])
     satis = pd.DataFrame(satis_satir, columns=["magaza_id", "option_id", "alt_kategori", "fiyat_segmenti",
                                                "gun", "adet"])
     return olaylar, satis
@@ -162,31 +182,69 @@ def test_mevsimde_bilinen_pay():
     assert (abs(p["pay"] - 0.30) < 0.05).all(), p
 
 
-def test_obur_bosluklarin_payi_duzeltilir():
-    """Option'ların yarısı boşken A önce penceresinde öbür boşlukların geçen talebinden pay alır; A boşalınca
-    o da eşlere gider. Düzeltmesiz oran payı yukarı iter, düzeltilmiş kestirim gerçeğe yakın kalır."""
+def test_cok_bosluklu_grupta_pay():
+    """Option'ların yarısı boşken (uzun boşluklar) kestirim gerçeğe yakın kalır: A boşalınca öbür boşlukların
+    geçen talebinden A'nın aldığı pay da eşlere gider; doz (U ÷ stoklu talep) bunu taşır."""
     olaylar, satis = akis({"Tişört": 0.30, "Mont": 0.30, "Kazak": 0.30}, bosluk=40, tohum=20)
-    assert (olaylar["durum"] != "stoklu").mean() > 0.45
+    assert (olaylar["durum"] != "stoklu").mean() > 0.40
+    p = gecis.gecis_payi(olaylar, satis, en_az_olay=10**9)
+    print(f"\n{p['pay'].iloc[0]:.3f}")
+    assert abs(p["pay"].iloc[0] - 0.30) < 0.05
+
+
+def _eski(e: pd.DataFrame) -> float:
+    """İlk sürümün ham kestirimi: bütün eşlerin (stoğu değişenler dahil) farkı ÷ A'nın hızı."""
+    return float((e["n_sonra"] * (e["es_sonra"] - e["es_once"] * e["oran"])).sum()
+                 / (e["n_sonra"] * e["hiz"] * e["oran"]).sum())
+
+
+@pytest.mark.parametrize("pay", [0.30, 0.0])
+def test_olayla_ikmal_alan_es_payi_bozmaz(pay):
+    """R8 tanısının oyuncağı: grubun çok satan Basic'i kendisi tükenir ve grupta bir Collection option'ı
+    tükendiğinin ertesi günü ikmal alır. Bütün eşlerin farkı (ilk sürüm) Basic'in dönüşünü ikame sanar ve payı
+    şişirir (pay 0'da bile); kararlı eşler + doz gerçeği bulur."""
+    olaylar, satis = akis({"Tişört": pay, "Mont": pay, "Kazak": pay}, basic="ikmal", basic_carpan=4.0,
+                          tohum=30)
     e = gecis.olay_tablosu(olaylar, satis)
-    duz, duzsuz = gecis.tahmin(e), gecis.tahmin(e, duzelt=False)
-    print(f"\ndüzeltilmiş {duz:.3f}, düzeltmesiz {duzsuz:.3f}")
-    assert abs(duz - 0.30) < 0.04
-    assert duzsuz - 0.30 > 0.03
-    assert gecis.gecis_payi(olaylar, satis, en_az_olay=10**9)["pay"].iloc[0] == pytest.approx(duz)
+    yeni, eski = gecis.tahmin(e), _eski(e)
+    print(f"\npay {pay}: yeni {yeni:.3f}, eski {eski:.3f}, olay {len(e)}")
+    assert eski - pay > 0.20
+    assert abs(yeni - pay) < 0.05
 
 
 def test_tahmin_satissiz_grupta_tanimli():
-    """Önce penceresinde grubun satışı 0 olan olay (S = 0) kökü bozmaz: q = 0 sayılır, NaN yayılmaz."""
-    e = pd.DataFrame({"artis": [3.0, 0.0], "beklenen": [10.0, 0.0], "kayip_once": [0.0, 0.0],
-                      "grup_once": [5.0, 0.0]})
-    assert gecis.tahmin(e) == pytest.approx(0.30)
+    """Öncesinde grubun stoklu satışı sıfırsa doz 0 sayılır (NaN değil); öbür olay payı belirler."""
+    e = pd.DataFrame({"n_sonra": [5, 5], "kararli_once": [2.0, 2.0], "oran": [1.0, 1.0],
+                      "kayip_once": [0.0, 0.0], "grup_once": [0.0, 4.0], "kayip_sonra": [0.0, 0.0],
+                      "hiz": [1.0, 1.0], "es_sonra": [3.0, 3.0], "artis": [1.0, 1.0]})
+    p = gecis.tahmin(e)
+    assert np.isfinite(p) and 0 < p < 1
 
 
-def test_stoklu_es_yoksa_olay_sayilmaz():
-    """Grubun öbür option'larının hiçbiri stoklu değilken (Basic de yokken) olay kestirime girmez: o gün
-    geçecek yer yoktur, satış artışı da beklenmez."""
+def test_asiri_kontrol_orani_olayi_dusurur():
+    """Bir mağazanın trafiği bir günde on katına çıkınca o mağazadaki olayların `oran`'ı kontrolün değil
+    sıçramanın ölçüsüdür; [1/3, 3] dışındakiler düşer, kalanların hepsi sınır içindedir."""
+    olaylar, satis = akis({"Tişört": 0.30, "Mont": 0.30, "Kazak": 0.30}, magaza=12, tohum=40)
+    sicrama = (satis["magaza_id"] == "M001") & (satis["gun"] >= BAS + pd.Timedelta(days=120))
+    satis.loc[sicrama, "adet"] *= 10
+    e = gecis.olay_tablosu(olaylar, satis)
+    assert e["oran"].between(1 / gecis.ORAN_SINIRI, gecis.ORAN_SINIRI).all()
+    eski = gecis.ORAN_SINIRI
+    try:
+        gecis.ORAN_SINIRI = np.inf
+        e_sinirsiz = gecis.olay_tablosu(olaylar, satis)
+    finally:
+        gecis.ORAN_SINIRI = eski
+    assert (e_sinirsiz["oran"] > gecis.ORAN_SINIRI).sum() > 0
+    assert len(e) < len(e_sinirsiz)
+
+
+def test_kararli_es_yoksa_olay_sayilmaz():
+    """Grupta iki pencerede de stoklu kalan eş yoksa (burada hiç eş yok) olay kestirime girmez: artış
+    okunacak yer yoktur."""
     tek_o, tek_s = akis({"Tişört": 0.30}, magaza=6, option=1, tohum=7)
     tek_s = tek_s[~tek_s["option_id"].str.endswith("-B")]                 # tek option'lı gruplar
+    tek_o = tek_o[~tek_o["option_id"].str.endswith("-B")]
     olaylar, satis = akis({"Mont": 0.30}, magaza=6, tohum=7)
     p = gecis.gecis_payi(pd.concat([tek_o, olaylar]), pd.concat([tek_s, satis]), en_az_olay=0)
     assert (tek_o["durum"] == "tukenen").sum() > 0                       # tükenme var, ölçülebilir olay yok
@@ -226,7 +284,7 @@ def test_gercek_veri_paylari(sezon):
     try:
         t = kaynak.karar_ani(con, sezon)
         t0 = time.perf_counter()
-        olaylar = kaynak.stoksuzluk_olaylari(con, t)
+        olaylar = kaynak.grup_durumlari(con, t)
         satis = kaynak.gunluk_satis(con, t)
         t1 = time.perf_counter()
         p = gecis.gecis_payi(olaylar, satis)

@@ -1,4 +1,4 @@
-"""Karar anı kuralı: `t`'de ve sonrasındaki hiçbir satış ya da stok satırı (ne değeri, ne varlığı) dört
+"""Karar anı kuralı: `t`'de ve sonrasındaki hiçbir satış ya da stok satırı (ne değeri, ne varlığı) beş
 fonksiyonun çıktısını değiştirmez. Oyuncak dünyada `t` ve sonrasını her yönden bozup çıktının birebir
 aynı kaldığı sınanır. Yalnız `adaylar`ın plan adedi (`siparis` ilk sipariş) tarihten bağımsızdır (spec §4);
 bozulmayan tek tablo odur."""
@@ -14,6 +14,7 @@ def _ciktilar(con):
     return {"adaylar": kaynak.adaylar(con, "AW24"),
             "gecmis": kaynak.gecmis(con, T),
             "olaylar": kaynak.stoksuzluk_olaylari(con, T),
+            "durumlar": kaynak.grup_durumlari(con, T),
             "satis": kaynak.gunluk_satis(con, T)}
 
 

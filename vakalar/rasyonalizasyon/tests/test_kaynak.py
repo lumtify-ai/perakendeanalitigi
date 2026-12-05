@@ -122,6 +122,21 @@ def test_stoksuzluk_option_gunu_en_iyi_beden_durumudur(con):
     assert (m["durum"].map(sira) == m["k"]).all()
 
 
+def test_grup_durumlari_butun_line_lar(con):
+    """`grup_durumlari` = `stoksuzluk_olaylari` + öbür line'lar (aynı kural, `line` sütunu): Collection satırları
+    birebir aynı, Outlet OA1 de görünür (A1/A2'nin grubunda eş)."""
+    d = kaynak.grup_durumlari(con, T)
+    assert list(d.columns) == ["magaza_id", "option_id", "line", "alt_kategori", "fiyat_segmenti", "gun",
+                               "durum"]
+    assert d["gun"].max() < T and "ONL" not in set(d["magaza_id"])
+    assert not d.duplicated(["magaza_id", "option_id", "gun"]).any()
+    assert set(d["line"]) == {"Collection", "Outlet"} and "OA1" in set(d["option_id"])
+    oa1 = d[d["option_id"] == "OA1"].iloc[0]
+    assert (oa1["line"], oa1["alt_kategori"], oa1["fiyat_segmenti"]) == ("Outlet", "Kazak", "orta")
+    col = d[d["line"] == "Collection"].drop(columns="line").reset_index(drop=True)
+    pd.testing.assert_frame_equal(col, kaynak.stoksuzluk_olaylari(con, T))
+
+
 # ------------------------------------------------------------------ günlük satış
 
 
