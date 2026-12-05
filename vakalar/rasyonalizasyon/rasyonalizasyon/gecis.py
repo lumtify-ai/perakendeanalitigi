@@ -15,44 +15,59 @@ kendi tükenip yeniden stoklanması A'nın olayıyla birlikte eşlerin satışı
 alan Basic payı 0,30'dan 0,6'ya, pay 0'ı 0,4'e itiyordu; `tests/test_gecis.py`).
 
 **Olay.** Option'ın mağazada `tukenen` olduğu ve bir önceki gün `stoklu` olduğu gün `d0` (stoğun satışla
-bittiği gün). `d0` yarım gündür, iki pencereye de girmez. Olay her line'dan olabilir (mekanizma aynı).
+bittiği gün). `d0` yarım gündür, iki pencereye de girmez. Olay her line'dan olabilir (mekanizma aynı; gerçek
+veride olayların ~%28'i Basic, ~%14'ü NOS, ~%2–3'ü Outlet).
 
 - *Önce*: `d0 − ONCE_GUN .. d0 − 1` içinde A'nın `stoklu` olduğu günler (en az `ONCE_EN_AZ`).
 - *Sonra*: `d0 + 1`'den A `bos` kaldıkça süren kesintisiz günler, en çok `SONRA_GUN` (en az `SONRA_EN_AZ`).
 - *Kararlı eşler* (B): iki pencerenin ölçülen günlerinin hepsinde `stoklu` eşler (`KARARLI_TOLERANS` = 0;
   gerçek veride pencereleri yeten olayların %74–76'sında en az bir kararlı eş var, ortalama 5,6–5,9; %10 gün
-  hoşgörüsü olayı %3–4 artırıp zincir payını 0,01'den az oynatıyor). Kararlı eşi olmayan olay
-  düşer. Satış farkı yalnız B'den okunur: stoğu değişen eşin satışı A'dan bağımsız değişir.
+  hoşgörüsü olayı %3–4 artırıp zincir payını 0,01'den az oynatıyordu). Dengeli kontrolde öbür mağazada kararlı
+  kopyası olmayan eş de düşer; kararlı eşi kalmayan olay düşer. Satış farkı yalnız B'den okunur.
 
 **Fark ve doz.** B'nin her option'ı motorun kuralıyla `λ_j × (1 + pay × x)` satar; `x = U ÷ Λ_stoklu` grubun
-karşılanmayan talebinin (geçen kısmın tabanı) stoklu talebe oranı, `Λ_stoklu = S − pay × U` (S grubun
-satışı). A boşalınca `U`'ya A'nın talebi eklenir (`r × oran`, `r` A'nın önce penceresindeki stoklu gün hızı);
-öbür eşlerin boşalıp dolması da `U`'yu ve `Λ_stoklu`'yu değiştirir, ikisi birlikte hesaba girer:
+karşılanmayan talebinin stoklu talebe oranı. Stoklu satışlar, `λ̂` (boş option'ın talebi: son 28 günün stoklu
+gün hızı, en az `LAMBDA_EN_AZ` gün, yetmezse son 90 günün, o da yoksa 0) ve `r` (A'nın önce penceresindeki
+stoklu gün hızı) aynı `(1 + pay × x)` ile şişmiş ölçülür. Önce penceresinde bu şişmeler sadeleşir:
+`x_önce = U_önce ÷ S_önce` (S grubun satışı). Sonra penceresinde `λ̂` ve `r` önce ölçüldüğünden `÷ (1 + pay ×
+x_önce)` ile arındırılır, A'nın talebi `U`'ya eklenir (`r × g`), stoklu talep `S − pay × U`:
 
-    artis = n_sonra × (B_sonra − B_önce × oran)
-    b     = n_sonra × B_önce × oran × (x_sonra − x_önce) ÷ (1 + pay × x_önce)       # B_önce ÷ (1+pay·x_önce) = Λ_B
+    sis   = 1 + pay × x_önce;   g = λ eğilimi (Kontrol)
+    x_son = Ũ ÷ (S_sonra − pay × Ũ),   Ũ = (U_sonra + r × g) ÷ sis
+    artis = n_sonra × (B_sonra − B_önce × g)
+    b     = n_sonra × B_önce × g × (x_son − x_önce) ÷ sis                       # B_önce ÷ sis = Λ_B
 
-ve `Σ artis = pay × Σ b(pay)` [0, 1]'de çözülür. Boş option'ın talebi `λ̂`: son 28 günün stoklu gün hızı
-(en az `LAMBDA_EN_AZ` gün), yetmezse son 90 günün; o da yoksa 0 (uzun süredir boş option'ın talebi bilinmez).
-Tükendiği gün `max(λ̂ − satış, 0)`. İlk sürümün "öbür boşlukların payı" düzeltmesi (`q`) bu dozun özel hâlidir
-(bileşim değişmezken); ayrı düzeltme gerekmez.
+ve `Σ artis(pay) = pay × Σ b(pay)` (Ruling R10) [0, 1]'de çözülür. Öbür eşlerin boşalıp dolması `U`'yu ve
+stoklu talebi değiştirir; ikisi de dozdadır (ilk sürümün `q` düzeltmesi bunun özel hâli).
 
-**Kontrol** (`kontrol=True`): `oran` = aynı alt kategori ve fiyat segmentinin *öbür* mağazalardaki açık mağaza
-başına satış oranı × mağaza trafik çarpanı (mağazanın bu grup dışı satışının sonra ÷ önce oranı, öbür
-mağazaların aynı oranına bölünür; üçlü fark). Seçim gerçek veride plasebo olaylarıyla yapıldı (Görev 4 raporu).
-Mağaza çarpanının paydası küçük olursa (tek alt kategorili oyuncak) oran Jensen eğilimiyle yukarı kayar; gerçek
-mağazanın grup dışı satışı büyüktür. `oran` [1/`ORAN_SINIRI`, `ORAN_SINIRI`] dışındaki olay düşer: iki
-haftada üç kattan büyük değişim kontrolün sıfıra yakın önce düzeyinden gelir (gerçek veride olayların ~%1'i;
-SS25'te `oran` 61 olan tek olay zincir payını 0,23'ten 0,04'e çekiyordu). `kontrol=False` kontrolsüz
-önce/sonra farkıdır (yalnız testte).
+**Kontrol** (`kontrol=True`, "dengeli"; fix round 1). Her kararlı eş j için j'nin *öbür* mağazalarda, olayın
+iki penceresinin ölçülen her gününde `stoklu` olduğu kopyalarının satış oranı `r_j = C_sonra ÷ C_önce`
+(aynı option, aynı günler: giren ve çıkan yok); `oran = Σ_j B_önce,j × r_j ÷ Σ_j B_önce,j × mağaza çarpanı`.
+Eş eş tartmak gerekir: kopyaları toplamak, kararlı kopyası çok olan (genç, yükselen) option'ları ağır basar.
+Mağaza çarpanı = mağazanın bu grup dışı satış oranı ÷ öbür mağazaların *segment dışı* satış oranı (benzer
+benzerle). Sayım oranlarının paydası küçükse oran yukarı kayar, `E[X1 ÷ X0] ≈ (μ1 ÷ μ0)(1 + 1 ÷ μ0)`
+(Poisson, ikinci derece) ile düzeltilir. `g(pay) = oran × (1 + pay × x_kopya,önce) ÷ (1 + pay × x_kopya,sonra)`:
+kopyaların satışı kendi mağazalarındaki geçişi de taşır; A zincir genelinde birlikte tükendiğinde (gerçek
+veride A'nın öbür mağaza kopyalarının stoklu payı olay boyunca 0,70'ten 0,54'e iner) kontrol de A'nın
+talebini alır, bu çarpan onu arındırır. `oran` [1/`ORAN_SINIRI`, `ORAN_SINIRI`] dışındaki olay düşer (sıfıra
+yakın payda; SS25'te `oran` 61 olan tek olay zincir payını 0,23'ten 0,04'e çekiyordu). "toplam" ilk sürümün
+segment toplamı kontrolüdür (giren yeni option'ları ve çıkanları içerir; gerçek veride plasebosu −0,15–−0,16;
+yalnız tanı); `kontrol=False` kontrolsüz önce/sonra farkı (yalnız testte). `oran_toplam` tanı sütunudur.
+
+**Plasebo** (`plasebo_tablosu`, `plasebo_orani`, `plasebo_artigi`). A'nın `d0 − ONCE_GUN .. d0 + SONRA_GUN`
+her gününde `stoklu` olduğu pencereler (`d0` `PLASEBO_ADIM` günde bir, en çok `PLASEBO_EN_COK` tohumlu
+örneklem), olaylarla aynı `olcu` yolundan. `plasebo_orani = Σ artis ÷ Σ n r oran`: kararlı sepetin kontrole
+göre kayması, A'nın talebi biriminde; gerçek değeri 0. `plasebo_artigi(e, pay)`: öbür option'ların boşalıp
+dolmasının beklenen etkisini de düşen model artığı.
 
 **Havuz.** Alt kategori payı olayların toplamından (oranların oranı; olaylar B'nin tabanı ve doz değişimiyle
-tartılır, küçük eşli olaylar payı sürüklemez). `olay_sayisi < en_az_olay` olan (olayı hiç olmayan dahil) alt
-kategori zincirin bütün olaylarından aynı yolla havuzlanan payı alır (`kaynak="zincir"`). Pay [0, 1]'dedir.
+tartılır). `olay_sayisi < en_az_olay` olan (olayı hiç olmayan dahil) alt kategori zincirin bütün olaylarından
+aynı yolla havuzlanan payı alır (`kaynak="zincir"`). Pay [0, 1]'dedir.
 
-**Bilinen eğilimler** (gerçek paya göre hata Görev 6'da): A'nın önce penceresi bedenleri kırılırken geçer
-(`stoklu` = herhangi bir beden stoklu), `r` A'nın tam talebinin altındadır (pay yukarı); `λ̂` stoklu günlerin
-satışından gelir, ikameyle aldığı talebi de taşır (U biraz büyük, pay biraz aşağı: oyuncakta 0,30 → 0,27–0,29).
+**Bilinen eğilimler** (gerçek paya göre hata Görev 6'da). Oyuncakta (pay 0,30): yaşam eğrisi olmadan havuzlanmış
+kestirim 0,28–0,32; option'ların zincirde girip yaşla tepe çizdiği akışta 0,23–0,32 (`λ̂` son 28 günün hızı,
+eğride talebi geriden izler); zincir çapında tükenme dalgalarında 0,26–0,29. A'nın önce penceresi bedenleri
+kırılırken geçer (`stoklu` = herhangi bir beden stoklu), `r` A'nın tam talebinin altındadır (pay yukarı).
 
 Karar modülüdür: `perakende_veri`'yi ve ölçüm modüllerini içe aktarmaz, gizli gerçeğe dokunmaz.
 """
@@ -72,6 +87,9 @@ LAMBDA_GUN = (28, 90)       # boş option'ın talebi: son 28 günün stoklu hız
 LAMBDA_EN_AZ = 3
 KARARLI_TOLERANS = 0.0      # kararlı eşin stoklu olmadığı gün payı (ölçülen günlerin; 0: hiç)
 ORAN_SINIRI = 3.0           # kontrol oranı bu kat dışındaysa olay düşer (modül notu, "Kontrol")
+DENGELI_BLOK = 2_000_000    # dengeli kontrolde bir seferde işlenen (olay, eş, kopya) sayısı (bellek)
+PLASEBO_ADIM = 7            # plasebo pencerelerinin `d0` adımı (gün)
+PLASEBO_EN_COK = 20_000     # plasebo pencere sayısı üst sınırı (tohumlu örneklem; dengeli kontrol pahalı)
 TABAN_PAYI = 0.05          # S − pay × U en az S'nin bu kadarı (çok boşluklu grupta q patlamasın)
 
 SUTUNLAR = ["alt_kategori", "pay", "olay_sayisi", "kaynak"]
@@ -80,7 +98,7 @@ _YOK = -1
 
 
 def gecis_payi(olaylar: pd.DataFrame, satis: pd.DataFrame, en_az_olay: int = GECIS_EN_AZ_OLAY,
-               *, kontrol: bool = True) -> pd.DataFrame:
+               *, kontrol: bool | str = True) -> pd.DataFrame:
     """Alt kategori başına geçiş payı: `alt_kategori, pay, olay_sayisi, kaynak` (`kaynak` "alt_kategori" ya
     da "zincir"; sıra `alt_kategori`). Satırlar `olaylar` ve `satis`'te görünen her alt kategori için.
     Hiç ölçülebilir olay yoksa `ValueError`."""
@@ -94,44 +112,63 @@ def gecis_payi(olaylar: pd.DataFrame, satis: pd.DataFrame, en_az_olay: int = GEC
 # ---------------------------------------------------------------------------
 
 
+def _girdiler(e: pd.DataFrame) -> dict[str, np.ndarray]:
+    a = {k: e[k].to_numpy(float) for k in ("n_sonra", "kararli_once", "kararli_sonra", "oran", "kayip_once",
+                                         "grup_once", "kayip_sonra", "hiz", "es_sonra", "grup_sonra")}
+    for k in ("x_kontrol_once", "x_kontrol_sonra"):
+        a[k] = e[k].to_numpy(float) if k in e else np.zeros(len(e))
+    a["x0"] = np.divide(a["kayip_once"], a["grup_once"], out=np.zeros(len(e)), where=a["grup_once"] > 0)
+    return a
+
+
+def _oranla(u: np.ndarray, s: np.ndarray, p: float) -> np.ndarray:
+    payda = np.maximum(s - p * u, TABAN_PAYI * s)
+    return np.divide(u, payda, out=np.zeros_like(u), where=payda > 0)
+
+
+def _egilim(a: dict[str, np.ndarray], q: float) -> np.ndarray:
+    """λ eğilimi `g(pay)`: kontrol oranı, kopyaların kendi gruplarından aldığı geçişten arındırılmış."""
+    return a["oran"] * (1 + q * a["x_kontrol_once"]) / (1 + q * a["x_kontrol_sonra"])
+
+
 def tahmin(e: pd.DataFrame, *, duzelt: bool = True) -> float:
-    """Bir olay kümesinden pay (modül notu, "Kararlı eşler"), [0, 1]'de; ölçülebilir olay yoksa NaN.
-    `Σ artis = pay × Σ b(pay)` denkleminin [0, 1]'deki ilk kökü (ızgara + ikiye bölme; sabit nokta
-    yinelemesi çok boşluklu grupta salınır); artış yoksa 0, kök yoksa 1. `duzelt=False`: `x = U ÷ S` ve
-    `1 + pay × x_önce = 1` (geçen talebin stoklu satışa kattığı pay yok sayılır; yalnız tanı)."""
+    """Bir olay kümesinden pay (modül notu, "Fark ve doz"), [0, 1]'de; ölçülebilir olay yoksa NaN.
+    `Σ artis(pay) = pay × Σ b(pay)` denkleminin [0, 1]'deki ilk kökü (ızgara + ikiye bölme; sabit nokta
+    yinelemesi çok boşluklu grupta salınır); `artis(0) ≤ 0` ise 0, kök yoksa 1. `duzelt=False`: bütün
+    `1 + pay × x` çarpanları 1 (geçen talebin stoklu satışa, `λ̂`'ya, `r`'ye ve kontrole kattığı pay yok
+    sayılır; yalnız tanı)."""
     if len(e) == 0:
         return float("nan")
-    a = float(e["artis"].sum())
-    taban = (e["n_sonra"] * e["kararli_once"] * e["oran"]).to_numpy(float)
-    u0, s0 = e["kayip_once"].to_numpy(float), e["grup_once"].to_numpy(float)
-    u1 = (e["kayip_sonra"] + e["hiz"] * e["oran"]).to_numpy(float)        # A'nın talebi artık geçiyor
-    s1 = e["es_sonra"].to_numpy(float)
-
-    def oranla(u, s, p):
-        payda = np.maximum(s - p * u, TABAN_PAYI * s)
-        return np.divide(u, payda, out=np.zeros_like(u), where=payda > 0)
-
-    def b(p):
-        q = p if duzelt else 0.0
-        x0, x1 = oranla(u0, s0, q), oranla(u1, s1, q)
-        return float((taban * (x1 - x0) / (1 + q * x0)).sum())
-
-    if b(0.0) <= 0:
-        return float("nan")
-    if a <= 0:
-        return 0.0
+    a = _girdiler(e)
+    n, b0, b1, x0 = a["n_sonra"], a["kararli_once"], a["kararli_sonra"], a["x0"]
 
     def f(p):
-        return a - p * b(p)
+        q = p if duzelt else 0.0
+        sis = 1 + q * x0                                   # önce penceresinde stoklu satışın şişmesi
+        g = _egilim(a, q)
+        u1 = (a["kayip_sonra"] + a["hiz"] * g) / sis        # λ̂ ve r önce ölçüldü: gerçek talep = ölçülen ÷ sis
+        x1 = _oranla(u1, a["es_sonra"], q)
+        artis = float((n * (b1 - b0 * g)).sum())
+        return artis, float((n * b0 * g * (x1 - x0) / sis).sum())
+
+    a0, b_0 = f(0.0)
+    if b_0 <= 0:
+        return float("nan")
+    if a0 <= 0:
+        return 0.0
+
+    def h(p):
+        art, b = f(p)
+        return art - p * b
 
     izgara = np.linspace(0.0, 1.0, 101)
-    k = np.flatnonzero(np.array([f(p) for p in izgara]) <= 0)
+    k = np.flatnonzero(np.array([h(p) for p in izgara]) <= 0)
     if len(k) == 0:
         return 1.0
     lo, hi = izgara[k[0] - 1], izgara[k[0]]
     for _ in range(50):
         m = (lo + hi) / 2
-        lo, hi = (m, hi) if f(m) > 0 else (lo, m)
+        lo, hi = (m, hi) if h(m) > 0 else (lo, m)
     return (lo + hi) / 2
 
 
@@ -157,7 +194,7 @@ def havuzla(e: pd.DataFrame, alt_kategoriler, en_az_olay: int = GECIS_EN_AZ_OLAY
 
 @dataclass
 class Panel:
-    """Yoğun gün dizileri (gün ekseni `g0`'dan `D` gün). `cift`: Collection option × mağaza çiftleri
+    """Yoğun gün dizileri (gün ekseni `g0`'dan `D` gün). `cift`: option × mağaza çiftleri (bütün line'lar)
     (`m, o, ak, fs, g, p`); `gruplar`: (mağaza, alt kategori, segment) grupları (`m, ak, fs, g`)."""
     g0: pd.Timestamp
     D: int
@@ -170,7 +207,7 @@ class Panel:
     kayip_g: np.ndarray        # (grup, gün) grubun boş option'larının tahmini karşılanmayan talebi (U)
     kontrol_g: np.ndarray      # (grup, gün) segmentin öbür mağazalarda açık mağaza başına satışı
     magaza_g: np.ndarray       # (grup, gün) mağazanın bu grup dışındaki satışı
-    zincir_g: np.ndarray       # (grup, gün) öbür mağazaların açık mağaza başına satışı
+    zincir_g: np.ndarray       # (grup, gün) öbür mağazaların segment dışı açık mağaza başına satışı
 
 
 def panel(olaylar: pd.DataFrame, satis: pd.DataFrame) -> Panel:
@@ -230,7 +267,7 @@ def panel(olaylar: pd.DataFrame, satis: pd.DataFrame) -> Panel:
 
     kontrol_g = bol(segment[sg] - satis_g)
     magaza_g = magaza[mk] - satis_g
-    zincir_g = bol(zincir[None, :] - magaza[mk])
+    zincir_g = bol(zincir[None, :] - segment[sg] - (magaza[mk] - satis_g))     # öbür mağazalar, segment dışı
 
     # Çiftler: durum, satış, tahmini karşılanmayan talep
     cift = o[["m", "o", "ak", "fs", "g"]].drop_duplicates(["m", "o"]).sort_values(["m", "o"]).reset_index(drop=True)
@@ -260,10 +297,11 @@ def panel(olaylar: pd.DataFrame, satis: pd.DataFrame) -> Panel:
                  zincir_g)
 
 
-def olay_tablosu(olaylar: pd.DataFrame, satis: pd.DataFrame, *, kontrol: bool = True) -> pd.DataFrame:
+def olay_tablosu(olaylar: pd.DataFrame, satis: pd.DataFrame, *, kontrol: bool | str = True) -> pd.DataFrame:
     """Olay başına ölçüler (tanı için de): `magaza_id, option_id, alt_kategori, fiyat_segmenti, gun` (d0),
     `n_once, n_sonra, hiz` (r), `es_once, es_sonra` (bütün eşler), `kararli_say, kararli_once, kararli_sonra`
-    (kararlı eşler), `grup_once` (S), `kayip_once, kayip_sonra` (A dışı U), `oran`, `artis, beklenen`.
+    (kararlı eşler), `grup_once` (S), `kayip_once, kayip_sonra` (A dışı U), `oran` (kontrol), `oran_toplam`
+    (segment toplamıyla kontrol; tanı), `artis, beklenen`.
     Yalnız ölçülebilir olaylar (modül notu, "Olay"); sıra `gun, magaza_id, option_id`."""
     pn = panel(olaylar, satis)
     p_, d0 = np.nonzero((pn.durum[:, 1:] == _KOD["tukenen"]) & (pn.durum[:, :-1] == _KOD["stoklu"]))
@@ -277,9 +315,9 @@ def olay_tablosu(olaylar: pd.DataFrame, satis: pd.DataFrame, *, kontrol: bool = 
 
 
 def _kararli_esler(pn: Panel, p_: np.ndarray, g_: np.ndarray, on: np.ndarray, on_gun: np.ndarray,
-                   son: np.ndarray, son_gun: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Olay başına kararlı eşlerin (grubun A dışındaki, iki pencerenin ölçülen günlerinin hepsinde `stoklu`
-    option'ları; `KARARLI_TOLERANS` kadar gün eksiği hoş görülür) sayısı ve önce/sonra satış toplamı."""
+                   son: np.ndarray, son_gun: np.ndarray) -> tuple[np.ndarray, ...]:
+    """Kararlı (olay, eş çifti) listesi: grubun A dışındaki, iki pencerenin ölçülen günlerinin hepsinde
+    `stoklu` option'ları (`KARARLI_TOLERANS` kadar gün eksiği hoş görülür); eşin önce ve sonra satış toplamı."""
     sira = np.argsort(pn.cift["g"].to_numpy(), kind="stable")
     gs = pn.cift["g"].to_numpy()[sira]
     bas = np.searchsorted(gs, g_, side="left")
@@ -292,11 +330,52 @@ def _kararli_esler(pn: Panel, p_: np.ndarray, g_: np.ndarray, on: np.ndarray, on
     eksik_son = ((pn.durum[es[:, None], son_gun[olay]] != _KOD["stoklu"]) & son[olay]).sum(axis=1)
     olcu_gun = on[olay].sum(axis=1) + son[olay].sum(axis=1)
     kararli = (eksik_on + eksik_son) <= np.floor(KARARLI_TOLERANS * olcu_gun)
-    s_on = (pn.satis_p[es[:, None], on_gun[olay]] * on[olay]).sum(axis=1) * kararli
-    s_son = (pn.satis_p[es[:, None], son_gun[olay]] * son[olay]).sum(axis=1) * kararli
-    n = len(p_)
-    return (np.bincount(olay, weights=kararli, minlength=n).astype(np.int64),
-            np.bincount(olay, weights=s_on, minlength=n), np.bincount(olay, weights=s_son, minlength=n))
+    olay, es = olay[kararli], es[kararli]
+    s_on = (pn.satis_p[es[:, None], on_gun[olay]] * on[olay]).sum(axis=1)
+    s_son = (pn.satis_p[es[:, None], son_gun[olay]] * son[olay]).sum(axis=1)
+    return olay, es, s_on, s_son
+
+
+def _dengeli_kontrol(pn: Panel, olay: np.ndarray, es: np.ndarray, on: np.ndarray, on_gun: np.ndarray,
+                     son: np.ndarray, son_gun: np.ndarray) -> tuple[np.ndarray, ...]:
+    """Her kararlı (olay, eş) için eşin (option'ın) *öbür* mağazalarda, olayın iki penceresinin ölçülen her
+    gününde `stoklu` olduğu kopyalarının önce ve sonra satış toplamı (aynı option, aynı günler; giren ve
+    çıkan yok) ve kopyaların kendi gruplarındaki dozun (`U ÷ S`, pencere toplamlarından) kopya satışıyla
+    tartılı ortalaması, önce ve sonra."""
+    kod = pd.factorize(pn.cift["o"], sort=True)[0]
+    sira = np.argsort(kod, kind="stable")
+    ks = kod[sira]
+    bas = np.searchsorted(ks, kod, side="left")
+    say = np.searchsorted(ks, kod, side="right") - bas
+    grup = pn.cift["g"].to_numpy()
+    n = len(es)
+    c0, c1, xc0, xc1 = np.zeros(n), np.zeros(n), np.zeros(n), np.zeros(n)
+    kume = np.cumsum(say[es])
+    sinir = np.searchsorted(kume, np.arange(DENGELI_BLOK, kume[-1] if n else 0, DENGELI_BLOK))
+    for i, j in zip(np.r_[0, sinir], np.r_[sinir, n]):
+        s_b = say[es[i:j]]
+        if s_b.sum() == 0:
+            continue
+        t_i = np.repeat(np.arange(i, j), s_b)                     # (olay, eş) sırası
+        q = sira[np.repeat(bas[es[i:j]], s_b) + np.arange(s_b.sum()) - np.repeat(np.cumsum(s_b) - s_b, s_b)]
+        k = q != es[t_i]
+        t_i, q = t_i[k], q[k]
+        t_o = olay[t_i]
+        m_on, m_son = on[t_o], son[t_o]
+        g_on, g_son = on_gun[t_o], son_gun[t_o]
+        tamam = (((pn.durum[q[:, None], g_on] == _KOD["stoklu"]) | ~m_on).all(axis=1)
+                 & ((pn.durum[q[:, None], g_son] == _KOD["stoklu"]) | ~m_son).all(axis=1))
+        t_i, q, m_on, m_son, g_on, g_son = (a[tamam] for a in (t_i, q, m_on, m_son, g_on, g_son))
+        gq = grup[q]
+        for c, xc, m_, g_ in ((c0, xc0, m_on, g_on), (c1, xc1, m_son, g_son)):
+            sq = (pn.satis_p[q[:, None], g_] * m_).sum(axis=1)
+            u_ = (pn.kayip_g[gq[:, None], g_] * m_).sum(axis=1)
+            s_ = (pn.satis_g[gq[:, None], g_] * m_).sum(axis=1)
+            xq = np.divide(u_, s_, out=np.zeros_like(u_), where=s_ > 0)
+            c += np.bincount(t_i, weights=sq, minlength=n)
+            xc += np.bincount(t_i, weights=sq * xq, minlength=n)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return c0, c1, np.where(c0 > 0, xc0 / c0, 0.0), np.where(c1 > 0, xc1 / c1, 0.0)
 
 
 def _pencere(d0: np.ndarray, ofset: np.ndarray, D: int) -> tuple[np.ndarray, np.ndarray]:
@@ -305,10 +384,17 @@ def _pencere(d0: np.ndarray, ofset: np.ndarray, D: int) -> tuple[np.ndarray, np.
 
 
 def olcu(pn: Panel, p_: np.ndarray, d0: np.ndarray, on: np.ndarray, on_gun: np.ndarray, son: np.ndarray,
-         son_gun: np.ndarray, *, kontrol: bool = True) -> pd.DataFrame:
-    """Seçilmiş olaylar ve pencere maskeleri için olay ölçüleri (`olay_tablosu`; plasebo tanısı da bunu
+         son_gun: np.ndarray, *, kontrol: bool | str = True) -> pd.DataFrame:
+    """Seçilmiş olaylar ve pencere maskeleri için olay ölçüleri (`olay_tablosu` ve `plasebo_tablosu` bunu
     çağırır). `son` günlerinde A'nın satışı ve karşılanmayan talebi eşlerden düşülür (plasebo: A stoklu
-    kalır)."""
+    kalır). `kontrol`: True / "dengeli" (her kararlı eşin öbür mağazalardaki kopyaları, eş eş), "toplam"
+    (ilk sürümün segment toplamı; yalnız tanı) ya da False (kontrolsüz). `oran_toplam` her durumda tanı
+    sütunu."""
+    if kontrol is True:
+        kontrol = "dengeli"
+    if kontrol not in ("dengeli", "toplam", False):
+        raise ValueError(f"bilinmeyen kontrol: {kontrol!r}")
+    N = len(p_)
     g_ = pn.cift["g"].to_numpy()[p_]
     n_on, n_son = on.sum(axis=1), son.sum(axis=1)
 
@@ -322,26 +408,44 @@ def olcu(pn: Panel, p_: np.ndarray, d0: np.ndarray, on: np.ndarray, on_gun: np.n
     def sonra(a, satir):
         return ort(a, satir, son_gun, son, n_son)
 
+    def topla(olay, w):
+        return np.bincount(olay, weights=w, minlength=N)
+
     hiz = once(pn.satis_p, p_)
     grup_once = once(pn.satis_g, g_)
     es_once = grup_once - hiz
-    es_sonra = sonra(pn.satis_g, g_) - sonra(pn.satis_p, p_)
+    grup_sonra = sonra(pn.satis_g, g_)
+    es_sonra = grup_sonra - sonra(pn.satis_p, p_)
     kayip_once = once(pn.kayip_g, g_) - once(pn.kayip_p, p_)
     kayip_sonra = sonra(pn.kayip_g, g_) - sonra(pn.kayip_p, p_)
-    k_say, k_on, k_son = _kararli_esler(pn, p_, g_, on, on_gun, son, son_gun)
-    tut = (n_on >= ONCE_EN_AZ) & (n_son >= SONRA_EN_AZ) & (k_say > 0)
+    k_olay, k_es, k_s0, k_s1 = _kararli_esler(pn, p_, g_, on, on_gun, son, son_gun)
     with np.errstate(invalid="ignore", divide="ignore"):
-        k_on, k_son = k_on / n_on, k_son / n_son
-        tut &= (k_on > 0) & (es_sonra > 0)
-        if kontrol:
-            c_on, c_son = once(pn.kontrol_g, g_), sonra(pn.kontrol_g, g_)
-            m_on, m_son = once(pn.magaza_g, g_), sonra(pn.magaza_g, g_)
-            z_on, z_son = once(pn.zincir_g, g_), sonra(pn.zincir_g, g_)
-            oran = (c_son / c_on) * (m_son / m_on) / (z_son / z_on)
-            tut &= (c_on > 0) & (c_son > 0) & (m_on > 0) & (m_son > 0) & (z_on > 0) & (z_son > 0)
-            tut &= (oran >= 1 / ORAN_SINIRI) & (oran <= ORAN_SINIRI)
+        m_on, m_son = once(pn.magaza_g, g_), sonra(pn.magaza_g, g_)
+        z_on, z_son = once(pn.zincir_g, g_), sonra(pn.zincir_g, g_)
+        # Sayım oranı X1 ÷ X0'ın beklentisi ≈ (μ1 ÷ μ0)(1 + 1 ÷ μ0) (Poisson, ikinci derece): paydası küçük
+        # sayımda oran yukarı kayar; mağaza ve kopya oranları bölünerek düzeltilir (modül notu, "Kontrol").
+        magaza_carpani = (m_son / m_on) / (1 + 1 / (m_on * n_on)) / (z_son / z_on)
+        t_on, t_son = once(pn.kontrol_g, g_), sonra(pn.kontrol_g, g_)
+        oran_toplam = (t_son / t_on) * magaza_carpani
+        x_k0, x_k1 = np.zeros(N), np.zeros(N)
+        if kontrol == "dengeli":
+            c0, c1, xc0, xc1 = _dengeli_kontrol(pn, k_olay, k_es, on, on_gun, son, son_gun)
+            var = c0 > 0                                            # öbür mağazada kararlı kopyası olan eş
+            k_olay, k_s0, k_s1, c0, c1, xc0, xc1 = (a[var] for a in (k_olay, k_s0, k_s1, c0, c1, xc0, xc1))
+            r = (c1 / n_son[k_olay]) / (c0 / n_on[k_olay]) / (1 + 1 / c0)      # eşin kendi eğilimi
+            w = topla(k_olay, k_s0)
+            oran = topla(k_olay, k_s0 * r) / w * magaza_carpani
+            x_k0, x_k1 = topla(k_olay, k_s0 * xc0) / w, topla(k_olay, k_s0 * xc1) / w
+        elif kontrol == "toplam":
+            oran = oran_toplam
         else:
-            oran = np.ones(len(p_))
+            oran = np.ones(N)
+        k_say = np.bincount(k_olay, minlength=N).astype(np.int64)
+        k_on, k_son = topla(k_olay, k_s0) / n_on, topla(k_olay, k_s1) / n_son
+        tut = (n_on >= ONCE_EN_AZ) & (n_son >= SONRA_EN_AZ) & (k_say > 0) & (k_on > 0) & (es_sonra > 0)
+        if kontrol:
+            tut &= (m_on > 0) & (m_son > 0) & (z_on > 0) & (z_son > 0) & np.isfinite(oran) & (oran > 0)
+            tut &= (oran >= 1 / ORAN_SINIRI) & (oran <= ORAN_SINIRI)
     c = pn.cift.iloc[p_[tut]]
     e = pd.DataFrame({
         "magaza_id": c["m"].to_numpy(), "option_id": c["o"].to_numpy(),
@@ -351,8 +455,50 @@ def olcu(pn: Panel, p_: np.ndarray, d0: np.ndarray, on: np.ndarray, on_gun: np.n
         "hiz": hiz[tut], "es_once": es_once[tut], "es_sonra": es_sonra[tut],
         "kararli_say": k_say[tut], "kararli_once": k_on[tut], "kararli_sonra": k_son[tut],
         "grup_once": grup_once[tut], "kayip_once": kayip_once[tut], "kayip_sonra": kayip_sonra[tut],
-        "oran": oran[tut]})
+        "grup_sonra": grup_sonra[tut], "oran": oran[tut], "oran_toplam": oran_toplam[tut],
+        "x_kontrol_once": x_k0[tut], "x_kontrol_sonra": x_k1[tut]})
     n = e["n_sonra"]
-    e["artis"] = n * (e["kararli_sonra"] - e["kararli_once"] * e["oran"])
+    e["artis"] = n * (e["kararli_sonra"] - e["kararli_once"] * e["oran"])      # pay = 0'daki artış (tanı)
     e["beklenen"] = n * e["hiz"] * e["oran"]                       # A'nın o günlerdeki talebi (tanı)
     return e.sort_values(["gun", "magaza_id", "option_id"]).reset_index(drop=True)
+
+
+def plasebo_tablosu(olaylar: pd.DataFrame, satis: pd.DataFrame, *, adim: int = PLASEBO_ADIM,
+                    en_cok: int | None = PLASEBO_EN_COK, tohum: int = 0, kontrol: bool | str = True) -> pd.DataFrame:
+    """Gerçek etkisi sıfır pencereler (modül notu, "Plasebo"): A'nın `d0 − ONCE_GUN .. d0 + SONRA_GUN`
+    günlerinin hepsinde `stoklu` olduğu (çift, d0); `d0` `ONCE_GUN`'den başlayıp `adim` günde bir. Pencere
+    sayısı `en_cok`'u aşarsa tohumlu örneklem. Ölçüler `olay_tablosu`'yla aynı yoldan (`olcu`): önce penceresi
+    `d0`'dan önceki `ONCE_GUN` gün, sonra penceresi `d0 + 1 .. d0 + SONRA_GUN` (A stoklu kalır)."""
+    pn = panel(olaylar, satis)
+    W, V = ONCE_GUN, SONRA_GUN
+    st = pn.durum == _KOD["stoklu"]
+    cs = np.concatenate([np.zeros((st.shape[0], 1)), np.cumsum(st, axis=1)], axis=1)
+    d = np.arange(W, pn.D - V, adim)
+    p_, i = np.nonzero((cs[:, d + V + 1] - cs[:, d - W]) == W + V + 1)
+    d0 = d[i]
+    if en_cok is not None and len(p_) > en_cok:
+        sec = np.sort(np.random.default_rng(tohum).choice(len(p_), en_cok, replace=False))
+        p_, d0 = p_[sec], d0[sec]
+    on_gun, on = _pencere(d0, np.arange(-W, 0), pn.D)
+    son_gun, son = _pencere(d0, np.arange(1, V + 1), pn.D)
+    return olcu(pn, p_, d0, on, on_gun, son, son_gun, kontrol=kontrol)
+
+
+def plasebo_orani(e: pd.DataFrame) -> float:
+    """Kararlı eş sepetinin kontrole göre kayması, A'nın talebi biriminde: `Σ artis ÷ Σ beklenen`
+    (işaretli; plasebo penceresinde gerçek değer 0)."""
+    return float(e["artis"].sum() / e["beklenen"].sum())
+
+
+def plasebo_artigi(e: pd.DataFrame, pay: float) -> float:
+    """Plasebo pencerelerinde modelin artığı, A'nın talebi biriminde: `Σ n (B_sonra − B_önce × g × (1 + pay ×
+    x_sonra) ÷ (1 + pay × x_önce)) ÷ Σ n r g` (A stoklu: `U`'ya A'nın talebi eklenmez, `S` A'nın satışını
+    içerir). Verilen `pay`'da model ve kontrol doğruysa ~0; `plasebo_orani`'ndan farkı, öbür option'ların
+    boşalıp dolmasının beklenen etkisini de düşmesidir."""
+    a = _girdiler(e)
+    sis = 1 + pay * a["x0"]
+    g = _egilim(a, pay)
+    x1 = _oranla(a["kayip_sonra"] / sis, a["grup_sonra"], pay)
+    n = a["n_sonra"]
+    beklenen = a["kararli_once"] * g * (1 + pay * x1) / sis
+    return float((n * (a["kararli_sonra"] - beklenen)).sum() / (n * a["hiz"] * g).sum())

@@ -18,13 +18,18 @@ from rasyonalizasyon import gecis
 from rasyonalizasyon.sabitler import GECIS_EN_AZ_OLAY
 
 SUTUNLAR = ["alt_kategori", "pay", "olay_sayisi", "kaynak"]
+# Toleranslar: λ̂ ve r'nin şişmesi b(pay) içinde arındırıldı, kontrol eş eş dengeli; yaşam eğrisi olmayan
+# oyuncaklarda havuzlanmış kestirim (~2.400–4.000 olay) tohumlar arasında 0,28–0,32, ortalaması ~0,30
+# (eğilim görülmüyor) → 0,035. Alt kategori başına (~1.200 olay) örneklem oynaklığı ~0,02–0,025 → 0,05 kalır.
+HAVUZ_TOLERANS = 0.035
 BAS = pd.Timestamp("2023-01-02")
 
 
 def akis(paylar: dict[str, float], *, magaza: int = 40, gun: int = 240, option: int = 4,
          mevsim=None, tehlike: float = 0.03, tehlike_mevsimle: bool = False, bosluk: float = 10.0,
          magazalar: dict[str, int] | None = None, basic: str = "hep", basic_carpan: float = 1.0,
-         basic_tehlike: float = 0.08, tohum: int = 0) -> tuple[pd.DataFrame, pd.DataFrame]:
+         basic_tehlike: float = 0.08, yasam: float | None = None, dalga: float = 1.0, isinma: int = 100,
+         tohum: int = 0) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(olaylar, satis): `kaynak.grup_durumlari` ve `kaynak.gunluk_satis` biçiminde oyuncak akış.
 
     `paylar` alt kategori → gerçek geçiş payı; her alt kategoride iki fiyat segmenti, segment başına
@@ -34,12 +39,26 @@ def akis(paylar: dict[str, float], *, magaza: int = 40, gun: int = 240, option: 
     (gün). `magazalar` alt kategori → o alt kategorinin satıldığı mağaza sayısı (varsayılan hepsi).
     `basic`: "hep" (hep stoklu) ya da "ikmal" (günlük `basic_tehlike` olasılıkla tükenir; grubun bir
     Collection option'ı tükendiğinin ertesi günü ya da 40 gün sonra yeniden stoklanır); `basic_carpan`
-    Basic'in talep çarpanı."""
+    Basic'in talep çarpanı. `yasam` verilirse Collection option'ları zincir genelinde aynı gün, sürece
+    yayılarak girer (girmeden önce satırı yoktur) ve talebi yaşla tepe çizer (tepe `yasam` günde, sonra düşer):
+    stokta kalan eşler segment toplamına göre düşer. `dalga` > 1: her Collection option'ı için zincir
+    genelinde ortak 15 günlük tükenme dalgaları (60 günde bir, option'a göre kaydırılmış) ve dalgada tehlike bu
+    kat: option birçok mağazada aynı anda tükenir, kontrol mağazalarının eşleri de A'nın talebini alır.
+    Akış `isinma` gün önceden başlar, o günler yayımlanmaz (başlangıçta her option stoklu; boşluklar dengeye
+    oturana kadar stoklu satış yükselir, toplam düşer)."""
     rng = np.random.default_rng(tohum)
-    d = np.arange(gun)
-    s = np.ones(gun) if mevsim is None else np.asarray([mevsim(x) for x in d], dtype=float)
+    T = gun + isinma
+    d = np.arange(T)
+    s = np.ones(T) if mevsim is None else np.asarray([mevsim(x - isinma) for x in d], dtype=float)
     olay_satir, satis_satir = [], []
-    gunler = BAS + pd.to_timedelta(d, unit="D")
+    gunler = BAS + pd.to_timedelta(d - isinma, unit="D")
+    giris = np.full(option, -1)
+    dalgada = ((d[None, :] + np.arange(option)[:, None] * 60 // max(option, 1)) % 60) < 15   # (option, gün)
+    if yasam is not None:
+        giris = np.round(np.arange(option) * T / option).astype(int)          # zincir genelinde giriş günü
+    yas = d[None, :] - giris[:, None]
+    omur = np.ones((option, T)) if yasam is None else np.where(
+        yas >= 0, np.maximum(yas / yasam, 0.05) * np.exp(1 - yas / yasam), 0.0)
     for ak, pay in paylar.items():
         n_mag = magaza if magazalar is None else magazalar.get(ak, magaza)
         for fs in ("giris", "orta"):
@@ -50,13 +69,16 @@ def akis(paylar: dict[str, float], *, magaza: int = 40, gun: int = 240, option: 
             for m in range(n_mag):
                 mid = f"M{m + 1:03d}"
                 lam_ = baz[:, None] * rng.uniform(0.6, 1.4) * s[None, :]          # (k, gün)
-                # durum: 0 stoklu, 1 tükenen, 2 boş; Basic (son satır) hep stoklu
-                dur = np.zeros((k, gun), dtype=np.int8)
+                lam_[:option] *= omur
+                # durum: 0 stoklu, 1 tükenen, 2 boş, 3 henüz yok; Basic (son satır) hep stoklu
+                dur = np.zeros((k, T), dtype=np.int8)
+                dur[:option][yas < 0] = 3
                 for i in range(option):
                     st = 0
-                    for g in range(gun):
+                    for g in range(max(giris[i], 0), T):
                         if st == 0:
                             h = tehlike * (s[g] / s.mean() if tehlike_mevsimle else 1.0)
+                            h *= dalga if dalgada[i, g] else 1.0
                             if rng.random() < h:
                                 dur[i, g], st = 1, int(rng.geometric(1 / bosluk))   # tükenir, sonra boş
                         else:
@@ -65,7 +87,7 @@ def akis(paylar: dict[str, float], *, magaza: int = 40, gun: int = 240, option: 
                 if basic == "ikmal":
                     tuk = (dur[:option] == 1).any(axis=0)
                     bos_gun = 0
-                    for g in range(gun):
+                    for g in range(T):
                         if bos_gun == 0:
                             if rng.random() < basic_tehlike:
                                 dur[-1, g], bos_gun = 1, 1
@@ -84,10 +106,12 @@ def akis(paylar: dict[str, float], *, magaza: int = 40, gun: int = 240, option: 
                 beklenen = np.where(dur == 1, 0.5 * lam_, np.where(stoklu, lam_ + gelen, 0.0))
                 adet = rng.poisson(beklenen)
                 for i in range(k):
-                    for g in np.flatnonzero(adet[i]):
+                    for g in np.flatnonzero(adet[i, isinma:]) + isinma:
                         satis_satir.append((mid, ids[i], ak, fs, gunler[g], int(adet[i, g])))
                     line = "Collection" if i < option else "Basic"
-                    for g in range(gun):
+                    for g in range(isinma, T):
+                        if dur[i, g] == 3:
+                            continue
                         olay_satir.append((mid, ids[i], line, ak, fs, gunler[g],
                                            ("stoklu", "tukenen", "bos")[dur[i, g]]))
     olaylar = pd.DataFrame(olay_satir, columns=["magaza_id", "option_id", "line", "alt_kategori",
@@ -189,7 +213,7 @@ def test_cok_bosluklu_grupta_pay():
     assert (olaylar["durum"] != "stoklu").mean() > 0.40
     p = gecis.gecis_payi(olaylar, satis, en_az_olay=10**9)
     print(f"\n{p['pay'].iloc[0]:.3f}")
-    assert abs(p["pay"].iloc[0] - 0.30) < 0.05
+    assert abs(p["pay"].iloc[0] - 0.30) < HAVUZ_TOLERANS
 
 
 def _eski(e: pd.DataFrame) -> float:
@@ -209,19 +233,20 @@ def test_olayla_ikmal_alan_es_payi_bozmaz(pay):
     yeni, eski = gecis.tahmin(e), _eski(e)
     print(f"\npay {pay}: yeni {yeni:.3f}, eski {eski:.3f}, olay {len(e)}")
     assert eski - pay > 0.20
-    assert abs(yeni - pay) < 0.05
+    assert abs(yeni - pay) < HAVUZ_TOLERANS
 
 
 def test_tahmin_satissiz_grupta_tanimli():
     """Öncesinde grubun stoklu satışı sıfırsa doz 0 sayılır (NaN değil); öbür olay payı belirler."""
-    e = pd.DataFrame({"n_sonra": [5, 5], "kararli_once": [2.0, 2.0], "oran": [1.0, 1.0],
-                      "kayip_once": [0.0, 0.0], "grup_once": [0.0, 4.0], "kayip_sonra": [0.0, 0.0],
-                      "hiz": [1.0, 1.0], "es_sonra": [3.0, 3.0], "artis": [1.0, 1.0]})
+    e = pd.DataFrame({"n_sonra": [5, 5], "kararli_once": [2.0, 2.0], "kararli_sonra": [2.2, 2.2],
+                      "oran": [1.0, 1.0], "kayip_once": [0.0, 0.0], "grup_once": [0.0, 4.0],
+                      "kayip_sonra": [0.0, 0.0], "hiz": [1.0, 1.0], "es_sonra": [3.0, 3.0],
+                      "grup_sonra": [3.0, 3.0]})
     p = gecis.tahmin(e)
     assert np.isfinite(p) and 0 < p < 1
 
 
-def test_asiri_kontrol_orani_olayi_dusurur():
+def test_asiri_kontrol_orani_olayi_dusurur(monkeypatch):
     """Bir mağazanın trafiği bir günde on katına çıkınca o mağazadaki olayların `oran`'ı kontrolün değil
     sıçramanın ölçüsüdür; [1/3, 3] dışındakiler düşer, kalanların hepsi sınır içindedir."""
     olaylar, satis = akis({"Tişört": 0.30, "Mont": 0.30, "Kazak": 0.30}, magaza=12, tohum=40)
@@ -229,14 +254,57 @@ def test_asiri_kontrol_orani_olayi_dusurur():
     satis.loc[sicrama, "adet"] *= 10
     e = gecis.olay_tablosu(olaylar, satis)
     assert e["oran"].between(1 / gecis.ORAN_SINIRI, gecis.ORAN_SINIRI).all()
-    eski = gecis.ORAN_SINIRI
-    try:
-        gecis.ORAN_SINIRI = np.inf
-        e_sinirsiz = gecis.olay_tablosu(olaylar, satis)
-    finally:
-        gecis.ORAN_SINIRI = eski
-    assert (e_sinirsiz["oran"] > gecis.ORAN_SINIRI).sum() > 0
+    sinir = gecis.ORAN_SINIRI
+    monkeypatch.setattr(gecis, "ORAN_SINIRI", np.inf)
+    e_sinirsiz = gecis.olay_tablosu(olaylar, satis)
+    assert (e_sinirsiz["oran"] > sinir).sum() > 0
     assert len(e) < len(e_sinirsiz)
+
+
+def test_plasebo_penceresinde_kayma_yok():
+    """Repodaki plasebo: A'nın 29 gün stoklu kaldığı pencerelerde kararlı eş sepeti kontrole göre kaymaz
+    (A'nın talebi biriminde); modelin artığı da gerçek payda ~0. Örneklem tohumludur, tekrarlanır."""
+    olaylar, satis = akis({"Tişört": 0.30, "Mont": 0.30, "Kazak": 0.30}, tohum=20)
+    pl = gecis.plasebo_tablosu(olaylar, satis, en_cok=5000)
+    assert len(pl) > 3000
+    assert (pl["n_once"] == gecis.ONCE_GUN).all() and (pl["n_sonra"] == gecis.SONRA_GUN).all()
+    print(f"\n plasebo {gecis.plasebo_orani(pl):.3f}, artık {gecis.plasebo_artigi(pl, 0.30):.3f}")
+    assert abs(gecis.plasebo_orani(pl)) < 0.02
+    assert abs(gecis.plasebo_artigi(pl, 0.30)) < 0.02
+    assert gecis.plasebo_tablosu(olaylar, satis, en_cok=5000).equals(pl)
+
+
+def test_yasam_egrisi_toplam_kontrolu_bozar():
+    """İnceleme bulgusunun oyuncağı: Collection option'ları zincirde aynı gün, süreç boyunca girer ve talebi
+    yaşla tepe çizer. Segment toplamı (yeni girenlerle) kontrol olunca stokta kalan eşler ona göre düşer:
+    plasebo belirgin negatif, pay aşağı. Eş eş dengeli kontrolde plasebo ~0, pay gerçeğe yakın (kalan aşağı
+    eğilim: λ̂ son 28 günün hızı, eğride talebi geriden izler)."""
+    olaylar, satis = akis({"Tişört": 0.30, "Mont": 0.30, "Kazak": 0.30}, yasam=45, option=8, tohum=20)
+    sonuc = {}
+    for k in ("dengeli", "toplam"):
+        pl = gecis.plasebo_tablosu(olaylar, satis, en_cok=5000, kontrol=k)
+        e = gecis.olay_tablosu(olaylar, satis, kontrol=k)
+        sonuc[k] = (gecis.plasebo_orani(pl), gecis.tahmin(e), float((e["oran_toplam"] / e["oran"]).mean()))
+    print(f"\n{sonuc}")
+    assert sonuc["toplam"][0] < -0.05
+    assert abs(sonuc["dengeli"][0]) < 0.02
+    assert sonuc["dengeli"][2] > 1.01                          # toplam kontrol dengeliden yüksek: girişler
+    assert abs(sonuc["dengeli"][1] - 0.30) < 0.06
+    assert abs(sonuc["dengeli"][1] - 0.30) < abs(sonuc["toplam"][1] - 0.30) - 0.08
+
+
+def test_zincir_capinda_tukenmede_kontrol_dozu_arindirilir():
+    """Option'lar zincir genelinde dalgalarla birlikte tükenince kontrol mağazalarındaki kopyalar da A'nın
+    talebini alır (kontrol de "tedavi" görür). `g(pay)` kopyaların kendi dozuyla bunu arındırır: kestirim
+    gerçeğe yakın kalır ve arındırmasız sürümden (`x_kontrol_*` = 0) yukarıdadır."""
+    olaylar, satis = akis({"Tişört": 0.30, "Mont": 0.30, "Kazak": 0.30}, dalga=15.0, tohum=20)
+    e = gecis.olay_tablosu(olaylar, satis)
+    arindirmasiz = gecis.tahmin(e.assign(x_kontrol_once=0.0, x_kontrol_sonra=0.0))
+    print(f"\n{gecis.tahmin(e):.3f} (arındırmasız {arindirmasiz:.3f}); kontrol dozu artışı "
+          f"{(e['x_kontrol_sonra'] - e['x_kontrol_once']).mean():.3f}")
+    assert (e["x_kontrol_sonra"] - e["x_kontrol_once"]).mean() > 0.03
+    assert abs(gecis.tahmin(e) - 0.30) < HAVUZ_TOLERANS
+    assert gecis.tahmin(e) > arindirmasiz + 0.01
 
 
 def test_kararli_es_yoksa_olay_sayilmaz():
@@ -289,11 +357,15 @@ def test_gercek_veri_paylari(sezon):
         t1 = time.perf_counter()
         p = gecis.gecis_payi(olaylar, satis)
         t2 = time.perf_counter()
+        pl = gecis.plasebo_tablosu(olaylar, satis)
+        t3 = time.perf_counter()
     finally:
         con.close()
-    print(f"\n{sezon} t={t}: okuma {t1 - t0:.0f} sn, kestirim {t2 - t1:.1f} sn; "
+    print(f"\n{sezon} t={t}: okuma {t1 - t0:.0f} sn, kestirim {t2 - t1:.1f} sn, plasebo {t3 - t2:.1f} sn "
+          f"({len(pl)} pencere, kayma {gecis.plasebo_orani(pl):.3f}); "
           f"{olaylar['magaza_id'].nunique()} mağaza\n" + p.to_string())
     assert list(p.columns) == SUTUNLAR
     assert set(olaylar["alt_kategori"]) <= set(p["alt_kategori"])
     assert ((p["pay"] >= 0) & (p["pay"] <= 1)).all()
     assert p["olay_sayisi"].sum() > 0
+    assert abs(gecis.plasebo_orani(pl)) < 0.05                  # segment toplamı kontrolünde −0,15 idi
