@@ -46,6 +46,7 @@ büyük kalan algoritmaları kopyalanmıştır).
 """
 
 import dataclasses
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 import numpy as np
@@ -391,6 +392,18 @@ def ilk_alim(
 # ---------------------------------------------------------------------------
 
 
+def _siparis_beden_payi(urunler: pd.DataFrame) -> np.ndarray:
+    """`[S]` ilk siparişin SKU bölüşüm ağırlığı: çok bedenli option'da zincir
+    beden eğrisi (`BEDEN_PAYLARI_ZINCIR[beden_sira − 1]`), tek bedenlide 1
+    (`en_buyuk_kalan` option içinde normalize eder)."""
+    urunler = urunler.reset_index(drop=True)
+    beden_sayisi = urunler.groupby("option_id")["beden_sira"].transform("size").to_numpy()
+    zincir = np.asarray(sabitler.BEDEN_PAYLARI_ZINCIR)
+    return np.where(
+        beden_sayisi > 1, zincir[np.clip(urunler["beden_sira"].to_numpy() - 1, 0, len(zincir) - 1)], 1.0
+    )
+
+
 def ilk_siparisler(
     rng: np.random.Generator,
     optionlar: pd.DataFrame,
@@ -426,11 +439,7 @@ def ilk_siparisler(
 
     option_idx = pd.Series(np.arange(len(optionlar)), index=optionlar["option_id"])
     sku_option = option_idx.loc[urunler["option_id"]].to_numpy()
-    beden_sayisi = urunler.groupby("option_id")["beden_sira"].transform("size").to_numpy()
-    zincir = np.asarray(sabitler.BEDEN_PAYLARI_ZINCIR)
-    sku_pay = np.where(
-        beden_sayisi > 1, zincir[np.clip(urunler["beden_sira"].to_numpy() - 1, 0, len(zincir) - 1)], 1.0
-    )
+    sku_pay = _siparis_beden_payi(urunler)
     option_skulari = pd.Series(np.arange(len(urunler))).groupby(sku_option).apply(np.asarray)
     ilk_hafta = tedarikciler["ilk_siparis_hafta"].to_numpy()
 
@@ -456,6 +465,80 @@ def ilk_siparisler(
             }
         )
     return siparisler
+
+
+# ---------------------------------------------------------------------------
+# İlk alım çarpanı (SKU rasyonalizasyonu)
+# ---------------------------------------------------------------------------
+
+
+def carpan_degerlerini_dogrula(carpan: Mapping[str, float]) -> None:
+    """Her değer sonlu ve ≥ 0 olmalı (NaN, sonsuz, negatif → ValueError)."""
+    kotu = {k: v for k, v in carpan.items() if not (np.isfinite(float(v)) and float(v) >= 0)}
+    if kotu:
+        raise ValueError(f"ilk_alim_carpani değerleri sonlu ve ≥ 0 olmalı: {kotu}")
+
+
+def ilk_alim_olcekle(
+    alim: np.ndarray,
+    siparisler: list[dict],
+    optionlar: pd.DataFrame,
+    carpan: Mapping[str, float],
+    *,
+    urunler: pd.DataFrame,
+) -> tuple[np.ndarray, list[dict]]:
+    """Lumoda'nın ilk alımını ve ilk siparişlerini option başına çarpanla
+    ölçekler (spec 2026-12-05-sku-rasyonalizasyonu §2, §5, §6).
+
+    `alim` ve `siparisler` bugünkü çekilişlerle kurulmuş Lumoda dünyasınındır
+    (`ilk_alim` → `ilk_siparisler`); bu fonksiyon hiç rastgele sayı çekmez,
+    böylece öbür option'ların teslim sapması ve hatalı adedi değişmez (ortak
+    rastgele sayılar). `carpan`: `option_id` → değer ≥ 0.
+
+    - Çarpan 0: adet 0, sipariş listeden çıkar (MOQ'ya yükseltilmez).
+    - Çarpan c > 0: adet = `alim × c`, `YUVARLAMA_ADET`'in katına yukarı.
+      `adetler` zincir beden eğrisiyle (`ilk_siparisler`'deki ağırlık) en
+      büyük kalanla yeniden bölünür. `hatali` yeniden çekilmez: option'ın
+      Lumoda oranıyla (`hatali / adet`) ölçeklenir (tam sayı, aşağı) ve
+      adetlere en büyük kalanla bölünür. `gerceklesen_gun`, `siparis_gun`,
+      `planlanan_gun`, `numune`, `tedarikci`, `skular` değişmez.
+    - Haritada olmayan option değişmez (sözlük nesnesi aynen geçer).
+
+    MOQ tabanı ve tedarikçi kapasitesi yeniden uygulanmaz: tedarikçi
+    seçimi ve kapasite Lumoda'nın alımıyla sabittir; kesilen option'ın
+    boşalttığı kapasite başka option'a dağıtılmaz.
+
+    `urunler` (SKU tablosu, `skular` indisleri bu sıradadır) beden eğrisi
+    için gerekir. Girdiler değiştirilmez; yeni dizi ve liste döner.
+    """
+    optionlar = optionlar.reset_index(drop=True)
+    carpan_degerlerini_dogrula(carpan)
+    option_idx = pd.Series(np.arange(len(optionlar)), index=optionlar["option_id"])
+    bilinmeyen = sorted(set(carpan) - set(option_idx.index))
+    if bilinmeyen:
+        raise ValueError(f"ilk_alim_carpani: bilinmeyen option_id {bilinmeyen[:10]}")
+
+    c_o = {int(option_idx[k]): float(v) for k, v in carpan.items()}
+    y = sabitler.YUVARLAMA_ADET
+    yeni = np.array(alim, dtype=np.int64, copy=True)
+    for o, c in c_o.items():
+        yeni[o] = int(np.ceil(int(yeni[o]) * c / y - 1e-9)) * y if c > 0 else 0
+
+    sku_pay = _siparis_beden_payi(urunler)
+    cikti = []
+    for s in siparisler:
+        o = s["option"]
+        if o not in c_o:
+            cikti.append(s)
+            continue
+        if yeni[o] == 0:
+            continue
+        adet_l = int(s["adetler"].sum())
+        hatali_l = int(s["hatali"].sum())
+        adetler = en_buyuk_kalan(int(yeni[o]), sku_pay[s["skular"]])
+        hatali = int(yeni[o]) * hatali_l // adet_l if adet_l > 0 else 0
+        cikti.append({**s, "adetler": adetler, "hatali": en_buyuk_kalan(hatali, adetler)})
+    return yeni, cikti
 
 
 # ---------------------------------------------------------------------------

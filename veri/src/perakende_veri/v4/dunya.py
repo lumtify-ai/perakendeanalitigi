@@ -54,7 +54,9 @@ v4 hiçbir v2/v3/kök modülünü içe aktarmaz (v3'ün `Dunya` kalıbı fikir
 olarak alınmıştır).
 """
 
+import hashlib
 from collections import OrderedDict
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -67,7 +69,9 @@ from .kampanya import esneklik, kampanya_takvimi, kampanyalari_uret
 from .magaza import Olcek, alt_kume, haversine_km, magazalari_uret, olaylari_uret
 from .plan import (
     LambdaOzeti,
+    carpan_degerlerini_dogrula,
     ilk_alim,
+    ilk_alim_olcekle,
     ilk_siparisler,
     lambda_ozeti,
     plan_lambda,
@@ -219,6 +223,9 @@ class Dunya:
     gun_sayisi: int                 # motorun koştuğu gün sayısı (D)
     olcek: Olcek = Olcek.TAM
     tohum: int = sabitler.TOHUM
+    # `ilk_alim_carpani`'nın içerik özeti (`ilk_alim_carpani_kimligi`);
+    # çarpansız (Lumoda) dünyada None. Vakalar koşu anahtarına koyar.
+    ilk_alim_carpani_kimligi: str | None = None
 
     _onbellek: dict = field(init=False, repr=False, default_factory=dict)
 
@@ -347,6 +354,17 @@ def _sku_beden_payi(urunler: pd.DataFrame, sku_option: np.ndarray) -> np.ndarray
     return ham / toplam[sku_option]
 
 
+def ilk_alim_carpani_kimligi(carpan: Mapping[str, float] | None) -> str | None:
+    """Çarpan sözlüğünün içerik özeti: `option_id`'ye göre sıralı
+    `option_id=değer` satırlarının (değer `repr(float)`, satırlar yeni
+    satırla ayrılır, UTF-8) sha256'sı. Sözlüğün sırasından bağımsızdır;
+    `None` ve boş sözlük → None."""
+    if not carpan:
+        return None
+    satirlar = "\n".join(f"{k}={float(carpan[k])!r}" for k in sorted(carpan))
+    return hashlib.sha256(satirlar.encode("utf-8")).hexdigest()
+
+
 # ---------------------------------------------------------------------------
 # dunya_kur
 # ---------------------------------------------------------------------------
@@ -358,6 +376,7 @@ def dunya_kur(
     tohum: int = sabitler.TOHUM,
     ilk_alim_orani: float = 1.0,
     ilk_alim_sezonu: str = "AW25",
+    ilk_alim_carpani: Mapping[str, float] | None = None,
 ) -> Dunya:
     """Dünyayı kurar (bkz. modül docstring'i: akış tablosu, montaj sırası).
 
@@ -377,9 +396,23 @@ def dunya_kur(
     `tedarikci_id` ve `kapasite_sezon_adet` sütunlarıdır (kapasite alıcının
     bildiği bilgidir; gecikme, hatalı oran, maliyet çarpanı sızmaz); kendi çocuk üretecini (`tedarikci_secimi`) alır, bu yüzden
     başka bir politika diğer bileşenlerin çekilişlerini değiştirmez.
+
+    `ilk_alim_carpani` (`option_id` → değer ≥ 0; varsayılan None): option
+    başına ilk alım çarpanı (SKU rasyonalizasyonu: kesilen option 0, kalan
+    ≥ 1). İlk alım ve ilk siparişler önce bugünkü çekilişlerle (Lumoda)
+    kurulur, sonra `plan.ilk_alim_olcekle` ile ölçeklenir: çarpanı 0 olan
+    option hiç mal almaz (sipariş yok, MOQ'ya yükseltilmez), öbür option'ların
+    sapması ve hatalısı değişmez. Tedarikçi seçimi, kapasite ve plan
+    tabloları Lumoda'nın alımıyla kurulur (sabit). None ve boş sözlük
+    hiçbir aritmetiği değiştirmez (yayımlanan v4 bayt bayt aynı);
+    `Dunya.ilk_alim_carpani_kimligi` çarpanın içerik özetidir.
     """
     if not ilk_alim_orani > 0:
         raise ValueError(f"ilk_alim_orani > 0 olmalı: {ilk_alim_orani}")
+    if ilk_alim_carpani is not None and len(ilk_alim_carpani) == 0:
+        ilk_alim_carpani = None
+    if ilk_alim_carpani is not None:
+        carpan_degerlerini_dogrula(ilk_alim_carpani)
     rng = akislar(tohum)
 
     # --- Tam zincir çekilişleri ----------------------------------------------
@@ -429,6 +462,13 @@ def dunya_kur(
     siparisler = ilk_siparisler(
         rng["siparis"], optionlar, urunler, alim, ted_idx, tedarikciler, gizli_ted
     )
+    # Çarpan Lumoda'nın çekilişlerinden SONRA işler (ortak rastgele sayılar);
+    # `alim` (Lumoda) plan tablolarına gider, `dunya_alim` dünyaya.
+    dunya_alim = alim
+    if ilk_alim_carpani is not None:
+        dunya_alim, siparisler = ilk_alim_olcekle(
+            alim, siparisler, optionlar, ilk_alim_carpani, urunler=urunler
+        )
 
     # --- Kampanya, esneklik --------------------------------------------------
     kampanya = kampanyalari_uret(rng["kampanya"], magazalar_tam, optionlar)
@@ -500,7 +540,7 @@ def dunya_kur(
         esneklik_hucre=_salt_okunur(eps_hucre),
         kampanya_takvimi=kamp_takvim,
         tedarikci_idx=_salt_okunur(ted_idx),
-        ilk_alim=_salt_okunur(np.asarray(alim)),
+        ilk_alim=_salt_okunur(np.asarray(dunya_alim)),
         ilk_siparisler=siparisler,
         plan_tablolari=tablolar,
         sapma_rpt=_salt_okunur(sapma_rpt),
@@ -510,4 +550,5 @@ def dunya_kur(
         gun_sayisi=D,
         olcek=olcek,
         tohum=tohum,
+        ilk_alim_carpani_kimligi=ilk_alim_carpani_kimligi(ilk_alim_carpani),
     )
