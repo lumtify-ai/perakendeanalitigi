@@ -172,8 +172,10 @@ def toplama_satiri_kucuk(toplama_emri_kucuk, teslimat_satiri_kucuk, girdi_kucuk,
 
 
 @pytest.fixture(scope="session")
-def tablolar_toplama_kucuk(toplama_emri_kucuk, toplama_satiri_kucuk, lokasyon, fizik_kucuk):
-    """`toplama_olc_cekirdek`'in okudugu yayimlanan tablolar (gelecekteki yayim adlariyla)."""
+def tablolar_toplama_kucuk(toplama_emri_kucuk, toplama_satiri_kucuk, lokasyon, fizik_kucuk,
+                           yerlesim_kucuk):
+    """`toplama_olc_cekirdek`'in okudugu yayimlanan tablolar (gelecekteki yayim adlariyla).
+    `yerlesim` goz dogrulamasinin aralik istisnasi icindir (R31)."""
     from perakende_veri.lojistik import toplama
 
     return {
@@ -183,6 +185,7 @@ def tablolar_toplama_kucuk(toplama_emri_kucuk, toplama_satiri_kucuk, lokasyon, f
         "urun_fizik": fizik_kucuk,
         "toplayici": toplama.toplayici_tablosu(),
         "vardiya": toplama.vardiya_tablosu(),
+        "yerlesim": yerlesim_kucuk,
     }
 
 

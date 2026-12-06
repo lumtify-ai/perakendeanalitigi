@@ -300,8 +300,8 @@ def test_onceki_aksamin_emri_ayni_gun_hata(plan_gun, tablolar_toplama_kucuk):
 
 @pytest.mark.veri
 def test_goz_tutarliligi(plan_gun, tablolar_toplama_kucuk):
-    """Plan gozu serbest degildir: goz toplama bolgesindedir; ayni yerlesim gununde
-    (emrin tarihi) bir urun tek gozde, bir gozde tek urun vardir."""
+    """Plan gozu serbest degildir: goz toplama bolgesindedir; ayni toplama gununde bir urun
+    tek gozde, bir gozde tek urun vardir (R31)."""
     gun, p = plan_gun
     tb = tablolar_toplama_kucuk
     lok = tb["depo_lokasyon"]
@@ -310,12 +310,10 @@ def test_goz_tutarliligi(plan_gun, tablolar_toplama_kucuk):
     x.loc[3, "lokasyon_id"] = lok.lokasyon_id[lok.bolge == "rezerv"].iloc[0]
     _hata(x, tb, gun, "toplama bolgesinde olmayan goz")
     # ayni gun iki goz: urunun bir satiri o gun bos bir toplama gozune
-    e = tb["toplama_emri"].set_index("emir_id")
-    eg = p.emir_id.map(e.tarih)
-    bugun = p[eg == gun]
+    bugun = p[p.tarih == gun]
     say = bugun.groupby("urun_id").size()
     urun = say.index[say >= 2][0]
-    dolu = set(bugun.lokasyon_id)
+    dolu = set(p.lokasyon_id)
     bos_goz = next(g for g in lok.lokasyon_id[lok.bolge == "toplama"] if g not in dolu)
     x = p.copy()
     x.loc[bugun.index[bugun.urun_id == urun][0], "lokasyon_id"] = bos_goz
@@ -323,7 +321,7 @@ def test_goz_tutarliligi(plan_gun, tablolar_toplama_kucuk):
     # ayni gozde iki urun: bir urunun butun satirlari baska bir urunun gozune
     a, b = bugun.urun_id.unique()[:2]
     x = p.copy()
-    x.loc[(eg == gun) & (p.urun_id == a), "lokasyon_id"] = bugun.lokasyon_id[bugun.urun_id == b].iloc[0]
+    x.loc[(p.tarih == gun) & (p.urun_id == a), "lokasyon_id"] = bugun.lokasyon_id[bugun.urun_id == b].iloc[0]
     _hata(x, tb, gun, "gozde ayni yerlesim gununde birden cok urun")
 
 
@@ -342,6 +340,87 @@ def test_olculen_gunun_emri_olculmeyen_gune_kacamaz(plan_gun, tablolar_toplama_k
     x.loc[tasi, "tarih"] = gun + BIR_GUN
     x.loc[tasi, "tur_no"] += 100_000
     _hata(x, tb, gun, "olculmeyen gun")
+    # D-1'in gec online emri D'nin isidir (dogal gunu D): D+1'e itilemez
+    onceki = p[(p.tarih == gun) & (p.emir_id.map(e.tarih) == gun - BIR_GUN)]
+    eid = onceki.emir_id.iloc[0]
+    x = p.copy()
+    x.loc[x.emir_id == eid, "tarih"] = gun + BIR_GUN
+    x.loc[x.emir_id == eid, "tur_no"] += 100_000
+    _hata(x, tb, gun, "olculmeyen gun")
+
+
+# --- Kaydirilan satirlar: dogal gun ve toplama gunu gozu (R29, R31) -------------
+D = pd.Timestamp("2024-03-05")  # sali
+
+
+def _kaydirma_tablolar(lokasyon, urun_b="U1", sinir=None):
+    """O-a: D, normal online (dusme 1000); O-b: D+1 (dusme 400); O-g: D, gec online (dusme
+    1330 >= son vardiya bitisi 1320). Urunler U0, `urun_b`, U2; satirdaki gozler ayri.
+    `sinir` verilirse yayimlanan yerlesim o gun yeni bir araliga gecer."""
+    lok = lokasyon[lokasyon.bolge == "toplama"].lokasyon_id.to_numpy()
+    emir = pd.DataFrame({"emir_id": ["O-a", "O-b", "O-g"], "tip": "online", "hedef": "ONL",
+                         "tarih": [D, D + BIR_GUN, D], "dusme_dk": [1000, 400, 1330],
+                         "kesim_dk": [960 + 1440] * 3})
+    satir = pd.DataFrame({"emir_id": ["O-a", "O-b", "O-g"], "urun_id": ["U0", urun_b, "U2"],
+                          "adet": 1, "lokasyon_id": [lok[0], lok[1], lok[2]]})
+    bas = [s.PENCERE[0]] + ([sinir] if sinir is not None else [])
+    yerlesim = pd.DataFrame({"urun_id": "U0", "gecerli_bas": pd.to_datetime(bas),
+                             "gecerli_bit": pd.to_datetime(bas), "lokasyon_id": lok[0]})
+    tb = {"toplama_emri": emir, "toplama_satiri": satir, "depo_lokasyon": lokasyon,
+          "urun_fizik": pd.DataFrame({"urun_id": ["U0", "U1", "U2"], "hacim_dm3": 2.0}),
+          "toplayici": pd.DataFrame({"toplayici_id": ["P0", "P1"], "toplayici_no": [0, 1]}),
+          "vardiya": pd.DataFrame({"haftanin_gunu": list(range(7)) * 2,
+                                   "vardiya": ["sabah"] * 7 + ["aksam"] * 7,
+                                   "bas_dk": [360] * 7 + [840] * 7,
+                                   "bit_dk": [840] * 7 + [1320] * 7, "kisi": 1}),
+          "yerlesim": yerlesim}
+    return lok, tb
+
+
+def _kplan(satirlar):
+    """(emir_id, urun_id, toplama gunu, goz) satirlarindan plan; her satir kendi turu."""
+    return pd.DataFrame({"tarih": [x[2] for x in satirlar], "tur_no": range(len(satirlar)),
+                         "sira": 1, "emir_id": [x[0] for x in satirlar],
+                         "urun_id": [x[1] for x in satirlar], "adet": 1,
+                         "lokasyon_id": [x[3] for x in satirlar]})
+
+
+def test_gec_online_dogal_gunu_olculurse_kacamaz(lokasyon):
+    """Final yeniden inceleme: D tarihli gec online emrin dogal toplama gunu D+1'dir.
+    D+1 olculurken D+2'ye konamaz; D+1'de gecerlidir."""
+    lok, tb = _kaydirma_tablolar(lokasyon)
+    g = gizli_gercek(0)
+    ertesi, sonraki = D + BIR_GUN, D + 2 * BIR_GUN
+    gecerli = _kplan([("O-b", "U1", ertesi, lok[1]), ("O-g", "U2", ertesi, lok[2])])
+    toplama_olc_cekirdek(gecerli, tb, g, gunler=[ertesi])
+    kacan = _kplan([("O-b", "U1", ertesi, lok[1]), ("O-g", "U2", sonraki, lok[2])])
+    with pytest.raises(ValueError, match="olculmeyen gun"):
+        toplama_olc_cekirdek(kacan, tb, g, gunler=[ertesi])
+
+
+def test_kaydirilan_satir_toplama_gunu_gozunde(lokasyon):
+    """N1: D tarihli normal online emir D+1'e kaydirilir; D+1'de baska urunun gozune
+    konamaz (motor gozu toplama gununde fiyatlar)."""
+    lok, tb = _kaydirma_tablolar(lokasyon)
+    ertesi = D + BIR_GUN
+    plan = _kplan([("O-a", "U0", ertesi, lok[0]), ("O-b", "U1", ertesi, lok[0]),
+                   ("O-g", "U2", ertesi, lok[2])])
+    with pytest.raises(ValueError, match="gozde ayni yerlesim gununde birden cok urun"):
+        toplama_olc_cekirdek(plan, tb, gizli_gercek(0))
+
+
+def test_yerlesim_degisiminde_kayan_satir_istisna(lokasyon):
+    """R31: emir tarihi ile toplama gunu farkli yerlesim araliklarindaysa kayan satir emir
+    tarihinin yerlesimiyle sinanir: U0 eski gozunde (D) ve yeni gozunde (D+1) ayni toplama
+    gununde olabilir. Aralik ayni ise (sinir yok) ayni plan reddedilir."""
+    ertesi = D + BIR_GUN
+    lok, tb = _kaydirma_tablolar(lokasyon, urun_b="U0", sinir=ertesi)
+    plan = _kplan([("O-a", "U0", ertesi, lok[0]), ("O-b", "U0", ertesi, lok[1]),
+                   ("O-g", "U2", ertesi, lok[2])])
+    toplama_olc_cekirdek(plan, tb, gizli_gercek(0))
+    lok, tb = _kaydirma_tablolar(lokasyon, urun_b="U0")
+    with pytest.raises(ValueError, match="urun ayni yerlesim gununde birden cok gozde"):
+        toplama_olc_cekirdek(plan, tb, gizli_gercek(0))
 
 
 @pytest.mark.veri

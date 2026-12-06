@@ -129,10 +129,12 @@ Geçerli bir plan (motor bunları reddeder ya da sayar):
   `pencere_ihlali` yalnız rotalı teslimatlardandır (payda `teslimat`, parsiyel sayısı
   `parsiyel_teslimat`). Geç kalan mağazayı parsiyele itmek payı paydayı küçülterek
   yükseltir, bedeli TL'dedir; karşılaştırmada payda da yazılmalı.
-- **Toplama**: göz toplama bölgesindedir; aynı yerleşim gününde (emrin tarihi) bir ürün
-  tek gözde, bir gözde tek ürün vardır. Göz hacmi sınanmaz.
-- **Toplama**: `gunler` verilirse ölçülen günün emri ölçülmeyen bir günde toplanamaz.
-  İstisna, kesim kuralının ertesi güne kaydırdığı geç online emirlerdir.
+- **Toplama**: göz toplama bölgesindedir; aynı toplama gününde bir ürün tek gözde, bir
+  gözde tek ürün vardır (motor gözü toplama gününde fiyatlar). İstisna: yerleşimin
+  değiştiği güne kayan satır, emir tarihinin yerleşimiyle sınanır. Göz hacmi sınanmaz.
+- **Toplama**: `gunler` verilirse doğal toplama günü ölçülen gün olan satır ölçülmeyen bir
+  günde toplanamaz. Doğal gün emrin tarihidir; son vardiyadan sonra düşen online emrinki
+  ertesi gündür (D-1'in geç emirleri D'nin işidir).
 - **İade**: rafa dağıtım Lumoda'nın yayımlanan yerleşimine göredir. Bir yerleşim
   yönteminin iade dağıtımına etkisi ancak `veri.tablolar["yerlesim"]` değiştirilerek
   ölçülür.
