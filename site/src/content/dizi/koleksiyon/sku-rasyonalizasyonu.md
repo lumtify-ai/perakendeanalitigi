@@ -7,6 +7,7 @@ ozet: >-
   sorar ve koleksiyonu daraltmanın neyi kazandırıp neyi kaybettirdiğini
   ölçer.
 algoritmalar: [sku-rasyonalizasyonu]
+# Demo JSON'u gelince (Görev 9) true olur.
 demo: false
 ---
 

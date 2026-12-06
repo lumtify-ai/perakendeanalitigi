@@ -1,4 +1,5 @@
 ---
+aramaBasligi: SKU rasyonalizasyonu nedir? Koleksiyonu daraltmak
 tanim: >-
   Koleksiyon geliştirme, bir sezonda hangi option'ların satışa çıkacağını
   belirleyen aşamadır. Hangi tasarımların üretileceği, hangilerinin
@@ -15,4 +16,4 @@ bölündükçe küçülür.
 Bu karar çoğu zaman option düzeyinde verilir ve en zoru, kesilecek option'ın
 satışına ne olacağını önceden bilmemektir. Satışın bir kısmı komşu option'a
 geçebilir, bir kısmı hiç gerçekleşmeyebilir. Koleksiyonu daraltmanın değeri
-bu iki payın oranına bağlıdır.
+bu payın yanı sıra kesilen option'ın kendi satışının ne getireceğine de bağlıdır.
