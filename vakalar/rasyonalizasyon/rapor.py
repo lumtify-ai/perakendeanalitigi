@@ -27,8 +27,10 @@ Bölümler (`BOLUMLER`, bu sırayla; plan Görev 8, spec §4, §5, §8):
     TEŞHİS       kesen koşular: kesilenlerin talebi, ikameyle geçen, kalıcı kayıp, MOQ fazlası, kalan alış, markdown TL,
                  bulunabilirlik, istenen ↔ verilen ek ilk alım (Ruling R3)
     DERİNLİK     `kural` %5 / %10 / %20 (MANŞET biçiminde; ayrıştırma)
-    SAHNE        hikâyenin iki option'ı (kural keser, model taşır; biri komşuya geçer, biri kaybolur; Ruling R24) ve
-                 sezon başına aday listesi; havuz kural koşusunun teşhisiyle denetlenir (`cikti/hikaye.json`)
+    SAHNE        hikâyenin iki option'ı (kural keser, model taşır; biri komşuya geçer, biri kardeşi kesilmeden
+                 kaybolur; Ruling R24), sezon başına Collection talep ÷ plan tabanı (KÂHİNLER'in ΣD, Σq'su ve option
+                 medyanı) ve aday listesi; havuz kural koşusunun teşhisiyle denetlenir (`cikti/hikaye.json`). Yol 0
+                 kural koşusunun ölçülen farkı yalnız option hesabını sınar; manşet MANŞET'teki yol medyanıdır
     DEMO         demo alt kategorisinin kol × sezon kartları (`demo_kartlari`; `senaryolar.py` site dosyasına taşır;
                  Ruling R25)
     SINIRLAR     ölçümün varsayımları (R16, R17, modelin bilinen eğilimleri, spec §8 hedef dışı); "geçiş kestirimi düşük"
@@ -908,7 +910,55 @@ def _kural_kaydi(v: Veri, z: str) -> tuple[dict, set, set]:
     return r, set(r["kesilen"]), set(R(v, 0, "model", z)["kesilen"])
 
 
-def _aday_denetimi(v: Veri, z: str, r: dict, pay_h: float, ek: list) -> None:
+def _medyan_terimleri(ciftler: list) -> list[tuple[int, int]]:
+    """Talep ÷ plan medyanının terimleri: oranlara göre sıralı çiftlerin ortadaki biri (tek) ya da ikisi (çift)."""
+    sirali = sorted(((int(d), int(p)) for d, p in ciftler), key=lambda c: (c[0] / c[1], c))
+    n = len(sirali)
+    return sirali[n // 2: n // 2 + 1] if n % 2 else sirali[n // 2 - 1: n // 2 + 1]
+
+
+def _collection(v: Veri, z: str) -> dict:
+    c = H(v)["adaylar"][z].get("collection")
+    if c is None:
+        raise Eksik(f"hikaye.json adaylar {z} collection")
+    return c
+
+
+def _taban_medyani(c: dict) -> tuple[list, float]:
+    """(medyanın terimleri, medyan iki ondalıklı basıldığı gibi)."""
+    terim = _medyan_terimleri(c["ciftler"])
+    return terim, yuv(sum(d / p for d, p in terim) / len(terim), 2)
+
+
+def _taban_bolumu(v: Veri, z: str, ek: list) -> float:
+    """Sezonun Collection tabanı (hikaye.collection_tabani): toplamlar, oran ve medyan basılan terimlerden; döner: medyan
+    (iki ondalıklı, basıldığı gibi)."""
+    c = _collection(v, z)
+    ciftler = c["ciftler"]
+    terim, med = _taban_medyani(c)
+    oran = yuv(bolum(c["toplam_talep"], c["toplam_plan"]), 2)
+    terim_metni = " ve ".join(f"{s(d)} ÷ {s(p)}" for d, p in terim)
+    print(f"  Collection tabanı (Lumoda dünyası, {s(c['n'])} option): Σ talep {s(c['toplam_talep'])} ÷ Σ plan "
+          f"{s(c['toplam_plan'])} = {s(oran, 2)}; option başına talep ÷ plan medyanı {s(med, 2)} (ortadaki "
+          f"{'oran' if len(terim) == 1 else 'iki oranın ortalaması'}: {terim_metni})")
+    if v.olcek == "tam":
+        ek.append((f"SAHNE {z}: Collection tabanı kapsamdaki {ADAY_SAYISI} option", c["n"] == ADAY_SAYISI))
+    ek.append((f"SAHNE {z}: Collection tabanının toplamları çiftlerden",
+               c["n"] == len(ciftler) and c["toplam_talep"] == sum(d for d, _ in ciftler)
+               and c["toplam_plan"] == sum(p for _, p in ciftler) and all(p > 0 for _, p in ciftler)))
+    ek.append((f"SAHNE {z}: Collection medyanı çiftlerden yeniden hesaplanan",
+               _yakin(statistics.median(d / p for d, p in ciftler), c["medyan_oran"])
+               and _yakin(sum(d / p for d, p in terim) / len(terim), c["medyan_oran"])))
+    k = AK(v, "kahinler", "0", z)
+    if k is None:
+        print(f"  [eksik: analiz.json kahinler 0 {z}: Collection tabanı KÂHİNLER'in ΣD ve Σq'suyla karşılaştırılmadı]")
+    else:
+        ek.append((f"SAHNE {z}: Collection tabanı KÂHİNLER'in yol 0 ΣD ve Σq'su (aynı kaynak)",
+                   (c["n"], c["toplam_talep"], c["toplam_plan"]) == (k["n"], k["toplam_d"], k["toplam_q"])))
+    return med
+
+
+def _aday_denetimi(v: Veri, z: str, r: dict, pay_h: float, medyan: float, ek: list) -> None:
     """Bir aday satırının sözleşmesi (hikaye.py modül notu): dengeler, ders süzgeci, yön, kural keser model taşır."""
     _, kural_kes, model_kes = _kural_kaydi(v, z)
     o = r["option_id"]
@@ -916,21 +966,31 @@ def _aday_denetimi(v: Veri, z: str, r: dict, pay_h: float, ek: list) -> None:
     ek.append((f"SAHNE {z} {o}: kesilince talep = geçen + kaybolan",
                r["kesilince_talep"] == r["ikameyle_gecen"] + r["kalici_kayip"]))
     ek.append((f"SAHNE {z} {o}: kural kesti, model taşıdı", o in kural_kes and o not in model_kes and r["model_tasir"]))
-    ek.append((f"SAHNE {z} {o}: ders (talep > plan, katkı farkı < 0)",
-               r["gercek_talep"] > r["plan_adet"] and r["katki_farki"] < 0))
+    ek.append((f"SAHNE {z} {o}: ders (talep ÷ plan > Collection medyanı, katkı farkı < 0)",
+               r["plan_adet"] > 0 and bolum(r["gercek_talep"], r["plan_adet"]) > medyan and r["katki_farki"] < 0
+               and yuv(bolum(r["gercek_talep"], r["plan_adet"]), 2) > medyan))
     ek.append((f"SAHNE {z} {o}: ikame değeri = geçen × komşu birim brüt kâr; katkı farkı = ikame − Lumoda katkısı",
                _yakin(r["ikame_degeri"], r["ikameyle_gecen"] * r["komsu_marj"])
                and _yakin(r["katki_farki"], r["ikame_degeri"] - r["lumoda_katki"])))
     ek.append((f"SAHNE {z} {o}: yön ({r['yon']}) ikame payının havuza göre yeri",
                pay is not None and (pay > pay_h if r["yon"] == "gecen" else pay < pay_h)))
+    ek.append((f"SAHNE {z} {o}: grup (Lumoda) = kural dünyasındaki komşular + kural'ın da kestiği",
+               r["grup_option"] == r["komsu_option"] + r["ayni_grupta_kesilen"]
+               and r["ayni_grupta_kesilen"] <= len(kural_kes) - 1))
+    if r["yon"] == "kaybolan":
+        ek.append((f"SAHNE {z} {o}: kaybolan adayın grubundan kural başka option kesmedi",
+                   r["ayni_grupta_kesilen"] == 0))
 
 
 def _aday_tablosu(satirlar: list[dict]) -> None:
-    _tablo(["yön", "sıra", "option", "alt kategori", "segment", "plan", "talep", "talep ÷ plan", "ikame payı",
-            "katkı farkı (TL)"],
+    _tablo(["yön", "sıra", "option", "alt kategori", "segment", "plan", "talep", "talep ÷ plan", "kesilince talep",
+            "komşuya geçen", "ikame payı", "gruptaki öbür option", "kural'ın da kestiği", "Lumoda katkısı (TL)",
+            "komşu birim brüt kâr (TL)", "ikame değeri (TL)", "option hesabı: katkı farkı (TL)"],
            [[ROL_ADLARI[r["yon"]], str(r["sira"]), r["option_id"], r["alt_kategori"], r["fiyat_segmenti"],
              s(r["plan_adet"]), s(r["gercek_talep"]), s(bolum(r["gercek_talep"], r["plan_adet"]), 2),
-             yd(100 * bolum(r["ikameyle_gecen"], r["kesilince_talep"]), 2),
+             s(r["kesilince_talep"]), s(r["ikameyle_gecen"]),
+             yd(100 * bolum(r["ikameyle_gecen"], r["kesilince_talep"]), 2), s(r["grup_option"]),
+             s(r["ayni_grupta_kesilen"]), s(r["lumoda_katki"]), s(r["komsu_marj"], 2), s(r["ikame_degeri"]),
              isaretli(fark(r["lumoda_katki"], r["ikame_degeri"], 0))] for r in satirlar])
 
 
@@ -938,47 +998,71 @@ def sahne_bolumu(v: Veri, ek: list) -> None:
     h = H(v)
     sz, ad = h["sahne"], h["adaylar"]
     z = sz["sezon"]
+    for zz in SEZONLAR:
+        if ad.get(zz) is None:
+            raise Eksik(f"hikaye.json adaylar {zz}")
+        hv = ad[zz]["havuz"]
+        if hv["model_tasidi"] != hv["kesilen"]:
+            raise Eksik(f"SAHNE {zz}: 'model kural'ın bütün kesimlerini taşır (R13)' ölçümle tutmuyor: kural "
+                        f"{hv['kesilen']} kesti, model {hv['model_tasidi']} taşıdı")
     print("Sahne (Ruling R24; rasyonalizasyon/hikaye.py): yol 0 (yayımlanan veri). Havuz: kural'ın kestiği option'lar "
-          "(model hepsini taşır, R13). Ders süzgeci: talep (Lumoda dünyasında, pencere) > plan adedi ve option hesabıyla "
-          "katkı farkı < 0. Yön: ikame payı (komşuya geçen ÷ kesilince talep) havuzunkinden büyükse komşuya geçen, "
-          "küçükse kaybolan; sahne iki yönün başıdır.")
-    print("Option hesabı (ölçüm değil; manşet her zaman koşunun ölçülen farkı): katkı farkı = ikame değeri − Lumoda "
-          "katkısı; Lumoda katkısı = option'ın spec §5 katkısı Lumoda dünyasında; ikame değeri = komşuya geçen × komşu "
-          "grubun birim brüt kârı (aynı alt kategori ve fiyat segmenti, kesilmeyen option'lar, kural dünyası).")
+          "(model hepsini taşır, R13; iki sezonda ölçüldü). Ders süzgeci: talep (Lumoda dünyasında, pencere) ÷ plan "
+          "adedi sezonun Collection medyanının üstünde (plana göre kuyrukta, talebi Collection'ın ortasının üstünde) "
+          "ve option hesabıyla katkı farkı < 0. Yön: ikame payı (komşuya geçen ÷ kesilince talep) havuzunkinden "
+          "büyükse komşuya geçen, küçükse kaybolan; kaybolan aday ayrıca grubunda (aynı alt kategori ve fiyat "
+          "segmenti) kural'ın başka option kesmediği option'dır. Sahne, iki yönde de adayı olan ilk sezonun iki "
+          "yönünün başıdır.")
+    print("Option hesabı (ölçüm değil): katkı farkı = ikame değeri − Lumoda katkısı; Lumoda katkısı = option'ın spec §5 "
+          "katkısı Lumoda dünyasında; ikame değeri = komşuya geçen × komşu grubun birim brüt kârı (aynı alt kategori "
+          "ve fiyat segmenti, kesilmeyen option'lar, kural dünyası). Toplamının yanında yol 0 kural koşusunun ölçülen "
+          "farkı basılır; o fark yalnız option hesabını sınar. Manşet MANŞET'teki yol medyanıdır.")
     havuz_z = ad[z]["havuz"]
     pay_h = bolum(havuz_z["ikameyle_gecen"], havuz_z["kesilince_talep"])
     alt(f"sahne · {SEZON_ADLARI[z]} [{z}]: iki option yan yana (havuzun ikame payı {yd(100 * pay_h, 2)})")
+    med_z = _taban_medyani(_collection(v, z))[1]
     ikisi = [("gecen", sz["gecen"]), ("kaybolan", sz["kaybolan"])]
-    _tablo(["rol", "option", "ad", "alt kategori", "segment", "plan", "talep", "talep ÷ plan", "kesilince talep",
-            "komşuya geçen", "kaybolan", "ikame payı"],
+    _tablo(["rol", "option", "ad", "alt kategori", "segment", "plan", "talep", "talep ÷ plan",
+            "Collection medyanı", "kesilince talep", "komşuya geçen", "kaybolan", "ikame payı"],
            [[ROL_ADLARI[rol], r["option_id"], r["ad"], r["alt_kategori"], r["fiyat_segmenti"], s(r["plan_adet"]),
-             s(r["gercek_talep"]), s(bolum(r["gercek_talep"], r["plan_adet"]), 2), s(r["kesilince_talep"]),
-             s(r["ikameyle_gecen"]), s(r["kalici_kayip"]), yd(100 * bolum(r["ikameyle_gecen"], r["kesilince_talep"]), 2)]
+             s(r["gercek_talep"]), s(bolum(r["gercek_talep"], r["plan_adet"]), 2), s(med_z, 2),
+             s(r["kesilince_talep"]), s(r["ikameyle_gecen"]), s(r["kalici_kayip"]),
+             yd(100 * bolum(r["ikameyle_gecen"], r["kesilince_talep"]), 2)]
             for rol, r in ikisi])
-    _tablo(["rol", "option", "Lumoda katkısı (TL)", "komşu option", "komşu satış (adet)", "komşu birim brüt kâr (TL)",
-            "ikame değeri (TL)", "katkı farkı (TL)"],
-           [[ROL_ADLARI[rol], r["option_id"], s(r["lumoda_katki"]), s(r["komsu_option"]), s(r["komsu_adet"]),
-             s(r["komsu_marj"], 2), s(r["ikame_degeri"]), isaretli(fark(r["lumoda_katki"], r["ikame_degeri"], 0))]
+    _tablo(["rol", "option", "gruptaki öbür option (Lumoda)", "kural'ın da kestiği", "kural dünyasında komşu",
+            "komşu satış (adet)", "komşu birim brüt kâr (TL)", "Lumoda katkısı (TL)", "ikame değeri (TL)",
+            "option hesabı: katkı farkı (TL)"],
+           [[ROL_ADLARI[rol], r["option_id"], s(r["grup_option"]), s(r["ayni_grupta_kesilen"]), s(r["komsu_option"]),
+             s(r["komsu_adet"]), s(r["komsu_marj"], 2), s(r["lumoda_katki"]), s(r["ikame_degeri"]),
+             isaretli(fark(r["lumoda_katki"], r["ikame_degeri"], 0))]
             for rol, r in ikisi])
+    for rol, r in ikisi:
+        kardes = ("kardeşi de kesildi: grubundan kural " + s(r["ayni_grupta_kesilen"]) + " option daha kesti"
+                  if r["ayni_grupta_kesilen"] else "grubundan kural başka option kesmedi")
+        print(f"  {ROL_ADLARI[rol]} · {r['option_id']}: grubunda (alt kategori, fiyat segmenti) Lumoda dünyasında "
+              f"kendisinden başka {s(r['grup_option'])} option vardı; {kardes}, kural dünyasında {s(r['komsu_option'])} komşu kaldı")
     for rol, r in ikisi:
         bas = next((x for x in ad[z]["satirlar"] if x["yon"] == rol and x["sira"] == 1), None)
         ek.append((f"SAHNE: {ROL_ADLARI[rol]} option aday listesinin başı", bas == r and r["yon"] == rol))
+    ek.append((f"SAHNE: sahne sezonu iki yönde de adayı olan ilk sezon ({z})",
+               z == next(zz for zz in SEZONLAR if all(any(x["yon"] == y for x in ad[zz]["satirlar"])
+                                                          for y in hikaye_modulu.YONLER))))
     for zz in SEZONLAR:
-        a = ad.get(zz)
-        if a is None:
-            raise Eksik(f"hikaye.json adaylar {zz}")
+        a = ad[zz]
         hv = a["havuz"]
         kr, kural_kes, model_kes = _kural_kaydi(v, zz)
         t = kr["teshis"]
         alt(f"adaylar · {SEZON_ADLARI[zz]} [{zz}], yön başına en çok {s(hikaye_modulu.ADAY_SAYISI)}")
-        print(f"  kural {s(hv['kesilen'])} option kesti, model bunların {s(hv['model_tasidi'])}'ini taşıdı; dersi taşıyan "
-              f"{s(hv['ders_tasiyan'])}. Kesilenlerin plan adedi {s(hv['plan_adet'])}, Lumoda dünyasında talebi "
-              f"{s(hv['gercek_talep'])} (÷ plan {s(bolum(hv['gercek_talep'], hv['plan_adet']), 2)}); kesilince talebi "
-              f"{s(hv['kesilince_talep'])} = komşuya geçen {s(hv['ikameyle_gecen'])} + kaybolan {s(hv['kalici_kayip'])} "
-              f"(ikame payı {yd(100 * bolum(hv['ikameyle_gecen'], hv['kesilince_talep']), 2)})")
-        print(f"  option hesaplarının toplamı {isaretli(hv['katki_farki'])} TL; koşunun ölçülen katkı farkı "
-              f"{isaretli(a['olculen_katki_farki'])} TL (aradaki {isaretli(fark(hv['katki_farki'], a['olculen_katki_farki'], 0))} "
-              "TL option hesabının görmediği etkilerdir, option'lara bölünmez)")
+        med = _taban_bolumu(v, zz, ek)
+        print(f"  kural {s(hv['kesilen'])} option kesti; model bunlardan {s(hv['model_tasidi'])} option taşıdı; dersi "
+              f"taşıyan {s(hv['ders_tasiyan'])}. Kesilenlerin plan adedi {s(hv['plan_adet'])}, Lumoda dünyasında "
+              f"talebi {s(hv['gercek_talep'])} (÷ plan {s(bolum(hv['gercek_talep'], hv['plan_adet']), 2)}); kesilince "
+              f"talebi {s(hv['kesilince_talep'])} = komşuya geçen {s(hv['ikameyle_gecen'])} + kaybolan "
+              f"{s(hv['kalici_kayip'])} (ikame payı {yd(100 * bolum(hv['ikameyle_gecen'], hv['kesilince_talep']), 2)})")
+        print(f"  option hesaplarının toplamı {isaretli(hv['katki_farki'])} TL; yol 0 kural koşusunun ölçülen katkı "
+              f"farkı {isaretli(a['olculen_katki_farki'])} TL (aradaki "
+              f"{isaretli(fark(hv['katki_farki'], a['olculen_katki_farki'], 0))} TL option hesabının görmediği "
+              "etkilerdir, option'lara bölünmez). Bu ölçülen fark yalnız option hesabını sınar; manşet MANŞET'teki yol "
+              "medyanıdır.")
         _aday_tablosu(a["satirlar"])
         ek.append((f"SAHNE {zz}: havuz = kural koşusunun teşhisi (sayı, plan, talep, geçen, kayıp)",
                    hv["kesilen"] == t["kesilen_sayi"] == len(kural_kes) and hv["plan_adet"] == t["kesilen_plan_adet"]
@@ -987,16 +1071,18 @@ def sahne_bolumu(v: Veri, ek: list) -> None:
                    and hv["kalici_kayip"] == t["kalici_kayip"]))
         ek.append((f"SAHNE {zz}: model'in taşıdığı = kural'ın kestikleri − model'in kestikleri",
                    hv["model_tasidi"] == len(kural_kes - model_kes)))
+        ek.append((f"SAHNE {zz}: model kural'ın bütün kesimlerini taşır (R13)",
+                   hv["model_tasidi"] == hv["kesilen"] and not (kural_kes & model_kes)))
         ek.append((f"SAHNE {zz}: ölçülen fark = koşunun katki_fark'ı", _yakin(a["olculen_katki_farki"], kr["katki_fark"])))
         pay_zz = bolum(hv["ikameyle_gecen"], hv["kesilince_talep"])
         for r in a["satirlar"]:
-            _aday_denetimi(v, zz, r, pay_zz, ek)
+            _aday_denetimi(v, zz, r, pay_zz, med, ek)
 
 
 DEMO_KARTLARI = {"kesilen_option": 0, "tasinan_option": 0, "kesilen_plan_adet": 0, "kesilen_talep_adet": 0,
                  "komsuya_gecen_adet": 0, "kaybolan_talep_adet": 0, "alt_katki_farki_mtl": 2}
-DEMO_BASLIKLARI = ["kesilen", "taşınan", "kesilenlerin planı", "kesilenlerin talebi", "komşuya geçen", "kaybolan",
-                   "alt kategori farkı (M TL)"]
+DEMO_BASLIKLARI = ["kesilen", "taşınan", "kesilenlerin planı", "kesilenlere gelen talep", "komşuya geçen",
+                   "kaybolan", "alt kategori farkı (M TL)"]
 
 
 def demo_kartlari(h: dict) -> dict:
@@ -1020,8 +1106,11 @@ def demo_bolumu(v: Veri, ek: list) -> None:
     h = H(v)
     d = h["demo"]
     ak = d["alt_kategori"]
+    if ak != h["sahne"]["kaybolan"]["alt_kategori"]:
+        raise Eksik(f"DEMO: alt kategori ({ak}) sahnenin kaybolan option'ınınki değil "
+                    f"({h['sahne']['kaybolan']['alt_kategori']})")
     print(f"Demo (Ruling R25): {ak} option'ları (sahnenin kaybolan option'ının alt kategorisi), yol 0, kol × sezon. "
-          "Kartlar site dosyasına (`senaryolar.py`) bu tablodan taşınır (rapor.demo_kartlari). Kesilenlerin talebi kol "
+          "Kartlar site dosyasına (`senaryolar.py`) bu tablodan taşınır (rapor.demo_kartlari). Kesilenlere gelen talep kol "
           "dünyasındadır (= komşuya geçen + kaybolan). Alt kategori katkısı: spec §5 katkısının alt kategoriye düşeni "
           "(bütün line'lar ve sezonlar; ikame alt kategori içinde kalır); fark = kol − Lumoda, basılan iki ondalıklı "
           "katkılardan.")

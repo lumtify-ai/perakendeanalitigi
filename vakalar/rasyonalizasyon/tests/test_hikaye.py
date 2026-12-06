@@ -2,8 +2,10 @@
 
 1. **Ölçüm.** `katki_tablosu` spec §5 katkısının SKU'ya bölünmüşüdür (toplamı `olcutler.katki`); `option_tablosu`
    kesilen option başına plan, talep, ikame ve katkı farkı (oyuncak koşularla elle hesap).
-2. **Seçim.** `adaylar` dersi taşımayanı süzer ve iki yönde sıralar; `sahne_sec` iki yönün başını alır. Sahnedeki iki
-   option'ın ikame payı havuzun payının iki yanındadır (`test_sahne_dersi_tasir`).
+2. **Seçim.** `adaylar` dersi taşımayanı (talep ÷ plan Collection medyanının altında, kesmek kazandırıyor, model de
+   kesiyor) ve kardeşi de kesilen kaybolanı süzer, iki yönde sıralar; `sahne_sec` iki yönün başını alır, `sahne_kur`
+   iki yönde de adayı olan ilk sezonu. Sahnedeki iki option'ın ikame payı havuzun payının iki yanındadır, kaybolanın
+   grubundan kural başka option kesmemiştir (`test_sahne_dersi_tasir`).
 3. **Demo.** Demo dosyasının her değeri raporun DEMO bölümünün bastığı hücredir (`test_demo_degerleri_rapordan`):
    ikisi de `rapor.demo_kartlari`'ndan gelir. Gerçek çıktılar varsa (`cikti/` git dışı) aynı denetim onlarda da.
 """
@@ -53,6 +55,8 @@ def test_option_tablosu_elle():
     assert r["ikame_degeri"] == pytest.approx(100.0)
     assert r["katki_farki"] == pytest.approx(6150.0)
     assert r["model_tasir"]
+    # grup (Mont, orta): Lumoda dünyasında C2; kural başka option kesmedi → kural dünyasında da C2 (komşu 1)
+    assert (r["grup_option"], r["ayni_grupta_kesilen"]) == (1, 0)
     assert not hikaye.option_tablosu(lumoda(), kes_c1(), ["C1"], "AW24", model_kesilen=["C1"])["model_tasir"].any()
     with pytest.raises(ValueError):
         hikaye.option_tablosu(lumoda(), kes_c1(), ["X1"], "AW24")
@@ -63,10 +67,11 @@ def test_option_tablosu_elle():
 # ---------------------------------------------------------------------------
 
 
-def _satir(o, plan, talep, kesilince, gecen, farki, *, tasir=True, alt="Kemer", seg="orta"):
+def _satir(o, plan, talep, kesilince, gecen, farki, *, tasir=True, alt="Kemer", seg="orta", kardes=0):
     return {"option_id": o, "ad": f"{o} ad", "alt_kategori": alt, "fiyat_segmenti": seg, "plan_adet": plan,
             "gercek_talep": talep, "kesilince_talep": kesilince, "ikameyle_gecen": gecen,
-            "kalici_kayip": kesilince - gecen, "lumoda_katki": 1_000.0 - farki, "komsu_option": 3, "komsu_adet": 50,
+            "kalici_kayip": kesilince - gecen, "lumoda_katki": 1_000.0 - farki, "grup_option": 3 + kardes,
+            "ayni_grupta_kesilen": kardes, "komsu_option": 3, "komsu_adet": 50,
             "komsu_marj": 0.0, "ikame_degeri": 1_000.0, "katki_farki": float(farki), "model_tasir": tasir}
 
 
@@ -101,28 +106,76 @@ def test_aday_siralamasi():
     assert list(b["option_id"]) == ["D", "C"]
 
 
+def test_ders_collection_medyanina_gore():
+    """Talep ÷ plan eşiği Collection medyanıdır: medyan 3,5'ken A (3), D (2), H (3) düşer; B (4) ve C (8) kalır."""
+    a = hikaye.adaylar(_tablo(), n=5, medyan=3.5)
+    assert list(a["option_id"]) == ["C", "B"]
+    assert hikaye.havuz(_tablo(), 3.5)["ders_tasiyan"] == 2
+    # eşit oran süzgeçten geçmez (kesin büyük)
+    assert "A" not in set(hikaye.adaylar(_tablo(), medyan=3.0)["option_id"])
+
+
+def test_kardesi_kesilen_kaybolan_aday_degil():
+    """Kaybolan yönde grubundan kural'ın başka option kestiği option aday olmaz (düşük payı ortak kesimin sonucu);
+    geçen yönde kesilen kardeş adaylığı bozmaz."""
+    t = _tablo()
+    t.loc[t["option_id"] == "C", ["ayni_grupta_kesilen", "grup_option"]] = [1, 4]
+    t.loc[t["option_id"] == "D", ["ayni_grupta_kesilen", "grup_option"]] = [2, 5]
+    a = hikaye.adaylar(t, n=5)
+    assert list(a.loc[a["yon"] == "kaybolan", "option_id"]) == ["B", "H"]
+    assert list(a.loc[a["yon"] == "gecen", "option_id"]) == ["D", "A"]
+    assert (a["grup_option"] == a["komsu_option"] + a["ayni_grupta_kesilen"]).all()
+
+
+def test_sahne_sezonu_iki_yonlu_ilk_sezon():
+    """Sahne, iki yönde de adayı olan ilk oyun sezonundadır: kış sezonunda bütün kaybolanların kardeşi kesildiyse yaz."""
+    kis = _tablo()
+    kis.loc[kis["option_id"].isin(["B", "C", "H"]), ["ayni_grupta_kesilen", "grup_option"]] = [1, 4]
+    taban = {"medyan_oran": 1.0}
+    z, gecen, kaybolan = hikaye.sahne_kur({"AW24": kis, "SS25": _tablo()}, {"AW24": taban, "SS25": taban})
+    assert (z, gecen["option_id"], kaybolan["option_id"]) == ("SS25", "D", "C")
+    assert hikaye.sahne_kur({"AW24": _tablo(), "SS25": kis}, {"AW24": taban, "SS25": taban})[0] == "AW24"
+    with pytest.raises(ValueError, match="sahne"):
+        hikaye.sahne_kur({"AW24": kis}, {"AW24": taban})
+
+
+def test_collection_tabani_oyuncak():
+    """Collection tabanı: toplamlar çiftlerin toplamı, medyan oranların medyanı; çiftler hakem'in talep ve planı."""
+    c = hikaye.collection_tabani(lumoda(), "AW24")
+    assert c["n"] == len(c["ciftler"]) > 0
+    assert c["toplam_talep"] == sum(d for d, _ in c["ciftler"])
+    assert c["toplam_plan"] == sum(p for _, p in c["ciftler"])
+    assert c["medyan_oran"] == pytest.approx(pd.Series([d / p for d, p in c["ciftler"]]).median())
+    assert [19, 100] in c["ciftler"]                                       # C1 (test_option_tablosu_elle)
+
+
 def test_sahne_dersi_tasir():
-    """Sahnenin iki option'ı dersi taşır: ikisi de plana göre zayıf ama talepte değil (talep > plan), ikisinde de kesmek
-    kaybettirir, model ikisini de taşır; ikame payları havuzun payının iki yanında (biri komşuya geçer, biri kaybolur).
-    Gerçek `cikti/hikaye.json` varsa onda da."""
+    """Sahnenin iki option'ı dersi taşır: ikisi de plana göre kuyrukta ama talebi Collection'ın ortasının üstünde
+    (talep ÷ plan > sezonun Collection medyanı), ikisinde de kesmek kaybettirir, model ikisini de taşır; ikame payları
+    havuzun payının iki yanında (biri komşuya geçer, biri kaybolur); kaybolanın grubundan kural başka option kesmedi
+    (düşük payı kendi komşuluğunun, ortak kesimin değil). Gerçek `cikti/hikaye.json` varsa onda da."""
     a = hikaye.adaylar(_tablo())
     gecen, kaybolan = hikaye.sahne_sec(a)
     assert (gecen["option_id"], kaybolan["option_id"]) == ("D", "C")
-    _ders(gecen, kaybolan, hikaye.havuz(_tablo())["ikame_payi"])
+    _ders(gecen, kaybolan, hikaye.havuz(_tablo())["ikame_payi"], 1.0)
     with pytest.raises(ValueError, match="kaybolan"):
         hikaye.sahne_sec(a[a["yon"] == "gecen"])
     if HIKAYE_JSON.is_file():
         h = json.loads(HIKAYE_JSON.read_text(encoding="utf-8"))
         sz = h["sahne"]
-        _ders(sz["gecen"], sz["kaybolan"], h["adaylar"][sz["sezon"]]["havuz"]["ikame_payi"])
+        a = h["adaylar"][sz["sezon"]]
+        _ders(sz["gecen"], sz["kaybolan"], a["havuz"]["ikame_payi"], a["collection"]["medyan_oran"])
+        assert h["demo"]["alt_kategori"] == sz["kaybolan"]["alt_kategori"]
 
 
-def _ders(gecen, kaybolan, havuz_payi):
+def _ders(gecen, kaybolan, havuz_payi, medyan):
     for r in (gecen, kaybolan):
-        assert r["gercek_talep"] > r["plan_adet"] and r["katki_farki"] < 0 and r["model_tasir"]
+        assert r["gercek_talep"] / r["plan_adet"] > medyan and r["katki_farki"] < 0 and r["model_tasir"]
         assert r["kesilince_talep"] == r["ikameyle_gecen"] + r["kalici_kayip"]
+        assert r["grup_option"] == r["komsu_option"] + r["ayni_grupta_kesilen"]
     pay = lambda r: r["ikameyle_gecen"] / r["kesilince_talep"]  # noqa: E731
     assert pay(gecen) > havuz_payi > pay(kaybolan)
+    assert kaybolan["ayni_grupta_kesilen"] == 0
 
 
 # ---------------------------------------------------------------------------
@@ -163,6 +216,17 @@ def test_sahne_bolumu_basar(tmp_path):
         assert r["option_id"] in m
         assert rapor.s(r["plan_adet"]) in m and rapor.s(r["gercek_talep"]) in m
     assert "kış sezonu [AW24]" in m
+    # Collection tabanı basılan terimlerle: Σ ve medyanın ortadaki iki oranı (sahte: 12.619 ÷ 7.297 ikisi de)
+    assert "Σ talep 2.650.000 ÷ Σ plan 1.532.340 = 1,73" in m
+    assert "medyanı 1,73 (ortadaki iki oranın ortalaması: 12.619 ÷ 7.297 ve 12.619 ÷ 7.297)" in m
+    # kardeş durumu her iki option için yazılır (sahte: geçen option'ın kardeşi kesildi, kaybolanınki değil)
+    assert "kardeşi de kesildi: grubundan kural 1 option daha kesti" in m
+    assert "grubundan kural başka option kesmedi" in m
+    assert "manşet MANŞET'teki yol medyanıdır" in m and "koşunun ölçülen katkı farkı" not in m
+    # aday tablosu işlenenleri basar (I4)
+    for baslik in ("kesilince talep", "komşuya geçen", "Lumoda katkısı (TL)", "ikame değeri (TL)",
+                   "option hesabı: katkı farkı (TL)", "kural'ın da kestiği"):
+        assert baslik in m
 
 
 @pytest.mark.parametrize("boz", [
@@ -172,7 +236,14 @@ def test_sahne_bolumu_basar(tmp_path):
     lambda h: h["demo"]["sezonlar"]["SS25"]["kollar"]["kural"].__setitem__("kesilen", []),
     lambda h: h["demo"]["sezonlar"]["AW24"]["kollar"]["model"].__setitem__("alt_katki", 1.0),
     lambda h: h["demo"]["sezonlar"]["AW24"]["kollar"]["kural"].__setitem__("kalici_kayip", 0),
-], ids=["satir_dengesi", "havuz_teshis", "sahne_aday", "demo_kesilen", "demo_ayni_kosu", "demo_dengesi"])
+    lambda h: h["adaylar"]["SS25"]["collection"].__setitem__("toplam_talep", 2_650_001),
+    lambda h: h["adaylar"]["AW24"]["collection"].__setitem__("medyan_oran", 1.5),
+    lambda h: [r.update(ayni_grupta_kesilen=1, grup_option=r["grup_option"] + 1)
+               for r in (h["sahne"]["kaybolan"], h["adaylar"]["AW24"]["satirlar"][-1])],
+    lambda h: h["sahne"]["gecen"].__setitem__("grup_option", h["sahne"]["gecen"]["grup_option"] + 1),
+    lambda h: h["sahne"].__setitem__("sezon", "SS25"),
+], ids=["satir_dengesi", "havuz_teshis", "sahne_aday", "demo_kesilen", "demo_ayni_kosu", "demo_dengesi",
+        "collection_toplami", "collection_medyani", "kaybolan_kardesi", "grup_uzlasmasi", "sahne_sezonu"])
 def test_bozulan_hikaye_yakalanir(tmp_path, capsys, boz):
     g = sahte_rapor.girdiler()
     boz(g["hikaye"])
@@ -190,6 +261,21 @@ def test_eski_hikaye_reddedilir(tmp_path, boz, mesaj):
     boz(g["hikaye"])
     with pytest.raises(rapor.Eksik, match=mesaj):
         rapor.hazirla(**sahte_rapor.yaz(tmp_path, g))
+
+
+@pytest.mark.parametrize("boz,mesaj", [
+    (lambda h: h["adaylar"]["SS25"]["havuz"].__setitem__("model_tasidi", h["adaylar"]["SS25"]["havuz"]["kesilen"] - 1),
+     "model kural'ın bütün kesimlerini taşır"),
+    (lambda h: h["demo"].__setitem__("alt_kategori", "Çanta"), "DEMO: alt kategori"),
+], ids=["model_hepsini_tasir", "demo_alt_kategori"])
+def test_olcumsuz_iddia_eksik(tmp_path, capsys, boz, mesaj):
+    """Metnin iddiası ölçümle tutmazsa bölüm basılmaz, `Eksik` (I3): "model hepsini taşır" ve "sahnenin kaybolan
+    option'ının alt kategorisi"."""
+    g = sahte_rapor.girdiler()
+    boz(g["hikaye"])
+    v = rapor.hazirla(**sahte_rapor.yaz(tmp_path, g))
+    assert rapor.tamponla(lambda: rapor.govde(v)) == (1, "")
+    assert mesaj in capsys.readouterr().err
 
 
 # ---------------------------------------------------------------------------

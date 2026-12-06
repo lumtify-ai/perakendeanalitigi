@@ -192,7 +192,8 @@ def analiz_kaydi(o: dict) -> dict:
 def _option_tablosu(kesilen: list[str]) -> pd.DataFrame:
     """`hikaye.option_tablosu`'nun sahtesi: toplamları `_teshis(len(kesilen))` ile aynı (plan 969, Lumoda talebi 2.353,
     kesilince talep 1.530 option başına; geçen toplamı round(0,155 × talep)). İlk option payı havuzun üstünde
-    (geçen yön), ikincisi sıfır (kaybolan yön); ilk 10 option Kemer, kalanı Çanta."""
+    (geçen yön), ikincisi sıfır (kaybolan yön; grubundan kural başka option kesmez); ilk 10 option Kemer, kalanı
+    Çanta. Grup sayıları uzlaşır: grup_option = komsu_option + ayni_grupta_kesilen."""
     n = len(kesilen)
     t = _teshis(n, 0.0)
     gecen = [600, 0] + [0] * (n - 2)
@@ -203,10 +204,11 @@ def _option_tablosu(kesilen: list[str]) -> pd.DataFrame:
     for i, o in enumerate(kesilen):
         marj = 10.0
         ikame = gecen[i] * marj
+        ayni = 0 if i == 1 else 1
         satir.append({"option_id": o, "ad": "Sahte Model Siyah", "alt_kategori": "Kemer" if i < 10 else "Çanta",
-                      "fiyat_segmenti": "orta", "plan_adet": 969, "gercek_talep": 2_353, "kesilince_talep": 1_530,
+                      "fiyat_segmenti": "premium" if i == 1 else "orta", "plan_adet": 969, "gercek_talep": 2_353, "kesilince_talep": 1_530,
                       "ikameyle_gecen": gecen[i], "kalici_kayip": 1_530 - gecen[i], "lumoda_katki": ikame + 10_000.0 + i,
-                      "komsu_option": 3, "komsu_adet": 400, "komsu_marj": marj, "ikame_degeri": ikame,
+                      "grup_option": 3 + ayni, "ayni_grupta_kesilen": ayni, "komsu_option": 3, "komsu_adet": 400, "komsu_marj": marj, "ikame_degeri": ikame,
                       "katki_farki": -(10_000.0 + i), "model_tasir": True})
     return pd.DataFrame(satir, columns=hikaye.SUTUNLAR)
 
@@ -235,6 +237,14 @@ def _demo(o: dict, tablolar: dict) -> dict:
     return {"alt_kategori": "Kemer", "kollar": list(hikaye.DEMO_KOLLARI), "sezonlar": sezonlar}
 
 
+def collection_tabani() -> dict:
+    """`hikaye.collection_tabani`'nın sahtesi: analiz'in yol 0 ΣD ve Σq'su (2.650.000, 1.532.340), 210 çift; medyan
+    12.619 ÷ 7.297 ≈ 1,73 (kesilenlerin 2.353 ÷ 969 ≈ 2,43'ünün altında)."""
+    ciftler = [[12_619, 7_297]] * (ADAY - 1) + [[12_629, 7_267]]
+    return {"n": ADAY, "toplam_talep": sum(d for d, _ in ciftler), "toplam_plan": sum(p for _, p in ciftler),
+            "medyan_oran": 12_619 / 7_297, "ciftler": ciftler}
+
+
 def hikaye_kaydi(o: dict) -> dict:
     """`hikaye.kayit` ile kurulur (yapı gerçek kayıtla aynı); kural koşularının teşhisiyle tutarlı."""
     kos = o["kosular"]
@@ -242,7 +252,7 @@ def hikaye_kaydi(o: dict) -> dict:
     adlar = ["lumoda"] + [f"{k}_{z}" for z in rapor.SEZONLAR for k in ("kural", "model", "kahin_talep", "kahin_pay")]
     return hikaye.kayit(kod=HIKAYE, lumoda_anahtar=kos["lumoda"]["anahtar"],
                         kosu_anahtarlari={a: kos[a]["anahtar"] for a in adlar}, tablolar=tablolar,
-                        olculen={z: kos[f"kural_{z}"]["katki_fark"] for z in rapor.SEZONLAR},
+                        tabanlar={z: collection_tabani() for z in rapor.SEZONLAR}, olculen={z: kos[f"kural_{z}"]["katki_fark"] for z in rapor.SEZONLAR},
                         demo=_demo(o, tablolar))
 
 

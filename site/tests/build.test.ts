@@ -726,7 +726,7 @@ describe('Koleksiyonu Daraltmak dizisi', () => {
       'Kesilen option',
       'Taşınan option',
       'Kesilenlerin plan adedi',
-      'Kesilenlerin talebi (adet)',
+      'Kesilenlere gelen talep (adet)',
       "Komşu option'a geçen talep (adet)",
       'Kaybolan talep (adet)',
       "Alt kategorinin katkı farkı, Lumoda'ya göre (milyon TL)",

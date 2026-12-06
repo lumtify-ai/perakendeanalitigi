@@ -1,9 +1,9 @@
 {
- "surum": "d5ad29c76d2a",
+ "surum": "15abbb2d82d8",
  "parametreler": [
   {
    "ad": "kol",
-   "etiket": "Kemer option'larında yöntem",
+   "etiket": "Şal option'larında yöntem",
    "degerler": [
     "lumoda",
     "kural",
@@ -13,7 +13,7 @@
    ],
    "deger_etiketleri": {
     "lumoda": "Lumoda'nın planı: hiçbirini kesmez",
-    "kural": "kural: plana göre en alttaki %10'u keser",
+    "kural": "kural: zincirde plana göre en alttaki %10'u keser",
     "model": "model: taşırsam ve kesersem hesabı",
     "kahin_talep": "kâhin: gerçek talebi bilir",
     "kahin_pay": "kâhin: komşuya geçen payı bilir"
@@ -36,7 +36,7 @@
   "lumoda|kis": {
    "ozet": {
     "kesilen_option": 0,
-    "tasinan_option": 5,
+    "tasinan_option": 16,
     "kesilen_plan_adet": 0,
     "kesilen_talep_adet": 0,
     "komsuya_gecen_adet": 0,
@@ -48,7 +48,7 @@
   "lumoda|yaz": {
    "ozet": {
     "kesilen_option": 0,
-    "tasinan_option": 6,
+    "tasinan_option": 1,
     "kesilen_plan_adet": 0,
     "kesilen_talep_adet": 0,
     "komsuya_gecen_adet": 0,
@@ -59,32 +59,32 @@
   },
   "kural|kis": {
    "ozet": {
-    "kesilen_option": 5,
-    "tasinan_option": 0,
-    "kesilen_plan_adet": 4800,
-    "kesilen_talep_adet": 9498,
-    "komsuya_gecen_adet": 445,
-    "kaybolan_talep_adet": 9053,
-    "alt_katki_farki_mtl": -1.53
+    "kesilen_option": 4,
+    "tasinan_option": 12,
+    "kesilen_plan_adet": 3840,
+    "kesilen_talep_adet": 5984,
+    "komsuya_gecen_adet": 1319,
+    "kaybolan_talep_adet": 4665,
+    "alt_katki_farki_mtl": -0.56
    },
    "satirlar": []
   },
   "kural|yaz": {
    "ozet": {
-    "kesilen_option": 6,
+    "kesilen_option": 1,
     "tasinan_option": 0,
-    "kesilen_plan_adet": 5680,
-    "kesilen_talep_adet": 9872,
-    "komsuya_gecen_adet": 2364,
-    "kaybolan_talep_adet": 7508,
-    "alt_katki_farki_mtl": -0.8
+    "kesilen_plan_adet": 400,
+    "kesilen_talep_adet": 870,
+    "komsuya_gecen_adet": 39,
+    "kaybolan_talep_adet": 831,
+    "alt_katki_farki_mtl": -0.25
    },
    "satirlar": []
   },
   "model|kis": {
    "ozet": {
     "kesilen_option": 0,
-    "tasinan_option": 5,
+    "tasinan_option": 16,
     "kesilen_plan_adet": 0,
     "kesilen_talep_adet": 0,
     "komsuya_gecen_adet": 0,
@@ -96,7 +96,7 @@
   "model|yaz": {
    "ozet": {
     "kesilen_option": 0,
-    "tasinan_option": 6,
+    "tasinan_option": 1,
     "kesilen_plan_adet": 0,
     "kesilen_talep_adet": 0,
     "komsuya_gecen_adet": 0,
@@ -108,7 +108,7 @@
   "kahin_talep|kis": {
    "ozet": {
     "kesilen_option": 0,
-    "tasinan_option": 5,
+    "tasinan_option": 16,
     "kesilen_plan_adet": 0,
     "kesilen_talep_adet": 0,
     "komsuya_gecen_adet": 0,
@@ -120,7 +120,7 @@
   "kahin_talep|yaz": {
    "ozet": {
     "kesilen_option": 0,
-    "tasinan_option": 6,
+    "tasinan_option": 1,
     "kesilen_plan_adet": 0,
     "kesilen_talep_adet": 0,
     "komsuya_gecen_adet": 0,
@@ -132,7 +132,7 @@
   "kahin_pay|kis": {
    "ozet": {
     "kesilen_option": 0,
-    "tasinan_option": 5,
+    "tasinan_option": 16,
     "kesilen_plan_adet": 0,
     "kesilen_talep_adet": 0,
     "komsuya_gecen_adet": 0,
@@ -144,7 +144,7 @@
   "kahin_pay|yaz": {
    "ozet": {
     "kesilen_option": 0,
-    "tasinan_option": 6,
+    "tasinan_option": 1,
     "kesilen_plan_adet": 0,
     "kesilen_talep_adet": 0,
     "komsuya_gecen_adet": 0,

@@ -38,7 +38,7 @@ SEZON_KODLARI = {"kis": "AW24", "yaz": "SS25"}
 SEZON_ETIKETLERI = {"kis": "kış sezonu", "yaz": "yaz sezonu"}
 KOL_ETIKETLERI = {
     "lumoda": "Lumoda'nın planı: hiçbirini kesmez",
-    "kural": "kural: plana göre en alttaki %10'u keser",
+    "kural": "kural: zincirde plana göre en alttaki %10'u keser",
     "model": "model: taşırsam ve kesersem hesabı",
     "kahin_talep": "kâhin: gerçek talebi bilir",
     "kahin_pay": "kâhin: komşuya geçen payı bilir",

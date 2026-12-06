@@ -6,6 +6,8 @@ option'lar; sahne Banu'nun toplantısında iki option'ı yan yana koyar.
     havuz(tablo)                                  saf: kesilenlerin toplamları ve ikame payı
     adaylar(tablo, n=5)                           saf: dersi taşıyan adaylar, iki yönde sıralı
     sahne_sec(aday)                               saf: sahnenin iki option'ı (iki yönün başı)
+    collection_tabani(lum, sezon)                 sezonun Collection talep ÷ plan tabanı (toplam, medyan, çiftler)
+    sahne_sezonu(adaylar), sahne_kur(...)         saf: iki yönde adayı olan ilk sezon ve sahnesi
     sahne_adaylari(sezon, n=5, kaynak=None)       gerçek koşulardan aday listesi (yol 0)
     demo_olcumu(kaynak, alt_kategori, sezon)      demo alt kategorisinin kol başına ham ölçümü
     hikaye_kaydi(kaynak=None)                     `cikti/hikaye.json`'un içeriği
@@ -35,6 +37,11 @@ pencere `[bas, bit)` içinde `brut = satış geliri − satılan adet × alış`
     kesilince_talep   kol dünyasında aynı option'ın pencere talebi = ikameyle_gecen + kalici_kayip
                       (`olcutler.kesilen_tablosu`; kesilen option'a markdown uygulanmaz, Ruling R16: talebi düşebilir)
     lumoda_katki      option'ın Lumoda dünyasındaki katkısı (`katki_tablosu`, option toplamı): kesince kaybolan
+    grup_option       aynı (alt kategori, fiyat segmenti) grubunun öbür option'ları (bütün line'lar ve sezonlar):
+                      Lumoda dünyasında pencerede satışı olan ya da kolun da kestiği option sayısı
+    ayni_grupta_kesilen  bunlardan kolun da kestiği (kesilen kardeş); `grup_option − ayni_grupta_kesilen` kesimden
+                      sonra grupta kalan option'dır. Kardeşi de kesilen option'ın talebi gidecek yer bulamaz: düşük
+                      ikame payı option'ın değil, ortak kesimin sonucudur
     komsu_*           kol dünyasında aynı (alt kategori, fiyat segmenti) grubunun kesilmeyen option'ları (bütün
                       line'lar ve sezonlar; ikame bu gruba gider, spec §2): satışı olan option sayısı, net satış adedi,
                       birim brüt kâr (Σ brut ÷ Σ adet, kuruşa yuvarlı; satış yoksa 0)
@@ -43,17 +50,27 @@ pencere `[bas, bit)` içinde `brut = satış geliri − satılan adet × alış`
     model_tasir       option `model`'in kestikleri arasında değil
 
 `katki_farki` **option başına bir hesaptır, ölçüm değil**: komşunun ortalama marjını varsayar ve kalan option'ların
-birbirini etkilemesini görmez. Rapor bunun toplamını koşunun ölçülen katkı farkıyla yan yana basar; manşet her zaman
-ölçülen farktır.
+birbirini etkilemesini görmez. Rapor bunun toplamını yol 0 kural koşusunun ölçülen katkı farkıyla yan yana basar; o fark
+yalnız option hesabını sınar. Manşet MANŞET bölümündeki yol medyanıdır (spec §5, §8), ne bu hesap ne yol 0.
+
+**Collection tabanı** (`collection_tabani`). Oyun sezonunun bütün Collection option'larında (TAM'da 210) Lumoda
+dünyasında talep ve plan (`hakem.gercek_talep`, `hakem.ilk_alim`: KÂHİNLER'in ΣD ve Σq'su, `analiz.kahin_mekanizmasi`
+ile aynı kaynak): toplamlar, option başına talep ÷ plan medyanı ve (talep, plan) çiftleri (rapor medyanı onlardan yeniden
+hesaplar). Talep pencerenin bütün talebidir, plan yalnız ilk siparişse; "talep > plan" hemen her option'da doğrudur,
+karşılaştırma bu yüzden Collection medyanıyladır.
 
 **Aday merdiveni** (`adaylar`; İlk Sevkiyat ve Yaşam Eğrisi emsali). Havuz: kolun bütün kesimleri; havuzun ikame payı
-`Σ ikameyle_gecen ÷ Σ kesilince_talep` (TEŞHİS'in payı). Ders süzgeci: `model_tasir`, `gercek_talep > plan_adet` (plana
-göre zayıf, talepte değil) ve `katki_farki < 0` (kesmek kaybettirir). Yön: ikame payı havuzunkinden büyükse `gecen`
-(talebin büyük kısmı komşuya geçti), küçükse `kaybolan`. Sıra: `gecen` ikame payı azalan, `kaybolan` artan; eşitlikte
+`Σ ikameyle_gecen ÷ Σ kesilince_talep` (TEŞHİS'in payı). Ders süzgeci: `model_tasir`, talep ÷ plan > sezonun Collection
+medyanı (plana göre kuyrukta, talebi Collection'ın ortasının üstünde) ve `katki_farki < 0` (kesmek kaybettirir). Yön:
+ikame payı havuzunkinden büyükse `gecen` (talebinin havuzdan büyük kısmı komşuya geçti), küçükse `kaybolan`; `kaybolan`
+adayı ayrıca `ayni_grupta_kesilen == 0` ister (kardeşi kesilmediği hâlde talebi geçmeyen option: ders kesimin değil
+komşuluğun). `gecen` tarafında bu koşul yok: kesilen kardeş ikameyi yalnız azaltır, geçen option'ın dersini zayıflatmaz.
+Sıra: `gecen` ikame payı azalan, `kaybolan` artan; eşitlikte
 talep ÷ plan azalan, sonra option_id. Yön başına en çok `n`.
 
-**Sahne** (`sahne_sec`, Ruling R24). `SAHNE_SEZONU`'nun iki yönünün başı: biri talebinin havuzdan fazlası komşuya geçen,
-öbürü talebinin havuzdan azı geçen option. Ders: kuyruk plana göre zayıf görünür, talepte değildir; ikame kaybın bir
+**Sahne** (`sahne_sec`, `sahne_sezonu`; Ruling R24). İki yönde de adayı olan ilk oyun sezonunun (`OYUN_SEZONLARI`
+sırası) iki yönünün başı: biri talebinin havuzdan fazlası komşuya geçen, öbürü kardeşi kesilmediği hâlde talebinin
+havuzdan azı geçen option. Ders: kuyruk plana göre zayıf görünür, talepte değildir; ikame kaybın bir
 kısmını kurtarır, hepsini değil.
 
 **Demo** (`demo_olcumu`, Ruling R25). `DEMO_KOLLARI` × iki sezon, sahnenin `kaybolan` option'ının alt kategorisinde: kolun
@@ -83,23 +100,20 @@ from rasyonalizasyon import hakem, olcutler, sabitler, simulasyon
 CIKTI = simulasyon.PAKET_KOKU.parent / "cikti"
 LUMODA = "lumoda"
 KURAL, MODEL = "kural", "model"
-# Ruling R24: kış sezonu. İki sezonda da iki yönlü çift çıkıyor; kışta sahnenin iki option'ının plan adedi neredeyse aynı
-# (listede yan yana duranlar) ve kaybolan option'ın komşusu yok denecek kadar az (mekanizma sahnede görünür).
-SAHNE_SEZONU = "AW24"
 DEMO_KOLLARI = (LUMODA, KURAL, MODEL, "kahin_talep", "kahin_pay")
 ADAY_SAYISI = 5
 SURUM = 1
 
 SUTUNLAR = ["option_id", "ad", "alt_kategori", "fiyat_segmenti", "plan_adet", "gercek_talep", "kesilince_talep",
-            "ikameyle_gecen", "kalici_kayip", "lumoda_katki", "komsu_option", "komsu_adet", "komsu_marj",
+            "ikameyle_gecen", "kalici_kayip", "lumoda_katki", "grup_option", "ayni_grupta_kesilen", "komsu_option", "komsu_adet", "komsu_marj",
             "ikame_degeri", "katki_farki", "model_tasir"]
 # plan Görev 9'un sütunları önce; sonra yön, sıra ve hesabın parçaları
 ADAY_SUTUNLARI = ["option_id", "ad", "alt_kategori", "plan_adet", "gercek_talep", "ikameyle_gecen", "kalici_kayip",
-                  "katki_farki", "yon", "sira", "fiyat_segmenti", "kesilince_talep", "ikame_payi", "lumoda_katki",
-                  "komsu_option", "komsu_adet", "komsu_marj", "ikame_degeri", "model_tasir"]
+                  "katki_farki", "yon", "sira", "fiyat_segmenti", "kesilince_talep", "ikame_payi", "talep_plan",
+                  "lumoda_katki", "grup_option", "ayni_grupta_kesilen", "komsu_option", "komsu_adet", "komsu_marj", "ikame_degeri", "model_tasir"]
 YONLER = ("gecen", "kaybolan")
-_TAM = ("plan_adet", "gercek_talep", "kesilince_talep", "ikameyle_gecen", "kalici_kayip", "komsu_option",
-        "komsu_adet")
+_TAM = ("plan_adet", "gercek_talep", "kesilince_talep", "ikameyle_gecen", "kalici_kayip", "grup_option",
+        "ayni_grupta_kesilen", "komsu_option", "komsu_adet")
 
 
 # ---------------------------------------------------------------------------
@@ -192,8 +206,11 @@ def _adlar(k) -> pd.Series:
     """option_id → okunur ad (`model_adi renk`; tabloda yoksa option_id)."""
     u = k.tablo("urun")
     o = u["option_id"].astype(str)
-    if {"model_adi", "renk"} <= set(u.columns):
-        ad = u["model_adi"].astype(str) + " " + u["renk"].astype(str)
+    if {"model_adi", "renk", "alt_kategori"} <= set(u.columns):
+        # üreteç model adına alt kategoriyi ekler ("Geniş Kemer Kemer"): sondaki tekrar atılır
+        model = [m[: -len(a)].rstrip() if m.endswith(" " + a) and m[: -len(a)].rstrip().endswith(a) else m
+                 for m, a in zip(u["model_adi"].astype(str), u["alt_kategori"].astype(str))]
+        ad = pd.Series(model, index=u.index) + " " + u["renk"].astype(str)
     else:
         ad = o
     return pd.Series(ad.to_numpy(), index=o.to_numpy()).groupby(level=0).first()
@@ -217,6 +234,12 @@ def option_tablosu(lum, kol, kesilen, sezon: str, *, model_kesilen=(), lum_kt: p
     opt = komsu.groupby(["alt_kategori", "fiyat_segmenti", "option_id"])[["adet", "brut"]].sum().reset_index()
     grup = opt.groupby(["alt_kategori", "fiyat_segmenti"]).agg(
         komsu_option=("adet", lambda x: int((x > 0).sum())), komsu_adet=("adet", "sum"), brut=("brut", "sum"))
+    lum_opt = lum_kt.groupby(["alt_kategori", "fiyat_segmenti", "option_id"])["adet"].sum().reset_index()
+    satan = lum_opt[lum_opt["adet"] > 0]
+    grup_uye = {g: set(x["option_id"]) for g, x in satan.groupby(["alt_kategori", "fiyat_segmenti"])}
+    kes_grup = {}
+    for o in kes:
+        kes_grup.setdefault((str(oi.at[o, "alt_kategori"]), str(oi.at[o, "fiyat_segmenti"])), set()).add(o)
     adlar = _adlar(lum)
     satir = []
     for o in kes:
@@ -227,12 +250,14 @@ def option_tablosu(lum, kol, kesilen, sezon: str, *, model_kesilen=(), lum_kt: p
         gecen = int(kt.at[o, "ikameye_giden"])
         ikame = gecen * marj
         lkatki = float(lk.get(o, 0.0))
+        kardes = kes_grup[(ak, seg)] - {o}
+        grup_n = len((grup_uye.get((ak, seg), set()) | kardes) - {o})
         satir.append({
             "option_id": o, "ad": str(adlar.get(o, o)), "alt_kategori": ak, "fiyat_segmenti": seg,
             "plan_adet": int(plan.get(o, 0)), "gercek_talep": int(talep.get(o, 0)),
             "kesilince_talep": int(kt.at[o, "talep"]), "ikameyle_gecen": gecen,
             "kalici_kayip": int(kt.at[o, "kalici_kayip"]), "lumoda_katki": lkatki,
-            "komsu_option": int(g["komsu_option"]) if g is not None else 0, "komsu_adet": komsu_adet,
+            "grup_option": grup_n, "ayni_grupta_kesilen": len(kardes), "komsu_option": int(g["komsu_option"]) if g is not None else 0, "komsu_adet": komsu_adet,
             "komsu_marj": marj, "ikame_degeri": ikame, "katki_farki": ikame - lkatki,
             "model_tasir": o not in set(map(str, model_kesilen))})
     return pd.DataFrame(satir, columns=SUTUNLAR)
@@ -247,9 +272,9 @@ def _pay(gecen, talep) -> float:
     return float(gecen) / float(talep) if talep else 0.0
 
 
-def havuz(tablo: pd.DataFrame) -> dict:
+def havuz(tablo: pd.DataFrame, medyan: float = 1.0) -> dict:
     """Kolun bütün kesimlerinin toplamları (TEŞHİS'le aynı nicelikler) ve ikame payı (modül notu)."""
-    ders = _ders_maskesi(tablo)
+    ders = _ders_maskesi(tablo, medyan)
     t = {c: int(tablo[c].sum()) for c in ("plan_adet", "gercek_talep", "kesilince_talep", "ikameyle_gecen",
                                           "kalici_kayip")}
     return {"kesilen": len(tablo), "model_tasidi": int(tablo["model_tasir"].sum()), "ders_tasiyan": int(ders.sum()),
@@ -257,19 +282,23 @@ def havuz(tablo: pd.DataFrame) -> dict:
             "katki_farki": float(tablo["katki_farki"].sum())}
 
 
-def _ders_maskesi(tablo: pd.DataFrame) -> pd.Series:
-    return (tablo["model_tasir"].astype(bool) & (tablo["gercek_talep"] > tablo["plan_adet"])
-            & (tablo["katki_farki"] < 0))
+def _ders_maskesi(tablo: pd.DataFrame, medyan: float = 1.0) -> pd.Series:
+    """model taşır ∧ talep ÷ plan > `medyan` (Collection medyanı; 1: talep > plan) ∧ katkı farkı < 0."""
+    return (tablo["model_tasir"].astype(bool) & (tablo["plan_adet"] > 0)
+            & (tablo["gercek_talep"] > medyan * tablo["plan_adet"]) & (tablo["katki_farki"] < 0))
 
 
-def adaylar(tablo: pd.DataFrame, n: int = ADAY_SAYISI) -> pd.DataFrame:
-    """Dersi taşıyan adaylar, iki yönde sıralı, yön başına en çok `n` (modül notu; `ADAY_SUTUNLARI`)."""
+def adaylar(tablo: pd.DataFrame, n: int = ADAY_SAYISI, medyan: float = 1.0) -> pd.DataFrame:
+    """Dersi taşıyan adaylar, iki yönde sıralı, yön başına en çok `n` (modül notu; `ADAY_SUTUNLARI`). `medyan`:
+    sezonun Collection talep ÷ plan medyanı (`collection_tabani`)."""
     pay_h = havuz(tablo)["ikame_payi"]
-    t = tablo[_ders_maskesi(tablo)].copy()
+    t = tablo[_ders_maskesi(tablo, medyan)].copy()
     t["ikame_payi"] = [_pay(g, d) for g, d in zip(t["ikameyle_gecen"], t["kesilince_talep"])]
     t["talep_plan"] = t["gercek_talep"] / t["plan_adet"].where(t["plan_adet"] > 0)
     parca = []
-    for yon, maske, artan in (("gecen", t["ikame_payi"] > pay_h, False), ("kaybolan", t["ikame_payi"] < pay_h, True)):
+    yonler = (("gecen", t["ikame_payi"] > pay_h, False),
+              ("kaybolan", (t["ikame_payi"] < pay_h) & (t["ayni_grupta_kesilen"] == 0), True))
+    for yon, maske, artan in yonler:
         p = t[maske].sort_values(["ikame_payi", "talep_plan", "option_id"], ascending=[artan, False, True]).head(n)
         parca.append(p.assign(yon=yon, sira=np.arange(1, len(p) + 1)))
     return pd.concat(parca, ignore_index=True)[ADAY_SUTUNLARI]
@@ -284,6 +313,26 @@ def sahne_sec(aday: pd.DataFrame) -> tuple[dict, dict]:
             raise ValueError(f"sahne kurulamıyor: {yon} yönünde aday yok")
         sonuc.append(_satir_dict(p.sort_values("sira").iloc[0]))
     return sonuc[0], sonuc[1]
+
+
+def sahne_sezonu(adaylar_: dict, sezonlar=sabitler.OYUN_SEZONLARI) -> str:
+    """İki yönde de adayı olan ilk sezon (Ruling R24); yoksa `ValueError`."""
+    for z in sezonlar:
+        a = adaylar_.get(z)
+        if a is not None and all((a["yon"] == y).any() for y in YONLER):
+            return z
+    raise ValueError("sahne kurulamıyor: hiçbir sezonda iki yönde aday yok")
+
+
+def collection_tabani(lum, sezon: str) -> dict:
+    """Sezonun bütün Collection option'larında Lumoda dünyasında talep ve plan (modül notu, "Collection tabanı")."""
+    D = hakem.gercek_talep(lum, sezon)
+    q = hakem.ilk_alim(lum, sezon).reindex(D.index)
+    if q.isna().any() or (q <= 0).any():
+        raise ValueError(f"{sezon}: planı olmayan Collection option'ı var")
+    return {"n": int(len(D)), "toplam_talep": int(D.sum()), "toplam_plan": int(q.sum()),
+            "medyan_oran": float((D / q).median()),
+            "ciftler": [[int(d), int(p)] for d, p in zip(D.to_numpy(), q.to_numpy())]}
 
 
 def _satir_dict(r: pd.Series) -> dict:
@@ -312,6 +361,12 @@ class _Olcum:
         self.k = kaynak
         self._kt: dict = {}
         self._ot: dict = {}
+        self._tb: dict = {}
+
+    def taban(self, sezon: str) -> dict:
+        if sezon not in self._tb:
+            self._tb[sezon] = collection_tabani(self.k.kosu(LUMODA), sezon)
+        return self._tb[sezon]
 
     def kt(self, kol: str, sezon: str) -> pd.DataFrame:
         a = self.k.anahtar(kol, sezon if kol != LUMODA else None)
@@ -330,7 +385,8 @@ class _Olcum:
 
 def sahne_adaylari(sezon: str, n: int = ADAY_SAYISI, kaynak: Kaynak | None = None) -> pd.DataFrame:
     """Yol 0'da `kural`'ın kestiği, `model`'in taşıdığı option'lardan dersi taşıyan adaylar (modül notu)."""
-    return adaylar(_Olcum(Kaynak() if kaynak is None else kaynak).ot(sezon), n)
+    o = _Olcum(Kaynak() if kaynak is None else kaynak)
+    return adaylar(o.ot(sezon), n, o.taban(sezon)["medyan_oran"])
 
 
 def demo_olcumu(olcum: _Olcum, alt_kategori: str, sezon: str) -> dict:
@@ -368,18 +424,27 @@ def kod_ozeti() -> str:
     return h.hexdigest()
 
 
-def kayit(*, kod: str, lumoda_anahtar: str, kosu_anahtarlari: dict, tablolar: dict, olculen: dict, demo: dict,
-          n: int = ADAY_SAYISI, sahne_sezonu: str = SAHNE_SEZONU) -> dict:
-    """Saf: `hikaye.json`'un içeriği. `tablolar[sezon]` = `option_tablosu` (kural), `olculen[sezon]` = kural koşusunun
-    ölçülen katkı farkı, `demo` = {alt_kategori, sezonlar: {sezon: demo_olcumu}}."""
+def sahne_kur(tablolar: dict, tabanlar: dict, n: int = ADAY_SAYISI) -> tuple[str, dict, dict]:
+    """Saf: (sezon, gecen, kaybolan) (Ruling R24)."""
+    a = {z: adaylar(t, n, tabanlar[z]["medyan_oran"]) for z, t in tablolar.items()}
+    z = sahne_sezonu(a, [x for x in sabitler.OYUN_SEZONLARI if x in a])
+    return (z, *sahne_sec(a[z]))
+
+
+def kayit(*, kod: str, lumoda_anahtar: str, kosu_anahtarlari: dict, tablolar: dict, tabanlar: dict, olculen: dict,
+          demo: dict, n: int = ADAY_SAYISI) -> dict:
+    """Saf: `hikaye.json`'un içeriği. `tablolar[sezon]` = `option_tablosu` (kural), `tabanlar[sezon]` =
+    `collection_tabani`, `olculen[sezon]` = yol 0 kural koşusunun ölçülen katkı farkı, `demo` = {alt_kategori,
+    sezonlar: {sezon: demo_olcumu}}."""
     ad = {}
     for z, t in tablolar.items():
-        a = adaylar(t, n)
-        ad[z] = {"havuz": havuz(t), "olculen_katki_farki": float(olculen[z]),
+        m = tabanlar[z]["medyan_oran"]
+        a = adaylar(t, n, m)
+        ad[z] = {"havuz": havuz(t, m), "collection": tabanlar[z], "olculen_katki_farki": float(olculen[z]),
                  "satirlar": [_satir_dict(r) for _, r in a.iterrows()]}
-    gecen, kaybolan = sahne_sec(adaylar(tablolar[sahne_sezonu], n))
+    z, gecen, kaybolan = sahne_kur(tablolar, tabanlar, n)
     return {"kod": kod, "lumoda_anahtar": lumoda_anahtar, "kosu_anahtarlari": dict(sorted(kosu_anahtarlari.items())),
-            "sahne": {"sezon": sahne_sezonu, "gecen": gecen, "kaybolan": kaybolan}, "adaylar": ad, "demo": demo}
+            "sahne": {"sezon": z, "gecen": gecen, "kaybolan": kaybolan}, "adaylar": ad, "demo": demo}
 
 
 def hikaye_kaydi(kaynak: Kaynak | None = None, sezonlar=sabitler.OYUN_SEZONLARI, n: int = ADAY_SAYISI) -> dict:
@@ -387,16 +452,15 @@ def hikaye_kaydi(kaynak: Kaynak | None = None, sezonlar=sabitler.OYUN_SEZONLARI,
     k = Kaynak() if kaynak is None else kaynak
     olcum = _Olcum(k)
     tablolar = {z: olcum.ot(z) for z in sezonlar}
-    sahne_sezonu = SAHNE_SEZONU if SAHNE_SEZONU in sezonlar else sezonlar[0]
-    _, kaybolan = sahne_sec(adaylar(tablolar[sahne_sezonu], n))
+    tabanlar = {z: olcum.taban(z) for z in sezonlar}
+    _, _, kaybolan = sahne_kur(tablolar, tabanlar, n)
     alt = kaybolan["alt_kategori"]
     demo = {"alt_kategori": alt, "kollar": list(DEMO_KOLLARI),
             "sezonlar": {z: demo_olcumu(olcum, alt, z) for z in sezonlar}}
     adlar = {LUMODA} | {k.ad(kol, z) for z in sezonlar for kol in (KURAL, MODEL, *DEMO_KOLLARI) if kol != LUMODA}
     return kayit(kod=kod_ozeti(), lumoda_anahtar=k.anahtar(LUMODA, None),
-                 kosu_anahtarlari={a: k.kayit(a)["anahtar"] for a in adlar}, tablolar=tablolar,
-                 olculen={z: k.kayit(k.ad(KURAL, z))["katki_fark"] for z in sezonlar}, demo=demo, n=n,
-                 sahne_sezonu=sahne_sezonu)
+                 kosu_anahtarlari={a: k.kayit(a)["anahtar"] for a in adlar}, tablolar=tablolar, tabanlar=tabanlar,
+                 olculen={z: k.kayit(k.ad(KURAL, z))["katki_fark"] for z in sezonlar}, demo=demo, n=n)
 
 
 def yaz(kaynak: Kaynak | None = None, yol: Path | None = None) -> Path:
