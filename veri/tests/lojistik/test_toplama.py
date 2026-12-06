@@ -299,6 +299,52 @@ def test_onceki_aksamin_emri_ayni_gun_hata(plan_gun, tablolar_toplama_kucuk):
 
 
 @pytest.mark.veri
+def test_goz_tutarliligi(plan_gun, tablolar_toplama_kucuk):
+    """Plan gozu serbest degildir: goz toplama bolgesindedir; ayni yerlesim gununde
+    (emrin tarihi) bir urun tek gozde, bir gozde tek urun vardir."""
+    gun, p = plan_gun
+    tb = tablolar_toplama_kucuk
+    lok = tb["depo_lokasyon"]
+    # rezerv goz
+    x = p.copy()
+    x.loc[3, "lokasyon_id"] = lok.lokasyon_id[lok.bolge == "rezerv"].iloc[0]
+    _hata(x, tb, gun, "toplama bolgesinde olmayan goz")
+    # ayni gun iki goz: urunun bir satiri o gun bos bir toplama gozune
+    e = tb["toplama_emri"].set_index("emir_id")
+    eg = p.emir_id.map(e.tarih)
+    bugun = p[eg == gun]
+    say = bugun.groupby("urun_id").size()
+    urun = say.index[say >= 2][0]
+    dolu = set(bugun.lokasyon_id)
+    bos_goz = next(g for g in lok.lokasyon_id[lok.bolge == "toplama"] if g not in dolu)
+    x = p.copy()
+    x.loc[bugun.index[bugun.urun_id == urun][0], "lokasyon_id"] = bos_goz
+    _hata(x, tb, gun, "urun ayni yerlesim gununde birden cok gozde")
+    # ayni gozde iki urun: bir urunun butun satirlari baska bir urunun gozune
+    a, b = bugun.urun_id.unique()[:2]
+    x = p.copy()
+    x.loc[(eg == gun) & (p.urun_id == a), "lokasyon_id"] = bugun.lokasyon_id[bugun.urun_id == b].iloc[0]
+    _hata(x, tb, gun, "gozde ayni yerlesim gununde birden cok urun")
+
+
+@pytest.mark.veri
+def test_olculen_gunun_emri_olculmeyen_gune_kacamaz(plan_gun, tablolar_toplama_kucuk):
+    """R29: `gunler` verilince olculen gunun emri olculmeyen gune itilemez (orada hicbir
+    maliyete girmezdi). Istisna Lumoda'nin kesim kuralinin zaten kaydirdigi satirlar: son
+    vardiyadan sonra dusen online emirler ertesi gun toplanir (plan_gun bunu tasir)."""
+    gun, p = plan_gun
+    tb = tablolar_toplama_kucuk
+    _olc(p, tb, gunler=[gun])  # Lumoda'nin dilimi gecer (gec online ertesi gunde)
+    e = tb["toplama_emri"].set_index("emir_id")
+    tasi = (p.tarih == gun) & (p.emir_id.map(e.tarih) == gun) & p.emir_id.str.startswith("O-")
+    assert tasi.any()
+    x = p.copy()
+    x.loc[tasi, "tarih"] = gun + BIR_GUN
+    x.loc[tasi, "tur_no"] += 100_000
+    _hata(x, tb, gun, "olculmeyen gun")
+
+
+@pytest.mark.veri
 def test_aktif_gercek_eszamanlilik(olcum_toplama_kucuk):
     """R9: her turun sikisiklik sayisi, cikan tur tablosundan yeniden hesaplanan
     gercek eszamanliliktir: baslangici kapsayan (`bas <= t < bit`) tur sayisi
@@ -509,13 +555,14 @@ def _iki_vardiya_tek_kisi(lokasyon, n_emir=2, dusme=1000):
     gun = pd.Timestamp("2024-03-05")
     lok = lokasyon[lokasyon.bolge == "toplama"].lokasyon_id.to_numpy()
     ids = [f"O-{i}" for i in range(n_emir)]
+    urun = [f"U{i}" for i in range(n_emir)]  # emir basina kendi gozunde bir urun
     tb = {
         "toplama_emri": pd.DataFrame({"emir_id": ids, "tip": "online", "hedef": "ONL",
                                       "tarih": gun, "dusme_dk": dusme, "kesim_dk": 960 + 1440}),
-        "toplama_satiri": pd.DataFrame({"emir_id": ids, "urun_id": "U1", "adet": 1,
+        "toplama_satiri": pd.DataFrame({"emir_id": ids, "urun_id": urun, "adet": 1,
                                         "lokasyon_id": [lok[(50 * i) % len(lok)] for i in range(n_emir)]}),
         "depo_lokasyon": lokasyon,
-        "urun_fizik": pd.DataFrame({"urun_id": ["U1"], "hacim_dm3": [2.0]}),
+        "urun_fizik": pd.DataFrame({"urun_id": urun, "hacim_dm3": 2.0}),
         "toplayici": pd.DataFrame({"toplayici_id": ["P0", "P1"], "toplayici_no": [0, 1]}),
         "vardiya": pd.DataFrame({"haftanin_gunu": list(range(7)) * 2,
                                  "vardiya": ["sabah"] * 7 + ["aksam"] * 7,
@@ -523,7 +570,7 @@ def _iki_vardiya_tek_kisi(lokasyon, n_emir=2, dusme=1000):
                                  "bit_dk": [840] * 7 + [1320] * 7, "kisi": 1}),
     }
     plan = pd.DataFrame({"tarih": gun, "tur_no": range(n_emir), "sira": 1, "emir_id": ids,
-                         "urun_id": "U1", "adet": 1, "lokasyon_id": tb["toplama_satiri"].lokasyon_id})
+                         "urun_id": urun, "adet": 1, "lokasyon_id": tb["toplama_satiri"].lokasyon_id})
     return plan, tb
 
 

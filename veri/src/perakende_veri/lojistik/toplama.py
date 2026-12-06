@@ -20,7 +20,11 @@ ToplamaPlani
 `pd.DataFrame`: `tarih, tur_no, sira, emir_id, urun_id, adet, lokasyon_id` ve istege
 bagli `zincir`. `tarih` is gunudur; `(tarih, tur_no)` bir turdur (gun icinde tekil),
 `sira` tur icindeki yurume sirasidir. Plan satirin gozunu da tasir: yerlesim
-yontemleri planin `lokasyon_id`'lerini degistirerek karsilastirilir.
+yontemleri planin `lokasyon_id`'lerini degistirerek karsilastirilir. Gozler bir yerlesim
+olmalidir: goz toplama bolgesindedir; ayni yerlesim gununde (emrin tarihi) bir urun tek
+gozde, bir gozde tek urun vardir (`ValueError`).
+`gunler` verilirse olculen gunun emri olculmeyen bir gunde toplanamaz (`ValueError`);
+istisna kesim kuralinin kaydirdigi gec online emirlerdir (R29).
 `zincir`: ayni zincirin turlari tek bir toplayiciya birlikte gider ve arka arkaya
 (`tur_no` sirasiyla) toplanir. Bir zincir tek bir `tarih`tedir; bir turun butun
 satirlari ayni zincirdedir. Sutun yoksa her tur kendi zinciridir (gruplama ve dalga
@@ -46,10 +50,13 @@ Yurutme modeli (gun basina olay sirali simulasyon, dakika, is gununun 00:00'ina 
      toplayici-saate girer). Vardiyasinda kimsenin baslatamadigi zincirleri (birikme)
      yalniz gunun EN GEC BITEN vardiyasinin ekibi alir: vardiya sonrasi bosalan uyesi
      kuyruktaki ilk zinciri, bosaldigi anda baslatir (mesai yedegi; hata degil, cunku
-     gizli hiz planin bilemeyecegi bir seydir). Yedek monotondur: daha yavas bir cekilis
-     ya da daha agir bir plan hicbir turu daha erken bitiremez (erken vardiyanin bos
-     kisisi birikmeyi almaz). Baslangici kendi toplayicisinin vardiya bitisinde ya da
-     sonra olan tur `mesai_disi` sayilir.
+     gizli hiz planin bilemeyecegi bir seydir). Yedek erken vardiyanin bos kisisine
+     birikmeyi vermez (R8; monoton olan yalniz bu kuraldir). Butun olcum icin "daha agir
+     plan hicbir turu daha erken bitiremez" garantisi yoktur: baslangicta fiyatlama
+     (adim 5) yerel olarak monoton degildir (biten tur sikisikligi azaltir, atama hizli
+     toplayiciya kayabilir; R10).
+     Baslangici kendi toplayicisinin vardiya bitisinde ya da sonra olan tur `mesai_disi`
+     sayilir.
   3. Turun serbest kalisi (en gec etkin dusme) gunun son vardiya bitisinden sonraysa
      plan hatalidir (`ValueError`): o tur baska gune konmalidir.
   4. Gunler bagimsizdir: her gun kadro bastan baslar; gece yarisini asan fazla mesai
@@ -450,6 +457,30 @@ def _cift(a: pd.Series, b: pd.Series) -> pd.Series:
     return a.astype(str) + "/" + b.astype(str)
 
 
+def _goz_dogrula(p: pd.DataFrame, pe: np.ndarray, pu: np.ndarray, pl: np.ndarray,
+                 b: _Baglam) -> None:
+    """Planin gozleri bir yerlesimdir (butun planda). Goz toplama bolgesindedir; ayni
+    yerlesim gununde bir urun tek gozde, bir gozde tek urun vardir. Yerlesim gunu emrin
+    tarihidir: `toplama_satiri.lokasyon_id` urunun o tarihteki gozudur, ertesi gune
+    kayan gec online emir de onceki gunun gozunu tasir (yerlesim degisen gunde ayni
+    toplama gununde bir urun iki gozde olabilir, Lumoda'nin planinda da olur)."""
+    toplama_gozu = b.lokasyon.bolge.to_numpy(object)[pl] == "toplama"
+    if not toplama_gozu.all():
+        raise ValueError(f"toplama bolgesinde olmayan goz {_ornek(p.lokasyon_id[~toplama_gozu])}")
+    eg = ((b.e_tarih[pe] - b.e_tarih.min()) // GUN).astype(np.int64)
+    L, U = len(b.lok_idx), len(b.urun_idx)
+    M = max(L, U)
+    for anahtar, deger, ileti, ornek in (
+        (eg * U + pu, pl, "urun ayni yerlesim gununde birden cok gozde", p.urun_id),
+        (eg * L + pl, pu, "gozde ayni yerlesim gununde birden cok urun", p.lokasyon_id),
+    ):
+        # tekil (anahtar, deger) ciftleri; ayni anahtar iki kez = birden cok deger
+        tekil = np.unique(anahtar * M + deger.astype(np.int64)) // M
+        cok = np.unique(tekil[1:][tekil[1:] == tekil[:-1]])
+        if len(cok):
+            raise ValueError(f"bir {ileti}: {_ornek(ornek[np.isin(anahtar, cok)])}")
+
+
 def _dogrula(plan: pd.DataFrame, b: _Baglam, gunler) -> _Olculen:
     if plan is None or len(plan) == 0:
         raise ValueError("bos plan: olculecek tur yok")
@@ -495,6 +526,7 @@ def _dogrula(plan: pd.DataFrame, b: _Baglam, gunler) -> _Olculen:
     farkli = tam["adet"] != b.s_adet[yer_k]
     if farkli.any():
         raise ValueError(f"adet toplama_satiri'ndan farkli {_ornek(p.emir_id[farkli])}")
+    _goz_dogrula(p, pe, pu, pl, b)
 
     kayma = ((tarih - b.e_tarih[pe]) // GUN).astype(np.int64)
     mag = ~b.e_online[pe]
@@ -527,6 +559,14 @@ def _dogrula(plan: pd.DataFrame, b: _Baglam, gunler) -> _Olculen:
         olcgun = np.unique(pd.to_datetime(pd.Series(list(gunler))).dt.normalize()
                            .to_numpy("datetime64[ns]"))
     olc = np.isin(tarih, olcgun)
+    # olculen gunun emri olculmeyen gune itilemez: orada hicbir maliyete girmezdi (R29).
+    # Istisna kesim kuralinin zaten kaydirdigi satirlar: son vardiya bitisinde ya da sonra
+    # dusen online emir ertesi gunun (ya da sonrasinin) isidir.
+    gec_online = b.e_online[pe] & (b.e_dusme[pe] >= b.son_bit[b.e_hg[pe]])
+    kacan = np.isin(b.e_tarih[pe], olcgun) & ~olc & ~gec_online
+    if kacan.any():
+        raise ValueError("olculen gunun emri olculmeyen gunde toplanmis (o gunu de olcun) "
+                         f"{_ornek(p.emir_id[kacan])}")
     ilgili = np.isin(b.e_tarih, olcgun)
     ilgili[pe[olc]] = True
     # olculen gunun onceki gunu son vardiya bitisinde ya da sonra dusen online emirler
@@ -606,7 +646,8 @@ def _gun_simule(gun: int, rel, yurume, arama, adet, zbas, kadro, gizli: GizliGer
                                np.tile(np.arange(G), P)).reshape(P, G).tolist()
     vb, ve = vbas.tolist(), vbit.tolist()
     son_ve = max(ve)  # mesai yedegi: bu bitisli vardiyalarin ekibi (adim 2)
-    R, WY, S, AA = rel.tolist(), (yurume / s.YURUME_HIZI).tolist(), arama.tolist(),         (adet * s.ADET_ALMA_SN).tolist()
+    R, WY = rel.tolist(), (yurume / s.YURUME_HIZI).tolist()
+    S, AA = arama.tolist(), (adet * s.ADET_ALMA_SN).tolist()
     zsin = list(zbas) + [m]
     C = len(zsin) - 1
     R0 = [R[zsin[c]] for c in range(C)]
