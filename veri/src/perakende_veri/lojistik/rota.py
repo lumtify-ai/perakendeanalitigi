@@ -457,11 +457,15 @@ def lumoda_rota_plani(
     mesafe: pd.DataFrame,
     magaza_teslim: pd.DataFrame,
     gunler: Sequence[pd.Timestamp] | None = None,
+    kaynak: str = "DEPO",
 ) -> pd.DataFrame:
     """Lumoda'nin rota plani.
 
     - Gun ve sehir basina, magazalar `magaza_id` sirasiyla. Sehirler birlesmez, pencere
-      gozetilmez. DEPO'dan yol km'si `PARSIYEL_ESIK_KM`'yi asan magaza parsiyel.
+      gozetilmez. Kaynaktan yol km'si `PARSIYEL_ESIK_KM`'yi asan magaza parsiyel.
+    - `kaynak` rotalarin ciktigi dugumdur (varsayilan Gebze, `DEPO`). Ag olcumu ayni
+      kurali aday tesisten (kaynak = tesis dugumu) uygular; `teslimat.varis_tarihi`
+      o zaman tesisin hesapladigi hedef gundur.
     - Arac tir kapasitesiyle acilir; ust tip, duraklarinin `max_arac_tipi`'lerinin en
       kucugudur. Siradaki teslimat (ust tip sinirinda) sigmazsa arac kapanir ve yuku
       tasiyan en kucuk tipe indirilir; teslimat yeni aracla baslar.
@@ -482,7 +486,7 @@ def lumoda_rota_plani(
     t = teslimat
     if gunler is not None:
         t = t[t.tarih.isin(pd.to_datetime(list(gunler)).normalize())]
-    depo = mesafe[mesafe.kaynak == "DEPO"].set_index("hedef")
+    depo = mesafe[mesafe.kaynak == kaynak].set_index("hedef")
     sehir = magaza.set_index("magaza_id").sehir
     ust = magaza_teslim.set_index("magaza_id").max_arac_tipi.map(tip_sira)
     t = t.assign(sehir=t.hedef.map(sehir), km=t.hedef.map(depo.km),
@@ -495,7 +499,7 @@ def lumoda_rota_plani(
 
     satir: list[tuple] = []
     for r in t[par].itertuples():
-        satir.append((r.tarih, -1, "DEPO", PARSIYEL, np.nan, 0, r.teslimat_id, 1.0))
+        satir.append((r.tarih, -1, kaynak, PARSIYEL, np.nan, 0, r.teslimat_id, 1.0))
 
     def sigar(yuk, u):
         return bool((yuk <= cap[u] + EPS).all())
@@ -516,7 +520,7 @@ def lumoda_rota_plani(
                 cikis = max(float(np.floor(hedef_rel * 1440 + s.LUMODA_ILK_VARIS_DK - gec)),
                             float(s.DEPO_HAZIR_DK))
                 for i, x in enumerate(a["satir"]):
-                    satir.append((tarih, rota_no, "DEPO", tipler[tip], cikis if i == 0 else np.nan,
+                    satir.append((tarih, rota_no, kaynak, tipler[tip], cikis if i == 0 else np.nan,
                                   i + 1, x["id"], x["pay"]))
                 rota_no += 1
 

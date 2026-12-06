@@ -307,3 +307,73 @@ KOLI_KAPAMA_SN = 45.0
 # tek vardiyada dort kisi (tepe gunlerde fazla mesai). Olcum zaman simulasyonu
 # yapmaz; sayi yalniz gizli hizlarin kimlere dagildigini belirler (<= MAX_ISCI).
 IADE_ISCI_SAYISI = 4
+
+# --- Ag (ag.py) -------------------------------------------------------------
+# Lumoda bugun tek depoyla calisir (spec §5): GEBZE. Ag olcumunde GEBZE her zaman
+# aciktir; dugum tablosunda ayri dugum degil, mevcut `DEPO` dugumudur.
+MEVCUT_TESIS = "GEBZE"
+# Acilis yatirimi (raf, rampa, WMS kurulumu, tadilat, ise alim) bu kadar yila bolunur:
+# raf ve tadilat ~10 yilda amorti edilir; depo kira sozlesmeleri tipik 5-10 yil.
+TESIS_OMRU_YIL = 10
+# Tesis sehrinin bolgesi (kivrim katsayisi icin). Dort sehrin de yayimlanan `magaza`
+# tablosunda magazasi var ve bolgeleri oradakiyle ayni (test esler); KUCUK olcekte
+# Izmir ve Adana magazasi olmadigi icin bolge buradan okunur. Kaynak: resmi cografi
+# bolgeler (Gebze/Kocaeli Marmara, Ankara Ic Anadolu, Izmir Ege, Adana Akdeniz).
+TESIS_BOLGE: dict[str, str] = {
+    "Gebze": "Marmara",
+    "Ankara": "İç Anadolu",
+    "İzmir": "Ege",
+    "Adana": "Akdeniz",
+}
+DEPO_TURU, AKTARMA_TURU = "depo", "aktarma"
+# tesis_id -> (sehir, enlem, boylam, tur, yillik_sabit_tl, acilis_tl,
+#              kapasite_palet_hafta, el_degistirme_tl_palet)
+# Fiyat tabani tasima sabitleriyle ayni (2025 sonu - 2026 TL); maliyet karsilastirmasi
+# tek tabanda kalsin. Bilesenler:
+# - yillik_sabit_tl = kira + yonetim kadrosu + isletme (enerji, guvenlik, sigorta, WMS
+#   lisansi, forklift kirasi). Elleclemenin iscilikle degisen kismi sabit DEGIL,
+#   el_degistirme_tl_palet'tedir (cift sayim yok).
+#   Lojistik depo kirasi (2025, m2/ay): Ankara ~150 TL (~4 USD), Izmir ~170 TL (~4,5 USD),
+#   Adana ~130 TL (~3,5 USD); Istanbul/Kocaeli'nin (~6-7 USD) altinda.
+#   Yonetim: depo muduru ~120 bin, sef ~80 bin, idari ~50 bin TL/ay (isveren maliyeti).
+# - el_degistirme_tl_palet: palet basina degisken elleclemenin isciligi ve sarfi.
+#   Depo isci saati ~240 TL (asgarinin ~1,2 kati isveren maliyeti / 180 sa, bos sure payi).
+#   depo: mal kabul + rafa koyma + magaza icin koli toplama + yukleme ~1,5 sa = 360 TL
+#     + 40 TL sarf (strec, etiket, koli bandi) = 400 TL. Gebze'de ayni is zaten yapilir;
+#     ikinci depo bunu ikinci kez yapar.
+#   aktarma: indir, magazaya ayir, yukle ~0,5 sa = 120 TL + 30 TL sarf = 150 TL
+#     (Turkiye'de 3PL aktarma tarifeleri ~150-250 TL/palet).
+# - kapasite_palet_hafta: tesisin isleyebildigi haftalik palet (rampa ve kadro). Tesis,
+#   Gebze'nin yaninda tek basina acildiginda en yakin atamayla alacagi magazalarin
+#   yayimlanan TAM haftalik palet akisinin 90. yuzdeligine gore boyutlanir, 50'ye yukari
+#   yuvarlanir (Ankara ~423 -> 450, Izmir ~152 -> 200, Adana ~368 -> 400). Tepe haftalar
+#   (sezon acilisi) fazla mesaiyle karsilanir; olcum asimi reddetmez, sayar.
+# - acilis_tl: raf (palet gozu ~3.000 TL), rampa dengeleyici, WMS/IT kurulumu, tadilat
+#   (yangin, aydinlatma, ofis, guvenlik), ise alim ve egitim. Kira depozitosu (geri doner)
+#   dahil degil.
+# Turler:
+# - ANKARA depo (brief). Sincan OSB civari (yaklasik koordinat), ~3.000 m2, ~900 palet gozu.
+#   sabit: kira 3.000 x 150 x 12 = 5,4 M + yonetim (mudur, sef, idari) 3,0 M + isletme 1,6 M
+#   = 10,0 M. acilis: raf 2,7 M + WMS/IT 1,5 M + tadilat 3,0 M + ise alim 1,3 M = 8,5 M.
+# - IZMIR aktarma: Gebze -> Izmir ana hatti (~410 km yol, ~7 sa surus) surucunun gunluk
+#   9 saatlik siniri icinde tek gecede biter: aksam yuklenen tir sabah aktarmaya varir,
+#   stok tutmaya gerek yoktur. Kemalpasa OSB civari (yaklasik), ~1.000 m2, 4 rampa.
+#   sabit: kira 1.000 x 170 x 12 = 2,04 M + yonetim (sef, idari) 1,56 M + isletme 0,6 M
+#   = 4,2 M. acilis: 4 rampa dengeleyici 1,0 M + IT/entegrasyon 0,8 M + tadilat 0,7 M
+#   + ise alim 0,3 M = 2,8 M.
+# - ADANA depo: Gebze -> Adana ana hatti (~860 km yol, ~13 sa surus) gunluk 9 saatlik
+#   surus sinirini asar; tek surucuyle 11 saatlik dinlenme ister, tek gecede aktarma
+#   olmaz. Bolgeye hizli teslim ancak stok tutan depoyla olur. Haci Sabanci OSB civari
+#   (yaklasik), ~2.700 m2, ~800 palet gozu.
+#   sabit: kira 2.700 x 130 x 12 = 4,2 M + yonetim 3,0 M + isletme 1,5 M = 8,7 M.
+#   acilis: raf 2,4 M + WMS/IT 1,5 M + tadilat 2,7 M + ise alim 1,3 M = 7,9 M.
+# - GEBZE mevcut depo: acilis 0. Sabit ve elleclemesi her senaryoda aynidir (GEBZE her
+#   zaman acik; isletmesini depo ve toplama dizileri olcer): ag olcumune 0 girer.
+#   Kapasitesi ag sorusu degildir (bugun butun akisi tasiyor): sinirsiz.
+ADAY_TESISLER: dict[str, tuple[str, float, float, str, float, float, float, float]] = {
+    "GEBZE": ("Gebze", a_sabitler.GEBZE_DEPO[0], a_sabitler.GEBZE_DEPO[1], DEPO_TURU,
+              0.0, 0.0, float("inf"), 0.0),
+    "ANKARA": ("Ankara", 39.97, 32.56, DEPO_TURU, 10_000_000.0, 8_500_000.0, 450.0, 400.0),
+    "IZMIR": ("İzmir", 38.46, 27.38, AKTARMA_TURU, 4_200_000.0, 2_800_000.0, 200.0, 150.0),
+    "ADANA": ("Adana", 36.99, 35.14, DEPO_TURU, 8_700_000.0, 7_900_000.0, 400.0, 400.0),
+}

@@ -101,7 +101,12 @@ def magaza_teslim_uret(magaza: pd.DataFrame, tohum: int = s.LOJ_TOHUM) -> pd.Dat
 
 def dugum_tablosu(magaza: pd.DataFrame, aday: pd.DataFrame | None = None) -> pd.DataFrame:
     """Depo (dugum_no 0), magazalar (`magaza_id` sirasi, ONL yok), sonra aday
-    tesisler (`tesis_id, sehir, bolge, enlem, boylam` sutunlari)."""
+    tesisler (`tesis_id, sehir, bolge, enlem, boylam` sutunlari, verildigi sirayla).
+
+    Aday tablosundaki mevcut tesis (`MEVCUT_TESIS`, Gebze) ayri dugum olmaz: `DEPO`
+    dugumudur. Adaylar magazalardan sonra geldigi icin var olan dugumlerin numarasi (gizli
+    cekilis anahtari) degismez. Aday kimligi var olan bir dugumle cakisirsa hata.
+    """
     m = magaza[magaza.magaza_id != "ONL"].sort_values("magaza_id")
     parca = [
         pd.DataFrame({
@@ -113,7 +118,13 @@ def dugum_tablosu(magaza: pd.DataFrame, aday: pd.DataFrame | None = None) -> pd.
             "bolge": m.bolge.to_numpy(), "enlem": m.enlem.to_numpy(), "boylam": m.boylam.to_numpy(),
         }),
     ]
+    if aday is not None:
+        aday = aday[aday.tesis_id != s.MEVCUT_TESIS]
     if aday is not None and len(aday):
+        var = set(parca[0].dugum_id) | set(parca[1].dugum_id)
+        cakisan = sorted(set(aday.tesis_id) & var)
+        if cakisan or aday.tesis_id.duplicated().any():
+            raise ValueError(f"aday tesis kimligi dugumle cakisiyor ya da tekrar ediyor: {cakisan}")
         parca.append(pd.DataFrame({
             "dugum_id": aday.tesis_id.to_numpy(), "tip": "aday", "sehir": aday.sehir.to_numpy(),
             "bolge": aday.bolge.to_numpy(), "enlem": aday.enlem.to_numpy(),
@@ -130,9 +141,12 @@ def mesafe_uret(dugum: pd.DataFrame) -> pd.DataFrame:
     `hava_km` buyuk cember; `km = hava_km x ortalama(KIVRIM[bolge_a], KIVRIM[bolge_b])`
     (ayni dugumde 0, farkli dugumde en az 2). `plan_dk` kamyon referans suresi:
     ilk `SEHIR_ICI_KM` HIZ_SEHIR_ICI, kalani HIZ_YOL ile; arac tipi `hiz_carpani`
-    ile boler.
+    ile boler. Bolgesi `KIVRIM`'de olmayan dugum hata verir (sessizce NaN km olmaz).
     """
     d = dugum.sort_values("dugum_no")
+    bilinmeyen = sorted(set(d.bolge) - set(s.KIVRIM))
+    if bilinmeyen:
+        raise ValueError(f"KIVRIM'de olmayan bolge: {bilinmeyen}")
     n = len(d)
     enlem, boylam = d.enlem.to_numpy(float), d.boylam.to_numpy(float)
     hava = haversine_km(enlem[:, None], boylam[:, None], enlem[None, :], boylam[None, :])

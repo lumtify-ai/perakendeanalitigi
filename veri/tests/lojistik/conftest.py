@@ -245,3 +245,34 @@ def iade_olcum_kucuk(iade_plani_kucuk, tablolar_iade_kucuk):
     from perakende_veri.lojistik.iade import iade_olc_cekirdek
 
     return iade_olc_cekirdek(iade_plani_kucuk, tablolar_iade_kucuk, gizli_gercek(0))
+
+
+# --- Ag (Gorev 10) ----------------------------------------------------------
+@pytest.fixture(scope="session")
+def dugum_ag_kucuk(girdi_kucuk):
+    from perakende_veri.lojistik.ag import aday_tesis_tablosu
+    from perakende_veri.lojistik.tasima import dugum_tablosu
+
+    return dugum_tablosu(girdi_kucuk.magaza, aday_tesis_tablosu())
+
+
+@pytest.fixture(scope="session")
+def mesafe_ag_kucuk(dugum_ag_kucuk):
+    from perakende_veri.lojistik.tasima import mesafe_uret
+
+    return mesafe_uret(dugum_ag_kucuk)
+
+
+@pytest.fixture(scope="session")
+def tablolar_ag_kucuk(tablolar_rota_kucuk, dugum_ag_kucuk, mesafe_ag_kucuk):
+    """`ag_olc_cekirdek`'in okudugu yayimlanan tablolar: rota tablolari (dugum ve mesafe
+    aday tesislerle) + `aday_tesis`, `ana_hat_tarifesi`."""
+    from perakende_veri.lojistik.ag import aday_tesis_tablosu, ana_hat_tarifesi_uret
+
+    return {
+        **tablolar_rota_kucuk,
+        "dugum": dugum_ag_kucuk,
+        "mesafe": mesafe_ag_kucuk,
+        "aday_tesis": aday_tesis_tablosu(),
+        "ana_hat_tarifesi": ana_hat_tarifesi_uret(mesafe_ag_kucuk, tablolar_rota_kucuk["arac_tipi"]),
+    }

@@ -73,6 +73,17 @@ def test_dugum_aday(girdi_kucuk):
     assert d.dugum_no.tolist() == list(range(len(d)))
 
 
+def test_mesafe_bilinmeyen_bolge_hata():
+    """Bilinmeyen bolgenin kivrim katsayisi yoktur: sessizce NaN km degil, hata."""
+    d = pd.DataFrame({
+        "dugum_id": ["DEPO", "X"], "dugum_no": [0, 1], "tip": ["depo", "aday"],
+        "sehir": ["Gebze", "X"], "bolge": ["Marmara", "Atlantis"],
+        "enlem": [40.8, 39.0], "boylam": [29.43, 33.0],
+    })
+    with pytest.raises(ValueError, match="Atlantis"):
+        mesafe_uret(d)
+
+
 def test_mesafe_ozellikleri(dugum_kucuk, mesafe_kucuk):
     mesafe = mesafe_kucuk
     n = len(dugum_kucuk)
