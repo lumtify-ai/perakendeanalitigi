@@ -282,7 +282,15 @@ def tablolar_ag_kucuk(tablolar_rota_kucuk, dugum_ag_kucuk, mesafe_ag_kucuk):
 
 # --- Katman (Gorev 11) ------------------------------------------------------
 @pytest.fixture(scope="session")
-def katman_kucuk():
+def parmak_izi_once():
+    """Katman kurulmadan once yayimlanan dosyalarin parmak izi."""
+    from perakende_veri.lojistik.girdi import yayimlanan_parmak_izi
+
+    return yayimlanan_parmak_izi()
+
+
+@pytest.fixture(scope="session")
+def katman_kucuk(parmak_izi_once):
     """`katmani_kur("kucuk")`: yayima giden tablolar (bellekte, yazilmadan once)."""
     from perakende_veri.lojistik.tablolar import katmani_kur
 

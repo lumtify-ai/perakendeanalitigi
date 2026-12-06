@@ -66,9 +66,15 @@ Notlar:
 - Parsiyel teslimatın bedeli `parsiyel_tarife` ile hesaplanır; `lumoda_rota_maliyet` yalnız
   araçlı seferlerdir.
 - Gerçekleşen tablolar yalnız sonuç taşır: dakika, metre, TL ve sayı. Hiçbir gizli çarpan
-  yazılmaz. Sürenin alt kalemleri de yazılmaz (sürüş, mola, dinlenme, boşaltma dakikası):
-  durak varışlarıyla birlikte boşaltma çarpanını ve tek tek yol trafiğini açık ederdi.
-  Bunlar ölçüm motorundan gelir.
+  sütun olarak yazılmaz. Sürenin alt kalemleri de yazılmaz (sürüş, mola, dinlenme,
+  boşaltma dakikası); bunlar ölçüm motorundan gelir. Ne açık olduğunu dürüstçe söyleyelim:
+  - Yol 0'da Lumoda'nın kendi yaşadığı sonuçlar açıktır. Örneğin ilk durağa varış,
+    o gün o yönde ilk bacağın trafiğini verir.
+  - Trafik gürültüsü yönlüdür: dönüş bacağı gidişin çekilişini paylaşmaz. Bu yüzden
+    süreden boşaltma çarpanı ayrılamaz.
+  - Tek istisna seyrektir: bölünmüş bir teslimatın aynı gün aynı mağazaya aynı saatte
+    dönen, paleti farklı iki aracı boşaltma çarpanını verir (KÜÇÜK'te 6 mağaza-gün).
+  - Yol 1–4 hakkında hiçbir tablo bilgi taşımaz.
 
 ## Lumoda'nın bugünkü kuralları
 
@@ -117,22 +123,26 @@ Motorun varsayımları (planlar bunlarla yarışır):
   değildir: sıra ve eşzamanlılık sonucu değiştirir, sonucu ölçüm söyler.
 - **İade**: işleme süresi iadenin geldiği andan atanan işçinin hızıyla ölçülür, her planda
   aynıdır. Planlar koli, kapama, yerleştirme ve rafa dağıtım yürüyüşünde ayrışır.
-- **Ağ**: dönem maliyeti ISO haftası sayısıyla yıllığa çevrilir (365 / 7 × hafta). Her
+- **Ağ**: dönem maliyeti ISO haftası sayısıyla yıllığa çevrilir (365 / (7 × hafta)). Her
   tesisin kendi filosu vardır; yayımlanan filo Gebze'nindir, aday tesisin araçları
   kiralıktır. Atama verilmeyen mağaza önce en erken teslim gününe, sonra en kısa yola göre
   bir tesise gider.
 
 `lumoda_planlari` planları her zaman tam pencerede kurar, sonra keser. İade planında
 rezerv gözü sırası ilk günden başlar; dilimden kurulan plan başka gözler seçerdi.
-`toplama_olc` gün verilmezse planın kendi tarihli emri olan günlerini ölçer: son
-vardiyadan sonra düşen online sipariş ertesi gün toplanır, yalnız bunları taşıyan gün
-(tam pencerede 2025-12-30) ölçülmez.
+`toplama_olc` gün verilmezse planın kendi tarihli emri olan günlerini ölçer. Son
+vardiyadan sonra düşen online sipariş ertesi gün toplanır; yalnız bunları taşıyan gün
+(tam pencerede 2025-12-30) ölçülmez. Ölçülmeyen plan satırları sessizce düşmez:
+sayıları `ozet["olculmeyen_satir"]`'dadır.
 
 ## Yollar ve medyan
 
 Gizli gerçeğin gürültüsü beş yolda (0–4) yeniden çekilir. Yol 0 yayımlanan dünyadır:
 Lumoda'nın planını yol 0'da ölçmek yayımlanan gerçekleşen tabloları birebir verir (test).
 Bir yöntemin sonucu tek yolda şans olabilir; manşet sayı beş yolun medyanıdır.
+`medyan` yalnız sayısal özet anahtarlarını alır (örneğin ağ ölçümündeki `acik` listesi
+düşer). Bir yolda değeri boş (NaN) olan anahtarın medyanı kalan yollardan alınır; beş
+yolda da boşsa sonuç boştur.
 
 ## Yeniden üretim
 
@@ -142,7 +152,9 @@ python -m perakende_veri.lojistik.uret            # TAM -> cikti/v4_lojistik/
 python -m perakende_veri.lojistik.uret --kucuk    # KÜÇÜK -> cikti/v4_lojistik_kucuk/
 ```
 
-`--tohum N` başka bir tohumla kurar (okurken `LojistikVeri.oku(dizin, tohum=N)`).
+`--tohum N` başka bir tohumla kurar. Çıktının yanındaki `meta.json` tohumu, katman
+sürümünü ve girdilerin parmak izini tutar; `LojistikVeri.oku` tohumu oradan alır, farklı
+bir tohum verilirse `ValueError` verir.
 `--hedef D` başka dizine yazar; yayımlanan dosyaların dizini (`cikti/v4/`,
 `cikti/v4_crm/`, `cikti/`) reddedilir. Aynı tohum aynı parquet baytlarını verir.
 Çıktı: `parquet/` (hepsi), `lumoda-v4-lojistik.duckdb` (hepsi) ve `csv/` (büyük

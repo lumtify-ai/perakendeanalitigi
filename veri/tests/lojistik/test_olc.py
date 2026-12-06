@@ -41,6 +41,9 @@ def test_lumoda_olcumu_yayimlanani_verir(veri_kucuk, lumoda_planlari_kucuk):
     pd.testing.assert_frame_equal(_sec(r.durak, "lumoda_rota_durak"), t["lumoda_rota_durak"])
     tp = toplama_olc(p["toplama"], veri_kucuk, 0)
     pd.testing.assert_frame_equal(_sec(tp.tur, "toplama_gerceklesen"), t["toplama_gerceklesen"])
+    # pencere disi tasan gun (2025-12-30) olculmez ama sessizce dusmez: sayilir
+    tasan = int((p["toplama"].tarih > pd.Timestamp("2025-12-29")).sum())
+    assert tp.ozet["olculmeyen_satir"] == tasan > 0
     ip = iade_olc(p["iade"], veri_kucuk, 0)
     pd.testing.assert_frame_equal(_sec(ip.koli, "iade_isleme_gerceklesen"),
                                   t["iade_isleme_gerceklesen"])

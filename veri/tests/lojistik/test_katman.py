@@ -1,13 +1,14 @@
 """Gorev 11: katman montaji, yayimlanan tablolar (beyaz liste) ve yazma."""
 
 import duckdb
+import numpy as np
 import pandas as pd
 import pytest
 
 from perakende_veri.lojistik.girdi import yayimlanan_parmak_izi
 from perakende_veri.lojistik.gizli import GIZLI_ADLAR
 from perakende_veri.lojistik.sabitler import CIKTI_DIZINI, DUCKDB_ADI, GIRDI_CRM, GIRDI_V4
-from perakende_veri.lojistik.tablolar import SUTUNLAR, TABLOLAR, katmani_kur
+from perakende_veri.lojistik.tablolar import SUTUNLAR, TABLOLAR
 from perakende_veri.lojistik.uret import YALNIZ_PARQUET, main, yasak_hedef, yaz
 
 BRIEF_TABLOLAR = (
@@ -46,10 +47,14 @@ def test_yasak_hedef_reddedilir(tmp_path):
              CIKTI_DIZINI.parent, GIRDI_V4]
     for h in yasak:
         assert yasak_hedef(h), h
-        with pytest.raises(SystemExit):
+        with pytest.raises(SystemExit, match="hedef reddedildi"):
             main(["--hedef", str(h)])
-        with pytest.raises(ValueError):
+        # ret tablo denetiminden once, hedef yuzunden gelir (bos sozluk baska hata verirdi)
+        with pytest.raises(ValueError, match="hedef reddedildi"):
             yaz({}, h)
+    with pytest.raises(ValueError, match="TABLOLAR sirasinda"):
+        yaz({}, tmp_path)  # serbest hedefte ayni cagri tablo denetimine takilir
+    assert not (tmp_path / "parquet").exists()
     assert yasak_hedef(CIKTI_DIZINI) is None
     assert yasak_hedef(tmp_path) is None
 
@@ -120,25 +125,133 @@ def test_duckdb_tablolari(katman_kucuk_dizin, tablolar_kucuk):
         assert (katman_kucuk_dizin / "csv" / f"{ad}.csv").exists() == (ad not in YALNIZ_PARQUET)
 
 
-@pytest.fixture(scope="module")
-def ikinci_kurulum(tmp_path_factory):
-    """Bagimsiz ikinci `katmani_kur("kucuk")` + `yaz`; oncesi ve sonrasi parmak izi."""
-    once = yayimlanan_parmak_izi()
-    dizin = tmp_path_factory.mktemp("lojistik_kucuk_2")
-    yaz(katmani_kur("kucuk"), dizin)
-    return dizin, once, yayimlanan_parmak_izi()
+def _parquet_baytlari(dizin):
+    return {ad: (dizin / "parquet" / f"{ad}.parquet").read_bytes() for ad in TABLOLAR}
 
 
 @pytest.mark.veri
-def test_belirlenimci_bayt(katman_kucuk_dizin, ikinci_kurulum):
-    dizin, _, _ = ikinci_kurulum
+def test_yazma_belirlenimci(katman_kucuk, katman_kucuk_dizin, tmp_path):
+    """Ayni tablolari ikinci kez yazmak ayni parquet baytlarini ve ayni meta.json'u verir
+    (yazma adiminda zaman damgasi ya da sira oynakligi yok)."""
+    yaz(katman_kucuk, tmp_path)
+    a, b = _parquet_baytlari(katman_kucuk_dizin), _parquet_baytlari(tmp_path)
     for ad in TABLOLAR:
-        a = (katman_kucuk_dizin / "parquet" / f"{ad}.parquet").read_bytes()
-        b = (dizin / "parquet" / f"{ad}.parquet").read_bytes()
-        assert a == b, ad
+        assert a[ad] == b[ad], ad
+    assert (katman_kucuk_dizin / "meta.json").read_bytes() == (tmp_path / "meta.json").read_bytes()
 
 
 @pytest.mark.veri
-def test_yazma_yayimlanana_dokunmaz(ikinci_kurulum):
-    _, once, sonra = ikinci_kurulum
-    assert sonra == once
+def test_meta_ve_tohum(katman_kucuk_dizin, tmp_path):
+    import json
+
+    from perakende_veri.lojistik.olc import LojistikVeri
+    from perakende_veri.lojistik.sabitler import LOJ_TOHUM, YAYIMLANAN_DOSYALAR
+    from perakende_veri.lojistik.tablolar import KATMAN_SURUMU
+
+    m = json.loads((katman_kucuk_dizin / "meta.json").read_text(encoding="utf-8"))
+    assert m["tohum"] == LOJ_TOHUM and m["olcek"] == "kucuk"
+    assert m["katman_surumu"] == KATMAN_SURUMU
+    assert set(m["girdi_parmak_izi"]) == {p.name for p in YAYIMLANAN_DOSYALAR}
+    assert LojistikVeri.oku(katman_kucuk_dizin, tohum=LOJ_TOHUM).tohum == LOJ_TOHUM
+    with pytest.raises(ValueError, match="tohum"):
+        LojistikVeri.oku(katman_kucuk_dizin, tohum=LOJ_TOHUM + 1)
+    # meta.json olmadan okunmaz
+    (tmp_path / "parquet").mkdir()
+    for ad in TABLOLAR:
+        (tmp_path / "parquet" / f"{ad}.parquet").write_bytes(
+            (katman_kucuk_dizin / "parquet" / f"{ad}.parquet").read_bytes())
+    with pytest.raises(FileNotFoundError, match="meta.json"):
+        LojistikVeri.oku(tmp_path)
+
+
+@pytest.mark.veri
+def test_yazma_yayimlanana_dokunmaz(parmak_izi_once, katman_kucuk_dizin):
+    """`katmani_kur("kucuk")` + `yaz` oncesi ve sonrasi parmak izi ayni."""
+    assert yayimlanan_parmak_izi() == parmak_izi_once
+
+
+_ALT_SUREC = """
+import sys
+from pathlib import Path
+from perakende_veri.lojistik.girdi import yayimlanan_parmak_izi
+from perakende_veri.lojistik.tablolar import katmani_kur
+from perakende_veri.lojistik.uret import yaz
+once = yayimlanan_parmak_izi()
+yaz(katmani_kur("kucuk"), Path(sys.argv[1]))
+assert yayimlanan_parmak_izi() == once
+"""
+
+
+@pytest.mark.veri
+@pytest.mark.yavas
+def test_belirlenimci_bayt(katman_kucuk_dizin, tmp_path):
+    """Bagimsiz bir surecte ikinci `katmani_kur("kucuk")` + `yaz`: parquet baytlari ayni
+    (surecler arasi belirlenimcilik: hash tohumu, onbellek ya da sira oynakligi yok)."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    import perakende_veri
+
+    env = dict(os.environ, PYTHONIOENCODING="utf-8",
+               PYTHONPATH=str(Path(perakende_veri.__file__).resolve().parents[1]))
+    s = subprocess.run([sys.executable, "-c", _ALT_SUREC, str(tmp_path)], env=env,
+                       capture_output=True, text=True, encoding="utf-8")
+    assert s.returncode == 0, s.stderr[-2000:]
+    a, b = _parquet_baytlari(katman_kucuk_dizin), _parquet_baytlari(tmp_path)
+    for ad in TABLOLAR:
+        assert a[ad] == b[ad], ad
+
+
+def _bosaltma_ters(t):
+    """Gozden gecirenin saldirisi (yalniz yayimlanan tablolar + acik yuzey kodu): tek duraklik
+    seferde gidis bacaginin trafik gurultusu varistan cozulur; donus bacagi ayni gurultuyu
+    paylasiyorsa `donus_dk - teslim_dk`'dan geriye bosaltma carpani kalir. Dondurur:
+    (cozulen sefer, gercek carpana goreli hata dizisi)."""
+    from perakende_veri.lojistik import gizli as G
+    from perakende_veri.lojistik.sabitler import PENCERE
+
+    sef, dur, dug = t["lumoda_rota_maliyet"], t["lumoda_rota_durak"], t["dugum"]
+    no = dict(zip(dug.dugum_id, dug.dugum_no))
+    bolge = dict(zip(dug.dugum_id, dug.bolge))
+    pdk = {(a, b): v for a, b, v in zip(t["mesafe"].kaynak, t["mesafe"].hedef, t["mesafe"].plan_dk)}
+    hiz = dict(zip(t["arac_tipi"].arac_tipi, t["arac_tipi"].hiz_carpani))
+    mts = t["magaza_teslim"].set_index("magaza_id")
+    lim = float(t["surucu_kurali"].kesintisiz_surus_dk.iloc[0])
+
+    def yuzey(b, gun, saat):
+        ay = int((PENCERE[0].to_datetime64() + np.timedelta64(int(gun), "D"))
+                 .astype("datetime64[M]").astype(np.int64)) % 12 + 1
+        return G._SAATLIK[b][saat] * G._MEVSIM[b][ay] * G.HAFTA_GUNU[gun % 7]
+
+    tek = sef[sef.durak == 1].merge(dur, on=["tarih", "rota_no"], suffixes=("", "_d"))
+    gz = G.gizli_gercek(0)
+    hata = []
+    for x in tek.itertuples():
+        gun0 = (x.tarih - PENCERE[0]).days
+        c, v, te, dn = x.cikis_dk, x.gerceklesen_varis_dk, x.teslim_dk, x.donus_dk
+        if c // 1440 != dn // 1440 or v - c >= lim:
+            continue  # gun asan ya da ilk bacakta molali sefer (saldiri basit tutulur)
+        gun_c = gun0 + int(c // 1440)
+        e = (v - c) / (pdk[(x.kaynak, x.hedef)] / hiz[x.arac_tipi]) / yuzey(
+            bolge[x.hedef], gun_c, int((c % 1440) // 60))
+        geri = pdk[(x.hedef, x.kaynak)] / hiz[x.arac_tipi]
+        nom = mts.bosaltma_sabit_dk[x.hedef] + x.palet_d * mts.bosaltma_palet_dk[x.hedef]
+        gun_t = gun0 + int(te // 1440)
+        for h in range(24):
+            bos = dn - te - geri * yuzey(bolge[x.kaynak], gun_t, h) * e
+            if bos > 0 and int(((te + bos) % 1440) // 60) == h:
+                kt = float(gz.bosaltma_carpani(np.array([gun_t]), np.array([no[x.hedef]]))[0])
+                hata.append(abs(bos / nom - kt) / kt)
+                break
+    return np.array(hata)
+
+
+@pytest.mark.veri
+def test_bosaltma_geri_cozulemez(tablolar_kucuk):
+    """R17: trafik gurultusu yonlu kesim basinadir; donus bacagi gidisin cekilisini paylasmaz,
+    bu yuzden yayimlanan sure ve varislardan bosaltma carpani birebir cozulemez."""
+    hata = _bosaltma_ters(tablolar_kucuk)
+    assert len(hata) > 100  # saldiri gercekten kosuldu
+    assert (hata < 1e-6).mean() < 0.01

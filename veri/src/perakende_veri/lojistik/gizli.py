@@ -13,8 +13,11 @@ cekilir ve anahtarla indekslenir. Boyutlar asagidaki MAX_* sabitleridir; bir
 cagrida kac anahtar bulundugundan bagimsizdir, yani bir anahtarin cekilisi
 cagridaki baska anahtarlara bagli degildir. Aralik disi anahtar `ValueError`.
 
-  - trafik: `[MAX_DUGUM, MAX_DUGUM]`, YONSUZ: `[min(k,h), max(k,h)]` ile indekslenir
-    (ayni kesim iki yonde de ayni gurultuyu gorur).
+  - trafik: `[MAX_DUGUM, MAX_DUGUM]`, YONLU: `[kaynak, hedef]` ile, gidis yonunde
+    indekslenir (spec §6 "sefer basina gurultu"; R17). Bir kesimin iki yonu ayri cekilistir:
+    donus bacagi gidisin gurultusunu paylasmaz, bu yuzden yayimlanan varis ve donus
+    sureleri bosaltma carpanini ayirmaya yetmez. Plandan bagimsizdir: ayni gun ayni yonde
+    giden her plan ayni cekilisi gorur.
   - bosaltma: `[MAX_DUGUM]`, magaza_no ile.
   - arama: `[MAX_LOKASYON]`, lokasyon_no ile.
   - toplayici / iade iscisi: gunden bagimsiz kalici kisi etkisi + gunluk vektor.
@@ -232,9 +235,8 @@ class GizliGercek:
             yuzey[m] = _SAATLIK[b][saat[m]] * _MEVSIM[b][ay[m]]
         yuzey = yuzey * hafta
         z = np.empty(gun.shape)
-        lo, hi = np.minimum(k, h), np.maximum(k, h)
         _gunluk_ara(_trafik_z, self.yol, self.tohum, gun,
-                    lambda g, m, dz: z.__setitem__(m, dz[lo[m], hi[m]]))
+                    lambda g, m, dz: z.__setitem__(m, dz[k[m], h[m]]))
         return np.clip(yuzey * np.exp(TRAFIK_SIGMA * z), *TRAFIK_SINIR)
 
     def bosaltma_carpani(self, gun, magaza_no) -> np.ndarray:

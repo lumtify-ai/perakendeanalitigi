@@ -12,8 +12,15 @@ Gerceklesen tablolar (Lumoda'nin bugunku planlarinin yol 0 olcumu, `olc` uzerind
   bekleme, ihlaller. `bosaltma_dk` YAZILMAZ: yayimlanan `magaza_teslim` sabitlerine tek
   bolmeyle gizli bosaltma carpanini verirdi.
 - `lumoda_rota_maliyet`: `RotaOlcumu.sefer`; km, sure, TL, bekleme, ihlaller. Surenin alt
-  kalemleri (`surus_dk`, `mola_dk`, `dinlenme_dk`, `bosaltma_dk`) YAZILMAZ: durak
-  varislariyla birlikte tek duraklik rotada bacak trafigini ve bosaltma carpanini ayirirdi.
+  kalemleri (`surus_dk`, `mola_dk`, `dinlenme_dk`, `bosaltma_dk`) YAZILMAZ.
+
+Ne acik (R16, R17): yol 0'da Lumoda'nin yasadigi sonuclar yayimlanir. Ilk duraga varis o
+gun o yondeki ilk bacagin trafigini verir. Trafik gurultusu YONLU kesim basinadir (gizli.py):
+donus bacagi gidisin cekilisini paylasmaz, bu yuzden `donus_dk` / `sure_dk` / `tl`'den
+bosaltma carpani ayrilamaz (`test_bosaltma_geri_cozulemez`). Seyrek istisna: bolunmus bir
+teslimatin ayni gun ayni magazaya ayni dakikada teslim edip farkli palet tasiyan iki
+tek duraklik araci, donus ve bosaltma cekilislerini paylastigi icin farklariyla bosaltma
+carpanini verir (KUCUK'te 6 magaza-gun). Yol 1-4 hakkinda hicbir tablo bilgi tasimaz.
 - `toplama_gerceklesen`: Lumoda toplama planinin `ToplamaOlcumu.tur`'u (tur basina).
 - `iade_isleme_gerceklesen`: Lumoda iade planinin `IadeOlcumu.koli`'si (koli basina).
 
@@ -31,6 +38,20 @@ from .ag import aday_tesis_tablosu, ana_hat_tarifesi_uret
 from .girdi import girdi_oku
 from .iade import iade_gelis_uret
 from .sabitler import LOJ_TOHUM, Olcek
+
+# Katmanin bicim surumu (`meta.json`): tablo ya da sutun degisirse artar.
+KATMAN_SURUMU = 1
+
+
+class Katman(dict):
+    """`TABLOLAR` sirasinda tablo sozlugu; kuruldugu `olcek` ve `tohum`'u tasir (`uret.yaz`
+    bunlari `meta.json`'a yazar)."""
+
+    def __init__(self, tablolar, olcek: str, tohum: int):
+        super().__init__(tablolar)
+        self.olcek = olcek
+        self.tohum = int(tohum)
+
 
 # Yayim sirasi (parquet, DuckDB ve README bu sirayi izler).
 TABLOLAR: tuple[str, ...] = (
@@ -109,7 +130,7 @@ def yayim_sec(ad: str, df: pd.DataFrame) -> pd.DataFrame:
     return df.loc[:, sut].reset_index(drop=True)
 
 
-def katmani_kur(olcek: Olcek = "tam", tohum: int = LOJ_TOHUM) -> dict[str, pd.DataFrame]:
+def katmani_kur(olcek: Olcek = "tam", tohum: int = LOJ_TOHUM) -> Katman:
     """Yayimlanan girdilerden katmani kurar; `TABLOLAR` sirasinda, `SUTUNLAR` sutunlariyla.
 
     Once girdi tablolari (fizik, tasima, teslimat, depo, toplama, ag, iade) kurulur ve beyaz
@@ -174,4 +195,4 @@ def katmani_kur(olcek: Olcek = "tam", tohum: int = LOJ_TOHUM) -> dict[str, pd.Da
     cikti["iade_isleme_gerceklesen"] = yayim_sec(
         "iade_isleme_gerceklesen", iade_olc(plan.pop("iade"), veri, 0).koli)
     tum = {**veri.tablolar, **cikti}
-    return {ad: tum[ad] for ad in TABLOLAR}
+    return Katman({ad: tum[ad] for ad in TABLOLAR}, olcek=olcek, tohum=tohum)

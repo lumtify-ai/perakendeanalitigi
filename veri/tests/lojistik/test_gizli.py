@@ -22,9 +22,11 @@ def test_ortak_rastgele_sayi():  # Review Focus 3
     c = g.trafik_carpani(np.array([3, 10, 7]), np.array([300, 300, 60]), np.array([2, 0, 1]),
                          np.array([9, 5, 4]), _b(3))
     assert c[1] == b2[0]
-    # kesim yonsuz: kaynak/hedef yer degisse de ayni gurultu
+    # kesim yonlu (R17): ters yon ayri cekilistir, ama o da kararli (plandan bagimsiz)
     r = g.trafik_carpani(np.array([10]), np.array([300]), np.array([5]), np.array([0]), _b(1))
-    assert r[0] == b2[0]
+    r2 = g.trafik_carpani(np.array([10, 4]), np.array([300, 90]), np.array([5, 1]),
+                          np.array([0, 2]), _b(2))
+    assert r[0] != b2[0] and r2[0] == r[0]
     m = g.bosaltma_carpani(np.array([4, 4, 9]), np.array([7, 7, 3]))
     m1 = g.bosaltma_carpani(np.array([4]), np.array([7]))
     assert m[0] == m[1] == m1[0]

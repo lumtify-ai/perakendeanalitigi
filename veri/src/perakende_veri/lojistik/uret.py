@@ -6,6 +6,8 @@ Cikti (`hedef`, varsayilan `cikti/v4_lojistik/`; `--kucuk` ile `cikti/v4_lojisti
 - `lumoda-v4-lojistik.duckdb`: butun tablolar, parquet'ten; saat bileseni olmayan tarihler
   DATE.
 - `csv/<tablo>.csv`: `YALNIZ_PARQUET` disindakiler (DuckDB `COPY`).
+- `meta.json`: tohum, olcek, katman surumu ve girdilerin parmak izi (dosya adi, boyut,
+  mtime_ns). `LojistikVeri.oku` tohumu buradan alir.
 
 Yazma CRM'in `yaz` kalibini izler (ona dokunmaz). Hedef yayimlanan bir dosyanin dizini ya da
 `cikti/v4/`, `cikti/v4_crm/` altindaysa reddedilir (`yasak_hedef`).
@@ -14,6 +16,7 @@ Yazma CRM'in `yaz` kalibini izler (ona dokunmaz). Hedef yayimlanan bir dosyanin 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import time
 from pathlib import Path
@@ -22,8 +25,9 @@ import duckdb
 import pandas as pd
 
 from .sabitler import CIKTI_DIZINI, DUCKDB_ADI, LOJ_TOHUM, YAYIMLANAN_DOSYALAR
-from .tablolar import SUTUNLAR, TABLOLAR
+from .tablolar import KATMAN_SURUMU, SUTUNLAR, TABLOLAR
 
+META_ADI = "meta.json"
 YALNIZ_PARQUET = ("toplama_satiri", "toplama_gerceklesen")  # buyuk: csv yazilmaz
 PARQUET_SIKISTIRMA = "zstd"
 KUCUK_DIZINI = CIKTI_DIZINI.with_name(CIKTI_DIZINI.name + "_kucuk")
@@ -67,13 +71,38 @@ def _tarih_sutunlari(df: pd.DataFrame) -> list[str]:
     return out
 
 
-def yaz(tablolar: dict[str, pd.DataFrame], hedef: Path = CIKTI_DIZINI) -> dict[str, float]:
-    """Parquet (hepsi), DuckDB (hepsi, parquet'ten), csv (`YALNIZ_PARQUET` haric). Adim
-    sureleri (sn). Tablolar tam olarak `TABLOLAR` ve sutunlari tam olarak `SUTUNLAR`
-    olmali (beyaz liste yazmada da sinanir)."""
+def _sql_metin(yol: Path) -> str:
+    """Yolu SQL metin sabiti yapar (tek tirnak kacisli)."""
+    return "'" + yol.as_posix().replace("'", "''") + "'"
+
+
+def meta(tohum: int, olcek: str | None) -> dict:
+    """`meta.json` icerigi; zaman damgasi yok (ayni girdi ve tohum ayni metni verir)."""
+    from .girdi import yayimlanan_parmak_izi
+
+    iz = yayimlanan_parmak_izi()
+    return {
+        "katman_surumu": KATMAN_SURUMU,
+        "olcek": olcek,
+        "tohum": int(tohum),
+        "girdi_parmak_izi": {Path(p).name: {"boyut": b, "mtime_ns": m}
+                             for p, (b, m) in sorted(iz.items())},
+    }
+
+
+def yaz(tablolar: dict[str, pd.DataFrame], hedef: Path = CIKTI_DIZINI,
+        tohum: int | None = None) -> dict[str, float]:
+    """Parquet (hepsi), DuckDB (hepsi, parquet'ten), csv (`YALNIZ_PARQUET` haric) ve
+    `meta.json`. Adim sureleri (sn). Tablolar tam olarak `TABLOLAR` ve sutunlari tam olarak
+    `SUTUNLAR` olmali (beyaz liste yazmada da sinanir). `tohum` verilmezse `katmani_kur`'un
+    dondurdugu `Katman`'in tohumu; ikisi verilip celisirse hata."""
     neden = yasak_hedef(hedef)
     if neden:
         raise ValueError(f"hedef reddedildi ({neden})")
+    k_tohum = getattr(tablolar, "tohum", None)
+    if tohum is not None and k_tohum is not None and int(tohum) != k_tohum:
+        raise ValueError(f"tohum {tohum} katmanin tohumu {k_tohum} ile celisiyor")
+    tohum = int(tohum if tohum is not None else (k_tohum if k_tohum is not None else LOJ_TOHUM))
     if tuple(tablolar) != TABLOLAR:
         raise ValueError(f"tablolar TABLOLAR sirasinda ve eksiksiz olmali: {list(tablolar)}")
     for ad, df in tablolar.items():
@@ -97,10 +126,10 @@ def yaz(tablolar: dict[str, pd.DataFrame], hedef: Path = CIKTI_DIZINI) -> dict[s
     con = duckdb.connect(str(db))
     try:
         for ad in tablolar:
-            yol = (hedef / "parquet" / f"{ad}.parquet").as_posix()
+            yol = _sql_metin(hedef / "parquet" / f"{ad}.parquet")
             degis = ", ".join(f"CAST({c} AS DATE) AS {c}" for c in tarihler[ad])
             secim = f"* REPLACE ({degis})" if degis else "*"
-            con.execute(f"CREATE TABLE {ad} AS SELECT {secim} FROM read_parquet('{yol}')")
+            con.execute(f"CREATE TABLE {ad} AS SELECT {secim} FROM read_parquet({yol})")
         sure["duckdb"] = time.perf_counter() - t
         t = time.perf_counter()
         for ad in tablolar:
@@ -108,10 +137,13 @@ def yaz(tablolar: dict[str, pd.DataFrame], hedef: Path = CIKTI_DIZINI) -> dict[s
             if ad in YALNIZ_PARQUET:
                 yol.unlink(missing_ok=True)  # eski bir kosudan kalmasin
                 continue
-            con.execute(f"COPY {ad} TO '{yol.as_posix()}' (HEADER, DELIMITER ',')")
+            con.execute(f"COPY {ad} TO {_sql_metin(yol)} (HEADER, DELIMITER ',')")
         sure["csv"] = time.perf_counter() - t
     finally:
         con.close()
+    (hedef / META_ADI).write_text(
+        json.dumps(meta(tohum, getattr(tablolar, "olcek", None)), ensure_ascii=False, indent=2)
+        + "\n", encoding="utf-8")
     return sure
 
 
@@ -152,8 +184,6 @@ def main(argv: list[str] | None = None) -> None:
     for ad, v in yazma.items():
         print(f"  yazma {ad:10s} {v:7.1f} sn")
     print(f"toplam {t2 - t0:.1f} sn = {(t2 - t0) / 60:.1f} dk")
-    if a.tohum != LOJ_TOHUM:
-        print(f"Not: tohum {a.tohum}; okurken LojistikVeri.oku(dizin, tohum={a.tohum}).")
     print(f"Cikti: {hedef}")
 
 
