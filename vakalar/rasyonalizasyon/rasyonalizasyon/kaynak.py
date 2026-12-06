@@ -2,7 +2,7 @@
 
     t   = karar_ani(con, "AW24")             # sezonun ilk ilk-siparişinin verildiği gün
     adaylar(con, "AW24")                     # sezonun Collection option'ları + plan adedi
-    gecmis(con, t)                           # t'den önce lansmanı olan Collection option'ları
+    gecmis(con, t)                           # t'den önce lansmanı olan Collection option'ları (+ fiyatlar)
     stoksuzluk_olaylari(con, t)              # Collection option × mağaza × gün gün durumu
     grup_durumlari(con, t)                   # aynısı bütün line'lar için (geçiş kestiriminin eş kümesi)
     gunluk_satis(con, t)                     # option × mağaza × gün brüt satış (geçiş kestirimi girdisi)
@@ -119,10 +119,12 @@ def adaylar(con: duckdb.DuckDBPyConnection, sezon: str) -> pd.DataFrame:
 
 
 def gecmis(con: duckdb.DuckDBPyConnection, t) -> pd.DataFrame:
-    """`t`'den önce lansmanı olan Collection option'ları: `option_id, sezon_kodu, plan_adet,
-    satis_adet_t, ciro_t, gun_t, kapandi`. Satış `temiz_satis`, yalnız `tarih < t` (net adet, iadeler
-    dahil; ciro `tutar` toplamı; ONL dahil). `plan_adet` `t`'den önce verilmiş ilk siparişlerden
-    (boşsa NA: AW22 gibi pencere öncesi siparişli sezonlar). Sıra: lansman, `option_id`."""
+    """`t`'den önce lansmanı olan Collection option'ları: `option_id, sezon_kodu, alt_kategori,
+    fiyat_segmenti, alis_fiyati, liste_fiyati, plan_adet, satis_adet_t, ciro_t, gun_t, kapandi`. Satış
+    `temiz_satis`, yalnız `tarih < t` (net adet, iadeler dahil; ciro `tutar` toplamı; ONL dahil). `plan_adet`
+    `t`'den önce verilmiş ilk siparişlerden (boşsa NA: AW22 gibi pencere öncesi siparişli sezonlar; onların
+    satışının yalnız kuyruğu görünür, tüketiciler süzer). Fiyat ve sınıf sütunları ürün kartından (`model`'in
+    marjı ve talep oranı). Sıra: lansman, `option_id`."""
     t = _gun(t)
     c = _kapi(con, t)
     try:
@@ -130,6 +132,8 @@ def gecmis(con: duckdb.DuckDBPyConnection, t) -> pd.DataFrame:
         return c.execute(f"""
             with o as (
                 select option_id::varchar as option_id, any_value(sezon_kodu) as sezon_kodu,
+                       any_value(alt_kategori) as alt_kategori, any_value(fiyat_segmenti) as fiyat_segmenti,
+                       any_value(alis_fiyati) as alis_fiyati, any_value(liste_fiyati) as liste_fiyati,
                        min(lansman_tarihi)::date as lansman, max(cikis_tarihi)::date as cikis
                 from urun where line = 'Collection' group by 1
                 having min(lansman_tarihi)::date < date '{t}'),
@@ -138,7 +142,8 @@ def gecmis(con: duckdb.DuckDBPyConnection, t) -> pd.DataFrame:
             s as (select u.option_id::varchar as option_id, sum(a.adet)::bigint as satis_adet_t,
                          sum(a.tutar) as ciro_t
                   from {sat} a join urun u on u.urun_id::varchar = a.urun_id::varchar group by 1)
-            select o.option_id, o.sezon_kodu, p.plan_adet::bigint as plan_adet,
+            select o.option_id, o.sezon_kodu, o.alt_kategori, o.fiyat_segmenti, o.alis_fiyati,
+                   o.liste_fiyati, p.plan_adet::bigint as plan_adet,
                    coalesce(s.satis_adet_t, 0)::bigint as satis_adet_t,
                    coalesce(s.ciro_t, 0.0) as ciro_t,
                    date_diff('day', o.lansman, least(date '{t}', o.cikis))::int as gun_t,

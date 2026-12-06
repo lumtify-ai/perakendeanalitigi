@@ -47,8 +47,8 @@ def test_adaylar_oyuncak(con):
 
 def test_gecmis_kapsami(con):
     g = kaynak.gecmis(con, T)
-    assert list(g.columns) == ["option_id", "sezon_kodu", "plan_adet", "satis_adet_t", "ciro_t",
-                               "gun_t", "kapandi"]
+    assert list(g.columns) == ["option_id", "sezon_kodu", "alt_kategori", "fiyat_segmenti", "alis_fiyati",
+                               "liste_fiyati", "plan_adet", "satis_adet_t", "ciro_t", "gun_t", "kapandi"]
     # t'den önce lansmanı olan Collection option'ları: AW23 ve SS24 (AW24 sonradan, Outlet kapsam dışı)
     assert sorted(g["option_id"]) == ["A1", "A2", "B1", "B2"]
     g = g.set_index("option_id")

@@ -1,13 +1,16 @@
 """Karar anı kuralı: `t`'de ve sonrasındaki hiçbir satış ya da stok satırı (ne değeri, ne varlığı) beş
-fonksiyonun çıktısını değiştirmez. Oyuncak dünyada `t` ve sonrasını her yönden bozup çıktının birebir
-aynı kaldığı sınanır. Yalnız `adaylar`ın plan adedi (`siparis` ilk sipariş) tarihten bağımsızdır (spec §4);
+fonksiyonun ve `model`'in karar anı girdilerinin (marj, talep oranı) çıktısını değiştirmez. Oyuncak
+dünyada `t` ve sonrasını her yönden bozup çıktının birebir aynı kaldığı sınanır. Yalnız `adaylar`ın plan adedi (`siparis` ilk sipariş) tarihten bağımsızdır (spec §4);
 bozulmayan tek tablo odur."""
 
 import pandas as pd
 import pytest
 from oyuncak import T, baglan, tablolar
 
-from rasyonalizasyon import kaynak
+from rasyonalizasyon import kaynak, model
+
+_PAY = pd.DataFrame({"alt_kategori": ["Kazak", "Mont"], "pay": [0.25, 0.20], "olay_sayisi": [0, 0],
+                     "kaynak": ["zincir", "zincir"]})
 
 
 def _ciktilar(con):
@@ -15,7 +18,10 @@ def _ciktilar(con):
             "gecmis": kaynak.gecmis(con, T),
             "olaylar": kaynak.stoksuzluk_olaylari(con, T),
             "durumlar": kaynak.grup_durumlari(con, T),
-            "satis": kaynak.gunluk_satis(con, T)}
+            "satis": kaynak.gunluk_satis(con, T),
+            # model'in karar anı girdileri (marj, talep oranı): gecmis'ten, aynı kapıdan
+            "marj": model.girdi_kur(con, "AW24", pay=_PAY).marj.reset_index(),
+            "oran": model.oran_tablosu(kaynak.gecmis(con, T), ["Kazak", "Mont"])}
 
 
 def _bozuk(t: dict) -> dict:
