@@ -286,7 +286,65 @@ def test_onceki_aksamin_emri_gerekli(plan_gun, tablolar_toplama_kucuk):
     _hata(p[p.emir_id != hedef], tablolar_toplama_kucuk, gun, "eksik")
 
 
+@pytest.mark.veri
+def test_onceki_aksamin_emri_ayni_gun_hata(plan_gun, tablolar_toplama_kucuk):
+    """3b siki: son vardiya bitisinde ya da sonra dusen online emir kendi gununde
+    toplanamaz (kayma >= 1); D-1'e konarsa D'nin olcumunden kacamaz."""
+    gun, p = plan_gun
+    e = tablolar_toplama_kucuk["toplama_emri"].set_index("emir_id")
+    onceki = p[(p.tarih == gun) & (p.emir_id.map(e.tarih) == gun - BIR_GUN)]
+    x = p.copy()
+    x.loc[x.emir_id == onceki.emir_id.iloc[0], "tarih"] = gun - BIR_GUN
+    _hata(x, tablolar_toplama_kucuk, gun, "son vardiya bitisinde ya da sonra dusen online emir")
+
+
+@pytest.mark.veri
+def test_aktif_gercek_eszamanlilik(olcum_toplama_kucuk):
+    """R9: her turun sikisiklik sayisi, cikan tur tablosundan yeniden hesaplanan
+    gercek eszamanliliktir: baslangici kapsayan (`bas <= t < bit`) tur sayisi
+    (kendisi ve ayni anda baslayanlar dahil)."""
+    t = olcum_toplama_kucuk.tur
+    for _, d in t.groupby("tarih"):
+        b, e = d.bas_dk.to_numpy(), d.bit_dk.to_numpy()
+        gercek = np.searchsorted(np.sort(b), b, "right") - np.searchsorted(np.sort(e), b, "right")
+        np.testing.assert_array_equal(d.aktif_toplayici.to_numpy(), gercek)
+    pzt = pd.DatetimeIndex(t.tarih).dayofweek == 0
+    assert t.aktif_toplayici[pzt].mean() > 10
+
+
+@pytest.mark.veri
+def test_zincir_etiketi_adil(toplama_plani_kucuk, tablolar_toplama_kucuk):
+    """R9: zincir yapisi takvimi degistirmiyorsa (tek turlu zincirler) zincir etiketi
+    olcumu degistirmez; etiketin adi da onemsizdir. Pazartesi: magaza dalgasi dahil."""
+    gun = PENCERE_GUNLERI[0]
+    p = toplama_plani_kucuk
+    p = p[p.tarih.isin([gun, gun + BIR_GUN])].reset_index(drop=True)
+    yalin = p.drop(columns="zincir")
+    a = _olc(yalin, tablolar_toplama_kucuk, gunler=[gun])
+    tur_say = p.groupby(["tarih", "tur_no"]).ngroup()
+    for etiket in (tur_say.astype(str), "Z" + (tur_say.max() - tur_say).astype(str)):
+        b = _olc(yalin.assign(zincir=etiket), tablolar_toplama_kucuk, gunler=[gun])
+        pd.testing.assert_frame_equal(a.tur, b.tur)
+        pd.testing.assert_frame_equal(a.emir, b.emir)
+        assert pd.Series(a.ozet).equals(pd.Series(b.ozet))
+    assert a.ozet["tur_magaza"] > 0
+
+
 # --- Elle hesaplanmis kucuk ornek ---------------------------------------------
+def _sure(g, lokasyon, tur_satir, gun_no, no, bas, vardiya_bas, aktif):
+    """Bir turun suresi (dk), gizli cagrilarla elle (modul belgesi, adim 5)."""
+    from perakende_veri.lojistik.depo import tur_yurume_m
+
+    loc = lokasyon.set_index("lokasyon_id")
+    h = g.toplayici_hizi(np.array([gun_no]), np.array([no]),
+                         np.array([int(bas - vardiya_bas)]))[0]
+    w = tur_yurume_m(list(tur_satir.lokasyon_id), lokasyon)
+    ara = g.arama_sn(loc.seviye[tur_satir.lokasyon_id].to_numpy(), np.full(len(tur_satir), gun_no),
+                     loc.lokasyon_no[tur_satir.lokasyon_id].to_numpy()).sum()
+    sn = (w / (s.YURUME_HIZI * h) + ara + tur_satir.adet.sum() * s.ADET_ALMA_SN / h)
+    return sn / g.sikisiklik_carpani(np.array([aktif]))[0] / 60
+
+
 def _ornek_tablolar(lokasyon):
     gun = pd.Timestamp("2024-03-05")  # sali
     emir = pd.DataFrame({
@@ -313,8 +371,6 @@ def _ornek_tablolar(lokasyon):
 
 
 def test_elle_hesap(lokasyon):
-    from perakende_veri.lojistik.depo import tur_yurume_m
-
     gun, tb = _ornek_tablolar(lokasyon)
     st = tb["toplama_satiri"]
     plan = pd.DataFrame({
@@ -328,22 +384,16 @@ def test_elle_hesap(lokasyon):
     g = gizli_gercek(0)
     o = toplama_olc_cekirdek(plan, tb, g)
     t = o.tur.set_index(["tarih", "tur_no"])
-    loc = lokasyon.set_index("lokasyon_id")
     d0 = (gun - s.PENCERE[0]).days
 
-    def sure(tur_satir, gun_no, no, bas, vardiya_bas, aktif):
-        h = g.toplayici_hizi(np.array([gun_no]), np.array([no]),
-                             np.array([int(bas - vardiya_bas)]))[0]
-        w = tur_yurume_m(list(tur_satir.lokasyon_id), lokasyon)
-        ara = g.arama_sn(loc.seviye[tur_satir.lokasyon_id].to_numpy(), np.full(len(tur_satir), gun_no),
-                         loc.lokasyon_no[tur_satir.lokasyon_id].to_numpy()).sum()
-        sn = (w / (s.YURUME_HIZI * h) + ara + tur_satir.adet.sum() * s.ADET_ALMA_SN / h)
-        return sn / g.sikisiklik_carpani(np.array([aktif]))[0] / 60
+    def sure(*a):
+        return _sure(g, lokasyon, *a)
 
-    # tur 0 (O-B, dusme 300): vardiya 360'ta baslar; iki sabahcidan no'su kucuk olan (P0)
+    # tur 0 (O-B, dusme 300): vardiya 360'ta baslar; iki sabahcidan no'su kucuk olan (P0).
+    # Tur 1 de 360'ta baslar: ayni anda baslayanlar birbirini sayar -> aktif 2 (R9)
     r0 = t.loc[(gun, 0)]
     assert r0.toplayici_id == "P0" and r0.bas_dk == 360
-    b0 = 360 + sure(plan.iloc[[0]], d0, 0, 360, 360, 1)
+    b0 = 360 + sure(plan.iloc[[0]], d0, 0, 360, 360, 2)
     assert r0.bit_dk == pytest.approx(b0)
     # tur 1 (M-A, dusme 360): P1 bos, 360'ta baslar; P0 o an mesgul -> aktif 2
     r1 = t.loc[(gun, 1)]
@@ -391,9 +441,45 @@ def test_zincir_tek_toplayici(lokasyon):
     h = g.toplayici_hizi(np.array([d0]), np.array([1]), np.array([int(b - 360)]))[0]
     lk = st.lokasyon_id[2]
     ara = g.arama_sn(np.array([loc.seviye[lk]]), np.array([d0]), np.array([loc.lokasyon_no[lk]]))[0]
-    aktif = 1 + int(t.bas_dk[0] <= b < t.bit_dk[0])
+    # R9: aktif = baslangici kapsayan butun turlar (kendisi dahil), cikan tablodan
+    aktif = int(((t.bas_dk <= b) & (b < t.bit_dk)).sum())
+    assert t.aktif_toplayici[2] == aktif
     sn = tur_yurume_m([lk], lokasyon) / (s.YURUME_HIZI * h) + ara + 1 * s.ADET_ALMA_SN / h
     assert t.bit_dk[2] == pytest.approx(b + sn / g.sikisiklik_carpani(np.array([aktif]))[0] / 60)
+
+
+def test_sonraki_zincir_onceki_zincirin_turunu_kapsar(lokasyon):
+    """R9: M-A zinciri (tur 0, 1) P0'da, M-B zinciri (tur 2, uzun) P1'de, ikisi 360'ta.
+    Tur 1 baslarken tur 2 suruyor: tur 1, zincirinden sonra atanan tur 2'yi sayar
+    (nedensel atama sayisi 1 verirdi)."""
+    gun = pd.Timestamp("2024-03-05")
+    d0 = (gun - s.PENCERE[0]).days
+    lok = lokasyon[lokasyon.bolge == "toplama"].lokasyon_id.to_numpy()
+    satir = pd.DataFrame({"emir_id": ["M-A", "M-A", "M-B"], "urun_id": ["U1", "U2", "U3"],
+                          "adet": [1, 1, 300], "lokasyon_id": [lok[0], lok[300], lok[900]]})
+    tb = {
+        "toplama_emri": pd.DataFrame({"emir_id": ["M-A", "M-B"], "tip": "magaza",
+                                      "hedef": ["M01", "M02"], "tarih": gun, "dusme_dk": 360,
+                                      "kesim_dk": 1080}),
+        "toplama_satiri": satir, "depo_lokasyon": lokasyon,
+        "urun_fizik": pd.DataFrame({"urun_id": ["U1", "U2", "U3"], "hacim_dm3": 0.1}),
+        "toplayici": pd.DataFrame({"toplayici_id": ["P0", "P1"], "toplayici_no": [0, 1]}),
+        "vardiya": pd.DataFrame({"haftanin_gunu": range(7), "vardiya": "sabah", "bas_dk": 360,
+                                 "bit_dk": 840, "kisi": 2}),
+    }
+    plan = satir.assign(tarih=gun, tur_no=[0, 1, 2], sira=1, zincir=satir.emir_id)
+    g = gizli_gercek(0)
+    t = toplama_olc_cekirdek(plan, tb, g).tur.set_index("tur_no")
+    assert list(t.toplayici_id) == ["P0", "P0", "P1"]
+    # 360'ta tur 0 ve tur 2 birlikte baslar: ikisi de aktif 2
+    b0 = 360 + _sure(g, lokasyon, satir.iloc[[0]], d0, 0, 360, 360, 2)
+    b2 = 360 + _sure(g, lokasyon, satir.iloc[[2]], d0, 1, 360, 360, 2)
+    assert t.bit_dk[0] == pytest.approx(b0) and t.bit_dk[2] == pytest.approx(b2)
+    assert b0 < b2  # tur 1 baslarken tur 2 suruyor
+    assert t.bas_dk[1] == pytest.approx(b0)
+    b1 = b0 + _sure(g, lokasyon, satir.iloc[[1]], d0, 0, b0, 360, 2)
+    assert t.bit_dk[1] == pytest.approx(b1)
+    assert list(t.aktif_toplayici) == [2, 2, 2]
 
 
 def test_zincir_dogrulama(lokasyon):
@@ -515,7 +601,7 @@ def test_kesim_ve_vardiya_sonu(lokasyon):
 @pytest.mark.yavas
 def test_lumoda_tam_kesim_ve_hiz(girdi_tam, fizik_tam, teslimat_tam, teslimat_satiri_tam, lokasyon):
     """VARDIYALAR ve toplama sabitleri eskimesin: TAM yol 0'da Lumoda kesimlerin cogunu
-    tutar ve magaza satir hizi spec §7 bandindadir (Gorev 8 duzeltme turu: %1,3 / %0,7 / 100)."""
+    tutar ve magaza satir hizi spec §7 bandindadir (Gorev 8 duzeltme turu 2: %4,0 / %0,7 / 65)."""
     from perakende_veri.lojistik import depo
 
     ar = depo.yerlesim_araliklari(girdi_tam.sezon)

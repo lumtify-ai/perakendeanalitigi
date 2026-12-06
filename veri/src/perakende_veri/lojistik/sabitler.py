@@ -267,19 +267,19 @@ ADET_ALMA_SN = 2.0
 # kalabalik ve 08-16 ara vardiyasi var. Cumartesi-pazar sabahi magaza satiri
 # (lansman haftalari) icin biraz fazla. Gece vardiyasi yok: 22:00'den sonra
 # dusen online emir ertesi sabah toplanir (kesimi ertesi gun oldugundan kacmaz).
-# Kurucu boyutlandirmasi (TAM, yol 0, zincirli atama; Gorev 8 raporu): magaza
-# emirlerinin ~%1,3'u, online emirlerin ~%0,7'si kesimi kacirir; kacan magaza
-# emirlerinin cogu lansman cumartesilerindedir (~%10; 100 bin+ adetlik ilk
-# dagitim), kacan online emirler pazartesi 06:00 sonrasi magaza dalgasinin
-# arkasinda bekleyenlerdir (~%1,3). Magaza satir hizi ~100/sa (pazartesi ~109;
-# diger gunlerin ilk dagitim satirlari ~30 adetlik oldugundan ~36/sa). Turlarin
-# ~%4,7'si mesai sonrasinda baslar (mesai yedegi).
+# Kurucu boyutlandirmasi (TAM, yol 0, olay sirali olcum; Gorev 8 duzeltme turu 2):
+# magaza emirlerinin ~%4'u, online emirlerin ~%0,7'si kesimi kacirir; kacan magaza
+# emirleri pazartesi dalgasinda (~%4,5) ve lansman cumartesilerinde (~%12; 100 bin+
+# adetlik ilk dagitim), kacan online emirler pazartesi 06:00 sonrasi magaza dalgasinin
+# arkasinda bekleyenlerdir (~%2,3). Kalabalik sikisiklik yaratir: pazartesi ~62 kisi
+# magaza satir hizini ~68/sa'e indirir (diger gunlerin ilk dagitim satirlari ~30
+# adetlik oldugundan ~30/sa; toplam ~65). Turlarin ~%5'i mesai sonrasinda baslar.
 VARDIYALAR: dict[int, tuple[tuple[str, int, int, int], ...]] = {
-    0: (("sabah", 360, 840, 30), ("ara", 480, 960, 12), ("aksam", 840, 1320, 12)),
+    0: (("sabah", 360, 840, 34), ("ara", 480, 960, 16), ("aksam", 840, 1320, 12)),
     1: (("sabah", 360, 840, 11), ("aksam", 840, 1320, 11)),
     2: (("sabah", 360, 840, 11), ("aksam", 840, 1320, 11)),
     3: (("sabah", 360, 840, 11), ("aksam", 840, 1320, 11)),
-    4: (("sabah", 360, 840, 12), ("aksam", 840, 1320, 11)),
-    5: (("sabah", 360, 840, 13), ("aksam", 840, 1320, 11)),
-    6: (("sabah", 360, 840, 13), ("aksam", 840, 1320, 11)),
+    4: (("sabah", 360, 840, 13), ("aksam", 840, 1320, 11)),
+    5: (("sabah", 360, 840, 16), ("aksam", 840, 1320, 11)),
+    6: (("sabah", 360, 840, 14), ("aksam", 840, 1320, 11)),
 }
