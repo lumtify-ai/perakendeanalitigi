@@ -4,7 +4,8 @@
 
 Sezonun Collection option'ları plan adedine (Lumoda'nın ilk sipariş adedi) göre küçükten büyüğe dizilir;
 en alttaki ⌊n × derinlik⌋ option kesilir (çarpan 0: çeşitte kalır, hiç mal almaz; spec §2). Eşit plan
-adedinde `option_id` sırası belirler (sonuç satır sırasından bağımsız). Kalanların alımı değişmez:
+adedinde `option_id` sırası belirler (sonuç satır sırasından bağımsız). Plan adedi 0 olan aday hata verir
+(kesmek bir şey değiştirmez; gerçek veride yok). Kalanların alımı değişmez:
 haritaya girmezler. Varsayılan derinlik `KURAL_DERINLIK` (210 option'da 21); rapor
 `DERINLIK_TARAMASI`'nı ayrıca basar.
 
@@ -24,6 +25,8 @@ def kes(adaylar: pd.DataFrame, derinlik: float = KURAL_DERINLIK) -> dict[str, fl
     derinlik = float(derinlik)
     if not 0.0 <= derinlik <= 1.0:        # NaN da buradan düşer
         raise ValueError(f"derinlik [0, 1] içinde olmalı: {derinlik!r}")
+    if not (adaylar["plan_adet"] > 0).all():
+        raise ValueError("plan adedi 0 olan aday (kesmek bir şey değiştirmez)")
     k = math.floor(len(adaylar) * derinlik + 1e-9)      # 210 × 0,10 = 21,000000000000004 gibi kayan noktaya karşı
     sira = adaylar.assign(option_id=adaylar["option_id"].astype(str)).sort_values(
         ["plan_adet", "option_id"], kind="mergesort")

@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 from oyuncak import T, baglan, tablolar
 
-from rasyonalizasyon import kaynak, model, simulasyon
+from rasyonalizasyon import kaynak, kural, model, simulasyon
 from rasyonalizasyon.sabitler import TALEP_ORANI_EN_AZ
 
 ALIS = 100.0
@@ -63,7 +63,7 @@ def _girdi(adaylar, talep=None, pay=0.30, gecmis=None) -> model.Girdi:
 def test_net_negatifse_keser():
     """Plan adedinin büyük kısmı satılmayacak option (Z: 1.000 alınır, talep 100) kesilir; talebi planını
     aşan (G) taşınır. Değerler elle: taşırsam = satılan × (alış + marj) − alış × plan; kesersem = pay ×
-    talep × marj."""
+    satılan × marj (R14: planın karşılayamadığı talep iki dünyada da geçer)."""
     a = _adaylar([("Z", "Kazak", "orta", 1000), ("G", "Kazak", "orta", 500)])
     d = model.degerle(_girdi(a, talep={"Z": 100.0, "G": 800.0}, pay=0.30)).set_index("option_id")
     assert list(model.degerle(_girdi(a, talep={"Z": 100.0, "G": 800.0})).columns) == [
@@ -71,7 +71,7 @@ def test_net_negatifse_keser():
     assert d.loc["Z", "beklenen_tasi"] == pytest.approx(100 * (ALIS + MARJ) - ALIS * 1000)     # −82.000
     assert d.loc["Z", "beklenen_kes"] == pytest.approx(0.30 * 100 * MARJ)                     # 2.400
     assert d.loc["G", "beklenen_tasi"] == pytest.approx(500 * (ALIS + MARJ) - ALIS * 500)     # 40.000
-    assert d.loc["G", "beklenen_kes"] == pytest.approx(0.30 * 800 * MARJ)
+    assert d.loc["G", "beklenen_kes"] == pytest.approx(0.30 * 500 * MARJ)                     # min(800, 500)
     assert d["net"].to_dict() == pytest.approx((d["beklenen_tasi"] - d["beklenen_kes"]).to_dict())
     assert d["kes"].to_dict() == {"Z": True, "G": False}
     assert d["kes"].dtype == bool
@@ -141,6 +141,20 @@ def test_pay_alt_kategoriden_okunur():
         model.degerle(dataclasses.replace(g, talep=pd.Series({"Z": 300.0})))
     with pytest.raises(ValueError, match="marj"):
         model.degerle(dataclasses.replace(g, marj=_marj([("Tişört", "giris")])))
+    for kotu in (np.nan, -0.1, 1.2):                    # NaN pay net'i NaN, kes'i sessizce False yapardı
+        with pytest.raises(ValueError, match="Mont"):
+            model.degerle(dataclasses.replace(g, pay=_pay({"Tişört": 0.4, "Mont": kotu})))
+
+
+def test_plan_adedi_sifir_reddedilir():
+    """Plan adedi 0 olan aday: kesmek de taşımak da bir şey değiştirmez; model ve kural hata verir."""
+    a = _adaylar([("Z", "Kazak", "orta", 0), ("G", "Kazak", "orta", 500)])
+    with pytest.raises(ValueError, match="plan adedi 0"):
+        model.degerle(_girdi(a, talep={"Z": 10.0, "G": 600.0}))
+    with pytest.raises(ValueError, match="plan adedi 0"):
+        model.degerle(_girdi(a))
+    with pytest.raises(ValueError, match="plan adedi 0"):
+        kural.kes(a)
 
 
 # ---------------------------------------------------------------------------
@@ -163,7 +177,9 @@ def test_carpan_kesilenin_talebini_dagitir():
     assert c["Z"] == c["T1"] == c["T2"] == 0.0
     plan = a.set_index("option_id")["plan_adet"]
     ek = sum((c[o] - 1) * plan[o] for o in ("G1", "G2"))
-    assert ek == pytest.approx(0.30 * talep["Z"])                          # Σ ek adet = Σ pay × kesilen talebi
+    s_z = model.beklenen(g).set_index("option_id").loc["Z", "beklenen_satis"]
+    assert s_z == min(talep["Z"], plan["Z"])
+    assert ek == pytest.approx(0.30 * s_z)                                 # Σ (c − 1) × q_kalan = Σ p × S
     assert c["G1"] == pytest.approx(c["G2"]) and c["G1"] > 1               # plan payıyla: oran aynı
     assert all(isinstance(k, str) and isinstance(v, float) for k, v in c.items())
 
@@ -177,7 +193,23 @@ def test_carpan_talep_verilmezse_kestirilen_talep():
     d = model.degerle(g)
     assert d.set_index("option_id")["kes"].to_dict() == {"Z": True, "G": False}
     c = model.carpan(g, d)
-    assert (c["G"] - 1) * 500 == pytest.approx(0.20 * 1000 * 0.25)
+    assert (c["G"] - 1) * 500 == pytest.approx(0.20 * 1000 * 0.25)          # p × S, S = plan × ort min(R, 1)
+
+
+def test_kahin_noktasi_cok_satani_kesmez():
+    """R14: nokta talep (kâhin) planın çok üstündeyse (D ≫ q) planı aşan talep iki dünyada da geçer; çok satan
+    kesilmez (eski `p × D` sayımı D > q ÷ p'de keserdi), planın çok altında kalan (D ≪ q) kesilir. Çarpan
+    kesilenin `p × min(D, q)`'sunu dağıtır."""
+    a = _adaylar([("Y", "Kazak", "orta", 100), ("F", "Kazak", "orta", 1000), ("K", "Kazak", "orta", 400)])
+    talep = {"Y": 10_000.0, "F": 50.0, "K": 400.0}
+    g = _girdi(a, talep=talep, pay=0.40)
+    d = model.degerle(g).set_index("option_id")
+    assert d["kes"].to_dict() == {"Y": False, "F": True, "K": False}
+    assert d.loc["Y", "beklenen_kes"] == pytest.approx(0.40 * 100 * MARJ)
+    assert d.loc["Y", "net"] == pytest.approx(100 * MARJ * (1 - 0.40))
+    c = model.carpan(g, d.reset_index())
+    assert c["F"] == 0.0
+    assert (c["Y"] - 1) * 100 + (c["K"] - 1) * 400 == pytest.approx(0.40 * 50)
 
 
 def test_hic_kesmeyen_kol_lumoda():
