@@ -28,7 +28,7 @@ yolun beşinde önde. Yazda hiç kesmiyor.
 Derinlik taramasında (%5 / %10 / %20) kural her derinlikte kaybettiriyor ve kayıp derinlikten hızlı
 büyüyor.
 
-Bütün sayılar `cikti/rapor.txt`'te basılıdır. Yazılar ve demo dosyası sayılarını **yalnız** oradan
+Yazıların ve demonun bütün sayıları `cikti/rapor.txt`'te basılıdır. Yazılar ve demo dosyası sayılarını **yalnız** oradan
 alır; `sayi_denetimi.py` bunu zorlar.
 
 ## Okuma sırası
@@ -137,7 +137,7 @@ yüzden 65 koşunun 40'ı ayrı dizindir.
 
 ## Önbellek ve tazelik
 
-`cikti/` `.gitignore`'dadır. Bugün `cikti/kosular` 5,9 GB (41 koşu dizini: ızgaranın 40'ı ve eski anahtarlı bir Lumoda), `cikti/yayimlanan` 835 MB
+`cikti/` `.gitignore`'dadır. Izgara bitince `cikti/kosular` 5,9 GB (41 koşu dizini: ızgaranın 40'ı ve eski anahtarlı bir Lumoda), `cikti/yayimlanan` 835 MB
 (yolların Lumoda koşularının yayımlanan biçimi), `cikti/girdiler` 104 MB (geçiş payı girdileri, Parquet).
 Karar kayıtları `cikti/kararlar/`'dadır.
 
@@ -200,7 +200,8 @@ Tam liste `cikti/rapor.txt`'in SINIRLAR bölümündedir. En çok yanlış okunan
   büyümesinden bedava kazanç yazılmaz.
 - **Kesilen option'a markdown uygulanmaz** (R16).
 - **Tedarikçi seçimi ve kapasite sabittir** (R1). Kalanların ek alımı kapasiteyi aşamaz; boşalan kapasite
-  başka option'a verilmez. Kesilen bütçenin yeni bir option'a harcanması vakanın dışındadır.
+  kendiliğinden başka option'a dağıtılmaz, yalnız kolun kendi istediği ek alıma açıktır (`kural` hiç ek
+  alım istemez; `kahin_talep`'in istediği her adet karşılandı). Kesilen bütçenin yeni bir option'a harcanması vakanın dışındadır.
 - **Kalite reddi tedarikçiye döner** (R17) ve katkıda maliyet sayılmaz. Oran kollar arasında aynıdır.
 - **Modelin bilinen eğilimleri** iki yöne çeker:
   - taşırsam tarafı planın üstündeki satışı (RPT'nin ek alımı) saymaz;
