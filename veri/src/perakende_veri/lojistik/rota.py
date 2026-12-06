@@ -427,6 +427,9 @@ def rota_olc_cekirdek(
         dinlenme_dk=ger["dinlenme"], bekleme_dk=ger["bekleme"], bosaltma_dk=ger["bosaltma"],
         donus_dk=ger["donus"], tl=tl, kiralik=kiralik, kapasite_ihlali=kap.to_numpy(),
         surucu_ihlali=ger["surus"] > b.kural[4] + EPS,
+        # rotada teslimi pencere bitisinden sonra baslayan durak (plan satiri) sayisi
+        pencere_ihlali_durak=np.bincount(r.ri.to_numpy(int), weights=pencere_ihlali,
+                                         minlength=len(rota)).astype(np.int64),
     )
 
     # --- ozet (teslimat duzeyinde: bir payi ihlalliyse teslimat ihlallidir) ---

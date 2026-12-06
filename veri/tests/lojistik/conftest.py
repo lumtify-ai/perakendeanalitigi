@@ -278,3 +278,42 @@ def tablolar_ag_kucuk(tablolar_rota_kucuk, dugum_ag_kucuk, mesafe_ag_kucuk):
         "ana_hat_tarifesi": ana_hat_tarifesi_uret(mesafe_ag_kucuk, tablolar_rota_kucuk["arac_tipi"],
                                                   aday),
     }
+
+
+# --- Katman (Gorev 11) ------------------------------------------------------
+@pytest.fixture(scope="session")
+def katman_kucuk():
+    """`katmani_kur("kucuk")`: yayima giden tablolar (bellekte, yazilmadan once)."""
+    from perakende_veri.lojistik.tablolar import katmani_kur
+
+    return katmani_kur("kucuk")
+
+
+@pytest.fixture(scope="session")
+def katman_kucuk_dizin(katman_kucuk, tmp_path_factory):
+    """KUCUK katman `yaz` ile gecici dizine yazilir (asla `veri/cikti/` altina degil)."""
+    from perakende_veri.lojistik.uret import yaz
+
+    dizin = tmp_path_factory.mktemp("lojistik_kucuk")
+    yaz(katman_kucuk, dizin)
+    return dizin
+
+
+@pytest.fixture(scope="session")
+def veri_kucuk(katman_kucuk_dizin):
+    """Yazilan KUCUK katman `LojistikVeri.oku` ile geri okunur: seriler bunu gorur."""
+    from perakende_veri.lojistik.olc import LojistikVeri
+
+    return LojistikVeri.oku(katman_kucuk_dizin)
+
+
+@pytest.fixture(scope="session")
+def tablolar_kucuk(veri_kucuk):
+    return veri_kucuk.tablolar
+
+
+@pytest.fixture(scope="session")
+def lumoda_planlari_kucuk(veri_kucuk):
+    from perakende_veri.lojistik.olc import lumoda_planlari
+
+    return lumoda_planlari(veri_kucuk)
