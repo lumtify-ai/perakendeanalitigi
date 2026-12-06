@@ -1373,6 +1373,7 @@ describe('site geneli vaatler', () => {
     expect(kopru).toContain('iş zekâsı ve optimizasyonla')
     expect(kopru).toContain('Let Us Make Trade Intelligent For You')
     expect(kopru).toContain('taşırsam ve')
+    expect(kopru).toContain('option başına bir TL')
     expect(kopru).toContain('sezgiyle değil, ölçümle söyler')
     expect(kopru).not.toContain('kargo tarifesi')
     expect(kopru).not.toContain('başabaş eşiğini')

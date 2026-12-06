@@ -23,7 +23,7 @@ mi, satışın nereye gideceğini bilmekten mi?
 ## Hakem
 
 Lumoda sentetik bir zincir olduğu için aynı sezonu her yöntemle ayrı ayrı
-oynatabiliyoruz. Müşteriler aynı, mal aynı; değişen yalnız hangi option'ın
+oynatabiliyoruz. Müşteriler aynı; değişen yalnız hangi option'ın
 kesildiği ve komşularına ne kadar ek mal alındığı.
 
 Beş kol var. Lumoda'nın planı hiçbir option'ı kesmiyor; taban çizgisi bu.
@@ -68,11 +68,11 @@ hiçbir kararı değiştirmedi.
 kâhinin kazancı yalnız kışta ve yalnız bir option'dan geliyor. Dördüncü
 yazıda nedenini görmüştük: talebi planını aşan option'ı kesmek hiçbir zaman
 kazandırmıyor ve bu koleksiyonda option'ların çoğunun talebi planını aşıyor.
-Beşinci yazıda da kâhinin kestiği option'ın kuyrukta değil, ortanın
+Beşinci yazıda da kâhinin kestiği option'ın kuyrukta değil, ortalamanın
 üstünde bir planla durduğunu görmüştük.
 
-Yani bu koleksiyonda kesmenin ödülü küçük. Bilinebilecek her şey bilinse
-bile iki sezonda bir option. Kuralın bedeli ise büyük: planı küçük olmak
+Yani bu koleksiyonda kesmenin ödülü küçük. Gerçek talebi bilen kâhin bile
+iki sezonda yalnız bir option kesiyor; beş yolun birinde iki. Kuralın bedeli ise büyük: planı küçük olmak
 zayıf olmak demek değil ve kural kesilmemesi gerekenleri kesiyor.
 
 ## Teşhis
@@ -84,8 +84,7 @@ Kesmenin kazandırdıkları da var. İndirime giden para kışta 0,67 M TL, yazd
 1,04 M TL azalıyor. Sezon sonunda elde kalan mal da azalıyor. Ama
 <T k="satis-kaybi">kaybolan satış</T> bunları aşıyor. Müşterinin istediğini
 rafta bulma oranı, yani bulunabilirlik, kesilen option'lar dahil kışta 1,64
-puan, yazda 1,36 puan düşüyor. Minimum sipariş
-adedinin fazlası sıfır; kazanç oradan da gelmiyor.
+puan, yazda 1,36 puan düşüyor. Minimum sipariş adedinin fazlası sıfır.
 
 Kesilen her option için ayrıca bir option hesabı yapılabilir: komşuya
 geçen satışın getirisi eksi option'ın Lumoda dünyasındaki katkısı. Bu bir
@@ -95,7 +94,9 @@ yolunda ölçülen fark ise −7.686.393 TL. Aradaki −1.885.010 TL, option
 hesabının görmediği etkiler. Yazda hesaplar toplamı −6.455.653 TL, ölçülen
 −7.518.323 TL.
 
-Option hesabı her option'a tek başına bakıyor. Ölçülen fark ise bütün
+Option hesabı komşuya geçen satışı kuralın dünyasında ölçüyor, ama her
+option'a tek başına bakıyor: komşunun ortalama kârını varsayıyor ve kalan
+option'ların birbirini nasıl etkilediğini görmüyor. Ölçülen fark bütün
 kesimleri birlikte görüyor. Aradaki farkı option'lara bölmenin dürüst bir
 yolu yok; bu yüzden manşet ölçülen farktır.
 
@@ -126,9 +127,9 @@ geçti ve alt kategorinin katkısı Lumoda'ya göre ne kadar değişti.
 Kartlar yayımlanan verinin yolundan, manşetin yol medyanından değil. Kış
 sezonunda Şal'da 16 Collection option var; kural 4'ünü kesiyor ve alt
 kategorinin katkısı 0,56 M TL düşüyor. Yaz sezonunda ise Şal'ın tek bir
-Collection option'ı var: Banu'nun ipek şalı. Kural onu kesiyor; fark
-0,25 M TL. Yaz kartları bu yüzden tek bir option'ın hikâyesi; bir alt
-kategori ortalaması gibi okumayın.
+Collection option'ı var: Banu'nun ipek şalı. Kural onu kesiyor ve alt
+kategorinin katkısı 0,25 M TL düşüyor. Yaz kartları bu yüzden tek bir
+option'ın hikâyesi; bir alt kategori ortalaması gibi okumayın.
 
 <Demo dizi="sku-rasyonalizasyonu" />
 
@@ -156,8 +157,9 @@ sezon sonunda göremezsiniz. Sezon bir kez yaşanır; burada iki kez yaşadık.
 Banu'nun listesinde bej ipek şal en dipteydi: plan 400 adet. Yayımlanan
 veride taşındığı yazda 1.609 adetlik talep görüyordu. Kesildiği yazda onu
 almaya gelen müşterilerin yalnız %4,48'i başka bir şal aldı. Option
-hesabına göre şalı kesmenin bedeli 240.015 TL. Bu bir tahmin; ölçülen fark
-yalnız bütün liste için var.
+hesabına göre şalı kesmenin bedeli 240.015 TL. Bu bir tahmin. Ölçülen en
+yakın sayı yukarıdaki yaz kartında: şalın tek başına kesildiği Şal alt
+kategorisinin katkısı 0,25 M TL düşüyor.
 
 Model şalı taşırdı. Talebi bilen kâhin de taşırdı. Banu şalı kumaşı için
 seçmişti; Pelin'in planı ona küçük bir yer ayırmıştı. İkisi de yarım

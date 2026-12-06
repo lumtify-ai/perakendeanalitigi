@@ -73,15 +73,17 @@ kategori başına tek bir sayı.
 
 **Beklenen satış (S).** En zoru. Option'ın ne kadar satacağını bilmiyoruz;
 elimizde yalnız planı var. Model geçmişe bakıyor: kapanmış sezonlarda her
-option planının kaçta kaçını sattı? Bu oranın dağılımı, planı bu sezonun
-option'ına uygulanınca bir beklenti veriyor. Kış sezonunun kararında planı
-bilinen 210 kapanmış option var; satış ÷ plan oranının ortalaması 1,073,
+option planının kaçta kaçını sattı? Bu oranın dağılımı, bu sezonun
+option'ının planına uygulanınca bir beklenti veriyor. Kış sezonunun kararında
+planı bilinen 210 kapanmış option var; satış ÷ plan oranının zincirdeki
+ortalaması 1,073,
 planla sınırlanınca ortalaması 0,932. Yazın kararında 420 option, 1,083 ve
 0,935.
 
-Sınırlanmış oran önemli, çünkü bir option planından fazla satamaz; S en çok
-q olabilir. Model böylece her option'ın planının aşağı yukarı onda dokuzunu
-satacağını bekliyor.
+Sınırlanmış oran önemli, çünkü hesap yalnız ilk siparişte alınan malı
+sayıyor: S en çok q olabilir. Planın üstündeki satış RPT'nin ek alımından
+gelir; ona aşağıda döneceğiz. Model böylece ortalamada bir option'ın planının
+onda dokuzunu satacağını bekliyor.
 
 ## Model kesmiyor
 
@@ -106,7 +108,7 @@ planından az satacağını bilmek, ayrı bir bilgi.
 
 ## İki kâhin
 
-O bilginin değerini ölçmek için aynı hesabı iki kâhinle koşturduk. Geçiş
+Gerçeği bilmenin değerini ölçmek için aynı hesabı iki kâhinle koşturduk. Geçiş
 payını bilen kâhin, her alt kategorinin gerçek payını
 kullanıyor. Talebi bilen kâhin her option'ın gerçek talebini biliyor;
 onun için S, talep ile plandan küçük olanı.
@@ -134,32 +136,31 @@ neti negatif. O option'ın planı 7.250 adet, gerçek talebi 2.415: planın
 
 Hesap birkaç yerde bilerek basit tutuldu. Eğilimlerin yönü ikiye ayrılıyor.
 
-Taşımayı küçük gösterenler:
+Kesmeye doğru çekenler:
 
 - Taşırsam tarafı planın üstündeki satışı saymıyor. Sezon içinde
   <T k="rpt">RPT</T>'yle eklenen malın kârı hesapta yok.
 - Beklenen satış geçmiş satıştan okunuyor. Satış talebin altında kalır;
   biten ürün satış yazmaz.
-
-Kesmeyi küçük ya da büyük gösterenler:
-
 - Kesersem tarafı, komşulara alınan ek malın satılmayıp kalma ihtimalini
-  yok sayıyor. Ek adet hep satılır sayılıyor; bu kesmeye doğru eğiliyor.
-- Geçiş payı ortalamada düşük. Model geçişi az görüyor, kesmekten kaçınıyor.
-- Ama pay alt kategori başına tek sayı ve option'ın kendi mağazasında kaç
+  yok sayıyor. Ek adet hep satılır sayılıyor.
+- Pay alt kategori başına tek sayı ve option'ın kendi mağazasında kaç
   komşusu olduğunu bilmiyor. Komşusu ince bir option'da geçişi çok görebilir.
   İlk yazının şalı buna örnek: alt kategorisinin kestirilen payı 0,128,
   yayımlanan veride kesilince gerçekten geçen %4,48.
 
-Eğilimler iki yöne de çekiyor. Belirleyici olan şu: gerçeği bilen iki kâhin
-de modelle aynı yere varıyor. Payı bilen kâhin hiç kesmiyor, talebi bilen
-kâhin kışta bir option kesiyor (beş yolun birinde iki), yazda hiç. Sonuç kestirimin bir yan ürünü değil;
-bu koleksiyon kendini taşıyor.
+Taşımaya doğru çeken:
+
+- Geçiş payı ortalamada düşük. Model geçişi az görüyor, kesmekten kaçınıyor.
+
+Eğilimlerin çoğu kesmeye doğru çekiyor; model yine de kesmiyor. Gerçeği
+bilen iki kâhin de modelle aynı yere varıyor. Payı bilen kâhin hiç kesmiyor,
+talebi bilen kâhin kışta bir option kesiyor (beş yolun birinde iki), yazda
+hiç. Sonuç kestirimin bir yan ürünü değil; bu koleksiyon kendini taşıyor.
 
 Kesilen option'ın komşularına alınan ek mal da hesabın içinde. Talebi bilen
 kâhin kışta kestiği option için yayımlanan veride 8 komşu option'a 470 adet
-ek mal istiyor ve tedarikçi kapasitesi hepsini karşılıyor. Minimum sipariş
-adedi bu sezonlarda hiçbir option'ı bağlamıyor.
+ek mal istiyor ve tedarikçi kapasitesi hepsini karşılıyor.
 
 ## Sizin verinizde zor olan
 
@@ -177,8 +178,8 @@ büyüdükçe kesmenin bedeli küçülür, pay yanlışsa karar da yanlış yere
 
 Ve bu hesap tek bir option'a bakıyor. Bir gruptan iki option birlikte
 kesilirse komşuluk ikisi için birden incelir, geçiş ikisinde de azalır.
-Option başına net bunu görmez. Altıncı yazıda option hesaplarının toplamını
-ölçülen farkla karşılaştıracağız.
+Option başına net bunu görmez. Altıncı yazıda kuralın kestiği option'lar için
+kesimden sonra ayrı bir option hesabı yapıp ölçülen farkla karşılaştıracağız.
 
 Hesap hazır; kimin, ne zaman ve hangi derinlikte kullanacağı ayrı bir soru.
 Beşinci yazının konusu bu.

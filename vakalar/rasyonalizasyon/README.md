@@ -22,7 +22,7 @@ kendisi oluyor: koşu anahtarı aynı, model − Lumoda tanım gereği 0. `kahin
 yolun hiçbirinde önde değil. Kestiği option'ların gerçek talebi planlarının 2,36–2,43 katı. Plan
 küçük, ama option zayıf değil.
 
-`kahin_talep` yalnız kışta kesiyor: dört yolda bir option, bir yolda iki. Kazancı +0,73 M TL ve beş
+`kahin_talep` yalnız kışta kesiyor: dört yolda bir option, bir yolda iki. Kazancı yol medyanıyla +0,73 M TL ve beş
 yolun beşinde önde. Yazda hiç kesmiyor.
 
 Derinlik taramasında (%5 / %10 / %20) kural her derinlikte kaybettiriyor ve kayıp derinlikten hızlı
@@ -46,7 +46,8 @@ alır; `sayi_denetimi.py` bunu zorlar.
    - SINIRLAR: ölçümün varsayımları.
    - KORUNUM: denetimler ve tazelik.
 
-   Manşet sayılar yol medyanıdır. Teşhis, sahne ve demo yol 0'dan basılır ("yayımlanan veride").
+   Manşet sayılar yol medyanıdır. Sahne ve demo yol 0'dan basılır. TEŞHİS her yolu basar; yazılar yol
+   0'ınkini kullanır ("yayımlanan veride").
 2. **Yazılar** (`site/src/content/yazi/koleksiyon/sku-rasyonalizasyonu/`), sırayla:
    - `hangisini-cikaralim`: hikâye. Banu'nun listesi, Pelin'in planı, Pars'ın sorusu.
    - `kural-tabanli-yontem`: kuralın kendisi ve derinlik taraması.
@@ -121,13 +122,16 @@ Izgaranın üç bloğu vardır, toplam 65 koşu:
 Hiç kesmeyen kolun koşusu yolun Lumoda koşusunun kendisidir; aynı anahtardır ve önbellekten okunur. Bu
 yüzden 65 koşunun 40'ı ayrı dizindir.
 
-**Ölçülen süreler** (bu makinede, önbellek boşken):
+**Ölçülen süreler** (bu makinede):
 
 | Adım | Süre | Ne koşuyor |
 |---|---|---|
-| `oyun izgara … --olc` | 15.765 sn (~4 sa 23 dk) | 65 koşu. Ayrı koşulan her biri ~210–700 sn; sürecin tepe belleği ~8,9 GB; koşu başına ~153 MB önbellek |
+| `oyun izgara … --olc` | 15.765 sn (~4 sa 23 dk) | 65 koşu. Yol 0'ın 4 ayrı koşusu önceki bir koşumdan (`yol0` bloğu) önbellekteydi; yani 36 yeni simülasyon ve 65 ölçüm. Ayrı koşulan her biri ~210–700 sn; sürecin tepe belleği ~8,9 GB; koşu başına ~153 MB önbellek |
 | Aynı komutla yeniden ölçüm, önbellek dolu | 844 sn | 65 koşunun hepsi önbellekten, simülasyon yok; kayıtlar yeniden ölçülür |
 | `analiz.py` | 340 sn | Keşif, geçiş, kâhin değerlemesi; TAM dünyayı bir kez kurar |
+
+Önbellek tamamen boşken `yol0` bloğunun 4 ayrı simülasyonu da koşulur: `izgara_yol0.log`'da 213,2, 216,4,
+226,2 ve 208,6 sn, toplam ~15 dk daha.
 
 `rapor.py`, `senaryolar.py` ve `sayi_denetimi.py` hesap yapmaz; saniyeler sürer, ayrıca ölçülmedi.
 
@@ -201,10 +205,11 @@ Tam liste `cikti/rapor.txt`'in SINIRLAR bölümündedir. En çok yanlış okunan
 - **Modelin bilinen eğilimleri** iki yöne çeker:
   - taşırsam tarafı planın üstündeki satışı (RPT'nin ek alımı) saymaz;
   - kesersem tarafı komşulara verilen ek adedin kalma riskini yok sayar;
-  - geçiş payının kestirimi gerçeğin altında çıkar (GEÇİŞ: 17 alt kategorinin 16'sında);
+  - geçiş payının kestirimi gerçeğin altında çıkar (GEÇİŞ: her yolda 17 alt kategorinin en az 16'sında);
   - pay alt kategori başına tek sayıdır, option'ın komşu sayısını bilmez.
 - **Yollar bir dağılım değildir.** Beş talep yolu aynı dünyanın beş çekilişidir; güven aralığı değil.
   Manşet **farkların** yol medyanıdır.
 - **Option hesabı bir tahmindir.** Kesilen tek option'ın TL değeri (komşuya geçen getiri eksi Lumoda
-  katkısı) ölçülmez. Ölçülen fark yalnız bütün kesim listesi için vardır ve ikisinin farkı TEŞHİS'te
-  basılıdır.
+  katkısı) ölçülmez. Ölçülen fark bütün kesim listesi için vardır; option hesaplarının toplamıyla farkı
+  SAHNE'de basılıdır. Tek bir option'a en yakın ölçüm, yaz sezonunda Şal'ın tek Collection option'ının
+  kesildiği demo kartıdır: alt kategorinin ölçülen katkı farkı.
