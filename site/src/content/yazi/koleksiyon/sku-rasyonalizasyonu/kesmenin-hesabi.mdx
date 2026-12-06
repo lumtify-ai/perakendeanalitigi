@@ -3,11 +3,182 @@ baslik: Kesmenin Hesabı
 tip: teknik
 sira: 4
 ozet: >-
-  İki dünya: option'ı taşırsam ne kazanırım, kesersem ne kazanırım? Talebin
-  belirsizliği ve sezon sonunda elde kalan malla birlikte, her option için
-  bir hesap kuruyoruz.
+  Her option için iki dünya: taşırsam ne kazanırım, kesersem ne kazanırım?
+  Hesabı kurup Lumoda'nın koleksiyonunda çalıştırıyoruz. Model tek bir
+  option kesmiyor; gerçek payı bilen kâhin de kesmiyor. Nedeni, satılacak
+  malın kârının hep ağır basması.
 yazar: Sabri Suyunu
-durum: hazirlaniyor
+durum: yayinda
 ---
 
-Bu yazı hazırlanıyor.
+import T from '../../../../components/T.astro'
+
+Bir option'ı taşımak mı, kesmek mi daha çok kazandırır? İkinci yazıda kural
+bu soruyu hiç sormadan, yalnız plana bakarak kesiyordu. Bu yazıda soruyu her
+option için tek tek soran bir hesap kuruyoruz, Lumoda'nın koleksiyonunda
+çalıştırıyoruz ve sonucu gerçeği bilen iki kâhinle karşılaştırıyoruz. Sonuç
+kısa: model hiçbir option'ı kesmiyor. Neden kesmediği, kesmenin hesabı
+hakkında çok şey söylüyor.
+
+## İki dünya
+
+Bir option için iki dünyayı düşünelim.
+
+**Taşırsam.** Option için plan kadar mal alınır; buna q diyelim. Bunun S
+adedi satılır. Satılan her adet m kadar brüt kâr bırakır. Satılmayan q − S
+adet sezon sonunda elde kalır ve alış fiyatı a ile bedel olarak düşülür.
+
+**Kesersem.** Mal alınmaz. Option'ın satacağı S adedi arayan müşterilerin p
+kadarı komşu option'lara geçer ve onların kârını bırakır. Kalanı kaybolur.
+
+Banu'nun diliyle söylersek: taşırsam satacağım malın kârını alırım,
+satamayacağım malın parasını kaybederim. Kesersem satamayacağım malı hiç
+almam, ama satacağım malın kârından da yalnız komşuya geçen kısmı bana kalır.
+Hangisi büyükse o.
+
+İki dünyanın farkı tek satır:
+
+**net = m·S − a·(q − S) − p·m·S**
+
+Net sıfırın altındaysa kesmek kazandırır. Formülde bir incelik var. Talep
+alınan malı aşarsa, fazlasının aynı p payı iki dünyada da komşuya geçer:
+taşınan option da bitince müşteri yanındakine bakar. Bu yüzden fark yalnız option'ın kendi
+malından satılacak S adette doğuyor.
+
+Kodun özü birkaç satır. Parça `vakalar/rasyonalizasyon/` altındaki çalışan
+koddan sadeleştirildi.
+
+```python
+# rasyonalizasyon/model.py, degerle (sadeleştirildi, tek option için)
+def kes_mi(q, a, m, p, S):
+    tasirsam = S * (a + m) - a * q      # satılan adet kâr bırakır, kalan alışıyla düşülür
+    kesersem = p * S * m                # S'nin p'si komşuya geçer, onun kârıyla
+    return tasirsam - kesersem < 0      # net negatifse kes
+```
+
+Kesince bir şey daha oluyor. Komşulara geçmesi beklenen talep kadar onlara
+ek mal alınıyor. Kural bunu yapmıyordu; model yapıyor.
+
+## Üç girdi
+
+Hesabın üç girdisi var ve üçü de kararın verildiği güne kadarki veriden
+geliyor. O gün, sezonun ilk siparişinin tedarikçiye verildiği gün; o günden
+sonraki hiçbir satır hesaba girmiyor. Beşinci yazıda bu güne döneceğiz.
+
+**Kâr (m).** Aynı alt kategori ve fiyat bandındaki geçmiş option'ların adet
+başına brüt kârı.
+
+**Geçiş payı (p).** Üçüncü yazının stoksuzluklardan okunan payı, alt
+kategori başına tek bir sayı.
+
+**Beklenen satış (S).** En zoru. Option'ın ne kadar satacağını bilmiyoruz;
+elimizde yalnız planı var. Model geçmişe bakıyor: kapanmış sezonlarda her
+option planının kaçta kaçını sattı? Bu oranın dağılımı, planı bu sezonun
+option'ına uygulanınca bir beklenti veriyor. Kış sezonunun kararında planı
+bilinen 210 kapanmış option var; satış ÷ plan oranının ortalaması 1,073,
+planla sınırlanınca ortalaması 0,932. Yazın kararında 420 option, 1,083 ve
+0,935.
+
+Sınırlanmış oran önemli, çünkü bir option planından fazla satamaz; S en çok
+q olabilir. Model böylece her option'ın planının aşağı yukarı onda dokuzunu
+satacağını bekliyor.
+
+## Model kesmiyor
+
+İki sezonda, beş yolun hepsinde model 210 option'dan hiçbirini kesmiyor.
+Kol Lumoda'nın kendisi oluyor.
+
+Nedeni formülde. Satılmayacak pay küçük olunca a·(q − S) küçük kalıyor. m·S
+ise büyük ve p·m·S onun yalnız bir kısmını geri alıyor. Satılacak malın
+komşuya geçmeyen kârı, satılmayacak malın bedelini her option'da aşıyor.
+Yani her option'ın taşırsam hesabı kesersem hesabından büyük çıkıyor.
+
+Takası düz söyleyelim. Planının onda dokuzunu satacağını beklediğiniz bir
+option'ı kesmek, onda birinin alış bedelini kurtarmak için onda dokuzun
+kârının komşuya geçmeyen kısmından vazgeçmek demek. Bu koleksiyonda bu takas
+hiçbir option'da kazandırmıyor.
+
+İkinci bir şey daha var. Model aynı alt kategorideki her option'a aynı oran
+dağılımını uyguluyor. Bu yüzden bir option'ın neti planıyla orantılı: plan
+küçükse net küçük, ama işareti değişmiyor. Model "planı küçük" ile "zayıf"ı
+ayıramıyor; ama kural gibi birini öbürü sanmıyor da. Hangi option'ın
+planından az satacağını bilmek, ayrı bir bilgi.
+
+## İki kâhin
+
+O bilginin değerini ölçmek için aynı hesabı iki kâhinle koşturduk. Geçiş
+payını bilen kâhin, her alt kategorinin gerçek payını
+kullanıyor. Talebi bilen kâhin her option'ın gerçek talebini biliyor;
+onun için S, talep ile plandan küçük olanı.
+
+| Yayımlanan veride | Neyi biliyor | Kış: en düşük net | Yaz: en düşük net | Kestiği option, kış / yaz |
+|---|---|---:|---:|---:|
+| Model | Kestirilen pay, plandan beklenti | 57.418 TL | 69.470 TL | 0 / 0 |
+| Payı bilen kâhin | Gerçek pay | 32.295 TL | 59.630 TL | 0 / 0 |
+| Talebi bilen kâhin | Gerçek talep | −632.655 TL | 72.867 TL | 1 / 0 |
+
+Payı bilen kâhinin en düşük neti modelinkinden küçük: gerçek pay daha
+büyük, kesmek daha ucuz. Ama yine de hiçbir option'ı kesmiyor. Üçüncü
+yazıdaki kestirim hatası bu koleksiyonda kararı değiştirmedi.
+
+Talebi bilen kâhinin hesabında bir kural kendiliğinden çıkıyor. Talep planı
+aşıyorsa S = q olur ve net, m·q·(1 − p)'ye iner. Bu her zaman pozitiftir;
+yani talebi planından büyük bir option'ı kesmek hiçbir zaman kazandırmaz.
+Kesilebilecek option'lar yalnız talebi planının altında kalanlar. Yayımlanan
+veride kış sezonunda 210 option'ın 175'inin, yazda 182'sinin talebi planını
+aşıyor. Kışta talebi planının altında kalan 35 option'dan yalnız birinin
+neti negatif. O option'ın planı 7.250 adet, gerçek talebi 2.415: planın
+0,33'ü. Yazda 27 aday var, hiçbirinin neti negatif değil.
+
+## Hesabın eğilimleri
+
+Hesap birkaç yerde bilerek basit tutuldu. Eğilimlerin yönü ikiye ayrılıyor.
+
+Taşımayı küçük gösterenler:
+
+- Taşırsam tarafı planın üstündeki satışı saymıyor. Sezon içinde
+  <T k="rpt">RPT</T>'yle eklenen malın kârı hesapta yok.
+- Beklenen satış geçmiş satıştan okunuyor. Satış talebin altında kalır;
+  biten ürün satış yazmaz.
+
+Kesmeyi küçük ya da büyük gösterenler:
+
+- Kesersem tarafı, komşulara alınan ek malın satılmayıp kalma ihtimalini
+  yok sayıyor. Ek adet hep satılır sayılıyor; bu kesmeye doğru eğiliyor.
+- Geçiş payı ortalamada düşük. Model geçişi az görüyor, kesmekten kaçınıyor.
+- Ama pay alt kategori başına tek sayı ve option'ın kendi mağazasında kaç
+  komşusu olduğunu bilmiyor. Komşusu ince bir option'da geçişi çok görebilir.
+  İlk yazının şalı buna örnek: alt kategorisinin kestirilen payı 0,128,
+  yayımlanan veride kesilince gerçekten geçen %4,48.
+
+Eğilimler iki yöne de çekiyor. Belirleyici olan şu: gerçeği bilen iki kâhin
+de modelle aynı yere varıyor. Payı bilen kâhin hiç kesmiyor, talebi bilen
+kâhin kışta bir option kesiyor (beş yolun birinde iki), yazda hiç. Sonuç kestirimin bir yan ürünü değil;
+bu koleksiyon kendini taşıyor.
+
+Kesilen option'ın komşularına alınan ek mal da hesabın içinde. Talebi bilen
+kâhin kışta kestiği option için yayımlanan veride 8 komşu option'a 470 adet
+ek mal istiyor ve tedarikçi kapasitesi hepsini karşılıyor. Minimum sipariş
+adedi bu sezonlarda hiçbir option'ı bağlamıyor.
+
+## Sizin verinizde zor olan
+
+Kâr girdisi en kolayı. Geçmiş satışın cirosu ve alış fiyatı çoğu zincirde
+vardır.
+
+Beklenen satış zor. Elinizdeki geçmiş, satış geçmişidir; talep geçmişi
+değil. Planından fazla satabilecek bir option'ın satışı, aldığınız malla
+sınırlıdır. Bu yüzden planın kaçta kaçının satıldığı oranı, kuyruktaki ve
+erken biten option'larda talebi olduğundan küçük gösterir.
+
+Geçiş payı en zoru. Üçüncü yazıda gördüğümüz gibi kestirimi sahada
+doğrulayacak bir gerçek yok. Hesap ise doğrudan bu sayıya bağlı: pay
+büyüdükçe kesmenin bedeli küçülür, pay yanlışsa karar da yanlış yere kayar.
+
+Ve bu hesap tek bir option'a bakıyor. Bir gruptan iki option birlikte
+kesilirse komşuluk ikisi için birden incelir, geçiş ikisinde de azalır.
+Option başına net bunu görmez. Altıncı yazıda option hesaplarının toplamını
+ölçülen farkla karşılaştıracağız.
+
+Hesap hazır; kimin, ne zaman ve hangi derinlikte kullanacağı ayrı bir soru.
+Beşinci yazının konusu bu.

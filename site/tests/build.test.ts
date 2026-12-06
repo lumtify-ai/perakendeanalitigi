@@ -655,8 +655,7 @@ describe('Yaşam Eğrisi dizisi', () => {
 
 describe('Koleksiyonu Daraltmak dizisi', () => {
   const KOK = 'koleksiyon/sku-rasyonalizasyonu/'
-  // Yazı dosyaları geldikçe (Görev 11) aşağıdaki 'yazılar' beklentisi kendiliğinden aktif olur; köprü sayfasının
-  // BEKLENEN_KOPRU_SAYFALARI'na eklenmesi Görev 12'dedir (R-PF4).
+  // Altı yazı da yayında; köprü yalnız son yazıda (basari-nasil-olculur, BEKLENEN_KOPRU_SAYFALARI'nda; R-PF4).
   const ICERIK = join(__dirname, '..', 'src', 'content')
 
   it('alan ve dizi kapağı üretilir, alan kapağı diziyi listeler', () => {
@@ -1255,6 +1254,7 @@ describe('site geneli vaatler', () => {
       'transfer/kiriklik-transferi/basari-nasil-olculur/index.html',
       'range-plan/yasam-egrisi/basari-nasil-olculur/index.html',
       'is-zekasi/algoritma-basari/hakem-yokken/index.html',
+      'koleksiyon/sku-rasyonalizasyonu/basari-nasil-olculur/index.html',
     ]
 
     const gecenler = tumSayfalar().filter(({ html }) => html.includes('lumtify-koprusu'))
@@ -1361,6 +1361,19 @@ describe('site geneli vaatler', () => {
     expect(kopru).toContain('Let Us Make Trade Intelligent For You')
     expect(kopru).toContain('bugünkü indirim')
     expect(kopru).toContain('katkısına ne getireceğini sezgiyle değil, ölçümle söyler')
+    expect(kopru).not.toContain('kargo tarifesi')
+    expect(kopru).not.toContain('başabaş eşiğini')
+  })
+
+  it('Koleksiyonu Daraltmak köprüsü kendi giriş ve kapanış paragrafını basar, kanonik cümle aynı kalır', () => {
+    const html = oku('koleksiyon/sku-rasyonalizasyonu/basari-nasil-olculur/index.html')
+    const kopru = html.slice(html.indexOf('lumtify-koprusu'), html.indexOf('</aside>', html.indexOf('lumtify-koprusu')))
+    expect(kopru).toContain('hiçbir kaydı kalmaz')
+    expect(kopru).toContain('doğrulayacak bir hakem yoktur')
+    expect(kopru).toContain('iş zekâsı ve optimizasyonla')
+    expect(kopru).toContain('Let Us Make Trade Intelligent For You')
+    expect(kopru).toContain('taşırsam ve')
+    expect(kopru).toContain('sezgiyle değil, ölçümle söyler')
     expect(kopru).not.toContain('kargo tarifesi')
     expect(kopru).not.toContain('başabaş eşiğini')
   })

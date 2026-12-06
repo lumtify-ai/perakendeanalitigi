@@ -3,11 +3,187 @@ baslik: Başarı Nasıl Ölçülür
 tip: sonuc
 sira: 6
 ozet: >-
-  Kural, model ve iki kâhin aynı koleksiyonda, beş müşteri akışında. Kesmenin
-  kazancı nereden gelir: hangi option'ın satacağını bilmekten mi, talebin
-  nereye gideceğini bilmekten mi?
+  Kural, model ve iki kâhin aynı koleksiyonda, beş müşteri akışında. Kuyruğu
+  kesmek iki sezonda yol medyanıyla 14,53 M TL kaybettiriyor; model hiçbir
+  option'ı kesmiyor. Talebi bilen kâhin yalnız kışta, küçük bir kazanç
+  buluyor. Bu koleksiyonda kesmenin ödülü küçük, kuralın bedeli büyük.
 yazar: Sabri Suyunu
-durum: hazirlaniyor
+durum: yayinda
 ---
 
-Bu yazı hazırlanıyor.
+import Demo from '../../../../components/Demo.astro'
+import Lumtify from '../../../../components/Lumtify.astro'
+import T from '../../../../components/T.astro'
+
+Banu'nun sorusu "hangisini çıkaralım?" idi. Bu yazıda bütün yöntemleri aynı
+ölçütle karşılaştırıp o soruya cevap veriyoruz. Bir de şunu soruyoruz: kesmek
+kazandırıyorsa, kazanç nereden gelir? Hangi option'ın satacağını bilmekten
+mi, satışın nereye gideceğini bilmekten mi?
+
+## Hakem
+
+Lumoda sentetik bir zincir olduğu için aynı sezonu her yöntemle ayrı ayrı
+oynatabiliyoruz. Müşteriler aynı, mal aynı; değişen yalnız hangi option'ın
+kesildiği ve komşularına ne kadar ek mal alındığı.
+
+Beş kol var. Lumoda'nın planı hiçbir option'ı kesmiyor; taban çizgisi bu.
+Kural plana göre en alttaki %10'u kesiyor. Model her option için taşırsam ve
+kesersem hesabını yapıyor. İki kâhin aynı hesabı gizli gerçeğin bir
+parçasıyla yapıyor: biri option'ların gerçek talebini, öbürü gerçek geçiş
+payını biliyor.
+
+Ölçüt zincirin katkısı: sezon ve outlet boyunca satılan malın kârı, eksi
+sezonun satılmadan kalan malının alış bedeli. Her kol beş ayrı müşteri
+akışında, yani beş yolda koşuyor. Manşet sayı yol başına farkların medyanı.
+
+## Manşet
+
+Model iki sezonda, beş yolun hepsinde 210 option'dan hiçbirini kesmiyor.
+Kol Lumoda'nın kendisi oluyor; model − Lumoda farkı tanım gereği sıfır. Payı
+bilen kâhin de hiç kesmiyor; onun farkı da sıfır. Kesen iki kol kalıyor:
+
+| Kol | Kesilen option, kış / yaz | Kış sezonu | Yaz sezonu | İki sezon | Önde olduğu yol |
+|---|---:|---:|---:|---:|---:|
+| Kural | 21 / 21 | −6,84 | −7,52 | −14,53 | 0/5 |
+| Talebi bilen kâhin | 1 / 0 | +0,73 | 0,00 | +0,73 | 5/5 |
+
+Sayılar Lumoda'ya göre katkı farkı, M TL, beş yolun medyanı. İki sezon
+sütunu her yolun iki sezon toplamının medyanı; sezon medyanlarının toplamı
+değil. Talebi bilen kâhin kışta beş yolun birinde iki option kesiyor, öbür
+dördünde bir; önde olduğu yollar kış ve iki sezon için.
+
+Kural her yolda, iki sezonda da Lumoda'nın gerisinde. Talebi bilen kâhin
+kışta her yolda önde, yazda kesmediği için farkı yok.
+
+## Kazanç nereden geliyor
+
+İki kâhin kazancın kaynağını ayırıyor.
+
+**Talebin nereye gittiğini bilmek: sıfır.** Gerçek geçiş payını bilen kâhin
+modelle aynı yere varıyor ve hiçbir option'ı kesmiyor. Üçüncü yazıda
+kestirimin gerçeğin çok altında kaldığını görmüştük. Bu koleksiyonda o hata
+hiçbir kararı değiştirmedi.
+
+**Hangi option'ın planından az satacağını bilmek: küçük.** Talebi bilen
+kâhinin kazancı yalnız kışta ve yalnız bir option'dan geliyor. Dördüncü
+yazıda nedenini görmüştük: talebi planını aşan option'ı kesmek hiçbir zaman
+kazandırmıyor ve bu koleksiyonda option'ların çoğunun talebi planını aşıyor.
+Beşinci yazıda da kâhinin kestiği option'ın kuyrukta değil, ortanın
+üstünde bir planla durduğunu görmüştük.
+
+Yani bu koleksiyonda kesmenin ödülü küçük. Bilinebilecek her şey bilinse
+bile iki sezonda bir option. Kuralın bedeli ise büyük: planı küçük olmak
+zayıf olmak demek değil ve kural kesilmemesi gerekenleri kesiyor.
+
+## Teşhis
+
+Manşet tek bir sayı. Kuralın dünyasında neyin değiştiğini görmek için
+yayımlanan verinin yoluna bakıyoruz.
+
+Kesmenin kazandırdıkları da var. İndirime giden para kışta 0,67 M TL, yazda
+1,04 M TL azalıyor. Sezon sonunda elde kalan mal da azalıyor. Ama
+<T k="satis-kaybi">kaybolan satış</T> bunları aşıyor. Müşterinin istediğini
+rafta bulma oranı, yani bulunabilirlik, kesilen option'lar dahil kışta 1,64
+puan, yazda 1,36 puan düşüyor. Minimum sipariş
+adedinin fazlası sıfır; kazanç oradan da gelmiyor.
+
+Kesilen her option için ayrıca bir option hesabı yapılabilir: komşuya
+geçen satışın getirisi eksi option'ın Lumoda dünyasındaki katkısı. Bu bir
+ölçüm değil, bir tahmin. Kuralın kestiği 21
+option'ın hesapları kışta toplam −5.801.383 TL ediyor. Yayımlanan verinin
+yolunda ölçülen fark ise −7.686.393 TL. Aradaki −1.885.010 TL, option
+hesabının görmediği etkiler. Yazda hesaplar toplamı −6.455.653 TL, ölçülen
+−7.518.323 TL.
+
+Option hesabı her option'a tek başına bakıyor. Ölçülen fark ise bütün
+kesimleri birlikte görüyor. Aradaki farkı option'lara bölmenin dürüst bir
+yolu yok; bu yüzden manşet ölçülen farktır.
+
+## Ölçümün varsayımları
+
+Bu sonuçlar birkaç varsayımın içinde geçerli; hepsini açıkça yazalım.
+
+- Geçiş payı verinin kurgusu: tek tur, yalnız aynı mağaza, alt kategori ve
+  fiyat bandı içinde. Gerçek müşteri başka bir kategoriye, başka bir
+  mağazaya ya da online'a da gidebilir.
+- Kesilen option çeşitte kalıyor ama hiç mal almıyor. Çeşit daralınca
+  kalanların bedavadan büyümesi bu yüzden hesaba girmiyor.
+- Kesilen option'a indirim uygulanmıyor; taşımadığınız malı indirime
+  sokamazsınız.
+- Tedarikçi seçimi ve kapasite iki dünyada aynı; kesilen option'ın
+  boşalttığı yer başka bir option'a verilmiyor.
+- Kalite kontrolde reddedilen mal tedarikçiye dönüyor ve maliyet
+  sayılmıyor; bu her kolda aynı oranda.
+
+Her birinin sonucu ne yöne, ne kadar oynattığını ayrıca sınamadık.
+
+## Kadranı kendiniz çevirin
+
+Aşağıdaki kartlar Şal option'larını her kol ve sezon için gösteriyor:
+kaç option kesildi, kesilenlere ne kadar talep geldi, ne kadarı komşuya
+geçti ve alt kategorinin katkısı Lumoda'ya göre ne kadar değişti.
+
+Kartlar yayımlanan verinin yolundan, manşetin yol medyanından değil. Kış
+sezonunda Şal'da 16 Collection option var; kural 4'ünü kesiyor ve alt
+kategorinin katkısı 0,56 M TL düşüyor. Yaz sezonunda ise Şal'ın tek bir
+Collection option'ı var: Banu'nun ipek şalı. Kural onu kesiyor; fark
+0,25 M TL. Yaz kartları bu yüzden tek bir option'ın hikâyesi; bir alt
+kategori ortalaması gibi okumayın.
+
+<Demo dizi="sku-rasyonalizasyonu" />
+
+## Sizin verinizde zor olan
+
+**Kesmenin asıl kazancı burada yok.** Lumoda'da numune, tasarım, katalog ve
+depo yönetiminin maliyeti yok. Bu dizi kesmenin satış tarafını ölçtü;
+karmaşıklık tarafını ölçmedi. Sizin zincirinizde kesme kararını savunan
+çoğu zaman o taraftır. Option başına bir TL'ye çevrilmedikçe kaybedilen
+satışla karşılaştırılamaz.
+
+**Geçiş payını sahada ölçmek zor.** Stoksuzluklardan okunan pay bu dizide
+gerçeğin çok altında kaldı ve sahada onu sınayacak bir gerçek yok. Tek
+doğrudan yol kesmeyi bir kısım mağazada denemek.
+
+**Talep görünmez, satış görünür.** Kuyruğun az planlanıp planlanmadığını
+geçmiş satıştan okursunuz; ama az alınan ürün erken biter ve satışı
+talebini olduğundan küçük gösterir.
+
+**Kesilen option'ın sezonu hiç yaşanmaz.** Kararın doğru olup olmadığını
+sezon sonunda göremezsiniz. Sezon bir kez yaşanır; burada iki kez yaşadık.
+
+## Baştaki soru
+
+Banu'nun listesinde bej ipek şal en dipteydi: plan 400 adet. Yayımlanan
+veride taşındığı yazda 1.609 adetlik talep görüyordu. Kesildiği yazda onu
+almaya gelen müşterilerin yalnız %4,48'i başka bir şal aldı. Option
+hesabına göre şalı kesmenin bedeli 240.015 TL. Bu bir tahmin; ölçülen fark
+yalnız bütün liste için var.
+
+Model şalı taşırdı. Talebi bilen kâhin de taşırdı. Banu şalı kumaşı için
+seçmişti; Pelin'in planı ona küçük bir yer ayırmıştı. İkisi de yarım
+doğruydu: şal küçük bir option'dı, ama zayıf değildi.
+
+Bu konuyu neden sevdiğimi ilk yazıda söylemiştim: kesilen bir option'ın
+arkasından kimse rapor yazmaz. Bu dizi o raporu bir kez yazdı. Banu'nun
+şalı numune rafından çıkmayı hak ediyordu. 🙂
+
+<Lumtify>
+
+Bu dizinin hesabı yayımlanabilir olması için sadeleştirildi. Lumoda
+sentetik bir zincir olduğu için kesilen option'ın sezonunu da yaşayabildik:
+onu arayan müşteriyi, komşuya geçen payı ve kaybolan satışı ayrı ayrı
+gördük. Gerçek bir zincirde kesilen option'ın hiçbir kaydı kalmaz, geçiş
+payını doğrulayacak bir hakem yoktur ve kesmenin asıl gerekçesi olan numune,
+katalog ve depo maliyetleri başka masaların bütçesinde durur.
+
+<Fragment slot="son">
+
+Koleksiyonunuzun geçmiş sezonlarından planın kuyrukta ne kadar yanıldığını
+ölçer, stoksuzluklardan geçiş payını kestirir ve her option için taşırsam ve
+kesersem hesabını kendi kâr ve alış fiyatlarınızla kurar. Karmaşıklık
+maliyetini sizinle birlikte option başına bir TL'ye çevirir ve kesme
+kararının satışa ve kâra ne getireceğini sezgiyle değil, ölçümle söyler.
+
+</Fragment>
+
+</Lumtify>
