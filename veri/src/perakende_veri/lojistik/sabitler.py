@@ -199,3 +199,48 @@ LUMODA_ILK_VARIS_DK = 6 * 60
 # transitte Lumoda'nin geri hesapli kalkisi bunu hic baglamaz (Istanbul ertesi
 # gun ~04:20, Ankara ertesi gun ~22:00 kalkar).
 DEPO_HAZIR_DK = 18 * 60
+
+# --- Gebze deposu (depo.py) -------------------------------------------------
+# Koordinat sistemi (metre): x binanin batisindan doguya, y ON ara koridorun
+# (sevk tarafi) eksenini 0 alip arkaya dogru. Koridorlar y yonunde uzanir, iki
+# ucta (y = 0 ve y = KORIDOR_BOYU_M) bina boyunca ara koridor gecer. Sevk
+# hazirlik, iade isleme, mal kabul ve rampa on ara koridorun onunde (y < 0).
+# Toplama koridorlari batida, rezerv koridorlari onlarin dogusundadir; ikisi
+# AYNI koridor ailesidir ve ayni iki ara koridoru paylasir.
+DEPO_KORIDOR_ARALIGI_M = 3.0  # koridor ekseninden eksenine (raf + yaya yolu)
+# Toplama: raf goz = 1,4 m genis bay, bay basina seviye x 2 goz (sol/sag raf).
+TOPLAMA_KORIDOR = 16
+TOPLAMA_RAF = 26  # koridor basina bay (26 x 1,4 = 36,4 m)
+TOPLAMA_BAY_M = 1.4
+TOPLAMA_SEVIYE = 4  # 1 = zemin; gizli arama suresi seviyeyle artar
+TOPLAMA_GOZ = 2  # sol ve sag raf
+TOPLAMA_GOZ_DM3 = 280.0  # 1,4 m x 0,5 m derin x 0,4 m yuksek
+# Rezerv: palet gozleri (1,2 x 0,8 x 1,5 m), bay 2,8 m = tarafta iki palet.
+REZERV_KORIDOR = 14
+REZERV_RAF = 13  # 13 x 2,8 = 36,4 m (toplama koridoruyla ayni boy)
+REZERV_BAY_M = 2.8
+REZERV_SEVIYE = 4
+REZERV_GOZ = 4  # sol 2 + sag 2 palet
+REZERV_GOZ_DM3 = 1440.0
+DEPO_KORIDOR_BOYU_M = round(TOPLAMA_RAF * TOPLAMA_BAY_M, 6)
+# Bolge dikdortgenleri: bolge -> (x0, y0, x1, y1). Toplama 0..48 m, rezerv 48..90 m.
+_TOP_X1 = TOPLAMA_KORIDOR * DEPO_KORIDOR_ARALIGI_M
+_REZ_X1 = _TOP_X1 + REZERV_KORIDOR * DEPO_KORIDOR_ARALIGI_M
+DEPO_BOLGELERI: dict[str, tuple[float, float, float, float]] = {
+    "toplama": (0.0, 0.0, _TOP_X1, DEPO_KORIDOR_BOYU_M),
+    "rezerv": (_TOP_X1, 0.0, _REZ_X1, DEPO_KORIDOR_BOYU_M),
+    "sevk_hazirlik": (0.0, -14.0, _TOP_X1, 0.0),
+    "iade_isleme": (_TOP_X1, -14.0, 66.0, 0.0),
+    "mal_kabul": (66.0, -14.0, _REZ_X1, 0.0),
+    "rampa": (0.0, -26.0, _REZ_X1, -14.0),
+}
+# Bolge disi noktalar (x, y): sevk hazirlik toplama bolgesinin onunde, iade
+# isleme rezervin onunde.
+DEPO_NOKTALARI: dict[str, tuple[float, float]] = {
+    "P-SEVK": (24.0, -7.0),
+    "P-IADE": (57.0, -7.0),
+}
+# TAM olcekte en kalabalik yerlesim araliginin aktif SKU sayisi (Gorev 7'de
+# olculdu; `test_toplama_kapasitesi_tam` esler). Toplama kapasitesi >= 1,15x.
+TAM_EN_KALABALIK_AKTIF_SKU = 2516
+TOPLAMA_KAPASITE_CARPANI = 1.15
