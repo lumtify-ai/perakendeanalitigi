@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from allocation import kalibrasyon, kaynak, motor, olcutler, oyun, sabitler, yollar
+from allocation import kalibrasyon, kaynak, motor, olcutler, oyun, sabitler, tasinabilir, yollar
 from allocation.politika import Ayar, EsitKol
 
 KAL = {"en_az": 80, "tahmin_parametreleri": {"num_leaves": 63, "learning_rate": 0.05, "n_estimators": 400,
@@ -226,7 +226,9 @@ def test_mevcut_kosular_onbellekten(monkeypatch):
     kayit = json.loads((sabitler.CIKTI / "oyun.json").read_text(encoding="utf-8"))["kosular"]
     for ad, anahtar in oyun.MEVCUT_ANAHTARLAR.items():
         k = G.ortam.kos(0, ad, **oyun.politika_kur(tum[ad], G, kal, secim))
-        assert k.onbellekten and k.meta["anahtar"] == anahtar == kayit[ad]["anahtar"], ad
+        # anahtar sabitlenenin aynısı ya da v4 dosyasının mtime'ı dışında aynı (`allocation.tasinabilir`)
+        assert k.onbellekten and k.meta["anahtar"] == kayit[ad]["anahtar"], ad
+        assert k.meta["anahtar"] == anahtar or tasinabilir.kimlik(k.meta) == tasinabilir.MEVCUT_KIMLIKLER[ad], ad
 
 
 def test_kosum_denetimi():

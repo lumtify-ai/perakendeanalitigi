@@ -15,6 +15,7 @@ import pandas as pd
 import pytest
 from allocation import kaynak as al_kaynak
 from allocation import motor
+from allocation import tasinabilir as al_tasinabilir
 from allocation import olcutler as al_olcutler
 from allocation import oyun as al_oyun
 
@@ -394,9 +395,11 @@ def test_allocation_onbellegi_degismedi():
     if not _al_kosu_dizini("lumoda"):
         pytest.skip("İlk Sevkiyat önbelleği yok")
     once = sorted(p.name for p in motor.KOSU_DIZINI.iterdir())
-    assert kosucu.allocation_anahtari(0) == al_oyun.MEVCUT_ANAHTARLAR["lumoda"]
+    # yol 0: sabitlenen anahtar ya da v4 dosyasının mtime'ı dışında aynı koşu (`allocation.tasinabilir`)
+    a0 = kosucu.allocation_anahtari(0)
+    assert a0 == al_oyun.MEVCUT_ANAHTARLAR["lumoda"] or al_tasinabilir.mevcut_mu("lumoda", a0, motor.KOSU_DIZINI)
     k = kosucu.allocation_lumoda(0)
-    assert k is not None and k.meta["anahtar"] == al_oyun.MEVCUT_ANAHTARLAR["lumoda"]
+    assert k is not None and k.meta["anahtar"] == a0
     yollar = json.loads((motor.KOSU_DIZINI.parent / "yollar.json").read_text(encoding="utf-8"))["yollar"]
     for p in range(1, sabitler.YOL_SAYISI):
         assert kosucu.allocation_anahtari(p) == yollar[str(p)]["kosular"]["lumoda"]["anahtar"]

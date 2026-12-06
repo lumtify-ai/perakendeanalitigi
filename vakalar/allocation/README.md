@@ -53,29 +53,29 @@ Sıra ve ölçülen süreler:
     #    7 TAM kol koşusu + önbellekli lumoda; cikti/kalibrasyon.json
     .venv/Scripts/python -m allocation.oyun kalibrasyon
 
-    # 2. Oyun ızgarası (4.575 sn + R46'nın iki tavansız sabit takvim koşusu 646 sn):
-    #    yol 0 için 37 ad, 34 TAM koşu; cikti/oyun.json, cikti/secim.json
-    .venv/Scripts/python -m allocation.oyun izgara             # --blok pay | --ad <koşu> ile parça parça
-
-    # 2b. Küme kolları (Mağaza Kümeleme vakası, spec 2026-10-20 §4.4): önce koşusuz kalibrasyon (~2,5 dk,
-    #     SS24; cikti/kume_kalibrasyon.json), sonra kume bloğu (5 TAM koşu; cikti/kume_paylari.json)
+    # 2. Küme kollarının koşusuz kalibrasyonu (Mağaza Kümeleme vakası, spec 2026-10-20 §4.4; ~2,5 dk,
+    #    SS24; cikti/kume_kalibrasyon.json). Izgaradan ÖNCE: tam ızgara kume bloğunu da koşar ve bu
+    #    dosyayı okur; yoksa `izgara` kume bloğunda durur.
     .venv/Scripts/python -m allocation.oyun kume_kalibrasyon
-    .venv/Scripts/python -m allocation.oyun izgara --blok kume
 
-    # 3. Yollar (5.809 sn; küme kollarıyla yol başına 2 TAM koşu daha): yol 1–4 için Lumoda koşusu, endeks ve LightGBM yeniden öğrenme,
+    # 3. Oyun ızgarası (4.575 sn + R46'nın iki tavansız sabit takvim koşusu 646 sn, + kume bloğu 5 TAM
+    #    koşu): yol 0 için 37 ad, 34 TAM koşu; cikti/oyun.json, cikti/secim.json, cikti/kume_paylari.json
+    .venv/Scripts/python -m allocation.oyun izgara             # --blok pay | --blok kume | --ad <koşu>
+
+    # 4. Yollar (5.809 sn; küme kollarıyla yol başına 2 TAM koşu daha): yol 1–4 için Lumoda koşusu, endeks ve LightGBM yeniden öğrenme,
     #    benzer / tahmin tavansız ve esit, kahin; yol 0 ızgaradan; cikti/yollar.json
     .venv/Scripts/python -m allocation.yollar
 
-    # 4. Hikâye sahnesi (yalnız önbellekten okur): cikti/hikaye.json
+    # 5. Hikâye sahnesi (yalnız önbellekten okur): cikti/hikaye.json
     .venv/Scripts/python -m allocation.hikaye_sec              # --hikaye OPTION, --adaylar
 
-    # 5. Demo kadranı (yalnız önbellekten): site/src/data/senaryolar/ilk-sevkiyat.json
+    # 6. Demo kadranı (yalnız önbellekten): site/src/data/senaryolar/ilk-sevkiyat.json
     .venv/Scripts/python senaryolar.py
 
-    # 6. Rapor (~51 sn; motor koşmaz, önbellekten; korunum tutmazsa stdout boş, çıkış 1)
+    # 7. Rapor (~51 sn; motor koşmaz, önbellekten; korunum tutmazsa stdout boş, çıkış 1)
     .venv/Scripts/python rapor.py > cikti/rapor.txt            # --taslak: eksik koşuyla biçim denetimi, çıkış 2
 
-    # 7. Yazılardaki her sayı raporda mı (çıkış 0; birkaç saniye)
+    # 8. Yazılardaki her sayı raporda mı (çıkış 0; birkaç saniye)
     .venv/Scripts/python -m perakende_analitik.sayi_denetimi \
         --yazi ../../site/src/content/yazi/allocation/ilk-sevkiyat --rapor cikti/rapor.txt
 

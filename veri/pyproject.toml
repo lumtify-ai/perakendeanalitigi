@@ -19,6 +19,11 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+# Kod dışı dosyalar da pakete girer: git'ten (pip install git+...) kurulumda CRM yorum
+# kütüphanesi (yorum_kutuphanesi.jsonl) ve Kaggle/HF hazırlığının okuduğu dosyalar yoksa kurulum eksik kalır.
+[tool.setuptools.package-data]
+"*" = ["*.jsonl", "*.json", "*.md", "*.png", "*.ipynb"]
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 markers = [

@@ -42,6 +42,7 @@ import numpy as np
 import pandas as pd
 from allocation import motor
 from allocation import oyun as al_oyun
+from allocation import tasinabilir as al_tasinabilir
 
 from beden_paket import egri as egri_modulu
 from beden_paket import hakem, kaynak, kosucu, olcutler_egri, oyun, paket_tasarim, sabitler, simulasyon
@@ -299,7 +300,9 @@ def ilk_sevkiyat_blogu(olcek: str) -> dict | None:
         beklenen = al_oyun.MEVCUT_ANAHTARLAR.get("lumoda") if p == 0 else (
             yollar.get(str(p), {}).get("kosular", {}).get("lumoda", {}).get("anahtar"))
         a = kosucu.allocation_anahtari(p)
-        satir[str(p)] = {"anahtar_ayni": a == beklenen, "onbellekte": kosucu.allocation_lumoda(p) is not None}
+        # yol 0: sabit anahtar ya da v4 dosyasının mtime'ı dışında aynı koşu (`allocation.tasinabilir`)
+        ayni = a == beklenen or (p == 0 and al_tasinabilir.mevcut_mu(al_oyun.lumoda_adi(0), a, motor.KOSU_DIZINI))
+        satir[str(p)] = {"anahtar_ayni": ayni, "onbellekte": kosucu.allocation_lumoda(p) is not None}
     return satir
 
 

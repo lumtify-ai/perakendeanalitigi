@@ -61,7 +61,7 @@ import numpy as np
 import pandas as pd
 
 import rapor_b
-from allocation import oyun, sabitler
+from allocation import oyun, sabitler, tasinabilir
 from rapor_b import Eksik
 
 warnings.filterwarnings("ignore", message=".*generic.*unit.*", category=DeprecationWarning)
@@ -1269,7 +1269,10 @@ def kume_bolumu(v, ek) -> None:
                 and (ad != "kume_ml" or b["kumeleme"].get("oneri_kimligi") == ku.get("oneri_kimligi")))]
         ek += _kume_denetimleri(kd.get(ad), ad, b.get("pay"))
     for ad, anahtar in oyun.MEVCUT_ANAHTARLAR.items():
-        ek.append((f"KÜME: mevcut koşu {ad}'nın anahtarı değişmedi", K(v, ad)["anahtar"] == anahtar))
+        # anahtar birebir aynı (aynı v4 dosya kopyası) ya da v4 dosyasının mtime'ı dışında aynı
+        # (`allocation.tasinabilir`: başka makinede ya da yeniden indirilmiş dosyayla koşu)
+        ek.append((f"KÜME: mevcut koşu {ad}'nın anahtarı değişmedi (v4 dosyasının mtime'ı dışında)",
+                   K(v, ad)["anahtar"] == anahtar or tasinabilir.mevcut_mu(ad, K(v, ad)["anahtar"])))
     ek += kume_kalibrasyon_tazeligi(v)
     ek.append(("KÜME: kume_k1, kume_k2 yalnız yol 0'da (yollarda yok)",
                not any(k in YALNIZ_YOL0_KUME for p in p_sira for k in yl[p].get("kosular", {}))))
