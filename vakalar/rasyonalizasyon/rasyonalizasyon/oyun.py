@@ -39,13 +39,14 @@ Lumoda koşusunun yayımlanan biçimi (`simulasyon.yayimlanan`; `cikti/yayimlana
   özeti, modelin payı, kaynak kimliği ve karar kodu özeti (`karar_kodu`: karar modüllerinin ve `hakem`'in dosyaları,
   bu modülün karar yöntemlerinin kaynağı). Kaynak kimliği ve karar kodu tutarsa karar yeniden hesaplanmaz.
 
-**Hiç kesmeyen kol** (Ruling R13, R19). Çarpanı boş kol (`model`, `kahin_pay`; gerçek veride beklenen) Lumoda'nın
+**Hiç kesmeyen kol** (Ruling R13, R19, R20). Çarpanı boş kol (`model`, `kahin_pay`, `kahin_talep`; gerçek veride
+beklenen bulgu) Lumoda'nın
 kendisidir: koşusu yolun Lumoda koşusu (aynı anahtar, önbellekten), kaydı `kesilen_sayi: 0`, `lumoda_ile_ayni: True`,
 katkı farkı 0.
 
-**Durma** (Ruling R19; `kos_izgara(dur=True)`). `kural` ya da `kahin_talep` hiç option kesmezse ızgara durur
+**Durma** (Ruling R19, R20 daraltır; `kos_izgara(dur=True)`). `kural` hiç option kesmezse ızgara durur
 (`Durdur`). Boş disk `DISK_PAYI_GB`'ın altına inerse yeni koşu başlamaz (`Durdur`). `olc` sonunda `durdurmalar`
-(sıfır kesen `kural`/`kahin_talep`, düşen korunum) `oyun.json` `durdur`'a yazılır; CLI çıkış kodu 3.
+(sıfır kesen `kural`, düşen korunum) `oyun.json` `durdur`'a yazılır; CLI çıkış kodu 3.
 
 **Bellek** (Görev 2 notu: iki TAM dünya aynı anda bellekte kalabilir). Yeni koşulan her koşudan sonra
 `simulasyon.dunya.cache_clear()`: ızgara bir anda tek dünya tutar (çarpanlı dünyalar zaten koşuya özgü).
@@ -98,7 +99,7 @@ from rasyonalizasyon import gecis, hakem, kaynak, kural, model, olcutler, sabitl
 CIKTI = simulasyon.PAKET_KOKU.parent / "cikti"
 LUMODA = "lumoda"
 KARAR_KOLLARI = tuple(k for k in sabitler.KOLLAR if k != LUMODA)
-DURAN_KOLLAR = ("kural", "kahin_talep")          # Ruling R19: sıfır keserse ızgara durur
+DURAN_KOLLAR = ("kural",)          # Ruling R19/R20: sıfır keserse ızgara durur (kahin_talep'in sıfırı bulgudur)
 BLOKLAR = ("yol0", "yollar", "derinlik")
 EK_DERINLIKLER = tuple(d for d in sabitler.DERINLIK_TARAMASI if d != sabitler.KURAL_DERINLIK)
 DISK_PAYI_GB = 15.0
@@ -107,7 +108,7 @@ OLCUM_SURUMU = 1
 
 
 class Durdur(RuntimeError):
-    """Ruling R19: ızgara durur (sıfır kesen `kural`/`kahin_talep`, disk)."""
+    """Ruling R19/R20: ızgara durur (sıfır kesen `kural`, disk)."""
 
 
 # ---------------------------------------------------------------------------
@@ -558,7 +559,7 @@ def bedel_tablosu(kosular: dict) -> dict:
 
 
 def durdurmalar(kayit: dict) -> list[str]:
-    """Ruling R19 ihlalleri: sıfır kesen `kural`/`kahin_talep`, düşen korunum."""
+    """Ruling R19/R20 ihlalleri: sıfır kesen `kural` (`DURAN_KOLLAR`), düşen korunum."""
     sonuc = []
     for ad, r in sorted(kayit.get("kosular", {}).items()):
         if r.get("kol") in DURAN_KOLLAR and r.get("kesilen_sayi") == 0:

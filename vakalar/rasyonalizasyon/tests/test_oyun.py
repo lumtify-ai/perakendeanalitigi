@@ -149,10 +149,8 @@ def test_yol0_olcumu(yol0_olculdu, ortam):
         b = o["bedel"]["kural"][s]
         assert b["farklar"] == {"0": pytest.approx(k["katki_fark"])} and b["yollar"] == 1
     assert set(o["yollar"]["0"]["gecis_hatasi"]) == set(sabitler.OYUN_SEZONLARI)
-    # KÜÇÜK dünyada kahin_talep hiç kesmiyor: R19 ihlali olarak yazılır (ızgara dur=False ile koştu); korunum temiz
-    sifir = {f"kahin_talep_{s}: hiç option kesmedi" for s in sabitler.OYUN_SEZONLARI
-             if o["kosular"][f"kahin_talep_{s}"]["kesilen_sayi"] == 0}
-    assert set(o["durdur"]) == sifir
+    # Ruling R20: KÜÇÜK dünyada kahin_talep hiç kesmiyor; bu bulgudur, durdurma değil (model, kahin_pay gibi kaydedilir)
+    assert o["durdur"] == []
     satirlar = [json.loads(x) for x in ortam.ilerleme_yolu.read_text(encoding="utf-8").splitlines()]
     assert {s["ad"] for s in satirlar} >= adlar
 
@@ -172,13 +170,20 @@ def test_olc_kosmaz(yol0_olculdu, ortam):
 
 
 def test_r19_durur(ortam, monkeypatch):
-    """Ruling R19: `kural` (ya da `kahin_talep`) hiç kesmezse ızgara durur; `model`'in sıfır kesmesi durdurmaz."""
+    """Ruling R19/R20: yalnız `kural` hiç kesmezse ızgara durur; `model`, `kahin_pay` ve `kahin_talep`'in sıfır
+    kesmesi bulgudur, durdurmaz (korunum düşerse yine durur)."""
+    assert oyun.DURAN_KOLLAR == ("kural",)
     monkeypatch.setattr(kural, "kes", lambda adaylar, derinlik=sabitler.KURAL_DERINLIK: {})
     o = oyun.Ortam(olcek=ortam.olcek, onbellek=ortam.onbellek, cikti=ortam.cikti / "r19")
     with pytest.raises(oyun.Durdur, match="kural_AW24"):
         oyun.kos_izgara("yol0", o)
     assert oyun.durdurmalar({"kosular": {"model_AW24": {"kol": "model", "kesilen_sayi": 0,
                                                        "korunum": {"a": True}}}}) == []
+    for kol in ("kahin_talep", "kahin_pay"):
+        assert oyun.durdurmalar({"kosular": {f"{kol}_SS25": {"kol": kol, "kesilen_sayi": 0,
+                                                             "korunum": {"a": True}}}}) == []
+    assert oyun.durdurmalar({"kosular": {"kural_SS25": {"kol": "kural", "kesilen_sayi": 0,
+                                                        "korunum": {"a": True}}}}) == ["kural_SS25: hiç option kesmedi"]
     assert oyun.durdurmalar({"kosular": {"x": {"kol": "kahin_pay", "kesilen_sayi": 3,
                                                "korunum": {"kesilen_bos": False}}}}) != []
 
