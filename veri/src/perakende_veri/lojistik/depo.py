@@ -220,11 +220,29 @@ def lumoda_yerlesim(urun: pd.DataFrame, sezon: pd.DataFrame, aktif: pd.DataFrame
 
 
 def lokasyon_ata(yerlesim: pd.DataFrame, urun_id, tarih) -> np.ndarray:
-    """Her (urun_id, tarih) icin gecerli `lokasyon_id`; yerlesimde yoksa None."""
-    q = pd.DataFrame({"urun_id": np.asarray(urun_id), "tarih": np.asarray(tarih, "datetime64[ns]")})
-    q["_s"] = np.arange(len(q))
-    y = yerlesim.rename(columns={"gecerli_bas": "tarih_bas"})
-    m = q.merge(y, on="urun_id", how="left")
-    ok = (m.tarih >= m.tarih_bas) & (m.tarih <= m.gecerli_bit)
-    m = m[ok].drop_duplicates("_s").set_index("_s")
-    return m.lokasyon_id.reindex(q._s).to_numpy(object)
+    """Her (urun_id, tarih) icin gecerli `lokasyon_id`; yerlesimde yoksa NaN (pd.isna ile sinanir).
+
+    Once her tarihin araligi bulunur (`_aralik_no`), sonra (urun_id, aralik_no)
+    uzerinde tek anahtarli arama yapilir; satir carpimi yoktur (on milyon
+    satirda da bellek satir sayisiyla dogrusaldir).
+    """
+    ar = (yerlesim[["gecerli_bas", "gecerli_bit"]].drop_duplicates()
+          .sort_values("gecerli_bas").reset_index(drop=True))
+    ar.insert(0, "aralik_no", np.arange(len(ar)))
+    urunler = pd.Index(yerlesim.urun_id.unique())
+    k = len(ar)
+    y_aralik = _aralik_no(yerlesim.gecerli_bas.to_numpy("datetime64[ns]"), ar)
+    y_anahtar = urunler.get_indexer(yerlesim.urun_id).astype(np.int64) * k + y_aralik
+    sira = np.argsort(y_anahtar, kind="stable")
+    y_anahtar = y_anahtar[sira]
+    y_lok = yerlesim.lokasyon_id.to_numpy(object)[sira]
+
+    u = urunler.get_indexer(np.asarray(urun_id)).astype(np.int64)
+    a_no = _aralik_no(np.asarray(tarih, dtype="datetime64[ns]"), ar)
+    q = u * k + a_no
+    yer = np.searchsorted(y_anahtar, q)
+    yer_k = np.clip(yer, 0, max(len(y_anahtar) - 1, 0))
+    bulundu = (u >= 0) & (a_no >= 0) & (yer < len(y_anahtar)) & (y_anahtar[yer_k] == q)
+    sonuc = np.full(len(q), np.nan, dtype=object)
+    sonuc[bulundu] = y_lok[yer_k[bulundu]]
+    return sonuc

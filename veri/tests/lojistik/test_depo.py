@@ -179,3 +179,30 @@ def test_belirlenimci(girdi_kucuk, aktif_kucuk, lokasyon, yerlesim_kucuk):
     b = depo.lumoda_yerlesim(girdi_kucuk.urun, girdi_kucuk.sezon, aktif_kucuk, lokasyon)
     pd.testing.assert_frame_equal(b, yerlesim_kucuk)
     pd.testing.assert_frame_equal(depo.depo_lokasyon_uret(), lokasyon)
+
+
+def _lokasyon_ata_eski(yerlesim, urun_id, tarih):
+    """Eski (merge + suzgec) anlam; denklik testi icin."""
+    q = pd.DataFrame({"urun_id": np.asarray(urun_id), "tarih": np.asarray(tarih, "datetime64[ns]")})
+    q["_s"] = np.arange(len(q))
+    y = yerlesim.rename(columns={"gecerli_bas": "tarih_bas"})
+    m = q.merge(y, on="urun_id", how="left")
+    ok = (m.tarih >= m.tarih_bas) & (m.tarih <= m.gecerli_bit)
+    m = m[ok].drop_duplicates("_s").set_index("_s")
+    return m.lokasyon_id.reindex(q._s).to_numpy(object)
+
+
+def test_lokasyon_ata_eskiyle_ayni(yerlesim_kucuk, girdi_kucuk):
+    rng = np.random.default_rng(7)
+    ol = pd.concat([girdi_kucuk.online_satis[["urun_id", "tarih"]],
+                    girdi_kucuk.online_iade[["urun_id", "tarih"]]], ignore_index=True)
+    ol = ol.iloc[rng.choice(len(ol), 4000, replace=False)].reset_index(drop=True)
+    # yerlesimde olmayan urun ve aralik disi tarih de karistirilir
+    ol.loc[:49, "urun_id"] = "YOK-URUN"
+    ol.loc[50:99, "tarih"] = pd.Timestamp("2022-06-01")
+    ol.loc[100:149, "tarih"] = pd.Timestamp("2026-03-01")
+    yeni = depo.lokasyon_ata(yerlesim_kucuk, ol.urun_id.to_numpy(), ol.tarih.to_numpy())
+    eski = _lokasyon_ata_eski(yerlesim_kucuk, ol.urun_id.to_numpy(), ol.tarih.to_numpy())
+    assert (pd.isna(yeni) == pd.isna(eski)).all()
+    assert (yeni[pd.notna(yeni)] == eski[pd.notna(eski)]).all()
+    assert pd.isna(yeni[:150]).all() and pd.notna(yeni[150:]).any()
