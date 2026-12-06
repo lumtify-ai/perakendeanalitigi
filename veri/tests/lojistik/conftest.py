@@ -208,3 +208,39 @@ def olcum_toplama_kucuk(toplama_plani_kucuk, tablolar_toplama_kucuk):
 
     return toplama_olc_cekirdek(toplama_plani_kucuk, tablolar_toplama_kucuk, gizli_gercek(0),
                                 gunler=pd.date_range("2024-03-04", "2024-03-17"))
+
+
+# --- Iade (Gorev 9) ---------------------------------------------------------
+@pytest.fixture(scope="session")
+def iade_gelis_kucuk(girdi_kucuk):
+    from perakende_veri.lojistik.iade import iade_gelis_uret
+
+    return iade_gelis_uret(girdi_kucuk)
+
+
+@pytest.fixture(scope="session")
+def tablolar_iade_kucuk(iade_gelis_kucuk, fizik_kucuk, lokasyon):
+    """`iade_olc_cekirdek`'in okudugu yayimlanan tablolar (gelecekteki yayim adlariyla)."""
+    from perakende_veri.lojistik.fizik import koli_tipi_tablosu
+
+    return {
+        "iade_gelis": iade_gelis_kucuk,
+        "urun_fizik": fizik_kucuk,
+        "koli_tipi": koli_tipi_tablosu(),
+        "depo_lokasyon": lokasyon,
+    }
+
+
+@pytest.fixture(scope="session")
+def iade_plani_kucuk(iade_gelis_kucuk, fizik_kucuk, lokasyon):
+    from perakende_veri.lojistik.iade import lumoda_iade_plani
+
+    return lumoda_iade_plani(iade_gelis_kucuk, fizik_kucuk, lokasyon)
+
+
+@pytest.fixture(scope="session")
+def iade_olcum_kucuk(iade_plani_kucuk, tablolar_iade_kucuk):
+    from perakende_veri.lojistik.gizli import gizli_gercek
+    from perakende_veri.lojistik.iade import iade_olc_cekirdek
+
+    return iade_olc_cekirdek(iade_plani_kucuk, tablolar_iade_kucuk, gizli_gercek(0))

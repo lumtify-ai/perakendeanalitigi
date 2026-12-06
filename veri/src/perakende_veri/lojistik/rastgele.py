@@ -23,6 +23,7 @@ AMACLAR: dict[str, int] = {
     "iade": 7,
     "ag": 8,
     "teslim": 9,
+    "gelis": 10,  # iade kargosunun depoya gelis saati (gun basina)
 }
 
 GIZLI_AMACLAR: dict[str, int] = {

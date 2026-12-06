@@ -283,3 +283,27 @@ VARDIYALAR: dict[int, tuple[tuple[str, int, int, int], ...]] = {
     5: (("sabah", 360, 840, 16), ("aksam", 840, 1320, 11)),
     6: (("sabah", 360, 840, 14), ("aksam", 840, 1320, 11)),
 }
+
+# --- Iade isleme (iade.py) --------------------------------------------------
+# Online iade kargolari depoya gunde uc partide gelir (gun ici dk) ve paylari.
+# Gerekce: kargo firmalari is adreslerine dagitimi sabah ilk turda (gecenin aktarma
+# merkezi ayrimiyla biriken iadeler, en buyuk parti), ogle ve ikindi turlarinda yapar.
+# Ayni gun yeniden satilabilmeleri icin iadeler gelir gelmez islenir.
+IADE_KARGO_SAATLERI = (8 * 60 + 30, 12 * 60 + 30, 16 * 60)
+IADE_KARGO_PAYLARI = (0.50, 0.30, 0.20)
+# Lumoda'nin iade kolisi (spec §5: ürüne bakilmadan tek tip koli). Orta (50x40x30,
+# 15 kg): iade masasinda tek kisinin tasidigi ve yerlestirme arabasina dizdigi standart
+# koli; sevkiyattaki Büyük koli (20 kg) masada elle tasinmaz. Koli tipi doluluga
+# etki etmez: gelis sirasiyla doldurmada dort tipin de ortalama dolulugu ~0,93-0,95
+# (KUCUK, Gorev 9 olcumu; spec §7'nin dusuk-orta bandi bu kuralla tutmuyor).
+LUMODA_IADE_KOLI = "Orta"
+# Kolinin kullanilabilir hacim payi (elle doldurulan yumusak urun bosluk birakir).
+# Sevkiyat kolisiyle ayni fizik; olcum motoru her plan icin bu siniri uygular.
+KOLI_KULLANILABILIR_PAY = LUMODA_KOLI_DOLULUK
+# Koli kapama: bant (~10 sn), etiket basma ve yapistirma (~15 sn), WMS'de koliyi
+# kapatip hedef gozu okutma (~10 sn), yerlestirme arabasina alma (~10 sn).
+KOLI_KAPAMA_SN = 45.0
+# Iade masasindaki isci sayisi. TAM'da gunde ~1.740 adet x ~37,5 sn ~ 18 saat is:
+# tek vardiyada dort kisi (tepe gunlerde fazla mesai). Olcum zaman simulasyonu
+# yapmaz; sayi yalniz gizli hizlarin kimlere dagildigini belirler (<= MAX_ISCI).
+IADE_ISCI_SAYISI = 4
