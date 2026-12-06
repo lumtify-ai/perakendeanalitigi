@@ -8,12 +8,13 @@ import math
 import pandas as pd
 import pytest
 from allocation import motor
-from oyuncak_kosu import (BEKLENEN, C1_KESIK_GERCEK, DEPO_SATIRLARI, GERCEK_SATIRLARI, SATIS_SATIRLARI,
-                          SEVK_SATIRLARI, SIPARIS_SATIRLARI, STOK_SATIRLARI, _c1_degil, kes_c1, kosu, lumoda)
+from oyuncak_kosu import (BEKLENEN, C1_KESIK_GERCEK, DEPO_SATIRLARI, FIYAT_SATIRLARI, GERCEK_SATIRLARI,
+                          SATIS_SATIRLARI, SEVK_SATIRLARI, SIPARIS_SATIRLARI, STOK_SATIRLARI, _c1_degil, kes_c1, kosu,
+                          lumoda)
 
 from rasyonalizasyon import gecis, hakem, olcutler
 
-KORUNUMLAR = {"kesilen_bos", "katki_parcalari_toplami", "talep_dengesi", "oteki_sezon_alimi_ayni",
+KORUNUMLAR = {"kesilen_bos", "kesilen_indirimsiz", "katki_parcalari_toplami", "talep_dengesi", "oteki_sezon_alimi_ayni",
               "kalan_alimi_azalmaz", "kalan_dengesi"}
 
 
@@ -48,6 +49,10 @@ def test_katki_tembel_kayitla_ayni(tmp_path):
     _yakin(olcutler.katki(tembel, "AW24"), BEKLENEN)
     assert hakem.gercek_talep(tembel, "AW24").equals(hakem.gercek_talep(lum, "AW24"))
     assert olcutler.korunum(tembel, tembel, set(), "AW24") == olcutler.korunum(lum, lum, set(), "AW24")
+    # Kesilensiz teşhis (Lumoda ve hiç kesmeyen kol): tembel kayıtta boş SKU listesiyle Parquet süzgeci kurulmaz
+    for x in (tembel, lum):
+        t = olcutler.kesilen_tablosu(x, set(), "AW24")
+        assert t.empty and list(t.columns) == ["option_id", "talep", "kendi_satis", "ikameye_giden", "kalici_kayip"]
 
 
 def test_oteki_brut_karla_girer():
@@ -167,6 +172,9 @@ BOZUKLAR = {
     "kalan_azalir": ("kalan_alimi_azalmaz kalan_dengesi", dict(siparis_=[
         s[:-1] + (190,) if s[2] == "C2" and s[1] == "ilk" else s for s in _c1_degil(SIPARIS_SATIRLARI, 2)])),
     "katki": ("katki_parcalari_toplami", "katki"),
+    # Ruling R16: kesilen option'a markdown uygulanmaz (fiyat satırı durur, oranı 0)
+    "indirim": ("kesilen_indirimsiz", dict(fiyat_=FIYAT_SATIRLARI + [("2024-12-02", "C1", "normal", 0.3)])),
+    "indirim_online": ("kesilen_indirimsiz", dict(fiyat_=FIYAT_SATIRLARI + [("2025-01-06", "C1", "online", 0.1)])),
     # Pencere sonunda kapanan outlet hücresinin devri okunmazsa kalan eksik kalır (TAM'da kalanın neredeyse hepsi)
     "devir_okunmaz": ("kalan_dengesi", dict(sevk_=[s for s in _c1_degil(SEVK_SATIRLARI, 4) if s[-1] != "stok_devri"])),
 }

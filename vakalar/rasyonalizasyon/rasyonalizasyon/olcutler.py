@@ -65,6 +65,8 @@ arasında aynıdır.
 
     kesilen_bos               kesilenlerin SKU'larında hiçbir satış, sevkiyat ya da sipariş satırı ve > 0 mağaza ya
                               da depo stoğu yok (bütün koşu boyunca)
+    kesilen_indirimsiz        kesilenlerin hiçbir `fiyat` satırında (hafta × hat) indirim oranı > 0 yok: taşınmayan
+                              option indirilmez, fiyatı listede kalır (Ruling R16; sarmalayıcının markdown sözleşmesi)
     katki_parcalari_toplami   katkı = oyun sezonu + öteki = ciro − satılan alış − kalan alış (ve ciro, alış ayrı ayrı)
     talep_dengesi             kesilenlerin `gercek` satırlarında kendi satış 0 ve talep = ikameye giden + kalıcı kayıp
                               (satır satır)
@@ -216,6 +218,10 @@ def katki(k, sezon: str) -> dict:
 
 
 def _gercek(k, skular) -> pd.DataFrame:
+    skular = [str(x) for x in skular]
+    if not skular:                       # tembel kayıtta boş listeyle Parquet süzgeci kurulamaz (kesilensiz teşhis)
+        return pd.DataFrame({c: pd.Series(dtype="datetime64[ns]" if c == "tarih" else
+                                          object if c in ("magaza_id", "urun_id") else np.int64) for c in GERCEK})
     g = k.tablo("gercek", GERCEK, urunler=skular)
     g["urun_id"] = g["urun_id"].astype(str)
     g["magaza_id"] = g["magaza_id"].astype(str)
@@ -326,6 +332,13 @@ def korunum(k, lum, kesilen: Iterable[str], sezon: str, *, katki_k: dict | None 
     else:
         bos = True
     sonuc["kesilen_bos"] = bool(bos)
+
+    if kes:
+        f = k.tablo("fiyat", ["option_id", "indirim_orani"])
+        indirimli = f["option_id"].astype(str).isin(kes).to_numpy() & (f["indirim_orani"].to_numpy(dtype=float) > 0)
+        sonuc["kesilen_indirimsiz"] = not bool(indirimli.any())
+    else:
+        sonuc["kesilen_indirimsiz"] = True
 
     katki_k = katki(k, sezon) if katki_k is None else katki_k
     sonuc["katki_parcalari_toplami"] = _parcalar_tutar(katki_k)

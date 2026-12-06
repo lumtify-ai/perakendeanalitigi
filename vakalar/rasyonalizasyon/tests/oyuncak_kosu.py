@@ -12,7 +12,8 @@ Oyun sezonu AW24; pencere [2024-08-19, 2025-05-19) (en erken lansman → çıkı
     B1      DEVAMLI  Basic       Mont          alt       20   B1-M
 
 Mağazalar: M001 (AVM), OUT1 (Outlet), ONL (Online). `lumoda()` taban çizgisi; `kes_c1()` C1'i kesen kol
-(C1'in hiçbir satırı yok, talebi ikame ve kalıcı kayba gider). Değerler `test_katki_formulu`'nda elle
+(C1'in hiçbir satırı yok, talebi ikame ve kalıcı kayba gider; fiyatı listede: `fiyat` satırlarının oranı 0,
+Ruling R16). Değerler `test_katki_formulu`'nda elle
 hesaplanır (modül sonundaki BEKLENEN).
 """
 
@@ -100,6 +101,15 @@ SEVK_SATIRLARI = [
     ("2025-05-19", "2025-05-22", "OUT1", "DEPO", "C2-M", 20, "stok_devri"),    # outlet hücresi bit'te kapanır
     ("2025-05-16", "2025-05-19", "M001", "OUT1", "C2-M", 3, "elle_transfer"),  # bit'te varır, devirde: yolda değil
 ]
+FIYAT = ["hafta_baslangic", "option_id", "hat", "indirim_orani"]
+# Haftalık fiyat satırları: C1 ve C2 liste fiyatında (oran 0; kesilen C1'in satırları kesen kolda da durur, R16),
+# C3 ve O1 indirimde
+FIYAT_SATIRLARI = [
+    ("2024-11-04", "C1", "normal", 0.0), ("2024-11-04", "C1", "online", 0.0),
+    ("2024-11-04", "C2", "normal", 0.0), ("2024-11-04", "C2", "online", 0.0),
+    ("2024-12-02", "C3", "normal", 0.3), ("2024-12-02", "C3", "online", 0.3),
+    ("2025-03-03", "O1", "normal", 0.5),
+]
 KALITE = [("S1", 2), ("S2", 4), ("S3", 1), ("S4", 0), ("S5", 1), ("S6", 0), ("S7", 3)]
 SIPARIS = ["siparis_id", "tip", "option_id", "urun_id", "tedarikci_id", "siparis_tarihi", "planlanan_teslim",
            "gerceklesen_teslim", "adet"]
@@ -133,7 +143,8 @@ def _gercek(satirlar) -> pd.DataFrame:
     return _df(s, GERCEK)
 
 
-def kosu(*, satis_=None, stok_=None, depo_=None, sevk_=None, siparis_=None, gercek_=None, meta=None) -> motor.Kosu:
+def kosu(*, satis_=None, stok_=None, depo_=None, sevk_=None, siparis_=None, gercek_=None, fiyat_=None,
+         meta=None) -> motor.Kosu:
     """Oyuncak koşu; verilmeyen tablo Lumoda'nınki."""
     t = {
         "urun": urun(),
@@ -146,6 +157,7 @@ def kosu(*, satis_=None, stok_=None, depo_=None, sevk_=None, siparis_=None, gerc
         "siparis": _df(SIPARIS_SATIRLARI if siparis_ is None else siparis_, SIPARIS,
                        ("siparis_tarihi", "planlanan_teslim", "gerceklesen_teslim")),
         "kalite_kontrol": pd.DataFrame(KALITE, columns=["siparis_id", "hatali"]),
+        "fiyat": _df(FIYAT_SATIRLARI if fiyat_ is None else fiyat_, FIYAT, ("hafta_baslangic",)),
     }
     m = {"anahtar": "oyuncak", "olcek": "kucuk", "ilk_alim_carpani": None, "kesilen": [], "carpan": None,
          "tablolar": sorted(t), "kayitlar": []}
