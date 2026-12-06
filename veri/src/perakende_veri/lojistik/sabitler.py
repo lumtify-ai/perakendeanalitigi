@@ -267,11 +267,13 @@ ADET_ALMA_SN = 2.0
 # kalabalik ve 08-16 ara vardiyasi var. Cumartesi-pazar sabahi magaza satiri
 # (lansman haftalari) icin biraz fazla. Gece vardiyasi yok: 22:00'den sonra
 # dusen online emir ertesi sabah toplanir (kesimi ertesi gun oldugundan kacmaz).
-# Kurucu boyutlandirmasi (TAM, yol 0; Gorev 8 raporu): magaza emirlerinin ~%2,5'i,
-# online emirlerin ~%2'si kesimi kacirir; kacan magaza emirleri lansman
-# cumartesilerinde (100 bin+ adetlik ilk dagitim), kacan online emirler pazartesi
-# 06:00 sonrasi magaza dalgasinin arkasinda bekleyenlerdir. Kalabalik sikisiklik
-# yaratir: pazartesi ~50 kisi magaza satir hizini ~75/sa'e indirir.
+# Kurucu boyutlandirmasi (TAM, yol 0, zincirli atama; Gorev 8 raporu): magaza
+# emirlerinin ~%1,3'u, online emirlerin ~%0,7'si kesimi kacirir; kacan magaza
+# emirlerinin cogu lansman cumartesilerindedir (~%10; 100 bin+ adetlik ilk
+# dagitim), kacan online emirler pazartesi 06:00 sonrasi magaza dalgasinin
+# arkasinda bekleyenlerdir (~%1,3). Magaza satir hizi ~100/sa (pazartesi ~109;
+# diger gunlerin ilk dagitim satirlari ~30 adetlik oldugundan ~36/sa). Turlarin
+# ~%4,7'si mesai sonrasinda baslar (mesai yedegi).
 VARDIYALAR: dict[int, tuple[tuple[str, int, int, int], ...]] = {
     0: (("sabah", 360, 840, 30), ("ara", 480, 960, 12), ("aksam", 840, 1320, 12)),
     1: (("sabah", 360, 840, 11), ("aksam", 840, 1320, 11)),

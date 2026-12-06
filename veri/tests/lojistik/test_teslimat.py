@@ -89,7 +89,8 @@ def test_kapali_magaza_raporlanir(girdi_kucuk, teslimat_kucuk, magaza_akisi_kucu
     # sentetik: kapanmis bir magazaya giden teslimat dusmez, sayilir
     o = girdi_kucuk.magaza_olay.query("olay == 'kapanis'").iloc[0]
     t = teslimat_kucuk.copy()
-    t.loc[t.index[0], ["hedef", "varis_tarihi"]] = [o.magaza_id, o.olay_tarihi + pd.Timedelta(days=3)]
+    # pd.Timedelta(days=...) pandas 2.3 + numpy 2.5'te generic birim uyarisi verir
+    t.loc[t.index[0], ["hedef", "varis_tarihi"]] = [o.magaza_id, o.olay_tarihi + pd.Timedelta(3, "D")]
     r2 = tutarlilik_raporu(girdi_kucuk, t, magaza_akisi_kucuk)
     assert t.teslimat_id.iloc[0] in r2["kapali_magazaya"]["teslimat_id"]
     assert len(t) == len(teslimat_kucuk)

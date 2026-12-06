@@ -188,12 +188,13 @@ def tablolar_toplama_kucuk(toplama_emri_kucuk, toplama_satiri_kucuk, lokasyon, f
 
 @pytest.fixture(scope="session")
 def toplama_plani_kucuk(toplama_emri_kucuk, toplama_satiri_kucuk, lokasyon, fizik_kucuk):
-    """Iki haftanin (2024-03-04 .. 03-17) emirleri icin Lumoda plani. Son gun aksamina
-    dusen online emirler 03-18'e tasinir; olcum `gunler` ile iki haftayla sinirlanir."""
+    """Iki haftanin (2024-03-04 .. 03-17) emirleri ve 03-03 (pazar) emirleri icin Lumoda
+    plani: 03-03 aksami son vardiyadan sonra dusen online emirler 03-04'un isidir. Son gun
+    aksamina dusenler 03-18'e tasinir; olcum `gunler` ile iki haftayla sinirlanir."""
     from perakende_veri.lojistik.toplama import lumoda_toplama_plani
 
     e = toplama_emri_kucuk
-    e = e[e.tarih.between("2024-03-04", "2024-03-17")]
+    e = e[e.tarih.between("2024-03-03", "2024-03-17")]
     st = toplama_satiri_kucuk[toplama_satiri_kucuk.emir_id.isin(e.emir_id)]
     return lumoda_toplama_plani(e, st, lokasyon, fizik_kucuk)
 
