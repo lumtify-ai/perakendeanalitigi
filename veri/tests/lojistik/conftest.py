@@ -153,3 +153,57 @@ def teslimat_tam(teslimat_ciftleri_tam):
 @pytest.fixture(scope="session")
 def teslimat_satiri_tam(teslimat_ciftleri_tam):
     return teslimat_ciftleri_tam[1]
+
+
+# --- Toplama (Gorev 8) ------------------------------------------------------
+@pytest.fixture(scope="session")
+def toplama_emri_kucuk(teslimat_kucuk, girdi_kucuk):
+    from perakende_veri.lojistik.toplama import toplama_emri_uret
+
+    return toplama_emri_uret(teslimat_kucuk, girdi_kucuk.online_satis)
+
+
+@pytest.fixture(scope="session")
+def toplama_satiri_kucuk(toplama_emri_kucuk, teslimat_satiri_kucuk, girdi_kucuk, yerlesim_kucuk):
+    from perakende_veri.lojistik.toplama import toplama_satiri_uret
+
+    return toplama_satiri_uret(toplama_emri_kucuk, teslimat_satiri_kucuk,
+                               girdi_kucuk.online_satis, yerlesim_kucuk)
+
+
+@pytest.fixture(scope="session")
+def tablolar_toplama_kucuk(toplama_emri_kucuk, toplama_satiri_kucuk, lokasyon, fizik_kucuk):
+    """`toplama_olc_cekirdek`'in okudugu yayimlanan tablolar (gelecekteki yayim adlariyla)."""
+    from perakende_veri.lojistik import toplama
+
+    return {
+        "toplama_emri": toplama_emri_kucuk,
+        "toplama_satiri": toplama_satiri_kucuk,
+        "depo_lokasyon": lokasyon,
+        "urun_fizik": fizik_kucuk,
+        "toplayici": toplama.toplayici_tablosu(),
+        "vardiya": toplama.vardiya_tablosu(),
+    }
+
+
+@pytest.fixture(scope="session")
+def toplama_plani_kucuk(toplama_emri_kucuk, toplama_satiri_kucuk, lokasyon, fizik_kucuk):
+    """Iki haftanin (2024-03-04 .. 03-17) emirleri icin Lumoda plani. Son gun aksamina
+    dusen online emirler 03-18'e tasinir; olcum `gunler` ile iki haftayla sinirlanir."""
+    from perakende_veri.lojistik.toplama import lumoda_toplama_plani
+
+    e = toplama_emri_kucuk
+    e = e[e.tarih.between("2024-03-04", "2024-03-17")]
+    st = toplama_satiri_kucuk[toplama_satiri_kucuk.emir_id.isin(e.emir_id)]
+    return lumoda_toplama_plani(e, st, lokasyon, fizik_kucuk)
+
+
+@pytest.fixture(scope="session")
+def olcum_toplama_kucuk(toplama_plani_kucuk, tablolar_toplama_kucuk):
+    import pandas as pd
+
+    from perakende_veri.lojistik.gizli import gizli_gercek
+    from perakende_veri.lojistik.toplama import toplama_olc_cekirdek
+
+    return toplama_olc_cekirdek(toplama_plani_kucuk, tablolar_toplama_kucuk, gizli_gercek(0),
+                                gunler=pd.date_range("2024-03-04", "2024-03-17"))

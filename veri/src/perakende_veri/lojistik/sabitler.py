@@ -244,3 +244,40 @@ DEPO_NOKTALARI: dict[str, tuple[float, float]] = {
 # olculdu; `test_toplama_kapasitesi_tam` esler). Toplama kapasitesi >= 1,15x.
 TAM_EN_KALABALIK_AKTIF_SKU = 2516
 TOPLAMA_KAPASITE_CARPANI = 1.15
+
+# --- Toplama (toplama.py) ---------------------------------------------------
+# Magaza emri cikis gunu sabahi, sabah vardiyasinin basinda duser (gecenin
+# replenishment hesabi biter, emirler depoya iner); kesimi DEPO_HAZIR_DK.
+MAGAZA_EMIR_DUSME_DK = 6 * 60
+# Online siparis: 16:00'ya kadar dusen ayni gun kargoya verilir (kargo araci
+# depodan aksamustu alir); sonra dusenin kesimi ertesi gun 16:00.
+ONLINE_KESIM_DK = 16 * 60
+# Toplama arabasi: iki katli, 6 x 60 L kasa + ust raf ~ 0,48 m3 kullanilabilir.
+# Lumoda mağaza emrini kasalara doldurur; araba dolunca P-SEVK'e doner.
+ARABA_HACMI_DM3 = 480.0
+# Yuruyus hizi (m/sn) dolu arabayi iterken; serbest yuruyus ~1,3-1,4 m/sn,
+# araba, donusler ve koridor girisleriyle ~1,0.
+YURUME_HIZI = 1.0
+# Adet basina alma: raftan cekme, sayma, okutma, kasaya koyma (sn). Magaza satiri
+# ortalama ~6 adettir ve ayni gozden alinir; 3 sn/adet TAM'da magaza satir hizini
+# bandin altina (~60/sa) iter. Arama (gozu bulma) gizli gercektedir, satir basinadir.
+ADET_ALMA_SN = 2.0
+# Vardiyalar (Pzt=0): haftanin_gunu -> ((ad, bas_dk, bit_dk, kisi), ...).
+# Sabah 06-14, aksam 14-22; pazartesi magaza dalgasi (~22 bin satir) icin
+# kalabalik ve 08-16 ara vardiyasi var. Cumartesi-pazar sabahi magaza satiri
+# (lansman haftalari) icin biraz fazla. Gece vardiyasi yok: 22:00'den sonra
+# dusen online emir ertesi sabah toplanir (kesimi ertesi gun oldugundan kacmaz).
+# Kurucu boyutlandirmasi (TAM, yol 0; Gorev 8 raporu): magaza emirlerinin ~%2,5'i,
+# online emirlerin ~%2'si kesimi kacirir; kacan magaza emirleri lansman
+# cumartesilerinde (100 bin+ adetlik ilk dagitim), kacan online emirler pazartesi
+# 06:00 sonrasi magaza dalgasinin arkasinda bekleyenlerdir. Kalabalik sikisiklik
+# yaratir: pazartesi ~50 kisi magaza satir hizini ~75/sa'e indirir.
+VARDIYALAR: dict[int, tuple[tuple[str, int, int, int], ...]] = {
+    0: (("sabah", 360, 840, 30), ("ara", 480, 960, 12), ("aksam", 840, 1320, 12)),
+    1: (("sabah", 360, 840, 11), ("aksam", 840, 1320, 11)),
+    2: (("sabah", 360, 840, 11), ("aksam", 840, 1320, 11)),
+    3: (("sabah", 360, 840, 11), ("aksam", 840, 1320, 11)),
+    4: (("sabah", 360, 840, 12), ("aksam", 840, 1320, 11)),
+    5: (("sabah", 360, 840, 13), ("aksam", 840, 1320, 11)),
+    6: (("sabah", 360, 840, 13), ("aksam", 840, 1320, 11)),
+}
