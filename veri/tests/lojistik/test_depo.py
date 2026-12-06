@@ -6,7 +6,7 @@ import pytest
 
 from perakende_veri.lojistik import depo
 from perakende_veri.lojistik.gizli import MAX_LOKASYON
-from perakende_veri.lojistik.sabitler import PENCERE
+from perakende_veri.lojistik.sabitler import PENCERE, TOPLAMA_KAPASITE_CARPANI
 
 
 def test_bolge_tablosu():
@@ -43,7 +43,7 @@ def test_koridor_olculeri(lokasyon):
 
 def test_toplama_kapasitesi_en_az_1_15(girdi_kucuk, lokasyon):
     n = (lokasyon.bolge == "toplama").sum()
-    assert n >= 1.15 * depo.TAM_EN_KALABALIK_AKTIF_SKU
+    assert n >= TOPLAMA_KAPASITE_CARPANI * depo.TAM_EN_KALABALIK_AKTIF_SKU
 
 
 @pytest.mark.veri
@@ -54,7 +54,7 @@ def test_toplama_kapasitesi_tam(girdi_tam, teslimat_satiri_tam, teslimat_tam, lo
                             girdi_tam.online_iade, ar)
     en_cok = ak.groupby("aralik_no").urun_id.nunique().max()
     assert en_cok == depo.TAM_EN_KALABALIK_AKTIF_SKU  # sabit eskimemis
-    assert (lokasyon.bolge == "toplama").sum() >= 1.15 * en_cok
+    assert (lokasyon.bolge == "toplama").sum() >= TOPLAMA_KAPASITE_CARPANI * en_cok
 
 
 def test_araliklar(araliklar_kucuk):

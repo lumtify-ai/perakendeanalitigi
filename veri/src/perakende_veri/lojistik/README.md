@@ -117,6 +117,26 @@ Planların biçimi çekirdeklerin belgesindedir (`rota.py`, `toplama.py`, `iade.
 Eksik ya da iki kez konmuş teslimat, emir satırı ya da iade `ValueError` verir; sessizce
 sıfır sayılmaz.
 
+Geçerli bir plan (motor bunları reddeder ya da sayar):
+
+- **Rota**: her satır `DEPO`'dan çıkar; aday tesisten çıkış ve tesisin hesapladığı hedef
+  gün yalnız `ag_olc`'dadır. `rota_no` ve `sira` boş olmayan tamsayıdır.
+- **Rota**: araç kapasitesini ya da mağazanın `max_arac_tipi`'sini aşan sefer
+  (`kapasite_ihlali`) ve haftalık sürüş sınırını aşan sefer (`surucu_ihlali`) reddedilmez,
+  sayılır. Bunlardan biri sıfır değilse plan geçerli bir rakip değildir. Toplama arabası
+  ve iade kolisi ise aşılınca reddedilir.
+- **Rota**: parsiyelin zaman modeli yoktur. `zamaninda_pay`, `gun_kayan` ve
+  `pencere_ihlali` yalnız rotalı teslimatlardandır (payda `teslimat`, parsiyel sayısı
+  `parsiyel_teslimat`). Geç kalan mağazayı parsiyele itmek payı paydayı küçülterek
+  yükseltir, bedeli TL'dedir; karşılaştırmada payda da yazılmalı.
+- **Toplama**: göz toplama bölgesindedir; aynı yerleşim gününde (emrin tarihi) bir ürün
+  tek gözde, bir gözde tek ürün vardır. Göz hacmi sınanmaz.
+- **Toplama**: `gunler` verilirse ölçülen günün emri ölçülmeyen bir günde toplanamaz.
+  İstisna, kesim kuralının ertesi güne kaydırdığı geç online emirlerdir.
+- **İade**: rafa dağıtım Lumoda'nın yayımlanan yerleşimine göredir. Bir yerleşim
+  yönteminin iade dağıtımına etkisi ancak `veri.tablolar["yerlesim"]` değiştirilerek
+  ölçülür.
+
 Motorun varsayımları (planlar bunlarla yarışır):
 
 - **Toplama** olay sıralı bir gün simülasyonudur. Boşalan toplayıcı kuyruktaki ilk işi
@@ -156,7 +176,9 @@ python -m perakende_veri.lojistik.uret --kucuk    # KÜÇÜK -> cikti/v4_lojisti
 
 `--tohum N` başka bir tohumla kurar. Çıktının yanındaki `meta.json` tohumu, katman
 sürümünü ve girdilerin parmak izini tutar; `LojistikVeri.oku` tohumu oradan alır, farklı
-bir tohum verilirse `ValueError` verir.
+bir tohum verilirse `ValueError` verir. `PARSIYEL_ESIK_KM` (830 km) yalnız tohum 2027 için
+türetildi: başka tohumla yol 0'da Lumoda'nın birkaç teslimatı yayımlanan günden kayabilir
+(2029'da 2 teslimat), eşik o tohum için yeniden türetilmelidir.
 `--hedef D` başka dizine yazar; yayımlanan dosyaların dizini (`cikti/v4/`,
 `cikti/v4_crm/`, `cikti/`) reddedilir. Aynı tohum aynı parquet baytlarını verir.
 Çıktı: `parquet/` (hepsi), `lumoda-v4-lojistik.duckdb` (hepsi) ve `csv/` (büyük

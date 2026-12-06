@@ -127,7 +127,7 @@ def bantlari_olc(veri, satis_ciro: float) -> dict[str, float]:
     tip = plan.emir_id.map(t["toplama_emri"].set_index("emir_id").tip)
     mag = (tip == "magaza").groupby([plan.tarih, plan.tur_no]).all()
     tur = tp.tur.set_index(["tarih", "tur_no"])
-    m = mag.reindex(tur.index).to_numpy(bool)
+    m = mag.reindex(tur.index, fill_value=False).to_numpy(bool)  # eslesmeyen tur magaza degil
     pzt = tur.index.get_level_values("tarih").dayofweek == 0
     sure = (tur.bit_dk - tur.bas_dk).to_numpy(float) / 60
     st = tur.satir.to_numpy(float)

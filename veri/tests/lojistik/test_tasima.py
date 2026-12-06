@@ -171,10 +171,10 @@ def test_parsiyel_monoton():
 
 
 def test_parsiyel_esik_yeri(dugum_kucuk, mesafe_kucuk):
-    eşik = sabitler.PARSIYEL_ESIK_KM
+    esik = sabitler.PARSIYEL_ESIK_KM
     for sehir, parsiyel in (("Erzurum", True), ("Ankara", False), ("İstanbul", False)):
         d = _depo_km(dugum_kucuk, mesafe_kucuk, sehir)
-        assert ((d.km > eşik) == parsiyel).all(), sehir
+        assert ((d.km > esik) == parsiyel).all(), sehir
 
 
 def test_en_kucuk_arac_kamyonet():

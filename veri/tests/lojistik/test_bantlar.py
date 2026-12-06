@@ -87,7 +87,7 @@ def test_kucuk_bant_fonksiyonu(veri_kucuk, girdi_kucuk, lumoda_planlari_kucuk):
     tip = p.emir_id.map(t["toplama_emri"].set_index("emir_id").tip)
     mag = (tip == "magaza").groupby([p.tarih, p.tur_no]).all()
     tur = t["toplama_gerceklesen"].set_index(["tarih", "tur_no"])
-    m = mag.reindex(tur.index).to_numpy(bool)
+    m = mag.reindex(tur.index, fill_value=False).to_numpy(bool)  # eslesmeyen tur magaza degil
     hiz = tur.satir[m].sum() / ((tur.bit_dk - tur.bas_dk)[m].sum() / 60)
     assert o["toplama_satir_saat"] == pytest.approx(hiz)
     assert 0 <= o["kesim_kacirma_magaza"] <= 1 and 0 <= o["kesim_kacirma_online"] <= 1

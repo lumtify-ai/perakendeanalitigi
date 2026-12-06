@@ -164,12 +164,15 @@ def test_koridor_plani_elle_kurulanla_ayni(iade_gelis_kucuk, yerlesim_kucuk, fiz
     # bolunmesi gereken satir Lumoda gibi bolunur (tek koliye sigmayan satir)
     f = fizik_kucuk.set_index("urun_id")
     kap = koli_tipi_tablosu().set_index("koli_tipi").hacim_dm3["Küçük"] * s.KOLI_KULLANILABILIR_PAY
-    g = gel.assign(h=gel.adet * gel.urun_id.map(f.hacim_dm3))
-    p = koridor_iade_plani(g.drop(columns="h"), fizik_kucuk, lokasyon, yerlesim_kucuk,
-                           koli_tipi="Küçük")
-    assert p.groupby("iade_id").adet.sum().reindex(gel.iade_id).tolist() == gel.adet.tolist()
-    if (g.h > kap).any():
-        assert p.iade_id.duplicated().any()
+    # KUCUK'un haftasinda boyle satir yok: ilk satirin adedi koliyi asacak kadar buyutulur
+    g = gel.copy()
+    birim = g.urun_id.map(f.hacim_dm3)
+    g.loc[g.index[0], "adet"] = int(kap // birim.iloc[0]) + 2
+    assert (g.adet * birim > kap).any()  # onkosul: tek "Kucuk" koliye sigmayan satir var
+    p = koridor_iade_plani(g, fizik_kucuk, lokasyon, yerlesim_kucuk, koli_tipi="Küçük")
+    assert p.groupby("iade_id").adet.sum().reindex(g.iade_id).tolist() == g.adet.tolist()
+    assert p.iade_id.duplicated().any()
+    assert (p.iade_id == g.iade_id.iloc[0]).sum() >= 2  # buyutulen satir bolundu
 
 
 @pytest.mark.veri
@@ -234,8 +237,8 @@ def _urun_plani(gelis, yerlesim, koli_tipi, fizik, lokasyon):
 
 
 @pytest.mark.veri
-def test_birlestirme_kazanir(iade_plani_kucuk, iade_gelis_kucuk, tablolar_iade_kucuk,
-                             yerlesim_kucuk, fizik_kucuk, lokasyon):
+def test_motor_yontem_farkini_gorur(iade_plani_kucuk, iade_gelis_kucuk, tablolar_iade_kucuk,
+                                   yerlesim_kucuk, fizik_kucuk, lokasyon):
     """Motor yontem farkini gorur. Bir hafta, ayni gunler.
 
     Elle kurulan urun bazli birlestirme (ayni urun ayni koliye, koli dogrudan urunun

@@ -538,7 +538,8 @@ def iade_olc_cekirdek(
     gizli: GizliGercek,
     gunler: Sequence[pd.Timestamp] | None = None,
 ) -> IadeOlcumu:
-    """Bir iade planini koli sayisi, doluluk, iscilik ve yerlestirme yuruyusune cevirir
+    """Bir iade planini koli sayisi, doluluk, iscilik, yerlestirme yuruyusu ve rafa dagitim
+    yuruyusune (`dagitim_m`: urun o gunku toplama gozune, Lumoda yerlesimiyle) cevirir
     (modul belgesi). `gunler`: olculecek gunler (verilmezse planin butun tarihleri)."""
     b = _baglam(tablolar)
     r = _dogrula(plan, b, gunler)

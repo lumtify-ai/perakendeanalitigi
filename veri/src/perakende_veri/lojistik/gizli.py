@@ -29,7 +29,7 @@ from functools import lru_cache
 import numpy as np
 
 from .rastgele import gizli_uretici
-from .sabitler import KIVRIM, LOJ_TOHUM, PENCERE
+from .sabitler import LOJ_TOHUM, PENCERE
 
 # --- Sabit dizi boyutlari (cagri iceriginden bagimsiz) ----------------------
 MAX_DUGUM = 128

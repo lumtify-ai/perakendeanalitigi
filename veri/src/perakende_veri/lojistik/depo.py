@@ -154,7 +154,7 @@ def yerlesim_araliklari(sezon: pd.DataFrame) -> pd.DataFrame:
     PENCERE[1]'de biter.
     """
     ilk = sezon.groupby("sezon_kodu").lansman_tarihi.min()
-    sinir = sorted(d for d in ilk if PENCERE[0] < d <= PENCERE[1])
+    sinir = sorted({d for d in ilk if PENCERE[0] < d <= PENCERE[1]})  # ayni gun iki lansman tek sinir
     bas = [PENCERE[0], *sinir]
     bit = [*(d - ERTESI_GUN for d in sinir), PENCERE[1]]
     return pd.DataFrame({
