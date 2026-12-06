@@ -15,5 +15,5 @@ bölündükçe küçülür.
 
 Bu karar çoğu zaman option düzeyinde verilir ve en zoru, kesilecek option'ın
 satışına ne olacağını önceden bilmemektir. Satışın bir kısmı komşu option'a
-geçebilir, bir kısmı hiç gerçekleşmeyebilir. Koleksiyonu daraltmanın değeri
-bu payın yanı sıra kesilen option'ın kendi satışının ne getireceğine de bağlıdır.
+geçebilir, bir kısmı hiç gerçekleşmeyebilir. Kesmenin değeri, satışın ne
+kadarının komşuya geçeceğine ve kalanın ne getireceğine bağlıdır.

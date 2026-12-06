@@ -1,0 +1,198 @@
+---
+baslik: Talep Nereye Gider
+tip: teknik
+sira: 3
+ozet: >-
+  Kesilen option'ın talebinin ne kadarı komşusuna geçer? Bunu kesmeden,
+  stoksuzluklardan okumaya çalışıyoruz. Yöntem geçiş olmayan yerde sıfır
+  buluyor, ama gerçek geçişi düşük görüyor: 17 alt kategorinin 16'sında
+  gerçeğin altında.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+import T from '../../../../components/T.astro'
+
+Bir option'ı koleksiyondan çıkarırsak talebinin ne kadarı komşu option'lara
+geçer? Kesmenin değeri bu sayıya bağlı, ama sahada hiç ölçülmez: kesilen
+option'ın kaydı olmaz. Bu yazıda payı kesmeden, geçmiş satıştaki
+stoksuzluklardan okumaya çalışıyoruz ve okuduğumuzu verinin gizli gerçeğiyle
+karşılaştırıyoruz.
+
+## Geçiş payı
+
+Bir option rafta yokken onu almaya gelen müşterilerin bir kısmı komşu bir
+option alır. Buna <T k="ikame">ikame</T>, alanların payına da geçiş payı
+diyeceğiz. Komşu burada belli bir şey: aynı mağazada, aynı alt kategoride ve
+aynı fiyat bandında duran option.
+
+Lumoda'da bu payı verinin kurgusu belirliyor ve alt kategoriye göre
+değişiyor: Mont, Ceket ve Trençkot'ta 0,200, Tişört ve Sweatshirt'te 0,400,
+öbürleri arada. Geçiş tek turdadır: geçemeyen müşteri ikinci bir yol
+aramaz, gider. Pay bir tavandır: müşteri ancak o gün rafta
+duran bir komşuya geçebilir.
+
+İlk yazıdaki iki option bunu iyi gösteriyor. Siyah chino'nun alt kategorisi
+Pantolon, gerçek payı 0,300. Kesildiğinde 28 komşusu kalmıştı ve
+talebinin %29,84'ü onlara geçti; neredeyse tavanın tamamı. Bej ipek şalın
+alt kategorisi Şal, gerçek payı 0,250. Tek komşusu vardı; talebinin yalnız
+%4,48'i geçti. İki tavan birbirine yakın; iki komşuluk değil.
+
+İkinci yazıda kuralın kestiği 21 option'ın talebinin kışta %15,47'si, yazda
+%15,78'i komşuya geçmişti. Ama o sayı kesildikten sonra ölçüldü. Karar
+anında bilmemiz gereken, kesmeden önce ne kadarın geçeceği.
+
+## Stoksuzluk: doğal bir deney
+
+Geçmişte kesilmiş option yok, ama tükenmiş option çok. Bir option bir
+mağazada tükenip birkaç gün rafta olmadığında, aynı mağazada kesilmiş gibi
+davranır. O günlerde komşularının satışı artıyorsa, artış ona gelen
+müşterilerden gelir.
+
+Kestirim dört adımda kuruluyor:
+
+1. **Olay.** Bir option bir mağazada tükendiği gün. Önce penceresi tükenmeden
+   önceki iki hafta, sonra penceresi rafta olmadığı günler, en çok iki hafta.
+2. **Kararlı komşular.** İki pencerenin her gününde rafta duran komşular.
+   Satış farkı yalnız onlardan okunur; yeni gelen ya da tükenen komşu
+   farkı bozar.
+3. **Kontrol.** Komşuların satışı başka sebeplerle de değişir: mevsim,
+   kampanya, ürünün yaşı. Aynı komşuların öbür mağazalardaki seyri bu
+   değişimi verir. Fazla satış, beklenenin üstünde kalan kısımdır.
+4. **Doz.** Tükenen option'ın karşılanmayan talebi: son dört haftada rafta
+   olduğu günlerdeki hızı çarpı rafta olmadığı gün sayısı.
+
+Pay, bütün olayların fazla satışının bütün olayların dozuna bölümü. Fikrin
+özü birkaç satır:
+
+```python
+# rasyonalizasyon/gecis.py'nin fikri (sadeleştirildi, tek alt kategori için)
+artis, doz = 0.0, 0.0
+for olay in olaylar:                          # bir option bir mağazada tükendi
+    komsular = olay.kararli_komsular          # iki pencerede de hep rafta
+    once  = satis(komsular, olay.once)        # option rafta iken
+    sonra = satis(komsular, olay.sonra)       # option yokken
+    beklenen = once * olay.kontrol_orani      # aynı komşular öbür mağazalarda
+    artis += sonra - beklenen                 # komşulara gelen fazla satış
+    doz   += olay.hiz * olay.bos_gun          # option'ın karşılanmayan talebi
+pay = artis / doz
+```
+
+Gerçek kod iki şeyi daha düzeltiyor. Komşuların satışı, öbür komşuların
+boşalıp dolmasıyla da oynar; bu da dozun içine giriyor. Ve bir option
+birçok mağazada aynı günlerde tükenebilir; o zaman öbür mağazalardaki
+kontrol de aynı talebi alır. Kod ikisini de hesaba katmaya çalışıyor.
+
+Kestirim yalnız karar anından önceki 365 günün olaylarına bakıyor. Alt
+kategorinin en az 200 olayı varsa kendi payı kullanılıyor, yoksa bütün
+olayların havuzundan çıkan zincir payı. Zincir havuzu kış sezonunun karar
+anında 5.128, yaz sezonununkinde 5.837 olay.
+
+## Önce plasebo
+
+Gerçeğe bakmadan önce yöntemin hiç olmayan bir geçişi uydurup uydurmadığını
+sınadık. Aynı hesabı, option'ın hiç tükenmediği pencerelerde koşturduk. Orada
+geçiş yok; doğru cevap sıfır.
+
+Kış sezonunda 18.724 pencerede sonuç −0,002, yaz sezonunda 18.684 pencerede
++0,006. Yöntem boşta sıfır buluyor; geçiş olan yerde bulduğu pay, olmayan
+bir şeyin yankısı değil. Bu bir ön şart, doğruluğun kanıtı değil: sıfırı
+doğru bulan bir yöntem, gerçek geçişi yine de eksik ölçebilir.
+
+## Gerçekle karşılaştırma
+
+Lumoda sentetik olduğu için her alt kategorinin gerçek payını biliyoruz.
+Kestirim onu hiç görmedi; gerçek yalnız sınav kâğıdını okumak için var.
+Yayımlanan verinin yolunda sonuç:
+
+| | Kış sezonu | Yaz sezonu |
+|---|---:|---:|
+| Zincir payı | 0,112 | 0,063 |
+| Kestirimin ağırlıklı ortalaması | 0,110 | 0,073 |
+| Gerçeğin ağırlıklı ortalaması | 0,298 | 0,302 |
+| Kestirimin gerçeğin altında kaldığı alt kategori | 16/17 | 16/17 |
+| Ortalama mutlak fark | 0,157 | 0,199 |
+| Plasebo (doğru cevap 0) | −0,002 | +0,006 |
+
+Ağırlık, her alt kategorinin stoksuzluklardaki karşılanmayan talebi.
+
+Kestirim gerçeğin çok altında. Zincir payı gerçeğin ağırlıklı ortalamasının
+kışta 0,38'i, yazda 0,21'i. On yedi alt kategorinin on altısında kestirim
+düşük kalıyor.
+
+Tek istisna Gömlek: kestirim kışta 0,362, yazda 0,413, gerçek 0,300. En kötü
+sonuç Pantolon'da. Kestirim iki sezonda da 0,000, gerçek 0,300. Jean'de
+0,002 ve 0,000, gerçek yine 0,300. Kışta Tişört, yazda Sweatshirt sıfıra
+düşüyor; ikisinin de gerçeği 0,400. Şal iki sezonda da 0,128, gerçeği
+0,250.
+
+Siyah chino'nun talebinin %29,84'ünün komşuya geçtiği alt kategoride,
+stoksuzluklardan okunan pay sıfır.
+
+Bu bir yolun şansı değil. Sonucu beş müşteri akışında da ölçtük. Beş yolun
+hepsinde kestirim iki sezonda da en az 16/17 alt kategoride gerçeğin
+altında. Ortalama mutlak fark 0,138 ile 0,215 arasında.
+
+Neden düşük kaldığını bu vaka ayrıştırmadı. Kontrolün kuruluşu, tükenen
+option'ın hızının tahmini, kararlı komşuların seçimi; her biri payı
+oynatabilir ve hangisinin ne yöne, ne kadar oynattığını ölçmedik.
+
+## Düşük kestirim kararı değiştirdi mi
+
+Kestirim düşükse, onu kullanan bir yöntem kesmenin bedelini olduğundan
+büyük görür: talebin daha azının komşuya geçeceğini sanır. Yani kesmekten
+kaçınır.
+
+Dördüncü yazıda kuracağımız model bu kestirimi kullanıyor. Gerçek payı bilen
+bir kâhini de aynı hesapla koşturduk. İkisi de iki sezonda tek bir option
+kesmiyor. Bu koleksiyonda kestirimin hatası kararı değiştirmedi; ikinci
+yazıda gördüğümüz gibi option'ların çoğunun talebi zaten planının üstünde.
+
+Bu, kestirimin iyi olduğu anlamına gelmiyor. Talebin planın altında kaldığı
+bir koleksiyonda aynı hata kesilmesi gereken bir option'ı taşıtabilir.
+
+Bir eksik daha var. Kestirim alt kategori başına tek bir pay veriyor. İlk
+yazıdaki iki option'ın farkı ise paydan çok komşulukta: gerçek payları
+birbirine yakın, gerçekleşen geçişleri değil. Alt kategori payı, bir
+option'ın kendi mağazasında kaç komşusu olduğunu söylemez. Dördüncü yazıdaki
+hesap da bu eksiği taşıyor; komşusu ince bir option'ın talebinin komşuya
+geçeceğini olduğundan çok sanabilir.
+
+## Payın sınırı
+
+Bu ölçümün dayandığı varsayımı açıkça söyleyelim. Geçiş payı Lumoda'nın
+kurgusudur. Gerçek müşteri hakkında bir bulgu değil.
+
+Kurguda geçiş tek turdur: komşuyu bulamayan müşteri gider. Yalnız aynı
+mağazanın, aynı alt kategorinin ve aynı fiyat bandının içinde olur. Gerçek
+müşteri başka şeyler de yapar. Pantolon yerine şort alır, öbür mağazaya ya
+da online'a gider, bir sonraki sezonu bekler. Bunların her biri gerçek payı
+burada ölçtüğümüzden büyük ya da küçük yapabilir.
+
+Bir varsayım daha var: kesilen option'ı arayan müşteri, tükenmiş bir ürünü
+arayan müşteri gibi davranıyor. Sahada bu ikisi aynı olmayabilir. Hiç
+görmediği bir rengi kimse aramaz; vitrinde ne varsa ona bakar. O zaman
+stoksuzluktan okunan pay kesmenin geçişini olduğundan küçük gösterebilir.
+Bunu Lumoda'da sınayamıyoruz.
+
+## Sizin verinizde zor olan
+
+Elinizde gerçek pay yok. Yöntemi plaseboyla sınayabilirsiniz; doğruluğunu
+sınayamazsınız. Bu yazıdaki tablonun "gerçek" satırı sahada hiç dolmaz.
+
+Olayı tanımak için her mağazada, her option'ın her gün rafta olup olmadığını
+bilmek gerekir. Stok kaydı hatalıysa rafta olmayan ürün varmış görünür,
+olay hiç sayılmaz. Bedenler birer birer biterken option'ın "rafta" sayılıp
+sayılmayacağı da bir karardır.
+
+Komşular da birlikte tükenir. Sezonun en hızlı haftalarında bir option
+tükendiğinde yanındakiler de tükeniyor olur; kararlı komşu kalmaz, olay
+düşer. Elde kalan olaylar sakin haftalara kayabilir.
+
+Kesmenin geçişini doğrudan ölçmenin tek yolu kesmeyi denemektir: bir option'ı
+bazı mağazalarda hiç göndermeyip öbürleriyle karşılaştırmak. Bunun bedeli
+o mağazalarda satış kaybetmeyi göze almaktır.
+
+Payı bildiğimizi varsayalım. Kesmek yine de bir hesap ister: option'ı
+taşırsam ne kazanırım, kesersem ne kazanırım? Dördüncü yazıda o hesabı
+kuruyoruz.

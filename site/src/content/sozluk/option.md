@@ -69,6 +69,6 @@ Sahada option için "renk" ya da "model-renk" de denir. İngiltere'deki
 perakendeciler style-colour ya da option der. Bu sitede her yerde option
 kullanılır.
 
-Koleksiyondan çıkarılan, yani rasyonalize edilen birim de çoğu zaman option'dır;
-bir option'ı çıkarmanın satışa etkisi [Koleksiyonu
+Koleksiyon daraltılırken çıkarılan da çoğu zaman bir option'dır. Bir
+option'ı koleksiyondan çıkarmanın satışa etkisi [Koleksiyonu
 Daraltmak](/koleksiyon/sku-rasyonalizasyonu/) dizisinde ölçülür.
