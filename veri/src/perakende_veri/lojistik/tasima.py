@@ -45,10 +45,11 @@ def parsiyel_tarife_tablosu() -> pd.DataFrame:
     return pd.DataFrame(s.PARSIYEL_TARIFE, columns=["km_alt", "km_ust", "palet_tl"])
 
 
-def parsiyel_tl(palet: np.ndarray, km: np.ndarray) -> np.ndarray:
+def parsiyel_tl(palet: np.ndarray, km: np.ndarray, tarife: pd.DataFrame | None = None) -> np.ndarray:
     """Parsiyel tasima bedeli: `palet x tarife(km)`. Palet ve km'de azalmaz;
-    palet 0 -> 0. `km` yol km'sidir (depodan)."""
-    tab = parsiyel_tarife_tablosu()
+    palet 0 -> 0. `km` yol km'sidir (depodan). `tarife` verilmezse
+    `parsiyel_tarife_tablosu()` (olcum motoru yayimlanan tabloyu verir)."""
+    tab = parsiyel_tarife_tablosu() if tarife is None else tarife.sort_values("km_alt")
     palet = np.asarray(palet, dtype=float)
     km = np.asarray(km, dtype=float)
     # km_alt'a gore sag-acik dilim: (alt, ust]

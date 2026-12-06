@@ -143,12 +143,17 @@ DEPO_BOLGE = "Marmara"  # Gebze
 TRANSIT_ESIKLERI_KM = (300, 800)
 
 # Lumoda bu YOL km'sinden ote magazalari parsiyel (palet basina) tasir.
-# Secim: yayimlanan 3 gunluk transit grubu (hava > 800 km) yol km'sinde
-# ~1.080 km'den baslar (Gaziantep, Malatya, Trabzon, Diyarbakir, Erzurum,
-# Kars, Van); en yakin 2 gunluk uzak sehir Adana ~890 km. 1.000 km bu iki
-# grubu ayirir: Erzurum (~1.340 km) parsiyel, Ankara (~410) ve Istanbul
-# (<120) degil.
-PARSIYEL_ESIK_KM = 1000
+# Secim (Gorev 6'da 1.000'den 750'ye indi): kendi aracinin tek suruculu
+# seferinde planlanan surus ~700 dk'yi asinca (Kayseri ~764, Samsun ~785,
+# Mersin ~838, Adana ~877, Sivas ~883 km) gercekci bir yavaslama (%40-50)
+# ikinci 11 saatlik dinlenmeyi zorlar ve varis ertesi gune kayar. Lumoda bu
+# sehirleri aktarmali/cift suruculu calisan parsiyel firmaya verir; parsiyel
+# yayimlanan gunde teslim eder. 750 km, rotali en uzak sehir Alanya (~693)
+# ile Kayseri (~764) arasindadir; 3 gunluk transit grubu (yolda >= ~1.080 km,
+# Erzurum ~1.340) zaten parsiyeldir. Ankara (~410) ve Istanbul (<120) rotali.
+# Olcum: TAM, Lumoda plani, yol 0-4: 1.000 km esikte her yolda 1-3 teslimat
+# kayar (hepsi bu bes sehirde); 750'de hicbiri kaymaz.
+PARSIYEL_ESIK_KM = 750
 
 # Parsiyel tarife: (yol km alt, ust, palet basi TL). Turkiye parsiyel palet
 # fiyatlari 2026: ~900 TL sehir ici/bolge, ~1.500 yarim ulke, ~3.800 Dogu.
@@ -181,3 +186,15 @@ TESLIM_TIPI: dict[str, tuple] = {
     "Cadde": (480, 540, 60, 60, 12, 12.0, 0.2, (("kamyon", 0.7), ("kamyonet", 0.3))),
     "Outlet": (420, 360, 30, 30, 20, 7.0, 0.9, (("tir", 0.6), ("kamyon", 0.4))),
 }
+
+# --- Rota (rota.py) ---------------------------------------------------------
+# Lumoda ilk duraga yayimlanan varis gunu sabah 06:00'da varmayi planlar
+# (pencere gozetilmez; sahada "ilk magaza acilistan once" kalibi). En erken
+# pencere 05:30-06:30 arasinda acilir. Yol 0'da butun varislarin yayimlanan
+# gune dusmesi icin sabah erken olmasi gun icinde 18 saatlik pay birakir.
+LUMODA_ILK_VARIS_DK = 6 * 60
+# Depo hazir saati: gunun toplamasi ve yuklemesi biter, arac `tarih` gunu
+# 18:00'den once kalkamaz (her plan icin; olcum motoru dogrular). Yayimlanan
+# transitte Lumoda'nin geri hesapli kalkisi bunu hic baglamaz (Istanbul ertesi
+# gun ~04:20, Ankara ertesi gun ~22:00 kalkar).
+DEPO_HAZIR_DK = 18 * 60
