@@ -14,7 +14,8 @@ demo: true
 Bu dizi, sezondan önce koleksiyondan option çıkarmanın ne işe yaradığını
 sorar. Banu'nun elinde uzun bir liste var ve en alttakiler pek satmayacak
 gibi görünüyor. Peki o option'ı koleksiyondan çıkarınca satışı tümüyle
-kaybolur mu, yoksa müşteri komşu option'a mı yönelir? Dizi önce bu iki
-durumu ayırır. Sonra çıkarılacak option'ı seçmenin birkaç yolunu aynı
-koleksiyonda yan yana koyar. En son kesmenin neyi kazandırıp neyi
-kaybettirdiğini paraya çevirir.
+kaybolur mu, yoksa müşteri komşu option'a mı yönelir? Dizi önce sahadaki
+kuralı, kuyruğu kesmeyi, sınar. Sonra kesilen option'ın satışının ne
+kadarının komşuya geçtiğini ayırır. En son çıkarılacak option'ı seçmenin
+birkaç yolunu aynı koleksiyonda yan yana koyar ve kesmenin neyi kazandırıp
+neyi kaybettirdiğini paraya çevirir.

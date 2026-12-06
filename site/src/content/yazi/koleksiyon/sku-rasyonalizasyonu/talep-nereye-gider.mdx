@@ -28,18 +28,18 @@ aynı fiyat bandında duran option.
 
 Lumoda'da bu payı verinin kurgusu belirliyor ve alt kategoriye göre
 değişiyor: Mont, Ceket ve Trençkot'ta 0,200, Tişört ve Sweatshirt'te 0,400,
-öbürleri arada. Geçiş tek turdadır: geçemeyen müşteri ikinci bir yol
+öbürleri arada. Geçiş tek turdur: geçemeyen müşteri ikinci bir yol
 aramaz, gider. Pay bir tavandır: müşteri ancak o gün rafta
 duran bir komşuya geçebilir.
 
-İlk yazıdaki iki option bunu iyi gösteriyor. Siyah chino'nun alt kategorisi
+İlk yazıdaki iki option, yayımlanan veride, bunu iyi gösteriyor. Siyah chino'nun alt kategorisi
 Pantolon, gerçek payı 0,300. Kesildiğinde 28 komşusu kalmıştı ve
 talebinin %29,84'ü onlara geçti; neredeyse tavanın tamamı. Bej ipek şalın
 alt kategorisi Şal, gerçek payı 0,250. Tek komşusu vardı; talebinin yalnız
 %4,48'i geçti. İki tavan birbirine yakın; iki komşuluk değil.
 
-İkinci yazıda kuralın kestiği 21 option'ın talebinin kışta %15,47'si, yazda
-%15,78'i komşuya geçmişti. Ama o sayı kesildikten sonra ölçüldü. Karar
+İkinci yazıda, yayımlanan verinin yolunda, kuralın kestiği option'lara gelen
+talebin kışta %15,47'si, yazda %15,78'i komşuya geçmişti. Ama o sayı kesildikten sonra ölçüldü. Karar
 anında bilmemiz gereken, kesmeden önce ne kadarın geçeceği.
 
 ## Stoksuzluk: doğal bir deney
@@ -81,12 +81,11 @@ pay = artis / doz
 Gerçek kod iki şeyi daha düzeltiyor. Komşuların satışı, öbür komşuların
 boşalıp dolmasıyla da oynar; bu da dozun içine giriyor. Ve bir option
 birçok mağazada aynı günlerde tükenebilir; o zaman öbür mağazalardaki
-kontrol de aynı talebi alır. Kod ikisini de hesaba katmaya çalışıyor.
+komşular da geçiş alır ve kontrol olarak işe yaramaz. Kod ikisini de hesaba katmaya çalışıyor.
 
 Kestirim yalnız karar anından önceki 365 günün olaylarına bakıyor. Alt
 kategorinin en az 200 olayı varsa kendi payı kullanılıyor, yoksa bütün
-olayların havuzundan çıkan zincir payı. Zincir havuzu kış sezonunun karar
-anında 5.128, yaz sezonununkinde 5.837 olay.
+olayların havuzundan çıkan zincir payı.
 
 ## Önce plasebo
 
@@ -94,8 +93,8 @@ Gerçeğe bakmadan önce yöntemin hiç olmayan bir geçişi uydurup uydurmadı�
 sınadık. Aynı hesabı, option'ın hiç tükenmediği pencerelerde koşturduk. Orada
 geçiş yok; doğru cevap sıfır.
 
-Kış sezonunda 18.724 pencerede sonuç −0,002, yaz sezonunda 18.684 pencerede
-+0,006. Yöntem boşta sıfır buluyor; geçiş olan yerde bulduğu pay, olmayan
+Sonuç kış sezonunda −0,002, yaz sezonunda +0,006; ikisi de on binden fazla
+pencereden. Yöntem boşta sıfır buluyor; geçiş olan yerde bulduğu pay, olmayan
 bir şeyin yankısı değil. Bu bir ön şart, doğruluğun kanıtı değil: sıfırı
 doğru bulan bir yöntem, gerçek geçişi yine de eksik ölçebilir.
 
@@ -112,7 +111,6 @@ Yayımlanan verinin yolunda sonuç:
 | Gerçeğin ağırlıklı ortalaması | 0,298 | 0,302 |
 | Kestirimin gerçeğin altında kaldığı alt kategori | 16/17 | 16/17 |
 | Ortalama mutlak fark | 0,157 | 0,199 |
-| Plasebo (doğru cevap 0) | −0,002 | +0,006 |
 
 Ağırlık, her alt kategorinin stoksuzluklardaki karşılanmayan talebi.
 
@@ -120,18 +118,16 @@ Kestirim gerçeğin çok altında. Zincir payı gerçeğin ağırlıklı ortalam
 kışta 0,38'i, yazda 0,21'i. On yedi alt kategorinin on altısında kestirim
 düşük kalıyor.
 
-Tek istisna Gömlek: kestirim kışta 0,362, yazda 0,413, gerçek 0,300. En kötü
-sonuç Pantolon'da. Kestirim iki sezonda da 0,000, gerçek 0,300. Jean'de
-0,002 ve 0,000, gerçek yine 0,300. Kışta Tişört, yazda Sweatshirt sıfıra
-düşüyor; ikisinin de gerçeği 0,400. Şal iki sezonda da 0,128, gerçeği
-0,250.
+Tek istisna Gömlek: kestirim iki sezonda da gerçeğin üstünde. En kötü sonuç
+Pantolon'da: kestirim iki sezonda da 0,000, gerçek 0,300. Şal iki sezonda da
+0,128, gerçeği 0,250.
 
-Siyah chino'nun talebinin %29,84'ünün komşuya geçtiği alt kategoride,
-stoksuzluklardan okunan pay sıfır.
+Yayımlanan veride siyah chino'nun talebinin %29,84'ünün komşuya geçtiği alt
+kategoride, stoksuzluklardan okunan pay sıfır.
 
 Bu bir yolun şansı değil. Sonucu beş müşteri akışında da ölçtük. Beş yolun
-hepsinde kestirim iki sezonda da en az 16/17 alt kategoride gerçeğin
-altında. Ortalama mutlak fark 0,138 ile 0,215 arasında.
+hepsinde, iki sezonda da kestirim on yedi alt kategorinin en az on altısında
+gerçeğin altında. Ortalama mutlak fark 0,138 ile 0,215 arasında.
 
 Neden düşük kaldığını bu vaka ayrıştırmadı. Kontrolün kuruluşu, tükenen
 option'ın hızının tahmini, kararlı komşuların seçimi; her biri payı
@@ -145,8 +141,9 @@ kaçınır.
 
 Dördüncü yazıda kuracağımız model bu kestirimi kullanıyor. Gerçek payı bilen
 bir kâhini de aynı hesapla koşturduk. İkisi de iki sezonda tek bir option
-kesmiyor. Bu koleksiyonda kestirimin hatası kararı değiştirmedi; ikinci
-yazıda gördüğümüz gibi option'ların çoğunun talebi zaten planının üstünde.
+kesmiyor. Bu koleksiyonda kestirimin hatası kararı değiştirmedi: iki kolda
+da her option'ın taşırsam hesabı kesersem hesabından büyük çıkıyor. Bunun
+nedenini dördüncü yazıda, hesabı kurarken göreceğiz.
 
 Bu, kestirimin iyi olduğu anlamına gelmiyor. Talebin planın altında kaldığı
 bir koleksiyonda aynı hata kesilmesi gereken bir option'ı taşıtabilir.

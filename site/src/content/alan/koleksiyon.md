@@ -15,5 +15,6 @@ bölündükçe küçülür.
 
 Bu karar çoğu zaman option düzeyinde verilir ve en zoru, kesilecek option'ın
 satışına ne olacağını önceden bilmemektir. Satışın bir kısmı komşu option'a
-geçebilir, bir kısmı hiç gerçekleşmeyebilir. Kesmenin değeri, satışın ne
-kadarının komşuya geçeceğine ve kalanın ne getireceğine bağlıdır.
+geçebilir, bir kısmı hiç gerçekleşmeyebilir. Kesmenin değeri iki şeye
+bağlıdır: kesilen option'ın gerçekte ne kadar satacağına ve bu satışın ne
+kadarının komşuya geçeceğine.
