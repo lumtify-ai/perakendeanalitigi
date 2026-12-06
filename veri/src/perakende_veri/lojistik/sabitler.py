@@ -143,17 +143,18 @@ DEPO_BOLGE = "Marmara"  # Gebze
 TRANSIT_ESIKLERI_KM = (300, 800)
 
 # Lumoda bu YOL km'sinden ote magazalari parsiyel (palet basina) tasir.
-# Secim (Gorev 6'da 1.000'den 750'ye indi): kendi aracinin tek suruculu
-# seferinde planlanan surus ~700 dk'yi asinca (Kayseri ~764, Samsun ~785,
-# Mersin ~838, Adana ~877, Sivas ~883 km) gercekci bir yavaslama (%40-50)
-# ikinci 11 saatlik dinlenmeyi zorlar ve varis ertesi gune kayar. Lumoda bu
-# sehirleri aktarmali/cift suruculu calisan parsiyel firmaya verir; parsiyel
-# yayimlanan gunde teslim eder. 750 km, rotali en uzak sehir Alanya (~693)
-# ile Kayseri (~764) arasindadir; 3 gunluk transit grubu (yolda >= ~1.080 km,
-# Erzurum ~1.340) zaten parsiyeldir. Ankara (~410) ve Istanbul (<120) rotali.
-# Olcum: TAM, Lumoda plani, yol 0-4: 1.000 km esikte her yolda 1-3 teslimat
-# kayar (hepsi bu bes sehirde); 750'de hicbiri kaymaz.
-PARSIYEL_ESIK_KM = 750
+# Secim (Gorev 6'da 1.000'den 830'a indi): yol 0'da (yayimlanan dunya)
+# Lumoda'nin her durağı yayimlanan varis gunune dusmeli (spec §6, sert test).
+# 1.000 km esikte yol 0'da tek bir Mersin (~837-840 km) rotasi kayar: ~765 dk
+# planli surus, tek bacakli trafik cekilisiyle (~1,4x) 1.080 dk'yi asar ve
+# ikinci 11 saatlik dinlenme varisi gece yarisinin otesine iter. 830, bu
+# kaymayi gideren en buyuk 10'luk degerdir (840 Mersin'i rotali birakir).
+# Boylece Mersin, Adana (~877) ve Sivas (~883) parsiyel; Kayseri (~764),
+# Samsun (~785) ve daha yakinlar rotali. 3 gunluk transit grubu (yolda
+# >= ~1.080 km, Erzurum ~1.340) parsiyel; Ankara (~410), Istanbul (<120) rotali.
+# Obur yollarda (1-4) Lumoda'nin uzun yol rotalari kayabilir (olcumde Kayseri,
+# yol basina 0-1 teslimat); spec §6 geregi bunlar ihlal sayilir, hata degil.
+PARSIYEL_ESIK_KM = 830
 
 # Parsiyel tarife: (yol km alt, ust, palet basi TL). Turkiye parsiyel palet
 # fiyatlari 2026: ~900 TL sehir ici/bolge, ~1.500 yarim ulke, ~3.800 Dogu.
