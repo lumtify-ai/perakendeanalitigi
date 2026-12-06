@@ -219,7 +219,7 @@ def iade_gelis_kucuk(girdi_kucuk):
 
 
 @pytest.fixture(scope="session")
-def tablolar_iade_kucuk(iade_gelis_kucuk, fizik_kucuk, lokasyon):
+def tablolar_iade_kucuk(iade_gelis_kucuk, fizik_kucuk, lokasyon, yerlesim_kucuk):
     """`iade_olc_cekirdek`'in okudugu yayimlanan tablolar (gelecekteki yayim adlariyla)."""
     from perakende_veri.lojistik.fizik import koli_tipi_tablosu
 
@@ -228,6 +228,7 @@ def tablolar_iade_kucuk(iade_gelis_kucuk, fizik_kucuk, lokasyon):
         "urun_fizik": fizik_kucuk,
         "koli_tipi": koli_tipi_tablosu(),
         "depo_lokasyon": lokasyon,
+        "yerlesim": yerlesim_kucuk,
     }
 
 

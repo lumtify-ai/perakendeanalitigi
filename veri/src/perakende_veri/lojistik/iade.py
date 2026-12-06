@@ -45,18 +45,29 @@ yayim adlariyla: `TABLO_ADLARI`), gizli gercegi yalniz `gizli` argumanindan okur
   (adalet kapisi: birlestiren plan koliyi asiri doldurarak kazanamaz).
 - Yerlestirme: koli basina bir gidis-donus, P-IADE -> hedef -> P-IADE (`depo.yurume_m`).
   `hedef_bolge` hedef gozun bolgesidir.
+- Rafa dagitim (R11; spec §1 "rafa yerlestirme yuruyusu", §4.5 iade satisa doner): her
+  adet o gun urununun toplama gozune (`yerlesim`, `depo.lokasyon_ata`) gitmelidir.
+  `dagitim_m` (koli basina): hedeften cikip kolideki urunlerin hedeften FARKLI, tekil
+  toplama gozlerini motorun sabit S sirasiyla (`lumoda_toplama_plani`'nin kurali: koridor
+  (x) artan; kolinin ilk koridorunda onden arkaya, yon her koridorda doner; ayni bayda
+  lokasyon_no yonle) gezip hedefe donen yuruyus. Butun urunlerinin gozune dogrudan konan
+  kolinin dagitimi 0'dir. Sira planin degil motorundur: maliyet yalniz kolinin icerigine
+  ve hedefine baglidir. Yerlesimde o gun gozu olmayan iade urunu `ValueError`
+  (yayimlanan veride yok: aktif urunler online iade gelisini de sayar; kapali magaza
+  urunlerinin hepsi baska olaylarla aktiftir, TAM ve KUCUK'te 0 satir).
 - `kapasite_ihlali` (koli basina): ayni gun ayni goze konan kolilerin dis hacimleri
   (`koli_tipi.hacim_dm3`) toplami gozun `hacim_dm3`'unu asarsa o gozun butun kolileri.
   Sayilir, reddedilmez (gozun tasmasi seride gosterilebilecek gercek bir sonuctur).
   Gozde onceden duran stok bilinmez; yalniz o gunun kolileri sayilir.
 - Iscilik (sn) = Σ adet x (ayiklama + koliye koyma) + koli x `KOLI_KAPAMA_SN` +
-  yerlestirme_m / `YURUME_HIZI`. Ayiklama ve koliye koyma hizlari `gizli.iade_hizi(gun,
+  (yerlestirme_m + dagitim_m) / `YURUME_HIZI`. Ayiklama ve koliye koyma hizlari `gizli.iade_hizi(gun,
   isci_no)`'dan. Plan isci tasimaz: motor isciyi GELISTEN atar. Gun icinde iadeler
   (gelis_dk, iade_id) sirasiyla dizilir, `isci_no = sira mod IADE_ISCI_SAYISI`; iadenin
   butun adetleri o iscinin hizlariyla islenir. Boylece ayni iade her planda ayni isleme
   maliyetini tasir (ortak rastgele sayi); planlar yalniz koli kapama ve yerlestirmede
-  ayrisir. Kapama ve yuruyus hizdan bagimsizdir. Koli basina `iscilik_sn`, kolideki
-  satirlarin isleme payi (adetleriyle) + kapama + yuruyus; toplamlar ozetle tutar.
+  ayrisir. Kapama ve yuruyusler hizdan bagimsizdir. Koli basina `iscilik_sn`, kolideki
+  satirlarin isleme payi (adetleriyle) + kapama + yerlestirme ve dagitim yuruyusu;
+  toplamlar ozetle tutar.
 - Olcum zaman simulasyonu yapmaz (iade masasinda kuyruk ve vardiya yok); gunler
   birbirinden bagimsizdir.
 
@@ -77,7 +88,7 @@ import numpy as np
 import pandas as pd
 
 from . import sabitler as s
-from .depo import yurume_m
+from .depo import lokasyon_ata, yurume_m
 from .fizik import koli_tipi_tablosu
 from .gizli import MAX_ISCI, GizliGercek
 from .girdi import Girdi
@@ -85,11 +96,12 @@ from .rastgele import lojistik_uretici
 
 GELIS_SUTUNLARI = ("iade_id", "tarih", "gelis_dk", "urun_id", "adet", "kaynak")
 PLAN_SUTUNLARI = ("tarih", "koli_no", "koli_tipi", "iade_id", "adet", "hedef_lokasyon_id")
-TABLO_ADLARI = ("iade_gelis", "urun_fizik", "koli_tipi", "depo_lokasyon")
+TABLO_ADLARI = ("iade_gelis", "urun_fizik", "koli_tipi", "depo_lokasyon", "yerlesim")
 ONLINE, KAPALI = "online", "kapali_magaza"
 IADE_NOKTASI = "P-IADE"  # iade isleme masasi: yerlestirme buradan cikar ve doner
 EPS = 1e-6  # dm3 / kg; hacimler 3 basamakli, toplam hatasi bunun cok altinda
 GUN = np.timedelta64(1, "D")
+PARCA = 4_000_000  # yurume_m cagrisi basina bacak (bellek)
 
 if not 1 <= s.IADE_ISCI_SAYISI <= MAX_ISCI:
     raise ValueError(f"IADE_ISCI_SAYISI 1..{MAX_ISCI} olmali")
@@ -261,6 +273,7 @@ def lumoda_iade_plani(gelis: pd.DataFrame, fizik: pd.DataFrame, lokasyon: pd.Dat
 @dataclass
 class _Baglam:
     g_idx: pd.Index
+    g_urun: np.ndarray
     g_tarih: np.ndarray  # datetime64[ns]
     g_gun: np.ndarray  # PENCERE[0]'dan gun
     g_adet: np.ndarray
@@ -276,7 +289,11 @@ class _Baglam:
     l_ids: np.ndarray
     l_bolge: np.ndarray
     l_hacim: np.ndarray
+    l_x: np.ndarray
+    l_y: np.ndarray
+    l_no: np.ndarray
     lokasyon: pd.DataFrame
+    yerlesim: pd.DataFrame
 
 
 def _baglam(tablolar: Mapping[str, pd.DataFrame]) -> _Baglam:
@@ -308,14 +325,16 @@ def _baglam(tablolar: Mapping[str, pd.DataFrame]) -> _Baglam:
     kt = tablolar["koli_tipi"].reset_index(drop=True)
     lok = tablolar["depo_lokasyon"].reset_index(drop=True)
     return _Baglam(
-        g_idx=pd.Index(iid), g_tarih=tarih, g_gun=gun, g_adet=g.adet.to_numpy(np.int64),
+        g_idx=pd.Index(iid), g_urun=g.urun_id.astype(str).to_numpy(object), g_tarih=tarih, g_gun=gun, g_adet=g.adet.to_numpy(np.int64),
         g_isci=isci, g_hacim=hv, g_kg=aw,
         k_idx=pd.Index(kt.koli_tipi), k_hacim=kt.hacim_dm3.to_numpy(float),
         k_kap=kt.hacim_dm3.to_numpy(float) * s.KOLI_KULLANILABILIR_PAY,
         k_kg=kt.max_kg.to_numpy(float) if "max_kg" in kt.columns else np.full(len(kt), np.inf),
         k_tl=kt.birim_tl.to_numpy(float) if "birim_tl" in kt.columns else np.full(len(kt), np.nan),
         l_idx=pd.Index(lok.lokasyon_id), l_ids=lok.lokasyon_id.to_numpy(object),
-        l_bolge=lok.bolge.to_numpy(object), l_hacim=lok.hacim_dm3.to_numpy(float), lokasyon=lok,
+        l_bolge=lok.bolge.to_numpy(object), l_hacim=lok.hacim_dm3.to_numpy(float),
+        l_x=lok.x.to_numpy(float), l_y=lok.y.to_numpy(float),
+        l_no=lok.lokasyon_no.to_numpy(np.int64), lokasyon=lok, yerlesim=tablolar["yerlesim"],
     )
 
 
@@ -424,6 +443,49 @@ def _dogrula(plan: pd.DataFrame, b: _Baglam, gunler) -> _Olculen:
 # ---------------------------------------------------------------------------
 
 
+def _yurume(a: np.ndarray, z: np.ndarray, lokasyon: pd.DataFrame) -> np.ndarray:
+    d = np.empty(len(a))
+    for k in range(0, len(a), PARCA):
+        d[k:k + PARCA] = yurume_m(a[k:k + PARCA], z[k:k + PARCA], lokasyon)
+    return d
+
+
+def _dagitim(ki: np.ndarray, goz: np.ndarray, hedef: np.ndarray, b: _Baglam) -> np.ndarray:
+    """Koli basina rafa dagitim yuruyusu (modul belgesi). `ki`: satirin kolisi, `goz`:
+    satir urununun toplama gozu kodu, `hedef`: koli basina hedef kodu."""
+    B = len(hedef)
+    L = len(b.l_ids)
+    ziyaret = goz != hedef[ki]
+    anahtar = np.unique(ki[ziyaret].astype(np.int64) * L + goz[ziyaret])  # tekil (koli, goz)
+    if len(anahtar) == 0:
+        return np.zeros(B)
+    kb, gz = anahtar // L, anahtar % L
+    x, y, no = b.l_x[gz], b.l_y[gz], b.l_no[gz]
+    # S sirasi (lumoda_toplama_plani ile ayni kural): koli icinde koridor (x) artan; ilk
+    # koridorda y artan, yon her koridorda doner
+    o1 = np.lexsort((no, y, x, kb))
+    kb1, x1 = kb[o1], x[o1]
+    yeni_koli = np.ones(len(o1), bool)
+    yeni_koli[1:] = kb1[1:] != kb1[:-1]
+    yeni_kor = yeni_koli.copy()
+    yeni_kor[1:] |= x1[1:] != x1[:-1]
+    kor = np.cumsum(yeni_kor)
+    kor_ilk = np.maximum.accumulate(np.where(yeni_koli, kor, 0))
+    tek = (kor - kor_ilk) % 2 == 1
+    o2 = o1[np.lexsort((np.where(tek, -no[o1], no[o1]), np.where(tek, -y[o1], y[o1]), x1, kb1))]
+    kb2, gz2 = kb[o2], gz[o2]
+    ilk = np.ones(len(o2), bool)
+    ilk[1:] = kb2[1:] != kb2[:-1]
+    son = np.append(ilk[1:], True)
+    onceki = np.empty(len(o2), np.int64)
+    onceki[1:] = gz2[:-1]
+    onceki[ilk] = hedef[kb2[ilk]]
+    a = b.l_ids[np.concatenate([onceki, gz2[son]])]
+    z = b.l_ids[np.concatenate([gz2, hedef[kb2[son]]])]
+    koli = np.concatenate([kb2, kb2[son]])
+    return np.bincount(koli, weights=_yurume(a, z, b.lokasyon), minlength=B)
+
+
 def iade_olc_cekirdek(
     plan: pd.DataFrame,
     tablolar: Mapping[str, pd.DataFrame],
@@ -462,6 +524,18 @@ def iade_olc_cekirdek(
     nokta = np.full(B, IADE_NOKTASI, dtype=object)
     yerlestirme = yurume_m(nokta, h_ids, b.lokasyon) + yurume_m(h_ids, nokta, b.lokasyon)
 
+    # rafa dagitim: her urun o gunku toplama gozune
+    ig = r.ilgili
+    goz_id = lokasyon_ata(b.yerlesim, b.g_urun[ig], b.g_tarih[ig])
+    yok = pd.isna(goz_id)
+    if yok.any():
+        raise ValueError(f"yerlesimde o gun gozu olmayan iade urunu {_ornek(b.g_urun[ig][yok])}")
+    goz_kod = np.full(len(b.g_adet), -1, np.int64)
+    goz_kod[ig] = b.l_idx.get_indexer(goz_id)
+    if (goz_kod[ig] < 0).any():
+        raise ValueError("yerlesimdeki goz depo_lokasyon'da yok")
+    dagitim = _dagitim(ki, goz_kod[r.i], hedef, b)
+
     # kapasite: ayni gun ayni goze konan kolilerin dis hacmi
     k_gun = r.gun[bas]
     anahtar = k_gun * len(b.l_ids) + hedef
@@ -471,14 +545,14 @@ def iade_olc_cekirdek(
 
     # isleme: iadenin iscisinin hizlariyla (gelisten, plandan bagimsiz)
     adet_sn = np.full(len(b.g_adet), np.nan)
-    ig = r.ilgili
     ay, ko = gizli.iade_hizi(b.g_gun[ig], b.g_isci[ig])
     adet_sn[ig] = ay + ko
     isleme = np.bincount(ki, weights=r.adet * adet_sn[r.i], minlength=B)
     if np.isnan(isleme).any():
         raise AssertionError("olculen satirin iadesi ilgili kumede degil")
     yur_sn = yerlestirme / s.YURUME_HIZI
-    iscilik = isleme + s.KOLI_KAPAMA_SN + yur_sn
+    dag_sn = dagitim / s.YURUME_HIZI
+    iscilik = isleme + s.KOLI_KAPAMA_SN + yur_sn + dag_sn
     doluluk = hacim / kap
 
     koli = pd.DataFrame({
@@ -494,6 +568,7 @@ def iade_olc_cekirdek(
         "hacim_dolulugu": doluluk,
         "kapasite_ihlali": ihlal,
         "yerlestirme_m": yerlestirme,
+        "dagitim_m": dagitim,
         "iscilik_sn": iscilik,
     })
     ozet = {
@@ -509,6 +584,8 @@ def iade_olc_cekirdek(
         "kapama_saat": float(B * s.KOLI_KAPAMA_SN / 3600),
         "yerlestirme_saat": float(yur_sn.sum() / 3600),
         "yerlestirme_m": float(yerlestirme.sum()),
+        "dagitim_saat": float(dag_sn.sum() / 3600),
+        "dagitim_m": float(dagitim.sum()),
         "kapasite_ihlali": int(ihlal.sum()),
     }
     return IadeOlcumu(koli=koli, ozet=ozet)

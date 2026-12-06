@@ -96,14 +96,56 @@ def test_lumoda_tek_tip_ve_sira(iade_plani_kucuk, iade_gelis_kucuk, lokasyon, fi
     assert (kh <= kap + 1e-6).all()
 
 
+def _bolge_plani(gelis, yerlesim, koli_tipi, fizik, lokasyon):
+    """Elle kurulmus bolgeye gore ayirma: gun icinde satirlar urunun toplama gozunun
+    koridoruna gore gruplanir, her grupta gelis sirasiyla next-fit (ayni koli tipi), koliler
+    rezerv dongusune (gunler boyunca, 0'dan)."""
+    kt = koli_tipi_tablosu().set_index("koli_tipi")
+    kap = kt.hacim_dm3[koli_tipi] * s.KOLI_KULLANILABILIR_PAY
+    kg = kt.max_kg[koli_tipi]
+    f = fizik.set_index("urun_id")
+    g = gelis.sort_values(["tarih", "gelis_dk", "iade_id"]).reset_index(drop=True)
+    goz = lokasyon_ata(yerlesim, g.urun_id.to_numpy(), g.tarih.to_numpy())
+    assert not pd.isna(goz).any()
+    g["koridor"] = pd.Series(goz).map(lokasyon.set_index("lokasyon_id").koridor).to_numpy()
+    g["h"] = g.adet * g.urun_id.map(f.hacim_dm3)
+    g["w"] = g.adet * g.urun_id.map(f.agirlik_kg)
+    assert (g.h <= kap).all() and (g.w <= kg).all()  # KUCUK haftasinda bolme gerekmiyor
+    g = g.sort_values(["tarih", "koridor"], kind="stable")  # grup icinde gelis sirasi
+    satir, koli, onceki, dolu, ag = [], -1, None, 0.0, 0.0
+    for r in g.itertuples():
+        if onceki is None or r.tarih != onceki[0]:
+            koli = -1
+        if (r.tarih, r.koridor) != onceki or dolu + r.h > kap or ag + r.w > kg:
+            koli, dolu, ag = koli + 1, 0.0, 0.0
+        onceki = (r.tarih, r.koridor)
+        dolu += r.h
+        ag += r.w
+        satir.append((r.tarih, koli, r.iade_id, r.adet))
+    p = pd.DataFrame(satir, columns=["tarih", "koli_no", "iade_id", "adet"])
+    rez = lokasyon[lokasyon.bolge == "rezerv"].sort_values("lokasyon_no").lokasyon_id.to_numpy()
+    k = p.drop_duplicates(["tarih", "koli_no"])[["tarih", "koli_no"]]
+    k["hedef_lokasyon_id"] = rez[np.arange(len(k)) % len(rez)]
+    p = p.merge(k, on=["tarih", "koli_no"])
+    p["koli_tipi"] = koli_tipi
+    return p[list(PLAN_SUTUNLARI)]
+
+
 @pytest.mark.veri
-@pytest.mark.xfail(strict=True, reason=(
-    "spec §7 bandi (0,35-0,75) brief'in Lumoda kuraliyla (gun icinde gelis sirasiyla "
-    "next-fit, yalniz gun sonunda kapanis) tutmuyor: dort koli tipinde de KUCUK ortalama "
-    "dolulugu ~0,93-0,95 (task-9-report.md). Kontrolcu karari bekleniyor."))
-def test_lumoda_doluluk_dusuk_orta(iade_olcum_kucuk):
-    d = iade_olcum_kucuk.ozet["koli_dolulugu"]
-    assert 0.35 <= d <= 0.75
+def test_birlestirme_payi_var(iade_gelis_kucuk, tablolar_iade_kucuk, yerlesim_kucuk,
+                              fizik_kucuk, lokasyon):
+    """R11: Lumoda'nin karisik kolisi raftaki dagitimda pahalidir. Ayni haftanin iadelerini
+    toplama koridoruna gore ayiran plan (ayni koli tipi, ayni rezerv dongusu) Lumoda'dan
+    az toplam iscilik ister; isleme iscilikleri aynidir."""
+    gunler = pd.date_range("2024-03-04", "2024-03-10")
+    gel = iade_gelis_kucuk[iade_gelis_kucuk.tarih.isin(gunler)]
+    a = _olc(lumoda_iade_plani(gel, fizik_kucuk, lokasyon), tablolar_iade_kucuk)
+    z = _olc(_bolge_plani(gel, yerlesim_kucuk, s.LUMODA_IADE_KOLI, fizik_kucuk, lokasyon),
+             tablolar_iade_kucuk)
+    assert z.ozet["isleme_saat"] == pytest.approx(a.ozet["isleme_saat"])
+    assert z.ozet["koli_sayisi"] > a.ozet["koli_sayisi"]  # bolge basina acik koli
+    assert z.ozet["dagitim_m"] < a.ozet["dagitim_m"]
+    assert z.ozet["iscilik_saat"] < a.ozet["iscilik_saat"]
 
 
 @pytest.mark.veri
@@ -111,7 +153,8 @@ def test_lumoda_olcumu(iade_olcum_kucuk, iade_plani_kucuk, iade_gelis_kucuk):
     o = iade_olcum_kucuk
     k = o.koli
     for c in ("tarih", "koli_no", "koli_tipi", "hedef_lokasyon_id", "hedef_bolge", "adet",
-              "hacim_dolulugu", "agirlik", "kapasite_ihlali", "yerlestirme_m", "iscilik_sn"):
+              "hacim_dolulugu", "agirlik", "kapasite_ihlali", "yerlestirme_m", "dagitim_m",
+              "iscilik_sn"):
         assert c in k.columns
     assert not (set(k.columns) & GIZLI_ADLAR)
     assert o.ozet["koli_sayisi"] == len(k) == len(iade_plani_kucuk.drop_duplicates(["tarih", "koli_no"]))
@@ -120,6 +163,9 @@ def test_lumoda_olcumu(iade_olcum_kucuk, iade_plani_kucuk, iade_gelis_kucuk):
     assert ((k.hacim_dolulugu > 0) & (k.hacim_dolulugu <= 1 + 1e-9)).all()
     assert o.ozet["kapasite_ihlali"] == int(k.kapasite_ihlali.sum()) == 0
     assert o.ozet["yerlestirme_m"] == pytest.approx(k.yerlestirme_m.sum())
+    assert o.ozet["dagitim_m"] == pytest.approx(k.dagitim_m.sum())
+    assert (k.dagitim_m > 0).all()  # karisik koli rezervden raflara dagitilir
+    assert o.ozet["dagitim_saat"] == pytest.approx(k.dagitim_m.sum() / s.YURUME_HIZI / 3600)
     assert o.ozet["iscilik_saat"] == pytest.approx(k.iscilik_sn.sum() / 3600)
     assert o.ozet["koli_dolulugu"] == pytest.approx(k.hacim_dolulugu.mean())
 
@@ -183,7 +229,8 @@ def test_birlestirme_kazanir(iade_plani_kucuk, iade_gelis_kucuk, tablolar_iade_k
     urun = _urun_plani(gel, yerlesim_kucuk, s.LUMODA_IADE_KOLI, fizik_kucuk, lokasyon)
     u = _olc(urun, tablolar_iade_kucuk)
     assert u.ozet["isleme_saat"] == pytest.approx(a.ozet["isleme_saat"])
-    assert (u.koli.hedef_bolge == "toplama").mean() > 0.9
+    assert (u.koli.hedef_bolge == "toplama").all()
+    assert u.ozet["dagitim_m"] == 0  # koli dogrudan urununun gozunde
     assert u.ozet["koli_sayisi"] > a.ozet["koli_sayisi"]
     assert u.ozet["yerlestirme_m"] > a.ozet["yerlestirme_m"]
 
@@ -233,7 +280,13 @@ def _gelis():
 @pytest.fixture(scope="module")
 def kucuk_dunya(lokasyon):
     return {"iade_gelis": _gelis(), "urun_fizik": _fizik(), "koli_tipi": koli_tipi_tablosu(),
-            "depo_lokasyon": lokasyon}
+            "depo_lokasyon": lokasyon, "yerlesim": _yerlesim(["T01-01-1-1", "T01-05-1-1",
+                                                               "T03-02-1-1", "T03-10-1-1"])}
+
+
+def _yerlesim(gozler, urunler=("U1", "U2", "U3", "U4")):
+    return pd.DataFrame({"urun_id": list(urunler), "gecerli_bas": s.PENCERE[0],
+                         "gecerli_bit": s.PENCERE[1], "lokasyon_id": list(gozler)})
 
 
 @pytest.fixture(scope="module")
@@ -282,7 +335,9 @@ def test_iscilik_elle(kucuk_dunya, kucuk_plan, lokasyon):
     hedef = k.hedef_lokasyon_id.to_numpy()
     p = np.full(len(hedef), "P-IADE", dtype=object)
     yur = float((yurume_m(p, hedef, lokasyon) + yurume_m(hedef, p, lokasyon)).sum())
-    beklenen = isleme + len(k) * s.KOLI_KAPAMA_SN + yur / s.YURUME_HIZI
+    dag = o.ozet["dagitim_m"]  # degeri test_dagitim_elle sinar
+    assert dag > 0
+    beklenen = isleme + len(k) * s.KOLI_KAPAMA_SN + (yur + dag) / s.YURUME_HIZI
     assert o.ozet["koli_sayisi"] == len(k) == 5
     assert o.ozet["yerlestirme_m"] == pytest.approx(yur)
     assert o.ozet["iscilik_saat"] == pytest.approx(beklenen / 3600)
@@ -415,3 +470,53 @@ def test_koli_kapasitesi_kapisi(kucuk_dunya, kucuk_plan):
     r.loc[r.iade_id == "O-6", "adet"] = 3
     with pytest.raises(ValueError, match="agirlik"):
         _olc(r, d)
+
+
+# --- R11: rafa dagitim (elle hesaplanir) -------------------------------------
+def _mini_lokasyon():
+    """Rezerv R (10, 5); toplama A (1,5; 2), B (1,5; 8) bir koridorda, C (4,5; 3),
+    D (4,5; 9) yanindaki koridorda. Koridor boyu KORIDOR_BOYU_M (36,4 m)."""
+    satir = [("A", 0, "toplama", 1, 1.5, 2.0), ("B", 1, "toplama", 1, 1.5, 8.0),
+             ("C", 2, "toplama", 2, 4.5, 3.0), ("D", 3, "toplama", 2, 4.5, 9.0),
+             ("R", 4, "rezerv", 1, 10.0, 5.0)]
+    d = pd.DataFrame(satir, columns=["lokasyon_id", "lokasyon_no", "bolge", "koridor", "x", "y"])
+    d["raf"], d["seviye"], d["goz"], d["hacim_dm3"] = 1, 1, 1, 10_000.0
+    return d
+
+
+def test_dagitim_elle():
+    """Dagitim: hedef -> farkli toplama gozleri (motorun S sirasi: koridor artan, yon her
+    koridorda doner) -> hedef. Planin satir sirasi rotayi degistirmez.
+      Koli 0 (R'de; P1..P4 + ikinci P1): R->A 8,5+7=15,5; A->B 6; B->D 3+17=20; D->C 6;
+        C->R 5,5+8=13,5. Toplam 61.
+      Koli 1 (A'da; P1 ve P3): A->C->A = 2 x (3+5) = 16.
+      Koli 2 (A'da; yalniz P1): 0."""
+    lok = _mini_lokasyon()
+    urunler = ["P1", "P2", "P3", "P4"]
+    fiz = pd.DataFrame({"urun_id": urunler, "hacim_dm3": 1.0, "agirlik_kg": 0.1})
+    gel = pd.DataFrame({
+        "iade_id": [f"O-{i}" for i in range(8)], "tarih": GUN0,
+        "gelis_dk": np.int64(540), "urun_id": ["P4", "P1", "P3", "P2", "P1", "P1", "P3", "P1"],
+        "adet": np.int64(1), "kaynak": "online"})[list(GELIS_SUTUNLARI)]
+    tab = {"iade_gelis": gel, "urun_fizik": fiz, "koli_tipi": koli_tipi_tablosu(),
+           "depo_lokasyon": lok, "yerlesim": _yerlesim(list("ABCD"), urunler)}
+    plan = pd.DataFrame({
+        "tarih": GUN0, "koli_no": [0, 0, 0, 0, 0, 1, 1, 2], "koli_tipi": "Orta",
+        "iade_id": gel.iade_id, "adet": np.int64(1),
+        "hedef_lokasyon_id": ["R"] * 5 + ["A"] * 3})
+    o = _olc(plan, tab)
+    assert o.koli.dagitim_m.tolist() == pytest.approx([61.0, 16.0, 0.0])
+    assert o.ozet["dagitim_m"] == pytest.approx(77.0)
+    assert o.ozet["dagitim_saat"] == pytest.approx(77.0 / s.YURUME_HIZI / 3600)
+    karisik = _olc(plan.sample(frac=1, random_state=1), tab)
+    assert karisik.koli.dagitim_m.tolist() == pytest.approx([61.0, 16.0, 0.0])
+    # iscilik dagitimi tasir
+    bos = o.ozet["isleme_saat"] + o.ozet["kapama_saat"] + o.ozet["yerlestirme_saat"]
+    assert o.ozet["iscilik_saat"] == pytest.approx(bos + 77.0 / s.YURUME_HIZI / 3600)
+
+
+def test_gozsuz_urun_hata(kucuk_dunya, kucuk_plan):
+    d = dict(kucuk_dunya)
+    d["yerlesim"] = d["yerlesim"][d["yerlesim"].urun_id != "U3"]
+    with pytest.raises(ValueError, match="gozu olmayan"):
+        _olc(kucuk_plan, d)
