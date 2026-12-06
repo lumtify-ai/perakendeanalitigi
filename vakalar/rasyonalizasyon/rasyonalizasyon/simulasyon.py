@@ -25,7 +25,9 @@ dünya tutar; `dunya.cache_clear()` ikisini de bırakır.
     gercek = motor.gercek_tablosu(w, ham); tablolar = hareket_tablolari(w, ham)
 
 Lumoda RPT'si canlı kalır (kesmeye tepki verebilir), ama hiçbir yuva kesilen option'a mal göndermez.
-`paket_secimi` ve `markdown` sarılmaz: mal hareket ettirmezler (paket sayısı `ilk_dagitim`'dan gelir).
+`markdown` da sarılır (Ruling R16): kesilen option'ın oranı her hatta 0, fiyatı listede kalır (taşınmayan
+option indirilmez; indirim onun talebini ve ikameyle komşulara geçen satışı şişirirdi). `paket_secimi`
+sarılmaz: mal hareket ettirmez (paket sayısı `ilk_dagitim`'dan gelir).
 Kesilen option'ın depo stoğu hiç olmadığı için online satışı, iadesi, başka mağazadan transferi de
 olamaz; sarmalayıcı yine de her mal hareketi yuvasında süzer (test: hiçbir hücresinde sevkiyat, stok,
 satış yok).
@@ -80,9 +82,9 @@ KOSU_DIZINI = PAKET_KOKU.parent / "cikti" / "kosular"
 # kapanışı; test). Paketteki her modül iki listeden tam birindedir (test).
 SIMULASYON_MODULLERI = ("__init__", "sabitler", "sarmalayici", "simulasyon")
 KOSU_DISI = ("kaynak", "gecis", "kural", "model", "hakem", "olcutler", "oyun", "hikaye", "rapor")
-# Mal hareket ettiren yuvalar (`Politikalar` alan adları): kesmede sarılır
+# Mal hareket ettiren yuvalar ve markdown (R16; `Politikalar` alan adları): kesmede sarılır
 KESME_YUVALARI = ("ilk_dagitim", "replenishment", "rpt", "acilis", "kapanis", "elle_transfer",
-                  "outlet_akisi")
+                  "outlet_akisi", "markdown")
 KESME_TURU = f"{Kesme.__module__}.{Kesme.__qualname__}"
 # Yazılmayan çıktı dizinleri (öbür vakaların önbelleği)
 YASAK_DIZINLER = (motor.KOSU_DIZINI.parent, motor.PAKET_KOKU.parents[1] / "markdown" / "cikti")

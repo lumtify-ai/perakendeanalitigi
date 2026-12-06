@@ -174,6 +174,29 @@ def test_kesilen_optiona_mal_gitmez(kes, lumoda, kesilen, w):
           f"motor {kes.meta['motor_sn']} sn")
 
 
+def test_kesilene_markdown_yok(kes, lumoda, kesilen, w):
+    """Ruling R16: kesilen option'ın fiyatı her hatta listede (hiç > 0 oran yok); Lumoda'nın markdown'ı onu
+    indiriyordu. Talebi indirimle şişmez: Lumoda'nın ilk indiriminden önceki günlerde iki koşuda birebir aynı
+    (ortak müşteri akışı), sonrasında Lumoda'nınkinden az; toplamda da az."""
+    o, oid = kesilen
+    fl, fk = (k.tablo("fiyat", ["hafta_baslangic", "option_id", "indirim_orani"]) for k in (lumoda, kes))
+    fl, fk = (f[f["option_id"].astype(str) == oid] for f in (fl, fk))
+    assert (fl["indirim_orani"] > 0).any()
+    assert (fk["indirim_orani"] == 0).all()
+    ilk_md = pd.to_datetime(fl.loc[fl["indirim_orani"] > 0, "hafta_baslangic"]).min()
+    assert kes.kayitlar["markdown"].query("indis == @o and deger > 0").empty
+    skular = w.urunler.loc[w.urunler["option_id"].astype(str) == oid, "urun_id"].astype(str).tolist()
+    tl, tk = (k.tablo("gercek", ["tarih", "magaza_id", "urun_id", "talep"], urunler=skular) for k in (lumoda, kes))
+    once_l, once_k = (t[pd.to_datetime(t["tarih"]) < ilk_md] for t in (tl, tk))
+    anahtar = ["tarih", "magaza_id", "urun_id"]
+    pd.testing.assert_frame_equal(once_k.sort_values(anahtar).reset_index(drop=True),
+                                  once_l.sort_values(anahtar).reset_index(drop=True))
+    sonra_l, sonra_k = (int(t.loc[pd.to_datetime(t["tarih"]) >= ilk_md, "talep"].sum()) for t in (tl, tk))
+    assert sonra_k < sonra_l
+    print(f"\nKÜÇÜK R16: {oid} talebi kesen koşu {int(tk['talep'].sum())}, Lumoda {int(tl['talep'].sum())} "
+          f"(Lumoda'nın ilk indiriminden sonra {sonra_k} ↔ {sonra_l})")
+
+
 def test_kesilmeyenin_ilk_dagitimi_ayni(kes, lumoda, kesilen, w):
     """Kesme yalnız kesileni değiştirir: öteki option'ların ilk dağıtım kararları ve ilk siparişleri
     Lumoda'nınkiyle birebir (ortak rastgele sayılar; RPT ikameye tepki verebilir, sınanmaz)."""

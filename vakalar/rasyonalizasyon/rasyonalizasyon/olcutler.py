@@ -75,8 +75,8 @@ arasında aynıdır.
                               `bit`'ten önceki net satış (oyun sezonu SKU'ları toplamı; fotoğraf ve devir doğru
                               okunmuş mu; TAM Lumoda'da iki sezonda birebir)
 
-Not: formül kalite reddini (`hatali`; TAM AW24 25.736, SS25 26.104 adet) maliyet saymaz (satılmadı, kalmadı); "satış
-geliri − arz alışı" tanımı sayardı. Spec §5'in formülü bağlayıcıdır.
+Varsayım (Ruling R17): hatalı mal tedarikçiye döner, maliyet sayılmaz. Kalite reddi (`hatali`; TAM AW24 25.736,
+SS25 26.104 adet) depoya hiç girmez (v4 README); arz, önceki dizilerdeki gibi teslim alınan maldır.
 
 **Artış** (`artis`; Ruling R1, R3). Çarpanı > 1 olan option'lar: istenen = Lumoda adedi × çarpan, çekirdekteki gibi
 `YUVARLAMA_ADET`'in katına yukarı (`plan.ilk_alim_olcekle`), eksi Lumoda adedi; verilen = kol koşusunun ilk sipariş

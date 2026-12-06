@@ -61,9 +61,20 @@ def test_transferler_kesilen_skular_duser():
     assert len(bos.sku) == 0
 
 
-def test_markdown_degismez():
-    oran = np.full((3, 3), 0.3)
-    assert Kesme(sabit(oran), {1})(G) is oran
+def test_markdown_kesilene_uygulanmaz():
+    """Ruling R16: kesilen option'ın oranı her hatta 0 (liste fiyatı); kesilmeyenin satırları bayt bayt aynı,
+    girdi dizisi değişmez; kesilenin oranı zaten 0 ise aynı nesne döner."""
+    oran = np.array([[0.3, 0.5, 0.3], [0.2, 0.7, 0.4], [0.1, 0.0, 0.1]], dtype=np.float64)
+    once = oran.copy()
+    r = Kesme(sabit(oran), {1})(G)
+    np.testing.assert_array_equal(r[1], [0, 0, 0])
+    assert r[[0, 2]].tobytes() == once[[0, 2]].tobytes()
+    assert r.dtype == oran.dtype and np.array_equal(oran, once)
+    sifir = oran.copy()
+    sifir[1] = 0
+    assert Kesme(sabit(sifir), {1})(G) is sifir
+    with pytest.raises(TypeError):
+        Kesme(sabit(np.zeros((2, 3))), {2})(G)
 
 
 def test_sarmalayici_kesilmeyeni_degistirmez():

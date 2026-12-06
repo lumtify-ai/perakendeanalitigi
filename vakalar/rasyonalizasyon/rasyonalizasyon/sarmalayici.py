@@ -1,4 +1,4 @@
-"""Kesme sarmalayıcısı (spec §2, §6): kesilen option'a hiçbir yuva mal göndermez.
+"""Kesme sarmalayıcısı (spec §2, §6): kesilen option'a hiçbir yuva mal göndermez, markdown uygulanmaz.
 
 Kesilen option çeşitte kalır ama hiç mal almaz: ilk alımı 0'dır (`dunya_kur(ilk_alim_carpani=…)`,
 çarpan 0) ve bu sarmalayıcı her yuvanın kararından onun SKU'larını düşer. Böylece ilk alımı 0 olan
@@ -13,7 +13,14 @@ türüne göre kesilen option'ları düşer (v4 `perakende_veri.v4.politika` ara
     {option: adet | dizi}      rpt: kesilen option'ların anahtarları düşer
     Transferler                acilis, kapanis, elle_transfer, outlet_akisi: kesilen
                                option'ların SKU'larının satırları düşer
-    [O, 3] dizi                markdown: değişmez (mal hareket ettirmez)
+    [O, 3] dizi                markdown: kesilen option'ların satırı (üç hat) 0; fiyatı liste
+                               fiyatında kalır (Ruling R16)
+
+**Markdown (Ruling R16).** Lumoda'nın markdown'ı satışı olmayan kesilen option'ı (rafta olmayan bir
+option'ı) indirir; indirim talebini (λ × fiyat çarpanı) şişirir ve şişen talep ikameyle komşulara satış
+olarak geçer: kesmeye bedava kazanç. Taşınmayan option'a indirim yapılmaz: oranı her hatta 0 (motor
+lansmanda başlangıç satırını o anki orandan yazar, sonra yalnız değişeni; kesilen option'da hiç değişim
+yok). Kampanya oranı (zincir genelinde, markdown değil) motorun kendi kuralıyla aynen işler.
 
 `paket_secimi(g, o)` de [M] dizi döndürür ama mal hareket ettirmez (paket sayısını `ilk_dagitim`
 verir); sarılmaz (`simulasyon.KESME_YUVALARI`). Kesilmeyen option'ların kararı değişmez; boş küme
@@ -77,8 +84,14 @@ class Kesme:
                                                 for f in dataclasses.fields(cikti)})
         if isinstance(cikti, np.ndarray) or np.ndim(cikti) > 0:
             a = np.asarray(cikti)
-            if a.ndim == 2:                                   # markdown [O, 3]
-                return cikti
+            if a.ndim == 2:                                   # markdown [O, 3] (R16)
+                if a.shape[0] <= int(self._dizi.max()):
+                    raise TypeError(f"Kesme: [O, 3] bekleniyordu, {a.shape}")
+                if not a[self._dizi].any():
+                    return cikti
+                b = a.copy()
+                b[self._dizi] = 0
+                return b
             if a.ndim == 1 and len(args) == 1 and np.ndim(args[0]) == 0:   # ilk_dagitim (g, o)
                 return np.zeros_like(a) if int(args[0]) in self.kesilen else cikti
             if a.ndim == 1 and not args:                      # replenishment [C]
