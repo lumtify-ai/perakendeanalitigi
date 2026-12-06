@@ -85,3 +85,99 @@ def _palet_basina_koli() -> int:
 
 
 PALET_BASINA_KOLI = _palet_basina_koli()
+
+
+# --- Tasima modeli (tasima.py) ---------------------------------------------
+# Maliyetler TL, 2026 Turkiye. Yer tutucu degil ama kesin de degil: sonraki
+# gorev gerceklik bantlarina (spec §7) gore ayarlar; degerler yalniz burada.
+# Dayanak: mazot ~60 TL/L (2026 varsayimi, 2025'te ~50-55), asgari ucret
+# brut isveren maliyeti ~38 bin TL/ay; tir/kamyon soforu asgarinin ~1,5 kati
+# = ~57 bin TL / 195 sa ≈ 300 TL/sa; kamyonet soforu daha dusuk.
+# km_tl: yakit (L/100km x 60 TL) + lastik, bakim, yag payi.
+#   kamyonet ~10 L/100  -> 6,0 + 2,5 = 8,5;  kamyon ~22 L/100 -> 13,2 + 3,8 = 17;
+#   tir ~32 L/100 -> 19,2 + 5,8 = 25.
+# sefer_tl: sefer basina sabit pay (amortisman, sigorta, filo yonetimi, kopru
+#   ve otoyol, yukleme rampasi bekleme). Kucuk arac ucuz.
+# hiz_carpani: kamyon referans 1,0 (HIZ_YOL); kamyonet 1,15 (hizli limit, kolay
+#   park), tir 0,95 (hiz limiti 80, agir yuk).
+# hacim_m3/palet/agirlik_kg: kullanilabilir ic hacim; boy_m kasa boyu.
+# arac tipi -> (palet, hacim_m3, agirlik_kg, km_tl, sefer_tl, surucu_saat_tl,
+#               hiz_carpani, boy_m)
+ARAC_TIPLERI: dict[str, tuple[int, float, float, float, float, float, float, float]] = {
+    "kamyonet": (4, 14.0, 1200.0, 8.5, 300.0, 240.0, 1.15, 4.2),
+    "kamyon": (14, 45.0, 8000.0, 17.0, 700.0, 300.0, 1.00, 7.5),
+    "tir": (33, 90.0, 24000.0, 25.0, 1200.0, 330.0, 0.95, 13.6),
+}
+# Kiralik arac (gunluk spot/aylik sozlesmesiz): sefer_tl x prim. Piyasada
+# spot kiralama sahip olmaya gore ~%30-40 pahalidir.
+KIRALIK_PRIM = 1.35
+# Ozel filo sayisi (tip basina). Bir gunde bunu asan seferler kiralik sayilir.
+# Lumoda'nin ~80 magazasina gunluk depo cikisi icin yeterli degil, tepe
+# gunlerde kiralik gerekir (gercekci).
+OZ_FILO: dict[str, int] = {"kamyonet": 6, "kamyon": 10, "tir": 4}
+
+# Sehir ici/yol hizlari (km/sa, kamyon referansi).
+SEHIR_ICI_KM = 30  # bu kadar km'lik ilk dilim sehir ici hizla gidilir
+HIZ_SEHIR_ICI = 25
+HIZ_YOL = 70  # TIR/kamyon otoyol ortalamasi (mola harici)
+
+# Yol kivrim katsayisi (yol km / buyuk cember km), magaza.bolge'ye gore.
+# Gercek: Gebze-Ankara ~430 km yol / ~306 km havadan = 1,4; Gebze-Erzurum
+# ~1.300 km / ~1.008 km = 1,3. Ic Anadolu ve Karadeniz'de daha kivrimli yol.
+# Aralik dar tutulur (1,30-1,40): iki bolgenin ortalamasi alinan mesafede
+# ucgen esitsizligi %5 icinde kalir (1,40 / 1,35 = 1,037).
+KIVRIM: dict[str, float] = {
+    "Marmara": 1.30,
+    "Ege": 1.30,
+    "Akdeniz": 1.35,
+    "İç Anadolu": 1.40,
+    "Karadeniz": 1.40,
+    "Doğu Anadolu": 1.35,
+    "Güneydoğu Anadolu": 1.35,
+}
+DEPO_BOLGE = "Marmara"  # Gebze
+
+# Depo -> magaza transit gunu = 1 + (hava_km > 300) + (hava_km > 800); hava_km
+# BUYUK CEMBER (haversine) uzakligidir (v4/dunya.py'deki yayimlanan kural).
+# Yayimlanan veride her mağaza icin sabit; test dogrular.
+TRANSIT_ESIKLERI_KM = (300, 800)
+
+# Lumoda bu YOL km'sinden ote magazalari parsiyel (palet basina) tasir.
+# Secim: yayimlanan 3 gunluk transit grubu (hava > 800 km) yol km'sinde
+# ~1.080 km'den baslar (Gaziantep, Malatya, Trabzon, Diyarbakir, Erzurum,
+# Kars, Van); en yakin 2 gunluk uzak sehir Adana ~890 km. 1.000 km bu iki
+# grubu ayirir: Erzurum (~1.340 km) parsiyel, Ankara (~410) ve Istanbul
+# (<120) degil.
+PARSIYEL_ESIK_KM = 1000
+
+# Parsiyel tarife: (yol km alt, ust, palet basi TL). Turkiye parsiyel palet
+# fiyatlari 2026: ~900 TL sehir ici/bolge, ~1.500 yarim ulke, ~3.800 Dogu.
+PARSIYEL_TARIFE: tuple[tuple[float, float, float], ...] = (
+    (0, 150, 900.0),
+    (150, 400, 1500.0),
+    (400, 800, 2200.0),
+    (800, 1300, 3000.0),
+    (1300, float("inf"), 3800.0),
+)
+
+# Surucu kurali (AB 561/2006 ile uyumlu, dakika): 4,5 sa kesintisiz surus
+# sonra 45 dk mola; gunluk 9 sa surus; 11 sa gunluk dinlenme; haftalik 56 sa.
+SURUCU_KURALI = {
+    "kesintisiz_surus_dk": 270,
+    "mola_dk": 45,
+    "gunluk_surus_dk": 540,
+    "gunluk_dinlenme_dk": 660,
+    "haftalik_surus_dk": 3360,
+}
+
+# Magaza teslim penceresi (gun ici dk). tip -> (taban baslangic, taban genislik,
+# kaydirma +-dk, genislik kaydirma +-dk, bosaltma sabit dk, palet basi dk,
+# rampa olasiligi, olasi max arac tipleri (olasiliklarla)).
+# AVM: acilis (10:00) oncesi dar sabah penceresi, rampali, kamyon.
+# Cadde: gun boyu genis, rampasiz sokak boşaltmasi (yavas), kamyon/kamyonet.
+# Outlet: orta, rampali, genis otopark: tir girebilir.
+TESLIM_TIPI: dict[str, tuple] = {
+    "AVM": (360, 180, 30, 15, 25, 8.0, 0.9, (("kamyon", 1.0),)),
+    "Cadde": (480, 540, 60, 60, 12, 12.0, 0.2, (("kamyon", 0.7), ("kamyonet", 0.3))),
+    "Outlet": (420, 360, 30, 30, 20, 7.0, 0.9, (("tir", 0.6), ("kamyon", 0.4))),
+}

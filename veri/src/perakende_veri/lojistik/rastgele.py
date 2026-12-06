@@ -22,6 +22,7 @@ AMACLAR: dict[str, int] = {
     "toplama": 6,
     "iade": 7,
     "ag": 8,
+    "teslim": 9,
 }
 
 GIZLI_AMACLAR: dict[str, int] = {
