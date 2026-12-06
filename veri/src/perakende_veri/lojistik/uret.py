@@ -7,7 +7,8 @@ Cikti (`hedef`, varsayilan `cikti/v4_lojistik/`; `--kucuk` ile `cikti/v4_lojisti
   DATE.
 - `csv/<tablo>.csv`: `YALNIZ_PARQUET` disindakiler (DuckDB `COPY`).
 - `meta.json`: tohum, olcek, katman surumu ve girdilerin parmak izi (dosya adi, boyut,
-  mtime_ns). `LojistikVeri.oku` tohumu buradan alir.
+  mtime_ns). `LojistikVeri.oku` tohumu buradan alir. `yaz` once eski `meta.json`'u siler,
+  en son yazar: yarida kalan bir yazma eski bir meta'yla okunamaz.
 
 Yazma CRM'in `yaz` kalibini izler (ona dokunmaz). Hedef yayimlanan bir dosyanin dizini ya da
 `cikti/v4/`, `cikti/v4_crm/` altindaysa reddedilir (`yasak_hedef`).
@@ -77,7 +78,8 @@ def _sql_metin(yol: Path) -> str:
 
 
 def meta(tohum: int, olcek: str | None) -> dict:
-    """`meta.json` icerigi; zaman damgasi yok (ayni girdi ve tohum ayni metni verir)."""
+    """`meta.json` icerigi. Kosunun saati yazilmaz; girdilerin parmak izi dosyalarin
+    `mtime_ns`'ini tasir, bu yuzden ayni girdi dosyalari ve ayni tohum ayni metni verir."""
     from .girdi import yayimlanan_parmak_izi
 
     iz = yayimlanan_parmak_izi()
@@ -109,6 +111,7 @@ def yaz(tablolar: dict[str, pd.DataFrame], hedef: Path = CIKTI_DIZINI,
         if tuple(df.columns) != SUTUNLAR[ad]:
             raise ValueError(f"{ad}: sutunlar beyaz listeyle ayni degil: {list(df.columns)}")
     hedef = Path(hedef)
+    (hedef / META_ADI).unlink(missing_ok=True)  # yarida kalan yazma eski meta'yla okunmasin
     (hedef / "parquet").mkdir(parents=True, exist_ok=True)
     (hedef / "csv").mkdir(parents=True, exist_ok=True)
     sure = {}

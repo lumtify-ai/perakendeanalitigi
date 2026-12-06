@@ -12,6 +12,7 @@ from perakende_veri.lojistik.iade import (
     GELIS_SUTUNLARI,
     PLAN_SUTUNLARI,
     iade_olc_cekirdek,
+    koridor_iade_plani,
     lumoda_iade_plani,
 )
 
@@ -146,6 +147,29 @@ def test_birlestirme_payi_var(iade_gelis_kucuk, tablolar_iade_kucuk, yerlesim_ku
     assert z.ozet["koli_sayisi"] > a.ozet["koli_sayisi"]  # bolge basina acik koli
     assert z.ozet["dagitim_m"] < a.ozet["dagitim_m"]
     assert z.ozet["iscilik_saat"] < a.ozet["iscilik_saat"]
+
+
+@pytest.mark.veri
+def test_koridor_plani_elle_kurulanla_ayni(iade_gelis_kucuk, yerlesim_kucuk, fizik_kucuk,
+                                           lokasyon):
+    """Gorev 12: `koridor_iade_plani` (birlestirme payi bandinin plani) elle kurulan
+    `_bolge_plani`'yla ayni; Lumoda'nin kurali ayni kalir (koridor yoksa ayni plan)."""
+    gunler = pd.date_range("2024-03-04", "2024-03-10")
+    gel = iade_gelis_kucuk[iade_gelis_kucuk.tarih.isin(gunler)]
+    a = koridor_iade_plani(gel, fizik_kucuk, lokasyon, yerlesim_kucuk)
+    b = _bolge_plani(gel, yerlesim_kucuk, s.LUMODA_IADE_KOLI, fizik_kucuk, lokasyon)
+    k = ["tarih", "koli_no", "iade_id"]
+    pd.testing.assert_frame_equal(a.sort_values(k).reset_index(drop=True),
+                                  b.sort_values(k).reset_index(drop=True), check_dtype=False)
+    # bolunmesi gereken satir Lumoda gibi bolunur (tek koliye sigmayan satir)
+    f = fizik_kucuk.set_index("urun_id")
+    kap = koli_tipi_tablosu().set_index("koli_tipi").hacim_dm3["Küçük"] * s.KOLI_KULLANILABILIR_PAY
+    g = gel.assign(h=gel.adet * gel.urun_id.map(f.hacim_dm3))
+    p = koridor_iade_plani(g.drop(columns="h"), fizik_kucuk, lokasyon, yerlesim_kucuk,
+                           koli_tipi="Küçük")
+    assert p.groupby("iade_id").adet.sum().reindex(gel.iade_id).tolist() == gel.adet.tolist()
+    if (g.h > kap).any():
+        assert p.iade_id.duplicated().any()
 
 
 @pytest.mark.veri

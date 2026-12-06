@@ -68,7 +68,8 @@ def surucu_kurali_tablosu() -> pd.DataFrame:
 
 def magaza_teslim_uret(magaza: pd.DataFrame, tohum: int = s.LOJ_TOHUM) -> pd.DataFrame:
     """Magaza basina teslim penceresi ve bosaltma ozellikleri (ONL yok).
-    Cekilis magaza numarasina baglidir: ayni magaza her olcekte ayni satiri alir."""
+    Cekilis magaza numarasina baglidir: ayni magaza her olcekte ayni satiri alir. Pencere
+    tipin en gec bitisinde (`PENCERE_EN_GEC_DK`, AVM'de acilis) kapanir."""
     m = magaza[magaza.magaza_id != "ONL"].sort_values("magaza_id")
     satir = []
     for mid, tip in zip(m.magaza_id, m.tip):
@@ -78,12 +79,13 @@ def magaza_teslim_uret(magaza: pd.DataFrame, tohum: int = s.LOJ_TOHUM) -> pd.Dat
         kaydir = 15 * int(rng.integers(-kay // 15, kay // 15 + 1))
         gen = gen0 + 15 * int(rng.integers(-gkay // 15, gkay // 15 + 1))
         bas = bas0 + kaydir
+        bit = min(bas + gen, s.PENCERE_EN_GEC_DK.get(tip, 24 * 60))
         rampa = bool(rng.random() < rampa_o)
         ad = [a for a, _ in arac_sec]
         agirlik = np.array([p for _, p in arac_sec], dtype=float)
         arac = str(rng.choice(ad, p=agirlik / agirlik.sum()))
         satir.append((
-            mid, bas, bas + gen,
+            mid, bas, bit,
             sabit + int(rng.integers(-3, 4)),
             round(palet_dk * float(rng.uniform(0.9, 1.1)), 1),
             rampa, arac,

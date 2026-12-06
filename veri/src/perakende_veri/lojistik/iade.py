@@ -34,6 +34,11 @@ sirasiyla) surer ve basa sarar. Tek basina bos koliye sigmayan satir bolunur: ac
 kapanir, satir koliye sigan en cok adetlik parcalara ayrilir, son parcanin kolisi acik
 kalir. Lumoda'nin kurali gizli gercege bakmaz.
 
+`koridor_iade_plani` Lumoda degildir: ayni next-fit kuralini, gun icinde urunun toplama
+gozunun koridoruna gore ayrilmis gruplarda uygular (grup degisince koli kapanir). Gerceklik
+bandinin (`bantlar.iade_birlestirme_payi`, R11) karsi planidir: basit bir birlestirmenin
+Lumoda'ya kazandirdigi iscilik payi.
+
 Olcum (`iade_olc_cekirdek`)
 ---------------------------
 Motor sabittir, plan degisir. Yayimlanan tablolari `tablolar` sozlugunden (gelecekteki
@@ -191,22 +196,23 @@ def iade_gelis_uret(g: Girdi, tohum: int = s.LOJ_TOHUM) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 
 
-def lumoda_iade_plani(gelis: pd.DataFrame, fizik: pd.DataFrame, lokasyon: pd.DataFrame,
-                      koli_tipi: str = s.LUMODA_IADE_KOLI,
-                      koli_tablosu: pd.DataFrame | None = None) -> pd.DataFrame:
-    """Lumoda'nin iade plani (IadePlani; modul belgesi). `koli_tipi` yalniz karsilastirma
-    icindir (ayni kural baska koliyle); Lumoda'nin kolisi `LUMODA_IADE_KOLI`."""
-    kt = (koli_tipi_tablosu() if koli_tablosu is None else koli_tablosu).set_index("koli_tipi")
-    if koli_tipi not in kt.index:
-        raise ValueError(f"bilinmeyen koli_tipi: {koli_tipi!r}")
-    kap = float(kt.hacim_dm3[koli_tipi]) * s.KOLI_KULLANILABILIR_PAY
-    kg = float(kt.max_kg[koli_tipi]) if "max_kg" in kt.columns else np.inf
+def _rezerv_dongusu(lokasyon: pd.DataFrame) -> np.ndarray:
     rez = (lokasyon[lokasyon.bolge == "rezerv"].sort_values("lokasyon_no")
            .lokasyon_id.to_numpy(object))
     if len(rez) == 0:
         raise ValueError("rezerv bolgesinde goz yok")
+    return rez
 
-    g = gelis.sort_values(["tarih", "gelis_dk", "iade_id"], kind="stable").reset_index(drop=True)
+
+def _sirayla_doldur(g: pd.DataFrame, fizik: pd.DataFrame, rez: np.ndarray, koli_tipi: str,
+                    kt: pd.DataFrame, grup: np.ndarray | None = None) -> pd.DataFrame:
+    """`g`'nin satir sirasiyla next-fit (Lumoda'nin kurali; modul belgesi). `grup` verilirse
+    grup degisince de acik koli kapanir (gun icinde gruplar ardisik olmali). Kapanan her koli
+    rezerv dongusunun siradaki gozune, gunler boyunca."""
+    if koli_tipi not in kt.index:
+        raise ValueError(f"bilinmeyen koli_tipi: {koli_tipi!r}")
+    kap = float(kt.hacim_dm3[koli_tipi]) * s.KOLI_KULLANILABILIR_PAY
+    kg = float(kt.max_kg[koli_tipi]) if "max_kg" in kt.columns else np.inf
     f = fizik.set_index("urun_id")
     hv = g.urun_id.map(f.hacim_dm3).to_numpy(float)
     aw = g.urun_id.map(f.agirlik_kg).to_numpy(float)
@@ -215,13 +221,14 @@ def lumoda_iade_plani(gelis: pd.DataFrame, fizik: pd.DataFrame, lokasyon: pd.Dat
     tarih = pd.to_datetime(g.tarih).dt.normalize().to_numpy("datetime64[ns]")
     gun = tarih.astype("datetime64[D]").astype(np.int64).tolist()
     adet = g.adet.to_numpy(np.int64).tolist()
+    grp = [0] * len(g) if grup is None else np.asarray(grup).tolist()
 
     o_satir, o_adet, o_koli = [], [], []
     koli_gun = []  # koli basina gun (koli sirasi = gun sirasi)
     koli, acik, dolu, ag, onceki = -1, False, 0.0, 0.0, None
-    for i, (d, a, v, w) in enumerate(zip(gun, adet, hv.tolist(), aw.tolist())):
-        if d != onceki:
-            acik, onceki = False, d  # gun sonu: acik koli kapanir
+    for i, (d, gr, a, v, w) in enumerate(zip(gun, grp, adet, hv.tolist(), aw.tolist())):
+        if (d, gr) != onceki:
+            acik, onceki = False, (d, gr)  # gun sonu (ya da grup sonu): acik koli kapanir
         H, W = a * v, a * w
         if H <= kap + EPS and W <= kg + EPS:
             if acik and (dolu + H > kap + EPS or ag + W > kg + EPS):
@@ -237,7 +244,7 @@ def lumoda_iade_plani(gelis: pd.DataFrame, fizik: pd.DataFrame, lokasyon: pd.Dat
         # satir tek koliye sigmaz: acik koli kapanir, satir bolunur
         k = int(min(np.floor((kap + EPS) / v), np.floor((kg + EPS) / w)))
         if k < 1:
-            raise ValueError(f"tek adedi {koli_tipi} koliye sigmayan urun: {g.urun_id[i]}")
+            raise ValueError(f"tek adedi {koli_tipi} koliye sigmayan urun: {g.urun_id.iloc[i]}")
         kalan = a
         while kalan > 0:
             m = min(k, kalan)
@@ -263,6 +270,45 @@ def lumoda_iade_plani(gelis: pd.DataFrame, fizik: pd.DataFrame, lokasyon: pd.Dat
         "adet": np.asarray(o_adet, dtype=np.int64),
         "hedef_lokasyon_id": rez[o_koli % len(rez)],  # rezerv dongusu, gunler boyunca
     })
+
+
+def lumoda_iade_plani(gelis: pd.DataFrame, fizik: pd.DataFrame, lokasyon: pd.DataFrame,
+                      koli_tipi: str = s.LUMODA_IADE_KOLI,
+                      koli_tablosu: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Lumoda'nin iade plani (IadePlani; modul belgesi). `koli_tipi` yalniz karsilastirma
+    icindir (ayni kural baska koliyle); Lumoda'nin kolisi `LUMODA_IADE_KOLI`."""
+    kt = (koli_tipi_tablosu() if koli_tablosu is None else koli_tablosu).set_index("koli_tipi")
+    rez = _rezerv_dongusu(lokasyon)
+    g = gelis.sort_values(["tarih", "gelis_dk", "iade_id"], kind="stable").reset_index(drop=True)
+    return _sirayla_doldur(g, fizik, rez, koli_tipi, kt)
+
+
+def koridor_iade_plani(gelis: pd.DataFrame, fizik: pd.DataFrame, lokasyon: pd.DataFrame,
+                       yerlesim: pd.DataFrame, koli_tipi: str = s.LUMODA_IADE_KOLI,
+                       koli_tablosu: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Koridora gore ayiran iade plani (Gorev 12, `bantlar.iade_birlestirme_payi`; R11).
+
+    Lumoda DEGILDIR: gerceklik bandinin olcegi olan basit bir birlestirme. Gun icinde
+    iadeler urununun o gunku toplama gozunun (`depo.lokasyon_ata`) koridoruna gore
+    gruplanir (koridor artan); her grupta gelis sirasiyla Lumoda'nin next-fit kurali
+    (ayni koli tipi, sigmayan satir bolunur); grup degisince koli kapanir. Koliler rezerv
+    dongusune gider (gunler boyunca, 0'dan), Lumoda'daki gibi. Boylece iki plan yalniz
+    kolinin icerigiyle, yani raftaki dagitim yuruyusuyle ayrisir. O gun gozu olmayan iade
+    urunu `ValueError`."""
+    kt = (koli_tipi_tablosu() if koli_tablosu is None else koli_tablosu).set_index("koli_tipi")
+    rez = _rezerv_dongusu(lokasyon)
+    g = gelis.sort_values(["tarih", "gelis_dk", "iade_id"], kind="stable").reset_index(drop=True)
+    goz = lokasyon_ata(yerlesim, g.urun_id.to_numpy(object),
+                       pd.to_datetime(g.tarih).to_numpy("datetime64[ns]"))
+    yok = pd.isna(goz)
+    if yok.any():
+        raise ValueError(f"yerlesimde o gun gozu olmayan iade urunu {_ornek(g.urun_id[yok])}")
+    kor = pd.Series(goz).map(lokasyon.set_index("lokasyon_id").koridor).to_numpy()
+    if pd.isna(kor).any():
+        raise ValueError("yerlesimdeki goz depo_lokasyon'da yok")
+    g = g.assign(koridor=kor).sort_values(["tarih", "koridor"], kind="stable")  # grup icinde gelis sirasi
+    return _sirayla_doldur(g.reset_index(drop=True), fizik, rez, koli_tipi, kt,
+                           grup=g.koridor.to_numpy())
 
 
 # ---------------------------------------------------------------------------

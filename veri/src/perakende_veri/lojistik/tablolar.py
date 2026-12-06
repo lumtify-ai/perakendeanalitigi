@@ -17,10 +17,12 @@ Gerceklesen tablolar (Lumoda'nin bugunku planlarinin yol 0 olcumu, `olc` uzerind
 Ne acik (R16, R17): yol 0'da Lumoda'nin yasadigi sonuclar yayimlanir. Ilk duraga varis o
 gun o yondeki ilk bacagin trafigini verir. Trafik gurultusu YONLU kesim basinadir (gizli.py):
 donus bacagi gidisin cekilisini paylasmaz, bu yuzden `donus_dk` / `sure_dk` / `tl`'den
-bosaltma carpani ayrilamaz (`test_bosaltma_geri_cozulemez`). Seyrek istisna: bolunmus bir
-teslimatin ayni gun ayni magazaya ayni dakikada teslim edip farkli palet tasiyan iki
-tek duraklik araci, donus ve bosaltma cekilislerini paylastigi icin farklariyla bosaltma
-carpanini verir (KUCUK'te 6 magaza-gun). Yol 1-4 hakkinda hicbir tablo bilgi tasimaz.
+bosaltma carpani ayrilamaz (`test_bosaltma_geri_cozulemez`). Seyrek istisna (R18): ayni gun
+ayni magazada son duragini yapip ayni gun donen, paleti farkli iki arac (bolunmus teslimat;
+arac tipi ve teslim dakikasi farkli olabilir) donus ve bosaltma cekilislerini paylasir; iki
+denklem iki bilinmeyen verir, donus saatleri taranarak cozulur. Gorev 12 sayimi (son dunya):
+KUCUK'te 3 magaza-gun birebir, 10 magaza-gunde gercek deger en cok 3 adayin icinde; TAM'da
+ayni (3 ve 10, 12 cift). Yol 1-4 hakkinda hicbir tablo bilgi tasimaz.
 - `toplama_gerceklesen`: Lumoda toplama planinin `ToplamaOlcumu.tur`'u (tur basina).
 - `iade_isleme_gerceklesen`: Lumoda iade planinin `IadeOlcumu.koli`'si (koli basina).
 

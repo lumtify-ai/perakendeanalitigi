@@ -132,8 +132,11 @@ def toplama_olc(plan: pd.DataFrame, veri: LojistikVeri, yol: int,
     planin kendi tarihli emri bulunan gunleri (modul belgesi). Olculen gunler disinda kalan
     plan satirlari sessizce dusmez: sayilari `ozet["olculmeyen_satir"]`'dadir."""
     if plan is None or len(plan) == 0:
-        return toplama.toplama_olc_cekirdek(plan, veri.tablolar, gizli_gercek(yol, veri.tohum),
-                                            gunler)
+        # cekirdek bos plani reddeder (Review Focus 4); reddetmeseydi anahtar yine olurdu
+        o = toplama.toplama_olc_cekirdek(plan, veri.tablolar, gizli_gercek(yol, veri.tohum),
+                                         gunler)
+        o.ozet["olculmeyen_satir"] = 0
+        return o
     pt = pd.to_datetime(plan.tarih).dt.normalize().to_numpy("datetime64[ns]")
     if gunler is None:
         kendi = pt == _emir_tarihi(plan, veri.tablolar["toplama_emri"])

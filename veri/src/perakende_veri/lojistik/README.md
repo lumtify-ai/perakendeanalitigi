@@ -72,8 +72,10 @@ Notlar:
     o gün o yönde ilk bacağın trafiğini verir.
   - Trafik gürültüsü yönlüdür: dönüş bacağı gidişin çekilişini paylaşmaz. Bu yüzden
     süreden boşaltma çarpanı ayrılamaz.
-  - Tek istisna seyrektir: bölünmüş bir teslimatın aynı gün aynı mağazaya aynı saatte
-    dönen, paleti farklı iki aracı boşaltma çarpanını verir (KÜÇÜK'te 6 mağaza-gün).
+  - Tek istisna seyrektir: aynı gün aynı mağazada son durağını yapıp aynı gün dönen,
+    paleti farklı iki araç (bölünmüş teslimat; araç tipi ve teslim dakikası farklı
+    olabilir) boşaltma çarpanını verir. Dönüş saatleri taranarak çözülür: KÜÇÜK'te ve
+    TAM'da 3 mağaza-gün birebir, 10 mağaza-günde gerçek değer en çok 3 adayın içinde.
   - Yol 1–4 hakkında hiçbir tablo bilgi taşımaz.
 
 ## Lumoda'nın bugünkü kuralları
@@ -162,6 +164,28 @@ bir tohum verilirse `ValueError` verir.
 
 KÜÇÜK katman yayımlanan TAM'ın İstanbul, Ankara ve Erzurum mağazalarıdır; bütün ürünler
 ve günler.
+
+## Gerçeklik bantları
+
+Lumoda'nın ölçülen dünyası sektörden makul aralıklarda olmalı (`bantlar.py`). Bantlar
+Lumoda'nın planlarının yol 0 ölçümünden okunur; ayarlanan şey dünyadır (pencereler,
+araçlar, filo), Lumoda'nın kuralları ve hiçbir kestirici değil.
+
+| Bant | Aralık | Ne |
+|---|---|---|
+| `tasima_ciro_payi` | %0,5–4 | depo → mağaza taşıma TL'si (rotalı + parsiyel) / mağaza satış cirosu |
+| `oz_arac_dolulugu` | 0,50–0,70 | pazartesi, Lumoda'nın kendi araçları; palet, hacim ve ağırlık oranlarının büyüğü, sefer ortalaması |
+| `zamaninda_pay` | 0,90–0,96 | rotalı teslimatların zamanında payı |
+| `toplama_satir_saat` | 60–120 | mağaza emri turlarında satır / toplayıcı-saat, bütün pencere |
+| `iade_birlestirme_payi` | 0,05–0,40 | koridora göre ayıran basit bir planın Lumoda'nın iade işçiliğinden kazandığı pay |
+
+```
+python -m perakende_veri.lojistik.bantlar --tohumlar 2027 2028 2029 2030 2031
+```
+
+Her tohum için katmanı bellekte kurar, bantları ölçer ve `cikti/v4_lojistik_cok_tohum.md`
+ile `.json` yazar; bant dışı hücre işaretlidir. TAM'da tohum başına ~7 GB bellek ister,
+tohumlar sırayla koşar.
 
 ## Gizli gerçek neden dosyada değil
 

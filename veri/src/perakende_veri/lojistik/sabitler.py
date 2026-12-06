@@ -101,20 +101,26 @@ PALET_BASINA_KOLI = _palet_basina_koli()
 # hiz_carpani: kamyon referans 1,0 (HIZ_YOL); kamyonet 1,15 (hizli limit, kolay
 #   park), tir 0,95 (hiz limiti 80, agir yuk).
 # hacim_m3/palet/agirlik_kg: kullanilabilir ic hacim; boy_m kasa boyu.
+# palet: kasa tabanina tek katli EUR palet (120 x 80). Kamyon 7,5 m x 2,45 m kasa:
+#   boyuna 6 sira x enine 3 = 18 palet (45 m3 hacimle tutarli; Gorev 12'ye kadar 14'tu,
+#   kasa olcusuyle celisiyordu). Tir 13,6 m: 33. Kamyonet 4,2 m kasa ~1,7 m ic yukseklik:
+#   180 cm yuklu palet ayakta sigmaz, alcak yuklenir; 4 palet karsiligi.
 # arac tipi -> (palet, hacim_m3, agirlik_kg, km_tl, sefer_tl, surucu_saat_tl,
 #               hiz_carpani, boy_m)
 ARAC_TIPLERI: dict[str, tuple[int, float, float, float, float, float, float, float]] = {
     "kamyonet": (4, 14.0, 1200.0, 8.5, 300.0, 240.0, 1.15, 4.2),
-    "kamyon": (14, 45.0, 8000.0, 17.0, 700.0, 300.0, 1.00, 7.5),
+    "kamyon": (18, 45.0, 8000.0, 17.0, 700.0, 300.0, 1.00, 7.5),
     "tir": (33, 90.0, 24000.0, 25.0, 1200.0, 330.0, 0.95, 13.6),
 }
 # Kiralik arac (gunluk spot/aylik sozlesmesiz): sefer_tl x prim. Piyasada
 # spot kiralama sahip olmaya gore ~%30-40 pahalidir.
 KIRALIK_PRIM = 1.35
 # Ozel filo sayisi (tip basina). Bir gunde bunu asan seferler kiralik sayilir.
-# Lumoda'nin ~80 magazasina gunluk depo cikisi icin yeterli degil, tepe
-# gunlerde kiralik gerekir (gercekci).
-OZ_FILO: dict[str, int] = {"kamyonet": 6, "kamyon": 10, "tir": 4}
+# Filo pazartesi tepesinin ~3/4'unu karsilar, kalan kiralanir (giyim perakendesinde
+# yaygin: tepe gune gore filo kurulmaz). TAM'da pazartesi ~16 kamyon ve ~11 kamyonet
+# seferi cikar; kamyon 12, kamyonet 8 (Gorev 12'ye kadar 10 ve 6: pazartesi seferlerinin
+# ~%40'i kiralikti).
+OZ_FILO: dict[str, int] = {"kamyonet": 8, "kamyon": 12, "tir": 4}
 
 # Sehir ici/yol hizlari (km/sa, kamyon referansi).
 SEHIR_ICI_KM = 30  # bu kadar km'lik ilk dilim sehir ici hizla gidilir
@@ -179,14 +185,19 @@ SURUCU_KURALI = {
 # Magaza teslim penceresi (gun ici dk). tip -> (taban baslangic, taban genislik,
 # kaydirma +-dk, genislik kaydirma +-dk, bosaltma sabit dk, palet basi dk,
 # rampa olasiligi, olasi max arac tipleri (olasiliklarla)).
-# AVM: acilis (10:00) oncesi dar sabah penceresi, rampali, kamyon.
+# AVM: acilis (10:00) oncesi sabah penceresi, rampali, kamyon. Taban 06:00-10:00: AVM'nin
+# servis girisi magazaya mali acilisa kadar alir (Gorev 12'ye kadar taban 09:00'da
+# kapaniyordu, acilistan bir saat once; Lumoda'nin zamaninda payi bandin altindaydi).
 # Cadde: gun boyu genis, rampasiz sokak boşaltmasi (yavas), kamyon/kamyonet.
 # Outlet: orta, rampali, genis otopark: tir girebilir.
 TESLIM_TIPI: dict[str, tuple] = {
-    "AVM": (360, 180, 30, 15, 25, 8.0, 0.9, (("kamyon", 1.0),)),
+    "AVM": (360, 240, 30, 15, 25, 8.0, 0.9, (("kamyon", 1.0),)),
     "Cadde": (480, 540, 60, 60, 12, 12.0, 0.2, (("kamyon", 0.7), ("kamyonet", 0.3))),
     "Outlet": (420, 360, 30, 30, 20, 7.0, 0.9, (("tir", 0.6), ("kamyon", 0.4))),
 }
+# Tip basina pencerenin en gec bitisi (gun ici dk): AVM magazasi mali acilistan (10:00)
+# sonra almaz; kaydirilan pencere bunu asarsa acilista kapanir (cekilisler degismez).
+PENCERE_EN_GEC_DK: dict[str, int] = {"AVM": 10 * 60}
 
 # --- Rota (rota.py) ---------------------------------------------------------
 # Lumoda ilk duraga yayimlanan varis gunu sabah 06:00'da varmayi planlar
@@ -343,11 +354,11 @@ DEPO_TURU, AKTARMA_TURU = "depo", "aktarma"
 #     ikinci depo bunu ikinci kez yapar.
 #   aktarma: indir, magazaya ayir, yukle ~0,5 sa = 120 TL + 30 TL sarf = 150 TL
 #     (Turkiye'de 3PL aktarma tarifeleri ~150-250 TL/palet).
-# - kapasite_palet_hafta: tesisin isleyebildigi haftalik palet (rampa ve kadro). Tesis,
-#   Gebze'nin yaninda tek basina acildiginda en yakin atamayla alacagi magazalarin
-#   yayimlanan TAM haftalik palet akisinin 90. yuzdeligine gore boyutlanir, 50'ye yukari
-#   yuvarlanir (Ankara ~423 -> 450, Izmir ~152 -> 200, Adana ~368 -> 400). Tepe haftalar
-#   (sezon acilisi) fazla mesaiyle karsilanir; olcum asimi reddetmez, sayar.
+# - kapasite_palet_hafta: tesisin isleyebildigi haftalik palet. Tesis SINIFINDAN gelir
+#   (`TESIS_SINIFLARI`, asagida), hicbir senaryonun akisindan degil (Gorev 12; onceki deger
+#   ayni en yakin atama senaryosunun p90'indan boyutlaniyordu, ihlal sayisi kendi kendini
+#   dogruluyordu). Tepe haftalar (sezon acilisi) fazla mesaiyle karsilanir; olcum asimi
+#   reddetmez, sayar.
 # - acilis_tl: raf (palet gozu ~3.000 TL), rampa dengeleyici, WMS/IT kurulumu, tadilat
 #   (yangin, aydinlatma, ofis, guvenlik), ise alim ve egitim. Kira depozitosu (geri doner)
 #   dahil degil.
@@ -370,10 +381,35 @@ DEPO_TURU, AKTARMA_TURU = "depo", "aktarma"
 # - GEBZE mevcut depo: acilis 0. Sabit ve elleclemesi her senaryoda aynidir (GEBZE her
 #   zaman acik; isletmesini depo ve toplama dizileri olcer): ag olcumune 0 girer.
 #   Kapasitesi ag sorusu degildir (bugun butun akisi tasiyor): sinirsiz.
+# Tesis sinifinin haftalik kapasitesi: el elleclemesi iscilikle sinirlidir (4 rampa bir
+# vardiyada bunun birkac katini yukler; rampa baglamaz). kapasite = el iscisi x
+# HAFTALIK_IS_SAAT / palet basi el saati, 50'ye asagi yuvarli. Palet basi el saati
+# `el_degistirme_tl_palet` gerekcesindekiyle aynidir (depo 1,5 sa, aktarma 0,5 sa).
+HAFTALIK_IS_SAAT = 45.0  # 6 gun x 7,5 sa, tek vardiya
+# sinif -> (el iscisi, palet basi el saati, tanim)
+TESIS_SINIFLARI: dict[str, tuple[int, float, str]] = {
+    # ~2.500-3.000 m2, ~800-900 palet gozu, 4 rampa: mal kabul, rafa koyma, magaza icin koli
+    # toplama ve yukleme tek vardiyada 14 kisi -> 14 x 45 / 1,5 = 420 -> 400 palet/hafta.
+    "bolge_deposu": (14, 1.5, "~3.000 m2 bolge deposu, 4 rampa, tek vardiya"),
+    # ~1.000 m2, 4 rampa, gece vardiyasi: indir, magazaya ayir, yukle; 4 kisi
+    # -> 4 x 45 / 0,5 = 360 -> 350 palet/hafta.
+    "aktarma": (4, 0.5, "~1.000 m2 aktarma, 4 rampa, gece vardiyasi"),
+}
+
+
+def sinif_kapasitesi(sinif: str) -> float:
+    """Tesis sinifinin haftalik palet kapasitesi (`TESIS_SINIFLARI`)."""
+    isci, saat, _ = TESIS_SINIFLARI[sinif]
+    return float(int(isci * HAFTALIK_IS_SAAT / saat) // 50 * 50)
+
+
 ADAY_TESISLER: dict[str, tuple[str, float, float, str, float, float, float, float]] = {
     "GEBZE": ("Gebze", a_sabitler.GEBZE_DEPO[0], a_sabitler.GEBZE_DEPO[1], DEPO_TURU,
               0.0, 0.0, float("inf"), 0.0),
-    "ANKARA": ("Ankara", 39.97, 32.56, DEPO_TURU, 10_000_000.0, 8_500_000.0, 450.0, 400.0),
-    "IZMIR": ("İzmir", 38.46, 27.38, AKTARMA_TURU, 4_200_000.0, 2_800_000.0, 200.0, 150.0),
-    "ADANA": ("Adana", 36.99, 35.14, DEPO_TURU, 8_700_000.0, 7_900_000.0, 400.0, 400.0),
+    "ANKARA": ("Ankara", 39.97, 32.56, DEPO_TURU, 10_000_000.0, 8_500_000.0,
+               sinif_kapasitesi("bolge_deposu"), 400.0),
+    "IZMIR": ("İzmir", 38.46, 27.38, AKTARMA_TURU, 4_200_000.0, 2_800_000.0,
+              sinif_kapasitesi("aktarma"), 150.0),
+    "ADANA": ("Adana", 36.99, 35.14, DEPO_TURU, 8_700_000.0, 7_900_000.0,
+              sinif_kapasitesi("bolge_deposu"), 400.0),
 }

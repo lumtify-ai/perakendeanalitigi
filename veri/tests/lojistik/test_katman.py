@@ -164,6 +164,22 @@ def test_meta_ve_tohum(katman_kucuk_dizin, tmp_path):
         LojistikVeri.oku(tmp_path)
 
 
+def test_yaz_eski_meta_siler(tmp_path, monkeypatch):
+    """Gorev 12: yarida kalan yazma eski bir `meta.json`'la okunabilir bir dizin birakmaz."""
+    import perakende_veri.lojistik.uret as U
+
+    bos = {ad: pd.DataFrame(columns=list(SUTUNLAR[ad])) for ad in TABLOLAR}
+    (tmp_path / "meta.json").write_text('{"tohum": 1}', encoding="utf-8")
+
+    def patla(*a, **k):
+        raise RuntimeError("yazma yarida kaldi")
+
+    monkeypatch.setattr(U.duckdb, "connect", patla)
+    with pytest.raises(RuntimeError, match="yarida"):
+        yaz(bos, tmp_path)
+    assert not (tmp_path / "meta.json").exists()
+
+
 @pytest.mark.veri
 def test_yazma_yayimlanana_dokunmaz(parmak_izi_once, katman_kucuk_dizin):
     """`katmani_kur("kucuk")` + `yaz` oncesi ve sonrasi parmak izi ayni."""
