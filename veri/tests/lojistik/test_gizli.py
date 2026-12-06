@@ -128,3 +128,58 @@ def test_gizli_adlar():
     for ad in ("trafik_carpani", "bosaltma_carpani", "toplayici_hizi", "arama_sn",
                "sikisiklik_carpani", "ayiklama_sn", "koliye_koyma_sn"):
         assert ad in GIZLI_ADLAR
+
+
+# --- R4: gunluk gruplama (her gunun satirlari bir kez gezilir) ---------------
+def _gunluk_ara_eski(onbellekli, yol, tohum, gun, tasiyici):
+    """Eski (gun basina tum girdiyi maskeleyen) uygulama; denklik testi icin."""
+    for g in np.unique(gun):
+        tasiyici(int(g), gun == g, onbellekli(yol, tohum, int(g)))
+
+
+def _hepsi(g, n=3000, tohum=11):
+    rng = np.random.default_rng(tohum)
+    gun = rng.integers(0, 60, n)
+    bolge = np.array(list(KIVRIM), dtype=object)[rng.integers(0, len(KIVRIM), n)]
+    return (
+        g.trafik_carpani(gun, rng.integers(0, 3000, n), rng.integers(0, 40, n),
+                         rng.integers(40, 128, n), bolge),
+        g.bosaltma_carpani(gun, rng.integers(0, 128, n)),
+        g.toplayici_hizi(gun, rng.integers(0, 256, n), rng.integers(0, 600, n)),
+        g.arama_sn(rng.integers(1, 5, n), gun, rng.integers(0, 32768, n)),
+        *g.iade_hizi(gun, rng.integers(0, 64, n)),
+    )
+
+
+def test_gunluk_gruplama_eskiyle_ayni(monkeypatch):
+    g = gizli_gercek(3)
+    yeni = _hepsi(g)
+    monkeypatch.setattr(gizli, "_gunluk_ara", _gunluk_ara_eski)
+    eski = _hepsi(g)
+    for a, b in zip(yeni, eski):
+        assert np.array_equal(a, b)
+
+
+def test_gunluk_gruplama_gun_basina_bir_kez():
+    gun = np.array([5, 2, 5, 9, 2, 2, 5])
+    cagri = []
+    gizli._gunluk_ara(lambda y, t, g: g, 0, 0, gun,
+                      lambda g, m, dz: cagri.append((g, np.flatnonzero(_maske(m, len(gun))))))
+    assert [c[0] for c in cagri] == [2, 5, 9]
+    assert [list(c[1]) for c in cagri] == [[1, 4, 5], [0, 2, 6], [3]]
+
+
+def _maske(m, n):
+    x = np.zeros(n, bool)
+    x[m] = True
+    return x
+
+
+def test_onbellek_salt_okunur():
+    g = gizli_gercek(0)
+    g.arama_sn(np.array([1]), np.array([7]), np.array([3]))  # onbellegi doldurur
+    for f in (gizli._trafik_z, gizli._bosaltma_z, gizli._arama_z, gizli._toplayici_gunluk,
+              gizli._iade_gunluk):
+        assert not f(0, g.tohum, 7).flags.writeable
+    for x in (*gizli._toplayici_kalici(0, g.tohum), gizli._isci_kalici(0, g.tohum)):
+        assert not x.flags.writeable

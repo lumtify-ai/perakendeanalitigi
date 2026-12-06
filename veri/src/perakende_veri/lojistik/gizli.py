@@ -97,31 +97,40 @@ def _kontrol(ad: str, x: np.ndarray, ust: int) -> np.ndarray:
 
 
 # --- Gunluk diziler (onbellekli; her gun icin sabit boyutlu tek cekilis) ----
+# Onbellekteki diziler salt okunurdur: bir cagiran yanlislikla yazarsa sonraki
+# butun cagrilarin (ve planlarin) cekilisi bozulurdu (ortak rastgele sayi).
+def _salt_okunur(x: np.ndarray) -> np.ndarray:
+    x.setflags(write=False)
+    return x
+
+
 @lru_cache(maxsize=1200)
 def _trafik_z(yol: int, tohum: int, gun: int) -> np.ndarray:
-    return gizli_uretici("trafik", yol, gun, tohum=tohum).standard_normal(
-        (MAX_DUGUM, MAX_DUGUM), dtype=np.float32)
+    return _salt_okunur(gizli_uretici("trafik", yol, gun, tohum=tohum).standard_normal(
+        (MAX_DUGUM, MAX_DUGUM), dtype=np.float32))
 
 
 @lru_cache(maxsize=1200)
 def _bosaltma_z(yol: int, tohum: int, gun: int) -> np.ndarray:
-    return gizli_uretici("bosaltma", yol, gun, tohum=tohum).standard_normal(MAX_DUGUM)
+    return _salt_okunur(gizli_uretici("bosaltma", yol, gun, tohum=tohum).standard_normal(MAX_DUGUM))
 
 
-@lru_cache(maxsize=64)  # 256 KB/gun; sicak gunler yeterli
+@lru_cache(maxsize=64)  # 128 KB/gun (float32); gun gruplamasiyla her gun bir kez istenir
 def _arama_z(yol: int, tohum: int, gun: int) -> np.ndarray:
-    return gizli_uretici("arama", yol, gun, tohum=tohum).standard_normal(
-        MAX_LOKASYON, dtype=np.float32)
+    return _salt_okunur(gizli_uretici("arama", yol, gun, tohum=tohum).standard_normal(
+        MAX_LOKASYON, dtype=np.float32))
 
 
 @lru_cache(maxsize=1200)
 def _toplayici_gunluk(yol: int, tohum: int, gun: int) -> np.ndarray:
-    return gizli_uretici("toplama_hizi", yol, gun, tohum=tohum).standard_normal(MAX_TOPLAYICI)
+    return _salt_okunur(
+        gizli_uretici("toplama_hizi", yol, gun, tohum=tohum).standard_normal(MAX_TOPLAYICI))
 
 
 @lru_cache(maxsize=1200)
 def _iade_gunluk(yol: int, tohum: int, gun: int) -> np.ndarray:
-    return gizli_uretici("iade_hizi", yol, gun, tohum=tohum).standard_normal((2, MAX_ISCI))
+    return _salt_okunur(
+        gizli_uretici("iade_hizi", yol, gun, tohum=tohum).standard_normal((2, MAX_ISCI)))
 
 
 @lru_cache(maxsize=None)
@@ -130,20 +139,40 @@ def _toplayici_kalici(yol: int, tohum: int) -> tuple[np.ndarray, np.ndarray]:
     r = gizli_uretici("kisi", yol, 0, tohum=tohum)
     etki = np.clip(np.exp(KISI_SIGMA * r.standard_normal(MAX_TOPLAYICI)), *KISI_SINIR)
     basla = r.integers(*IS_BASLANGIC_ARALIGI, size=MAX_TOPLAYICI)
-    return etki, basla
+    return _salt_okunur(etki), _salt_okunur(basla)
 
 
 @lru_cache(maxsize=None)
 def _isci_kalici(yol: int, tohum: int) -> np.ndarray:
     """Iade iscisi kalici etkisi `[2, MAX_ISCI]` (ayiklama, koliye koyma); anahtar 1."""
     r = gizli_uretici("kisi", yol, 1, tohum=tohum)
-    return np.clip(np.exp(IADE_ISCI_SIGMA * r.standard_normal((2, MAX_ISCI))), *IADE_ISCI_SINIR)
+    return _salt_okunur(np.clip(np.exp(IADE_ISCI_SIGMA * r.standard_normal((2, MAX_ISCI))),
+                                *IADE_ISCI_SINIR))
 
 
 def _gunluk_ara(onbellekli, yol, tohum, gun: np.ndarray, tasiyici) -> None:
-    """`gun` icindeki her benzersiz gun icin `tasiyici(gun, maske, dizi)` cagirir."""
-    for g in np.unique(gun):
-        tasiyici(int(g), gun == g, onbellekli(yol, tohum, int(g)))
+    """`gun` icindeki her benzersiz gun icin (artan sirayla) `tasiyici(gun, sec, dizi)`
+    cagirir; `sec` o gunun satir indeksleridir (artan).
+
+    Girdi bir kez kararli siralanir ve gunlere bolunur: her satir bir kez gezilir,
+    maliyet O(N log N) (gun basina butun girdiyi maskelemek O(N x gun) idi; TAM'da
+    ~10 M satir x ~1.090 gun). Cok boyutlu `gun` icin eski maske yolu kalir.
+    """
+    gun = np.asarray(gun)
+    if gun.ndim != 1:
+        for g in np.unique(gun):
+            tasiyici(int(g), gun == g, onbellekli(yol, tohum, int(g)))
+        return
+    if gun.size == 0:
+        return
+    sira = np.argsort(gun, kind="stable")
+    gs = gun[sira]
+    sinir = np.flatnonzero(gs[1:] != gs[:-1]) + 1
+    bas = np.concatenate(([0], sinir))
+    bit = np.concatenate((sinir, [gs.size]))
+    for b, e in zip(bas.tolist(), bit.tolist()):
+        g = int(gs[b])
+        tasiyici(g, sira[b:e], onbellekli(yol, tohum, g))
 
 
 def _yuzey_tablolari() -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
@@ -187,8 +216,9 @@ class GizliGercek:
         kalkis = np.asarray(kalkis_dk).astype(np.int64)
         k = _kontrol("kaynak_no", kaynak_no, MAX_DUGUM)
         h = _kontrol("hedef_no", hedef_no, MAX_DUGUM)
-        bolge = np.asarray(bolge, dtype=object)
-        bilinmeyen = set(np.unique(bolge.astype(str))) - set(_SAATLIK)
+        bolge = np.asarray(bolge, dtype=object).astype(str)  # bir kez cevrilir
+        bolgeler = np.unique(bolge)
+        bilinmeyen = set(bolgeler) - set(_SAATLIK)
         if bilinmeyen:
             raise ValueError(f"bilinmeyen bolge: {sorted(bilinmeyen)}")
         gercek_gun = gun + kalkis // 1440
@@ -197,8 +227,8 @@ class GizliGercek:
         ay = (PENCERE[0].to_datetime64() + gercek_gun.astype("timedelta64[D]")
               ).astype("datetime64[M]").astype(int) % 12 + 1
         yuzey = np.empty(gun.shape)
-        for b in np.unique(bolge.astype(str)):
-            m = bolge.astype(str) == b
+        for b in bolgeler:
+            m = bolge == b
             yuzey[m] = _SAATLIK[b][saat[m]] * _MEVSIM[b][ay[m]]
         yuzey = yuzey * hafta
         z = np.empty(gun.shape)
