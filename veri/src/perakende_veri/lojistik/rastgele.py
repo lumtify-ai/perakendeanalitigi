@@ -30,6 +30,8 @@ GIZLI_AMACLAR: dict[str, int] = {
     "bosaltma": 101,
     "toplama_hizi": 102,
     "iade_hizi": 103,
+    "kisi": 104,  # kalici kisi etkileri (gunden bagimsiz)
+    "arama": 105,
 }
 
 
