@@ -37,7 +37,7 @@ Planlanan cizelge ayni algoritmadir, butun carpanlar 1.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -196,13 +196,24 @@ def _ornek(x) -> str:
     return f"{len(x)} adet: {x[:10]}{' ...' if len(x) > 10 else ''}"
 
 
-def _dogrula(plan: pd.DataFrame, b: _Baglam) -> pd.DataFrame:
+def _dogrula(plan: pd.DataFrame, b: _Baglam, kaynaklar: Collection[str]) -> pd.DataFrame:
     if plan is None or len(plan) == 0:
         raise ValueError("bos plan: olculecek teslimat yok")
     eksik_sutun = [c for c in PLAN_SUTUNLARI if c not in plan.columns]
     if eksik_sutun:
         raise ValueError(f"planda eksik sutun: {eksik_sutun}")
     p = plan.reset_index(drop=True).copy()
+    # cikis_dk rotanin ilk satiri disinda ve parsiyelde bos olur; oteki sutunlar dolu
+    bos = p[[c for c in PLAN_SUTUNLARI if c != "cikis_dk"]].isna().any()
+    if bos.any():
+        raise ValueError(f"planda bos deger: {list(bos.index[bos])}")
+    for c in ("rota_no", "sira"):
+        x = p[c].to_numpy()
+        if not np.issubdtype(x.dtype, np.integer):
+            xf = x.astype(float)
+            if (xf != np.round(xf)).any():
+                raise ValueError(f"{c} tamsayi olmali")
+            p[c] = xf.astype(np.int64)
     p["tarih"] = pd.to_datetime(p.tarih).dt.normalize()
     p["pay"] = p["pay"].astype(float) if "pay" in p else 1.0
     if ((p.pay <= 0) | (p.pay > 1 + EPS) | p.pay.isna()).any():
@@ -242,6 +253,12 @@ def _dogrula(plan: pd.DataFrame, b: _Baglam) -> pd.DataFrame:
         raise ValueError("rotali teslimatin hedefi magaza_teslim'de yok")
     if (~p.kaynak.isin(b.dugum_no.index)).any():
         raise ValueError(f"bilinmeyen kaynak: {_ornek(p.kaynak[~p.kaynak.isin(b.dugum_no.index)])}")
+    # kaynak serbest olsaydi rota aday tesisten (ana hat maliyetsiz) ya da parsiyel magazanin
+    # kendisinden (km 0) cikabilirdi (R28)
+    izinsiz = ~p.kaynak.isin(list(kaynaklar))
+    if izinsiz.any():
+        raise ValueError(f"izin verilmeyen kaynak (izinli: {sorted(map(str, kaynaklar))}): "
+                         f"{_ornek(p.kaynak[izinsiz])}")
     g = r.groupby(["tarih", "rota_no"])
     if (g.arac_tipi.nunique() > 1).any() or (g.kaynak.nunique() > 1).any():
         raise ValueError("bir rotada tek arac_tipi ve tek kaynak olmali")
@@ -343,13 +360,17 @@ def rota_olc_cekirdek(
     tablolar: Mapping[str, pd.DataFrame],
     gizli: GizliGercek,
     hedef_varis: pd.Series | None = None,
+    kaynaklar: Collection[str] = (DEPO,),
 ) -> RotaOlcumu:
     """Bir rota planini km, sure, TL ve ihlallere cevirir (modul belgesi).
     `hedef_varis`: teslimat_id indeksli hedef gun; verilmezse yayimlanan `varis_tarihi`.
+    `kaynaklar`: plan satirlarinin cikabilecegi dugumler (rota ve parsiyel); disindaki
+    kaynak `ValueError`. Varsayilan yalniz `DEPO`; ag olcumu acik tesislerin dugumlerini
+    verir (aday tesisin ana hat maliyeti yalniz orada sayilir, R28).
     Oz filo yalniz `DEPO` kaynakli rotalara aittir; baska kaynaktan cikan her rota
     kiraliktir (`sefer_tl x KIRALIK_PRIM`)."""
     b = _baglam(tablolar)
-    p = _dogrula(plan, b)
+    p = _dogrula(plan, b, kaynaklar)
     t = b.teslimat
     p["hedef"] = p.teslimat_id.map(t.hedef)
     p["palet"] = p.pay * p.teslimat_id.map(t.palet).astype(float)

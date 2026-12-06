@@ -104,6 +104,32 @@ def test_yollar_medyan(veri_kucuk):
 
 
 @pytest.mark.veri
+def test_rota_olc_yalniz_depodan(veri_kucuk):
+    """R28: dis yuzde rota ve parsiyel satiri yalniz `DEPO`'dan cikar. Aday tesisten
+    (ana hat maliyeti ag olcumundedir) ya da magazadan (parsiyel km 0) cikis reddedilir."""
+    gun = IKI_HAFTA[0]
+    t = veri_kucuk.tablolar
+    p = t["lumoda_rota"]
+    p = p[p.tarih == gun].reset_index(drop=True)
+    rota_olc(p, veri_kucuk, 0)  # Lumoda'nin plani gecer
+    rotali = p.arac_tipi != "parsiyel"
+    x = p.copy()
+    x.loc[x.rota_no == x.rota_no[rotali].iloc[0], "kaynak"] = "ANKARA"
+    with pytest.raises(ValueError, match="kaynak.*ANKARA"):
+        rota_olc(x, veri_kucuk, 0)
+    # bir rota parsiyele cevrilir, kaynagi teslimatin kendi magazasi
+    x = p.copy()
+    r = x.rota_no == x.rota_no[rotali].iloc[0]
+    hedef = x.teslimat_id.map(t["teslimat"].set_index("teslimat_id").hedef)
+    x.loc[r, ["rota_no", "sira", "cikis_dk", "arac_tipi"]] = [-1, 0, np.nan, "parsiyel"]
+    x.loc[r, "kaynak"] = hedef[r]
+    with pytest.raises(ValueError, match="kaynak"):
+        rota_olc(x, veri_kucuk, 0)
+    x.loc[r, "kaynak"] = "DEPO"
+    rota_olc(x, veri_kucuk, 0)  # ayni parsiyel DEPO'dan gecerli
+
+
+@pytest.mark.veri
 def test_ag_olc_yayimlanan_tablolarla(veri_kucuk):
     """Yayimlanan `dugum` ve `mesafe` aday tesisleri tasir: ag olcumu yayimlanan tablolarla
     adaylari reddetmez; tek tesiste son ayak Lumoda'nin rotasidir."""

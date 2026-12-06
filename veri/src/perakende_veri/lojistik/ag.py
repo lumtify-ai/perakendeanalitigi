@@ -349,7 +349,8 @@ def ag_olc_cekirdek(
     plan = _birlestir(planlar, t.set_index("teslimat_id").hedef,
                       magaza.set_index("magaza_id").sehir)
     hedef_varis = pd.Series(tt.hedef_gun.to_numpy(), index=tt.teslimat_id.to_numpy())
-    olc = rota_olc_cekirdek(plan, tablolar, gizli, hedef_varis)
+    olc = rota_olc_cekirdek(plan, tablolar, gizli, hedef_varis,
+                            kaynaklar=[tesis_dugumu(x) for x in sira])
 
     # --- gerceklesen teslim gunu ---
     ger = olc.durak.groupby("teslimat_id").varis_gunu.max()

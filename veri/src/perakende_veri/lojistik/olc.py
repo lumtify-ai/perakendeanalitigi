@@ -119,24 +119,22 @@ def lumoda_planlari(veri: LojistikVeri, gunler: Sequence[pd.Timestamp] | None = 
 # ---------------------------------------------------------------------------
 
 
-def rota_olc(plan: pd.DataFrame, veri: LojistikVeri, yol: int,
-             hedef_varis: pd.Series | None = None) -> rota.RotaOlcumu:
-    """Rota planini yolda olcer (`rota.rota_olc_cekirdek`). `hedef_varis` verilmezse
-    yayimlanan `teslimat.varis_tarihi`."""
-    return rota.rota_olc_cekirdek(plan, veri.tablolar, gizli_gercek(yol, veri.tohum), hedef_varis)
+def rota_olc(plan: pd.DataFrame, veri: LojistikVeri, yol: int) -> rota.RotaOlcumu:
+    """Rota planini yolda olcer (`rota.rota_olc_cekirdek`). Hedef gun yayimlanan
+    `teslimat.varis_tarihi`'dir; plan satirlari yalniz `DEPO`'dan cikar (R28). Baska hedef
+    gun ve aday tesis kaynagi yalniz ag olcumundedir (`ag_olc`)."""
+    return rota.rota_olc_cekirdek(plan, veri.tablolar, gizli_gercek(yol, veri.tohum))
 
 
 def toplama_olc(plan: pd.DataFrame, veri: LojistikVeri, yol: int,
                 gunler: Sequence[pd.Timestamp] | None = None) -> toplama.ToplamaOlcumu:
     """Toplama planini yolda olcer (`toplama.toplama_olc_cekirdek`). `gunler` verilmezse
     planin kendi tarihli emri bulunan gunleri (modul belgesi). Olculen gunler disinda kalan
-    plan satirlari sessizce dusmez: sayilari `ozet["olculmeyen_satir"]`'dadir."""
+    plan satirlari sessizce dusmez: sayilari `ozet["olculmeyen_satir"]`'dadir. Bos plani
+    cekirdek reddeder."""
     if plan is None or len(plan) == 0:
-        # cekirdek bos plani reddeder (Review Focus 4); reddetmeseydi anahtar yine olurdu
-        o = toplama.toplama_olc_cekirdek(plan, veri.tablolar, gizli_gercek(yol, veri.tohum),
-                                         gunler)
-        o.ozet["olculmeyen_satir"] = 0
-        return o
+        return toplama.toplama_olc_cekirdek(plan, veri.tablolar, gizli_gercek(yol, veri.tohum),
+                                            gunler)
     pt = pd.to_datetime(plan.tarih).dt.normalize().to_numpy("datetime64[ns]")
     if gunler is None:
         kendi = pt == _emir_tarihi(plan, veri.tablolar["toplama_emri"])

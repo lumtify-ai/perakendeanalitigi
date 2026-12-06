@@ -201,6 +201,118 @@ def test_eksik_ve_tekrar_hata(plan_gun, tablolar_rota_kucuk):
 
 
 @pytest.mark.veri
+def test_bos_ve_kesirli_rota_no_sira_hata(plan_gun, tablolar_rota_kucuk):
+    """NaN `sira` sessizce sona dizilmez, NaN `rota_no` anlasilmaz bir hatayla cokmez:
+    ikisi de acik iletiyle reddedilir; kesirli deger de."""
+    i = plan_gun.index[plan_gun.arac_tipi != "parsiyel"][0]
+    for c in ("rota_no", "sira"):
+        x = plan_gun.astype({c: float})
+        x.loc[i, c] = np.nan
+        with pytest.raises(ValueError, match="bos deger"):
+            _olc(x, tablolar_rota_kucuk)
+        x.loc[i, c] = 1.5
+        with pytest.raises(ValueError, match="tamsayi"):
+            _olc(x, tablolar_rota_kucuk)
+
+
+# --- Elle hesaplanan zaman cizelgesi ------------------------------------------
+class _Birler:
+    """Butun gizli carpanlari 1 olan gizli gercek: cizelge elle izlenebilir."""
+
+    def trafik_carpani(self, gun, kalkis_dk, kaynak_no, hedef_no, bolge):
+        return np.ones(np.shape(np.atleast_1d(hedef_no)))
+
+    def bosaltma_carpani(self, gun, magaza_no):
+        return np.ones(np.shape(np.atleast_1d(magaza_no)))
+
+
+def _elle_tablolar():
+    """DEPO ve dort magaza; uc kamyon rotasi icin yalniz kullanilan bacaklar."""
+    from perakende_veri.lojistik import tasima
+
+    gun = GUN
+    ertesi = pd.Timestamp("2024-03-05")
+    dugum = pd.DataFrame({"dugum_id": ["DEPO", "M1", "M2", "M3", "M4"], "dugum_no": range(5),
+                          "bolge": ["Marmara"] * 5})
+    mesafe = pd.DataFrame(
+        [("DEPO", "M1", 400.0, 300.0), ("M1", "M2", 350.0, 300.0), ("M2", "DEPO", 120.0, 100.0),
+         ("DEPO", "M3", 150.0, 120.0), ("M3", "DEPO", 150.0, 600.0),
+         ("DEPO", "M4", 500.0, 400.0), ("M4", "DEPO", 500.0, 400.0)],
+        columns=["kaynak", "hedef", "km", "plan_dk"])
+    magaza_teslim = pd.DataFrame({
+        "magaza_id": ["M1", "M2", "M3", "M4"], "max_arac_tipi": ["tir"] * 4,
+        "pencere_bas_dk": [360, 360, 600, 360], "pencere_bit_dk": [600, 600, 720, 600],
+        "bosaltma_sabit_dk": [20.0, 15.0, 10.0, 10.0], "bosaltma_palet_dk": [5.0] * 4})
+    teslimat = pd.DataFrame({
+        "teslimat_id": ["T1", "T2", "T3", "T4"], "tarih": [gun] * 4,
+        "hedef": ["M1", "M2", "M3", "M4"], "palet": [2, 3, 1, 1],
+        "hacim_dm3": [1000.0] * 4, "agirlik_kg": [100.0] * 4,
+        "varis_tarihi": [ertesi, ertesi, ertesi, gun]})
+    tablolar = {"teslimat": teslimat, "dugum": dugum, "mesafe": mesafe,
+                "magaza_teslim": magaza_teslim, "arac_tipi": tasima.arac_tipi_tablosu(),
+                "filo": tasima.filo_tablosu(), "surucu_kurali": tasima.surucu_kurali_tablosu(),
+                "parsiyel_tarife": tasima.parsiyel_tarife_tablosu()}
+    plan = pd.DataFrame({
+        "tarih": [gun] * 4, "rota_no": [0, 0, 1, 2], "kaynak": ["DEPO"] * 4,
+        "arac_tipi": ["kamyon"] * 4, "cikis_dk": [1080.0, np.nan, 1080.0, 1080.0],
+        "sira": [1, 2, 1, 1], "teslimat_id": ["T1", "T2", "T3", "T4"]})
+    return plan, tablolar
+
+
+def test_elle_hesap_cizelge():
+    """Uc rota, butun carpanlar 1, kamyon (hiz 1), kural 270/45, 540/660. Hepsi 1080'de cikar.
+
+    Rota 0: DEPO -300-> M1 -300-> M2 -100-> DEPO.
+      270 surus (1350), 45 mola (1395), 30 surus: M1'e 1425. Hedef gun ertesi gun ->
+      1440+360 = 1800'e kadar 375 bekler (>= 45: mola sayilir, kes = 0). Bosaltma 20+2x5 = 30
+      (1830). M1->M2: gunluk surus 300 iken 240 surer (2070, gunluk 540) -> 660 dinlenme
+      (2730) -> 60 surus: M2'ye 2790 (ertesi gun 1350 dk). Pencere 360-600 gecmis:
+      bekleme yok, pencere ihlali, gun kaymasi yok. Bosaltma 15+3x5 = 30 (2820), donus 100
+      (2920).
+    Rota 1: DEPO -120-> M3 -600-> DEPO.
+      M3'e 1200; hedef ertesi gun pencere basi 600 -> 2040'a kadar 840 bekler (>= 660:
+      dinlenme sayilir, gunluk surus sifirlanir). Bosaltma 10+5 = 15 (2055). Donus 600:
+      270 (2325), mola (2370), 270 (2640, gunluk 540), dinlenme (3300), 60: 3360.
+    Rota 2: DEPO -400-> M4 -400-> DEPO, hedef gun ayni gun.
+      270 (1350), mola (1395), 130: 1525 (ertesi gun 85 dk). Ertesi gunun pencere basina
+      (1800) kadar 275 bekler; teslim gunu hedef gunden sonra: gun kaymasi, pencere
+      ihlali yok. Bosaltma 15 (1815). Donus: gunluk surus 400 iken 140 (1955) ->
+      dinlenme (2615) -> 260: 2875.
+    """
+    plan, tablolar = _elle_tablolar()
+    o = rota_olc_cekirdek(plan, tablolar, _Birler())
+    d = o.durak.set_index("teslimat_id")
+    assert d.gerceklesen_varis_dk.to_dict() == pytest.approx(
+        {"T1": 1425, "T2": 2790, "T3": 1200, "T4": 1525})
+    # planlanan cizelge ayni algoritma, butun carpanlar 1: ayni sayilar
+    assert d.planlanan_varis_dk.to_dict() == pytest.approx(d.gerceklesen_varis_dk.to_dict())
+    assert d.teslim_dk.to_dict() == pytest.approx({"T1": 1800, "T2": 2790, "T3": 2040, "T4": 1800})
+    assert d.bekleme_dk.to_dict() == pytest.approx({"T1": 375, "T2": 0, "T3": 840, "T4": 275})
+    assert d.bosaltma_dk.to_dict() == pytest.approx({"T1": 30, "T2": 30, "T3": 15, "T4": 15})
+    assert d.pencere_ihlali.to_dict() == {"T1": False, "T2": True, "T3": False, "T4": False}
+    assert d.gun_kaymasi.to_dict() == {"T1": False, "T2": False, "T3": False, "T4": True}
+    assert (d.varis_gunu == pd.Timestamp("2024-03-05")).all()
+
+    f = o.sefer.set_index("rota_no")
+    beklenen = {  # surus, mola, dinlenme, bekleme, bosaltma, donus, km
+        0: (700, 45, 660, 375, 60, 2920, 870),
+        1: (720, 45, 660, 840, 15, 3360, 300),
+        2: (800, 45, 660, 275, 15, 2875, 1000),
+    }
+    for r, (sur, mol, din, bek, bos, don, km) in beklenen.items():
+        x = f.loc[r]
+        assert (x.surus_dk, x.mola_dk, x.dinlenme_dk, x.bekleme_dk, x.bosaltma_dk) == \
+            pytest.approx((sur, mol, din, bek, bos)), r
+        assert x.donus_dk == pytest.approx(don) and x.km == pytest.approx(km), r
+        # sure, kalemlerinin toplamidir
+        assert x.sure_dk == pytest.approx(don - 1080) == pytest.approx(sur + mol + din + bek + bos)
+        assert not x.kiralik  # DEPO'nun 12 oz kamyonu var
+        assert x.tl == pytest.approx(700 + km * 17 + (don - 1080) / 60 * 300), r
+    assert o.ozet["teslimat"] == 4 and o.ozet["pencere_ihlali"] == 1
+    assert o.ozet["gun_kayan"] == 1 and o.ozet["zamaninda_pay"] == pytest.approx(0.5)
+
+
+@pytest.mark.veri
 def test_ayni_plan_ayni_sonuc(plan_gun, tablolar_rota_kucuk):
     a, b = _olc(plan_gun, tablolar_rota_kucuk), _olc(plan_gun, tablolar_rota_kucuk)
     pd.testing.assert_frame_equal(a.sefer, b.sefer)
