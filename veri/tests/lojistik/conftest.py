@@ -269,10 +269,12 @@ def tablolar_ag_kucuk(tablolar_rota_kucuk, dugum_ag_kucuk, mesafe_ag_kucuk):
     aday tesislerle) + `aday_tesis`, `ana_hat_tarifesi`."""
     from perakende_veri.lojistik.ag import aday_tesis_tablosu, ana_hat_tarifesi_uret
 
+    aday = aday_tesis_tablosu()
     return {
         **tablolar_rota_kucuk,
         "dugum": dugum_ag_kucuk,
         "mesafe": mesafe_ag_kucuk,
-        "aday_tesis": aday_tesis_tablosu(),
-        "ana_hat_tarifesi": ana_hat_tarifesi_uret(mesafe_ag_kucuk, tablolar_rota_kucuk["arac_tipi"]),
+        "aday_tesis": aday,
+        "ana_hat_tarifesi": ana_hat_tarifesi_uret(mesafe_ag_kucuk, tablolar_rota_kucuk["arac_tipi"],
+                                                  aday),
     }

@@ -27,6 +27,11 @@ Zaman cizelgesi (rota basina, dakika, plan `tarih`'ine gore):
      gunu hedef gunden sonraysa `gun_kaymasi`. Ikisi de ihlal sayilir, hicbir sey bozulmaz.
   4. Bosaltma = `(sabit + palet x palet_dk) x bosaltma carpani`. Son duraktan sonra
      kaynaga donus bacagi km, sure ve TL'ye girer.
+Filo: yayimlanan `filo` Gebze'nin (`DEPO`) oz filosudur. Oz arac sirasi (tarih, kaynak,
+arac_tipi) icinde `rota_no` sirasiyla verilir; tipin oz arac sayisini asan rota kiraliktir.
+Baska kaynaktan (ag olcumunde aday tesis) cikan rotanin oz araci yoktur: hepsi kiraliktir
+(`KIRALIK_PRIM`; temkinli varsayim: yeni tesis filosunu kiralayarak kurar). Boylece aday
+tesisin rotalari Gebze'nin rotalarini kiraliga itemez.
 Planlanan cizelge ayni algoritmadir, butun carpanlar 1.
 """
 
@@ -43,6 +48,7 @@ from .gizli import GizliGercek
 from .tasima import arac_tipi_tablosu, parsiyel_tl, surucu_kurali_tablosu
 
 PARSIYEL = "parsiyel"
+DEPO = "DEPO"  # Gebze dugumu; yayimlanan oz filo onundur
 PLAN_SUTUNLARI = ("tarih", "rota_no", "kaynak", "arac_tipi", "cikis_dk", "sira", "teslimat_id")
 TABLO_ADLARI = ("teslimat", "dugum", "mesafe", "magaza_teslim", "arac_tipi", "filo",
                 "surucu_kurali", "parsiyel_tarife")
@@ -339,7 +345,9 @@ def rota_olc_cekirdek(
     hedef_varis: pd.Series | None = None,
 ) -> RotaOlcumu:
     """Bir rota planini km, sure, TL ve ihlallere cevirir (modul belgesi).
-    `hedef_varis`: teslimat_id indeksli hedef gun; verilmezse yayimlanan `varis_tarihi`."""
+    `hedef_varis`: teslimat_id indeksli hedef gun; verilmezse yayimlanan `varis_tarihi`.
+    Oz filo yalniz `DEPO` kaynakli rotalara aittir; baska kaynaktan cikan her rota
+    kiraliktir (`sefer_tl x KIRALIK_PRIM`)."""
     b = _baglam(tablolar)
     p = _dogrula(plan, b)
     t = b.teslimat
@@ -405,8 +413,11 @@ def rota_olc_cekirdek(
     ust = pd.Series(b.max_tip[hedef_no], index=r.index).groupby(r.ri).min()
     kap = kap | (tip.map(b.tip_sira).to_numpy() > ust.to_numpy())
     sure = ger["donus"] - rota.cikis_dk.to_numpy(float)
-    sira = rota.sort_values(["tarih", "arac_tipi", "rota_no"]).groupby(["tarih", "arac_tipi"]).cumcount()
-    kiralik = sira.reindex(rota.index).to_numpy() >= tip.map(b.oz_filo).to_numpy()
+    # oz filo kaynak basina; yalniz DEPO'nun oz araci vardir (modul belgesi, Filo)
+    sira = (rota.sort_values(["tarih", "kaynak", "arac_tipi", "rota_no"])
+            .groupby(["tarih", "kaynak", "arac_tipi"]).cumcount())
+    oz_sayi = np.where(rota.kaynak.to_numpy() == DEPO, tip.map(b.oz_filo).to_numpy(), 0)
+    kiralik = sira.reindex(rota.index).to_numpy() >= oz_sayi
     tl = (tip.map(a.sefer_tl).to_numpy() * np.where(kiralik, s.KIRALIK_PRIM, 1.0)
           + ger["km"] * tip.map(a.km_tl).to_numpy()
           + sure / 60 * tip.map(a.surucu_saat_tl).to_numpy())

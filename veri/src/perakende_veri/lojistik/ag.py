@@ -17,18 +17,27 @@ Tesisler (`aday_tesis`, sabitler `ADAY_TESISLER`):
   `ceil(palet / tir palet)` tir), gece yol alir, sabah aktarilir. Hedef gun
   `tarih + max(transit_gun(DEPO -> tesis) + transit_gun(tesis -> magaza) - 1, 1)`.
 
+Aktarma soyutlamasi: ana hat tirinin tesise varis saati ile son ayak rotasinin kalkisi
+arasinda zaman baglantisi kurulmaz; yalniz gun kurali (yukarida) uygulanir.
+
 Palet, rotalarin kullandigi `teslimat.palet`'tir (Lumoda koli kurali). El degistirme her
 iki turde tesiste `el_degistirme_tl_palet x palet`'tir.
+
+Varsayilan atama (`atama` verilmeyen magaza): once tesisten hesaplanan hedef gun (yukaridaki
+kural; Gebze icin `transit_gun(DEPO -> magaza)`, yayimlanan gunle aynidir), sonra yol km,
+esitlikte GEBZE ve `acik` sirasi. Boylece varsayilan atama hicbir magazayi Gebze'ye gore
+geciktirmez (en yakin km bir aktarmayi gun kaybettirse de secerdi).
 
 Son ayak: her acik tesis kendi magazalarina Lumoda'nin rota kuraliyla dagitir
 (`lumoda_rota_plani`, `kaynak` = tesis dugumu, hedef gun tesisin hesabi; parsiyel esigi
 tesisten olculur). Butun tesislerin planlari tek planda birlesir ve tek
-`rota_olc_cekirdek` cagrisiyla ayni gizli gercekle olculur. Filo havuzu ortaktir (oz
-araclar tesisler arasinda yeniden konuslanir, toplam filo degismez); `rota_no` gun icinde
-sehir sirasiyla verilir (sehrin o gunku en kucuk magaza_id'si, sonra tesis sirasi, sonra
-tesisin kendi rota_no'su). Boylece bir sehrin rotasi, hangi tesisten cikarsa ciksin,
-Lumoda'daki sirasini korur ve oz arac / kiralik sirasi tesis secimine kaymaz. Tek tesiste
-(`["GEBZE"]`) plan Lumoda planinin kendisidir.
+`rota_olc_cekirdek` cagrisiyla ayni gizli gercekle olculur. Her tesisin kendi filosu
+vardir: yayimlanan oz filo Gebze'nindir; aday tesisin butun rotalari kiraliktir
+(`KIRALIK_PRIM`, temkinli varsayim: yeni tesis filosunu kiralar; rota olcumu oz arac
+sirasini kaynak basina verir). `rota_no` gun icinde sehir sirasiyla verilir (sehrin o gunku
+en kucuk magaza_id'si, sonra tesis sirasi, sonra tesisin kendi rota_no'su); Gebze'nin
+rotalarinin kendi aralarindaki sirasi Lumoda'dakidir. Tek tesiste (`["GEBZE"]`) plan
+Lumoda planinin kendisidir.
 
 Teslim gunu (`teslim_gun`): gerceklesen gun - `tarih`. Rotali teslimatta en gec payin
 teslim (bosaltma baslangici) gunu, parsiyelde hedef gun. Yol 0'da Lumoda'nin gerceklesen
@@ -94,8 +103,13 @@ def tesis_dugumu(tesis_id: str) -> str:
     return DEPO_DUGUM if tesis_id == GEBZE else tesis_id
 
 
-def ana_hat_tarifesi_uret(mesafe: pd.DataFrame, arac_tipi: pd.DataFrame) -> pd.DataFrame:
+def ana_hat_tarifesi_uret(mesafe: pd.DataFrame, arac_tipi: pd.DataFrame,
+                          aday_tesis: pd.DataFrame | None = None) -> pd.DataFrame:
     """Gebze'den her aday tesise bir tam tir seferinin bedeli: `tesis_id, km, tir_sefer_tl`.
+
+    Tesisler `aday_tesis` tablosundan (GEBZE disindakiler, tablo sirasiyla) okunur;
+    verilmezse `aday_tesis_tablosu()` (planin arayuzu iki argumanlidir, varsayilan onun
+    icin kalir).
 
     Lumoda'nin kendi tirinin maliyet modeli (rota olcumuyle ayni kalemler), gidis-donus,
     donus bos: `sefer_tl + 2 x km x km_tl + 2 x surus_suresi(plan_dk / hiz_carpani) / 60 x
@@ -103,7 +117,9 @@ def ana_hat_tarifesi_uret(mesafe: pd.DataFrame, arac_tipi: pd.DataFrame) -> pd.D
     gorevdeki butun sureyi oder). `km` ve `plan_dk` mesafe tablosunun DEPO -> tesis satiridir.
     """
     tir = arac_tipi.set_index("arac_tipi").loc[ANA_HAT_ARACI]
-    ids = [t for t in s.ADAY_TESISLER if t != GEBZE]
+    if aday_tesis is None:
+        aday_tesis = aday_tesis_tablosu()
+    ids = [t for t in aday_tesis.tesis_id if t != GEBZE]
     m = mesafe[mesafe.kaynak == DEPO_DUGUM].set_index("hedef")
     eksik = [t for t in ids if t not in m.index]
     if eksik:
@@ -151,22 +167,75 @@ def _dogrula(acik: Sequence[str], atama: Mapping[str, str] | None,
     return [GEBZE] + [x for x in acik if x != GEBZE]
 
 
-def _atama(sira: list[str], atama: Mapping[str, str] | None, dugum: pd.DataFrame,
-           mesafe: pd.DataFrame) -> pd.Series:
-    """Magaza -> tesis. Atamada olmayan magaza en yakin (yol km) acik tesise; esitlikte
-    `sira` (GEBZE once)."""
-    magazalar = dugum.dugum_id[dugum.tip == "magaza"].to_numpy()
-    km = mesafe.set_index(["kaynak", "hedef"]).km
-    tablo = pd.DataFrame({
-        x: km.reindex(pd.MultiIndex.from_product([[tesis_dugumu(x)], magazalar])).to_numpy()
-        for x in sira
-    }, index=magazalar)
-    if tablo.isna().any().any():
+def _hedef_gun(tesis_id: np.ndarray, hedef: np.ndarray, aday: pd.DataFrame,
+               hava: pd.Series) -> np.ndarray:
+    """Tesisten hesaplanan hedef gun (tarih'e gore gun): depo `transit(tesis -> magaza)`,
+    aktarma `max(transit(DEPO -> tesis) + transit(tesis -> magaza) - 1, 1)`. GEBZE depo
+    turudur: `transit(DEPO -> magaza)`. `hava`: (kaynak, hedef) indeksli buyuk cember km."""
+    tesis_id = np.asarray(tesis_id, dtype=object)
+    kaynak = np.array([tesis_dugumu(x) for x in tesis_id], dtype=object)
+    h_tm = hava.reindex(pd.MultiIndex.from_arrays([kaynak, np.asarray(hedef, dtype=object)]))
+    h_dt = hava.reindex(pd.MultiIndex.from_arrays([np.full(len(kaynak), DEPO_DUGUM), kaynak]))
+    if h_tm.isna().any() or h_dt.isna().any():
         raise ValueError("mesafede tesis-magaza cifti eksik")
-    sec = tablo.idxmin(axis=1)  # ilk en kucuk: sutun sirasi = sira
+    tr_tm = transit_gun(h_tm.to_numpy())
+    tr_dt = transit_gun(h_dt.to_numpy())
+    tur = aday.tur.reindex(tesis_id).to_numpy()
+    return np.where(tur == AKTARMA, np.maximum(tr_dt + tr_tm - 1, 1), tr_tm).astype(np.int64)
+
+
+def varsayilan_atama(acik: Sequence[str], dugum: pd.DataFrame, mesafe: pd.DataFrame,
+                     aday_tesis: pd.DataFrame) -> pd.Series:
+    """Magaza -> tesis (sozluksel): once hesaplanan hedef gun (`_hedef_gun`), sonra
+    tesisten yol km; esitlikte GEBZE, sonra `acik` sirasi. `acik` GEBZE'yi icermeli."""
+    sira = [GEBZE] + [x for x in acik if x != GEBZE]
+    aday = aday_tesis.set_index("tesis_id")
+    magazalar = dugum.dugum_id[dugum.tip == "magaza"].to_numpy(dtype=object)
+    mes = mesafe.set_index(["kaynak", "hedef"])
+    gun, km = {}, {}
+    for x in sira:
+        gun[x] = _hedef_gun(np.full(len(magazalar), x, dtype=object), magazalar, aday, mes.hava_km)
+        km[x] = mes.km.reindex(pd.MultiIndex.from_product([[tesis_dugumu(x)], magazalar])).to_numpy()
+    gun, km = pd.DataFrame(gun, index=magazalar), pd.DataFrame(km, index=magazalar)
+    if km.isna().any().any():
+        raise ValueError("mesafede tesis-magaza cifti eksik")
+    # en erken gune sahip olmayan tesisi km'de disari it; idxmin esitlikte ilk sutunu (sira) alir
+    en_erken = gun.min(axis=1)
+    km = km.where(gun.eq(en_erken, axis=0), np.inf)
+    return km.idxmin(axis=1).rename("tesis_id")
+
+
+def _atama(sira: list[str], atama: Mapping[str, str] | None, dugum: pd.DataFrame,
+           mesafe: pd.DataFrame, aday_tesis: pd.DataFrame) -> pd.Series:
+    """Magaza -> tesis: `varsayilan_atama`, `atama` verdigi magazalarda onu gecersiz kilar."""
+    sec = varsayilan_atama(sira, dugum, mesafe, aday_tesis)
     if atama:
         sec.update(pd.Series(dict(atama), dtype=object))
     return sec
+
+
+def _gun_sayisi(gunler, tum_tarih: pd.Series) -> tuple[pd.DatetimeIndex | None, int]:
+    """Olculecek gunler ve yilliklastirma paydasi D = 7 x kapsanan ISO haftasi (R13).
+
+    `gunler` verilirse bitisik (ardisik takvim gunleri) olmali ve pazartesi baslamali;
+    verilmezse teslimat tablosunun ilk ve son `tarih`'inin haftalari arasindaki butun
+    haftalar sayilir (tam pencere 2023-01-02 .. 2025-12-29: 157 hafta, D = 1099).
+    """
+    if gunler is None:
+        bas, son = tum_tarih.min(), tum_tarih.max()
+        gun = None
+    else:
+        gun = pd.DatetimeIndex(pd.to_datetime(list(gunler))).normalize().unique().sort_values()
+        if len(gun) == 0:
+            raise ValueError("gunler bos")
+        if len(gun) > 1 and (np.diff(gun.asi8) != 86_400 * 10**9).any():
+            raise ValueError("gunler bitisik (ardisik takvim gunleri) olmali")
+        if gun[0].weekday() != 0:
+            raise ValueError("gunler pazartesi baslamali (ISO haftasi)")
+        bas, son = gun[0], gun[-1]
+    pzt_bas = bas - pd.Timedelta(bas.weekday(), unit="D")
+    pzt_son = son - pd.Timedelta(son.weekday(), unit="D")
+    return gun, 7 * ((pzt_son - pzt_bas).days // 7 + 1)
 
 
 def _birlestir(planlar: list[pd.DataFrame], hedef: pd.Series, sehir: pd.Series) -> pd.DataFrame:
@@ -206,15 +275,17 @@ def ag_olc_cekirdek(
     """Acik tesislerle agin donem maliyetini olcer ve yillik maliyete cevirir.
 
     - `acik`: tesis_id'ler; GEBZE zorunlu. Lumoda: `["GEBZE"]`.
-    - `atama`: magaza_id -> tesis_id (yalniz acik tesis). Verilmeyen magaza en yakin acik
-      tesise (yol km; esitlikte GEBZE, sonra `acik` sirasi).
+    - `atama`: magaza_id -> tesis_id (yalniz acik tesis). Verilmeyen magaza
+      `varsayilan_atama`'yla (once hesaplanan hedef gun, sonra yol km; esitlikte GEBZE).
     - `gunler`: olculecek cikis gunleri; verilmezse butun teslimatlar.
     - `tablolar`: rota olcumunun tablolari (`dugum` ve `mesafe` aday tesis dugumleriyle) +
       `aday_tesis`, `ana_hat_tarifesi`.
 
-    Yillik maliyet (D = olculen takvim gunu sayisi: `gunler` verildiyse oradaki farkli gun
-    sayisi, verilmediyse teslimat tablosunun ilk ve son `tarih`'i arasindaki gun sayisi,
-    iki uc dahil; teslimatsiz gunler de sayilir):
+    - `gunler` bitisik olmali ve pazartesi baslamali (yoksa `ValueError`).
+
+    Yillik maliyet (D = 7 x olculen gunlerin kapsadigi ISO haftasi sayisi; `gunler`
+    verilmezse teslimat tablosunun ilk ve son `tarih`'inin haftalari arasi, tam pencerede
+    157 hafta, D = 1099; yarim kalan son hafta tam hafta sayilir):
 
         yillik_tl = (son_ayak_tl + ana_hat_tl + el_degistirme_tl) x 365 / D
                     + sum(acik tesislerin yillik_sabit_tl)
@@ -234,6 +305,8 @@ def ag_olc_cekirdek(
     aday = tablolar["aday_tesis"].set_index("tesis_id")
     dugum = tablolar["dugum"]
     sira = _dogrula(acik, atama, aday, dugum)
+    if gunler is not None:
+        _gun_sayisi(gunler, pd.Series(dtype="datetime64[ns]"))  # tablolardan once dogrula
     eksik = [a for a in TABLO_ADLARI if a not in tablolar]
     if eksik:
         raise ValueError(f"tablolar eksik: {eksik}")
@@ -242,17 +315,12 @@ def ag_olc_cekirdek(
         raise ValueError(f"bilinmeyen tesis turu: {sorted(turler - {DEPO_TURU, AKTARMA})}")
 
     tum = tablolar["teslimat"]
-    if gunler is not None:
-        gun = pd.DatetimeIndex(pd.to_datetime(list(gunler))).normalize().unique()
-        t = tum[tum.tarih.isin(gun)]
-        gun_sayisi = len(gun)
-    else:
-        t = tum
-        gun_sayisi = int((tum.tarih.max() - tum.tarih.min()).days) + 1
+    gun, gun_sayisi = _gun_sayisi(gunler, tum.tarih)
+    t = tum if gun is None else tum[tum.tarih.isin(gun)]
     if len(t) == 0:
         raise ValueError("olculecek teslimat yok")
     mesafe = tablolar["mesafe"]
-    tesis_of = _atama(sira, atama, dugum, mesafe)
+    tesis_of = _atama(sira, atama, dugum, mesafe, tablolar["aday_tesis"])
     if (~t.hedef.isin(tesis_of.index)).any():
         raise ValueError("teslimat hedefi dugumde magaza degil")
 
@@ -261,11 +329,7 @@ def ag_olc_cekirdek(
     tt["tesis_id"] = tt.hedef.map(tesis_of)
     tur = tt.tesis_id.map(aday.tur).to_numpy()
     hava = mesafe.set_index(["kaynak", "hedef"]).hava_km
-    kaynak = tt.tesis_id.map(tesis_dugumu)
-    tr_tm = transit_gun(hava.reindex(pd.MultiIndex.from_arrays([kaynak, tt.hedef])).to_numpy())
-    tr_dt = transit_gun(hava.reindex(pd.MultiIndex.from_arrays(
-        [np.full(len(tt), DEPO_DUGUM), kaynak])).to_numpy())
-    rel = np.where(tur == AKTARMA, np.maximum(tr_dt + tr_tm - 1, 1), tr_tm)
+    rel = _hedef_gun(tt.tesis_id.to_numpy(), tt.hedef.to_numpy(), aday, hava)
     hesap = tt.tarih + pd.to_timedelta(rel, unit="D")
     gebze = (tt.tesis_id == GEBZE).to_numpy()
     tt["hedef_gun"] = hesap.where(~gebze, tt.varis_tarihi).dt.normalize()

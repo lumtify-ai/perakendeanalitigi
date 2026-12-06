@@ -11,6 +11,7 @@ from perakende_veri.lojistik.ag import (
     aday_tesis_tablosu,
     ag_olc_cekirdek,
     ana_hat_tarifesi_uret,
+    varsayilan_atama,
 )
 from perakende_veri.lojistik.gizli import MAX_DUGUM, gizli_gercek
 from perakende_veri.lojistik.rota import surus_suresi
@@ -109,8 +110,9 @@ def test_ana_hat_tarifesi(mesafe_ag_kucuk):
 @pytest.fixture(scope="module")
 def tablolar_yapay():
     magaza = pd.DataFrame({
-        "magaza_id": ["M001", "M002"], "sehir": ["İstanbul", "Ankara"],
-        "bolge": ["Marmara", "İç Anadolu"], "enlem": [41.0, 39.93], "boylam": [29.0, 32.86],
+        "magaza_id": ["M001", "M002", "M003"], "sehir": ["İstanbul", "Ankara", "Antalya"],
+        "bolge": ["Marmara", "İç Anadolu", "Akdeniz"], "enlem": [41.0, 39.93, 36.90],
+        "boylam": [29.0, 32.86, 30.71],
     })
     dugum = dugum_tablosu(magaza, aday_tesis_tablosu())
     return {"dugum": dugum, "mesafe": mesafe_uret(dugum), "aday_tesis": aday_tesis_tablosu()}
@@ -129,6 +131,32 @@ def test_bilinmeyen_tesis_hata(tablolar_yapay):
 def test_gebze_kapaliysa_hata(tablolar_yapay):
     with pytest.raises(ValueError, match="GEBZE"):
         ag_olc_cekirdek(["ANKARA"], tablolar_yapay, gizli_gercek(0))
+
+
+def test_varsayilan_atama_once_gun_sonra_km(tablolar_yapay):
+    """Antalya Izmir'e (yol km) Gebze'den yakindir, ama Izmir aktarmasindan 2 + 2 - 1 = 3
+    gunde, Gebze'den 2 gunde varir: Gebze'de kalir. Ankara deposu Ankara'yi 1 gune indirir."""
+    me = tablolar_yapay["mesafe"].set_index(["kaynak", "hedef"]).km
+    assert me["IZMIR", "M003"] < me["DEPO", "M003"]
+    def ata(acik):
+        return varsayilan_atama(acik, tablolar_yapay["dugum"], tablolar_yapay["mesafe"],
+                                tablolar_yapay["aday_tesis"]).to_dict()
+
+    assert ata(["GEBZE", "IZMIR"]) == {"M001": "GEBZE", "M002": "GEBZE", "M003": "GEBZE"}
+    # Ankara deposu: Ankara 1 gun; Antalya'ya Gebze gibi 2 gun ama daha yakin -> ANKARA
+    assert ata(["GEBZE", "ANKARA"]) == {"M001": "GEBZE", "M002": "ANKARA", "M003": "ANKARA"}
+
+
+def test_gunler_bitisik_olmali(tablolar_yapay):
+    pzt = [pd.Timestamp("2024-03-04"), pd.Timestamp("2024-03-11")]  # yalniz pazartesiler
+    with pytest.raises(ValueError, match="bitisik"):
+        ag_olc_cekirdek(["GEBZE"], tablolar_yapay, gizli_gercek(0), gunler=pzt)
+
+
+def test_gunler_pazartesi_baslamali(tablolar_yapay):
+    with pytest.raises(ValueError, match="pazartesi"):
+        ag_olc_cekirdek(["GEBZE"], tablolar_yapay, gizli_gercek(0),
+                        gunler=pd.date_range("2024-03-05", periods=7))
 
 
 def test_atama_bilinmeyen_magaza_hata(tablolar_yapay):
@@ -172,6 +200,68 @@ def test_tek_depo_lumoda_ile_ayni(ag_lumoda, olcum_lumoda_yol0_kucuk, teslimat_k
 
 
 @pytest.mark.veri
+def test_tam_pencere_gun_sayisi(ag_lumoda, teslimat_kucuk):
+    """Tam pencere 2023-01-02 (pzt) .. 2025-12-29 (pzt): 157 ISO haftasi, son pazartesi
+    dalgasi dahil; D = 7 x 157 = 1099."""
+    assert teslimat_kucuk.tarih.min() == s.PENCERE[0] and teslimat_kucuk.tarih.max() == s.PENCERE[1]
+    hafta = (pd.Timestamp("2025-12-29") - pd.Timestamp("2023-01-02")).days // 7 + 1
+    assert hafta == 157
+    assert ag_lumoda.ozet["gun_sayisi"] == 7 * hafta == 1099
+    z = ag_lumoda.ozet
+    assert z["yillik_tl"] == pytest.approx(z["donem_son_ayak_tl"] * 365 / 1099, rel=1e-12)
+
+
+@pytest.mark.veri
+def test_varsayilan_atama_gebzeden_gec_degil(ag_lumoda, tablolar_ag_kucuk, girdi_kucuk):
+    """Varsayilan atama (hedef gun, sonra km): hicbir magazanin hedef gunu Gebze'ye gore
+    gecikmez; Ankara depo ile Ankara, aktarmalarla Istanbul Gebze'de kalir."""
+    o = ag_olc_cekirdek(["GEBZE", "ANKARA", "IZMIR", "ADANA"], tablolar_ag_kucuk,
+                        gizli_gercek(0), gunler=IKI_HAFTA)
+    j = o.teslimat.merge(ag_lumoda.teslimat[["teslimat_id", "hedef_gun_sayisi"]],
+                         on="teslimat_id", suffixes=("", "_lumoda"))
+    assert len(j) == len(o.teslimat)
+    assert (j.hedef_gun_sayisi <= j.hedef_gun_sayisi_lumoda).all()
+    sehir = girdi_kucuk.magaza.set_index("magaza_id").sehir
+    tes = j.assign(sehir=j.hedef.map(sehir)).groupby("sehir").tesis_id.agg(set)
+    assert tes["Ankara"] == {"ANKARA"} and tes["İstanbul"] == {"GEBZE"}
+    # yalniz Izmir aktarmasi: Istanbul ve Ankara'ya bir gun bile kazandirmaz -> Gebze
+    izm = ag_olc_cekirdek(["GEBZE", "IZMIR"], tablolar_ag_kucuk, gizli_gercek(0), gunler=IKI_HAFTA)
+    assert set(izm.teslimat.tesis_id) == {"GEBZE"}
+
+
+def _rota_anahtari(o):
+    """Sefer + duraklarinin (teslimat_id, pay) dizisi: rota_no'dan bagimsiz kimlik."""
+    d = o.rota.durak.sort_values(["tarih", "rota_no", "sira"])
+    k = d.groupby(["tarih", "rota_no"]).apply(
+        lambda x: "|".join(f"{a}:{b:.6f}" for a, b in zip(x.teslimat_id, x.pay)),
+        include_groups=False).rename("anahtar").reset_index()
+    s = o.rota.sefer.merge(k, on=["tarih", "rota_no"])
+    # ayni anahtarli rotalar (bolunen teslimatin esit paylari) gun icinde sirayla eslenir
+    return s.assign(kez=s.sort_values("rota_no").groupby(["tarih", "anahtar"]).cumcount())
+
+
+@pytest.mark.veri
+def test_aday_tesisin_kendi_filosu(ag_lumoda, ag_ankara):
+    """R15: oz filo yalniz Gebze'nin (DEPO); aday tesisin rotalari kiraliktir ve Gebze'nin
+    rotalarini kiraliga itemez. Ayni bacaklarla Gebze'de kalan rota TL'sini ve kiralik
+    bayragini korur."""
+    a = _rota_anahtari(ag_ankara)
+    l = _rota_anahtari(ag_lumoda)
+    aday = a[a.kaynak == "ANKARA"]
+    assert len(aday) > 0 and aday.kiralik.all()
+    sefer_tl = aday.arac_tipi.map(arac_tipi_tablosu().set_index("arac_tipi").sefer_tl)
+    surucu = aday.arac_tipi.map(arac_tipi_tablosu().set_index("arac_tipi").surucu_saat_tl)
+    km_tl = aday.arac_tipi.map(arac_tipi_tablosu().set_index("arac_tipi").km_tl)
+    np.testing.assert_allclose(aday.tl, sefer_tl * s.KIRALIK_PRIM + aday.km * km_tl
+                               + aday.sure_dk / 60 * surucu)
+    g = a[a.kaynak == "DEPO"].merge(l, on=["tarih", "anahtar", "kez"], suffixes=("", "_l"))
+    assert len(g) == (a.kaynak == "DEPO").sum()  # Gebze'de kalan her rota Lumoda'da da var
+    assert (g.kiralik == g.kiralik_l).all()
+    np.testing.assert_allclose(g.tl.to_numpy(), g.tl_l.to_numpy(), rtol=1e-12)
+    np.testing.assert_allclose(g.km.to_numpy(), g.km_l.to_numpy(), rtol=1e-12)
+
+
+@pytest.mark.veri
 def test_ankara_deposu_ankarayi_kisaltir(ag_lumoda, ag_ankara, tablolar_ag_kucuk, girdi_kucuk):
     sehir = girdi_kucuk.magaza.set_index("magaza_id").sehir
     lum = ag_lumoda.teslimat.assign(sehir=lambda x: x.hedef.map(sehir))
@@ -195,7 +285,10 @@ def test_ankara_deposu_ankarayi_kisaltir(ag_lumoda, ag_ankara, tablolar_ag_kucuk
     # yillik fark == Ankara'nin sabit + acilis/omur + ana hat + el degistirme - son ayak farki
     a = aday_tesis_tablosu().set_index("tesis_id").loc["ANKARA"]
     t = tablolar_ag_kucuk["teslimat"]
-    gun_sayisi = (t.tarih.max() - t.tarih.min()).days + 1
+    # D = 7 x olculen gunlerin kapsadigi ISO haftasi (R13)
+    pzt_bas = t.tarih.min() - pd.Timedelta(t.tarih.min().weekday(), unit="D")
+    pzt_son = t.tarih.max() - pd.Timedelta(t.tarih.max().weekday(), unit="D")
+    gun_sayisi = 7 * ((pzt_son - pzt_bas).days // 7 + 1)
     assert ag_ankara.ozet["gun_sayisi"] == gun_sayisi
     yil = 365 / gun_sayisi
     ank_t = t[t.teslimat_id.isin(ank.teslimat_id[ank.tesis_id == "ANKARA"])]
