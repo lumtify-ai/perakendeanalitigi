@@ -36,8 +36,11 @@ Lumoda koşusunun yayımlanan biçimi (`simulasyon.yayimlanan`; `cikti/yayimlana
   `talep` alanı değiştirilmiş kopyasıdır (`dataclasses.replace`; adaylar, geçmiş ve marj pay ve talepten bağımsız).
   Gizli girdi yalnız `hakem`'den gelir; `model`'in `Girdi.talep`'i None'dır (test).
 - **Karar kaydı** (`cikti/kararlar/<ad>.json`, `<ad>_degerle.parquet`): çarpan haritası, kesilenler, `degerle`
-  özeti, modelin payı, kaynak kimliği ve karar kodu özeti (`karar_kodu`: karar modüllerinin ve `hakem`'in dosyaları,
-  bu modülün karar yöntemlerinin kaynağı). Kaynak kimliği ve karar kodu tutarsa karar yeniden hesaplanmaz.
+  özeti, modelin payı, kaynak kimliği, yolun Lumoda anahtarı ve karar kodu özeti (`karar_kodu`: karar modüllerinin
+  ve `hakem`'in dosyaları, bu modülün karar yöntemlerinin kaynağı). Üçü de tutarsa karar yeniden hesaplanmaz.
+  Lumoda anahtarı ayrıca gerekir: TAM yol 0'da kaynak kimliği yayımlanan v4'ün parmak izidir, ama `kahin_talep`'in
+  talebi yolun Lumoda koşusundan gelir; simülasyon kodu değişip Lumoda yeni anahtar alırsa eski kâhin kararı bayat
+  sayılmalı (yoksa eski çarpan yeni Lumoda'ya karşı koşulup ölçülürdü). Anahtar `simulasyon.hazirla`'dan, koşmadan.
 
 **Hiç kesmeyen kol** (Ruling R13, R19, R20). Çarpanı boş kol (`model`, `kahin_pay`, `kahin_talep`; gerçek veride
 beklenen bulgu) Lumoda'nın
@@ -278,6 +281,11 @@ class Yol:
         return simulasyon.hazirla(self.lumoda_adi, yol=self.yol, carpan=None, parametreler={}, olcek=self.ortam.olcek)
 
     @functools.cached_property
+    def lumoda_anahtari(self) -> str:
+        """Yolun Lumoda koşusunun anahtarı (koşmadan; karar kaydının kimliğinde)."""
+        return self.lumoda_hazirligi().anahtar
+
+    @functools.cached_property
     def lumoda(self):
         """Yolun Lumoda koşusu (önbellekten ya da koşulur; tembel kayıt)."""
         k = simulasyon.kos(self.lumoda_adi, yol=self.yol, carpan=None, parametreler={}, onbellek=self.ortam.onbellek,
@@ -376,9 +384,11 @@ class Yol:
         return self.ortam.kararlar / f"{ks.ad}.json"
 
     def kayitli_karar(self, ks: Kosum) -> dict | None:
-        """Güncel karar kaydı (kaynak kimliği ve karar kodu tutuyorsa) ya da None."""
+        """Güncel karar kaydı (karar kodu, kaynak kimliği ve yolun Lumoda anahtarı tutuyorsa; modül notu) ya da None.
+        Lumoda anahtarı olmayan eski kayıt bayattır."""
         k = al_oyun.json_oku(self.karar_yolu(ks))
-        if k.get("karar_kodu") == karar_kodu() and k.get("kaynak_kimligi") == self.kaynak_kimligi:
+        if (k.get("karar_kodu") == karar_kodu() and k.get("kaynak_kimligi") == self.kaynak_kimligi
+                and k.get("lumoda_anahtar") == self.lumoda_anahtari):
             return k
         return None
 
@@ -403,7 +413,8 @@ class Yol:
                                olcek=self.ortam.olcek) if c else self.lumoda_hazirligi()
         kayit = {
             "ad": ks.ad, "yol": ks.yol, "kol": ks.kol, "sezon": ks.sezon, "derinlik": ks.derinlik,
-            "etiket": ks.etiket, "kaynak_kimligi": self.kaynak_kimligi, "karar_kodu": karar_kodu(),
+            "etiket": ks.etiket, "kaynak_kimligi": self.kaynak_kimligi, "lumoda_anahtar": self.lumoda_anahtari,
+            "karar_kodu": karar_kodu(),
             "karar_sn": round(time.perf_counter() - t0, 1),
             "carpan": c, "kesilen": sorted(o for o, v in c.items() if v == 0.0),
             "lumoda_ile_ayni": not c, "anahtar": h.anahtar,

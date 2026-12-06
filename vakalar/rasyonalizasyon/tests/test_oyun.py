@@ -6,6 +6,7 @@ dünyadır).
 """
 
 import json
+import shutil
 
 import duckdb
 import pandas as pd
@@ -155,18 +156,44 @@ def test_yol0_olcumu(yol0_olculdu, ortam):
     assert {s["ad"] for s in satirlar} >= adlar
 
 
-def test_olc_kosmaz(yol0_olculdu, ortam):
-    """`olc` önbellekte olmayan koşuyu koşmaz: hata verir, önbelleğe dizin eklemez."""
+def test_olc_kosmaz(yol0_olculdu, ortam, tmp_path):
+    """`olc` önbellekte olmayan koşuyu koşmaz: hata verir, önbelleğe dizin eklemez. Oturumun önbelleği ve çıktısı
+    bozulmasın diye kopyalarında."""
+    ortam = oyun.Ortam(olcek=ortam.olcek, onbellek=shutil.copytree(ortam.onbellek, tmp_path / "kosular"),
+                       cikti=shutil.copytree(ortam.cikti, tmp_path / "cikti"))
+    oyun.olc(ortam, yol=0, bloklar=("yol0",))                    # kopyada her şey yerinde: ölçer
     dizinler = sorted(p.name for p in ortam.onbellek.iterdir())
     with pytest.raises(LookupError, match="kural_d05_AW24"):
         oyun.olc(ortam, yol=0)                                     # derinlik bloğu koşulmadı: karar kaydı yok
     kural_ss = [p for p in ortam.onbellek.iterdir() if p.name.startswith("kural_SS25_")]
     assert len(kural_ss) == 1
-    import shutil
     shutil.rmtree(kural_ss[0])
     with pytest.raises(LookupError, match="kural_SS25"):
         oyun.olc(ortam, yol=0, bloklar=("yol0",), zorla=True)
     assert sorted(p.name for p in ortam.onbellek.iterdir()) == sorted(set(dizinler) - {kural_ss[0].name})
+
+
+def test_kahin_karari_lumoda_anahtarina_bagli(Y0, ortam):
+    """Karar kaydı yolun Lumoda anahtarına bağlıdır: TAM yol 0'da kaynak kimliği v4 dosyasınındır, ama `kahin_talep`'in
+    talebi Lumoda koşusundan gelir. Lumoda yeni anahtar alırsa (kaynak kimliği aynı kalsa da) kayıt bayattır; anahtarı
+    olmayan eski kayıt da."""
+    ks = oyun.Kosum(0, "AW24", "kahin_talep")
+    k = Y0.karar(ks)
+    assert k["lumoda_anahtar"] == Y0.lumoda_anahtari == Y0.lumoda.meta["anahtar"]
+    assert Y0.kayitli_karar(ks) == k
+    Y = oyun.Yol(0, ortam)
+    Y.__dict__["kaynak_kimligi"] = Y0.kaynak_kimligi            # TAM yol 0 gibi: kaynak Lumoda'dan bağımsız
+    assert Y.kayitli_karar(ks) == k
+    Y.__dict__["lumoda_anahtari"] = "0" * 64                     # simülasyon kodu değişti: Lumoda'nın yeni anahtarı
+    assert Y.kayitli_karar(ks) is None
+    eski = {a: v for a, v in k.items() if a != "lumoda_anahtar"}
+    yol = Y0.karar_yolu(ks)
+    yedek = yol.read_text(encoding="utf-8")
+    try:
+        yol.write_text(json.dumps(eski, ensure_ascii=False), encoding="utf-8")
+        assert Y0.kayitli_karar(ks) is None                      # Lumoda anahtarsız eski kayıt bayat
+    finally:
+        yol.write_text(yedek, encoding="utf-8")
 
 
 def test_r19_durur(ortam, monkeypatch):
