@@ -653,6 +653,65 @@ describe('Yaşam Eğrisi dizisi', () => {
   })
 })
 
+describe('Koleksiyonu Daraltmak dizisi', () => {
+  const KOK = 'koleksiyon/sku-rasyonalizasyonu/'
+  // Yazı dosyaları geldikçe (Görev 11) aşağıdaki 'yazılar' beklentisi kendiliğinden aktif olur; köprü sayfasının
+  // BEKLENEN_KOPRU_SAYFALARI'na eklenmesi Görev 12'dedir (R-PF4).
+  const ICERIK = join(__dirname, '..', 'src', 'content')
+
+  it('alan ve dizi kapağı üretilir, alan kapağı diziyi listeler', () => {
+    const alan = oku('koleksiyon/index.html')
+    expect(alan).toContain(`href="/${KOK}"`)
+    expect(alan).toContain('Koleksiyon geliştirme')
+    const kapak = oku(KOK + 'index.html')
+    expect(kapak).toContain('Koleksiyonu Daraltmak')
+  })
+
+  it('dizi frontmatter kaydı harita kimliğine bağlı', () => {
+    const dizi = diziler().find((d) => d.alan === 'koleksiyon' && d.dizi === 'sku-rasyonalizasyonu')
+    expect(dizi).toBeDefined()
+    const veri = matter(
+      readFileSync(join(ICERIK, 'dizi', 'koleksiyon', 'sku-rasyonalizasyonu.md'), 'utf-8'),
+    ).data
+    expect(veri.baslik).toBe('Koleksiyonu Daraltmak')
+    expect(veri.algoritmalar).toEqual(['sku-rasyonalizasyonu'])
+    expect(algoritmaBul('sku-rasyonalizasyonu')?.asama.slug).toBe('koleksiyon')
+  })
+
+  it('sayfa metninde yıl, takvim tarihi ve sezon kodu yok', () => {
+    for (const yol of [
+      join('alan', 'koleksiyon.md'),
+      join('dizi', 'koleksiyon', 'sku-rasyonalizasyonu.md'),
+    ]) {
+      const metin = readFileSync(join(ICERIK, yol), 'utf-8')
+      expect(metin, yol).not.toMatch(/(?:AW|SS)\d{2}/)
+      expect(metin, yol).not.toMatch(/(?:19|20)\d{2}/)
+    }
+  })
+
+  it('sözlük bağları: ikame, kanibalizasyon, option ve sku diziye bakar', () => {
+    // Kendi sayfası olan maddeler (sayfa: true) dizin sayfasında yalnız kısa
+    // tanımla durur; gövde ve bağlar /sozluk/<madde>/ sayfasındadır.
+    const sozluk = oku('sozluk/index.html')
+    const bas = sozluk.indexOf('id="ikame"')
+    expect(bas).toBeGreaterThan(-1)
+    expect(sozluk.slice(bas, sozluk.indexOf('</section>', bas))).toContain(`href="/${KOK}"`)
+    for (const id of ['kanibalizasyon', 'option', 'sku']) {
+      expect(oku(`sozluk/${id}/index.html`), id).toContain(`href="/${KOK}"`)
+    }
+  })
+
+  it('yazılar: dosyalar geldiyse altısı sırayla listelenir', () => {
+    const dosyalar = existsSync(join(YAZI_KOKU, 'koleksiyon', 'sku-rasyonalizasyonu'))
+      ? readdirSync(join(YAZI_KOKU, 'koleksiyon', 'sku-rasyonalizasyonu')).filter((a) => a.endsWith('.mdx'))
+      : []
+    if (dosyalar.length === 0) return // Görev 11 yazıları ekleyince aktif olur
+    const html = oku(KOK + 'index.html')
+    for (const ad of dosyalar) expect(html).toContain(ad.replace(/\.mdx$/, ''))
+    expect(dosyalar.length).toBe(6)
+  })
+})
+
 describe('dizi sayfası', () => {
   it('altı yazıyı sırayla listeler', () => {
     const html = oku('transfer/blok-transfer/index.html')

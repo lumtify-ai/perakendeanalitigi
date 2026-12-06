@@ -63,3 +63,7 @@ ya da model düzeyinde karar verir ve ikisini birbirine karıştırmaz.
 SKU sayısı bir maliyettir de. Her yeni renk ve beden, depoda bir göz,
 mağazada bir askı ve raporda bir satır daha demektir. Koleksiyon genişledikçe
 her SKU'nun derinliği azalır ve kırık beden ihtimali artar.
+
+SKU rasyonalizasyonu, adına rağmen çoğu zaman option düzeyinde yapılır:
+koleksiyondan bir bedeni değil, bir rengi çıkarırız. [Koleksiyonu
+Daraltmak](/koleksiyon/sku-rasyonalizasyonu/) dizisi bu kararın sonuçlarını ölçer.

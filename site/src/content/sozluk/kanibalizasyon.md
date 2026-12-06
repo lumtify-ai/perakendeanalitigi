@@ -68,3 +68,8 @@ satıştan küçüktür.
 Range plan aşamasında aynı soru koleksiyonun genişliğini belirler: kaç
 option'ın birbirinin satışını yemeden yan yana durabileceği. Bunun cevabı
 kategoriye göre değişir ve geçmiş sezonların satışından okunmalıdır.
+
+Koleksiyondan option çıkarmak kanibalizasyonun tersine bakar: yerini alan
+yeni bir ürün yok, ama çıkan option'ın satışı komşusuna geçebilir.
+[Koleksiyonu Daraltmak](/koleksiyon/sku-rasyonalizasyonu/) dizisi, kesmenin
+neyi kazandırıp neyi kaybettirdiğini bu açıdan ölçer.

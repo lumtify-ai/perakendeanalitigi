@@ -16,3 +16,7 @@ ayırt edilemez.
 
 Yaşam eğrisini satıştan kestirirken ikame de hesaba girer: yan ürün bir
 ürünün boş haftasında onun satışını kısmen üstlenir (bkz. yaşam eğrisi).
+
+Bir option koleksiyondan çıkarılınca satışının ne kadarının komşu option'a
+geçeceği de ikame oranına bağlıdır. [Koleksiyonu
+Daraltmak](/koleksiyon/sku-rasyonalizasyonu/) dizisi bu soruyu sorar.

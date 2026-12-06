@@ -68,3 +68,7 @@ derinlik demektir. Bu dengenin kendisi bir planlama kararıdır.
 Sahada option için "renk" ya da "model-renk" de denir. İngiltere'deki
 perakendeciler style-colour ya da option der. Bu sitede her yerde option
 kullanılır.
+
+Koleksiyondan çıkarılan, yani rasyonalize edilen birim de çoğu zaman option'dır;
+bir option'ı çıkarmanın satışa etkisi [Koleksiyonu
+Daraltmak](/koleksiyon/sku-rasyonalizasyonu/) dizisinde ölçülür.
