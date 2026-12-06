@@ -14,6 +14,9 @@ from perakende_veri.lojistik.toplama import (
 )
 
 BIR_GUN = np.timedelta64(1, "D")
+# sentetik dunyalarin yerlesimi: tek aralik (goz dogrulamasinda kayan satir istisnasi yok)
+TEK_ARALIK = pd.DataFrame({"urun_id": ["-"], "gecerli_bas": [s.PENCERE[0]],
+                           "gecerli_bit": [s.PENCERE[1]], "lokasyon_id": ["-"]})
 PENCERE_GUNLERI = pd.date_range("2024-03-04", "2024-03-17")  # iki hafta, iki pazartesi
 
 
@@ -491,7 +494,8 @@ def _ornek_tablolar(lokasyon):
                             "kisi": [2] * 7 + [1] * 7})
     toplayici = pd.DataFrame({"toplayici_id": ["P0", "P1", "P2"], "toplayici_no": [0, 1, 2]})
     tablolar = {"toplama_emri": emir, "toplama_satiri": satir, "depo_lokasyon": lokasyon,
-                "urun_fizik": fizik, "toplayici": toplayici, "vardiya": vardiya}
+                "urun_fizik": fizik, "toplayici": toplayici, "vardiya": vardiya,
+                "yerlesim": TEK_ARALIK}
     return gun, tablolar
 
 
@@ -591,6 +595,7 @@ def test_sonraki_zincir_onceki_zincirin_turunu_kapsar(lokasyon):
         "toplayici": pd.DataFrame({"toplayici_id": ["P0", "P1"], "toplayici_no": [0, 1]}),
         "vardiya": pd.DataFrame({"haftanin_gunu": range(7), "vardiya": "sabah", "bas_dk": 360,
                                  "bit_dk": 840, "kisi": 2}),
+        "yerlesim": TEK_ARALIK,
     }
     plan = satir.assign(tarih=gun, tur_no=[0, 1, 2], sira=1, zincir=satir.emir_id)
     g = gizli_gercek(0)
@@ -647,6 +652,7 @@ def _iki_vardiya_tek_kisi(lokasyon, n_emir=2, dusme=1000):
                                  "vardiya": ["sabah"] * 7 + ["aksam"] * 7,
                                  "bas_dk": [360] * 7 + [840] * 7,
                                  "bit_dk": [840] * 7 + [1320] * 7, "kisi": 1}),
+        "yerlesim": TEK_ARALIK,
     }
     plan = pd.DataFrame({"tarih": gun, "tur_no": range(n_emir), "sira": 1, "emir_id": ids,
                          "urun_id": urun, "adet": 1, "lokasyon_id": tb["toplama_satiri"].lokasyon_id})
@@ -739,7 +745,7 @@ def test_lumoda_tam_kesim_ve_hiz(girdi_tam, fizik_tam, teslimat_tam, teslimat_sa
     p = lumoda_toplama_plani(e, st, lokasyon, fizik_tam)
     tb = {"toplama_emri": e, "toplama_satiri": st, "depo_lokasyon": lokasyon,
           "urun_fizik": fizik_tam, "toplayici": toplama.toplayici_tablosu(),
-          "vardiya": toplama.vardiya_tablosu()}
+          "vardiya": toplama.vardiya_tablosu(), "yerlesim": yer}
     oz = toplama_olc_cekirdek(p, tb, gizli_gercek(0)).ozet
     assert oz["kesim_kacirma_magaza"] <= 0.05
     assert oz["kesim_kacirma_online"] <= 0.10
