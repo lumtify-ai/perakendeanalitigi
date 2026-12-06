@@ -57,6 +57,15 @@ describe('demoDegeri', () => {
     expect(demoDegeri('kirik_beden_farki', 1234.4)).toBe('1.234')
   })
 
+  it('koleksiyonu daraltmak ölçütlerini raporun basamağıyla basar', () => {
+    // Rapor alt kategorinin katkı farkını milyon TL iki ondalıkla (DEMO tablosu),
+    // adetleri tam sayı basar; yuvarlanınca sıfır eksi görünmez.
+    expect(demoDegeri('alt_katki_farki_mtl', -1.5)).toBe('-1,50')
+    expect(demoDegeri('alt_katki_farki_mtl', 0)).toBe('0,00')
+    expect(demoDegeri('alt_katki_farki_mtl', -0.001)).toBe('0,00')
+    expect(demoDegeri('kesilen_plan_adet', 4800)).toBe('4.800')
+  })
+
   it('Demo.astro kırıklık transferi ölçütlerine etiket verir', () => {
     // Etiket eksikse okuyucu 'net_fark_mtl' gibi ham anahtarı görürdü.
     const kaynak = readFileSync(

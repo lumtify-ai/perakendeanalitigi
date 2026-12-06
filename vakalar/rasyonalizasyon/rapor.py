@@ -3,7 +3,7 @@
     cd vakalar/rasyonalizasyon
     PYTHONIOENCODING=utf-8 .venv/Scripts/python -m rasyonalizasyon.oyun izgara --blok yol0 --blok yollar --blok derinlik --olc
     PYTHONIOENCODING=utf-8 .venv/Scripts/python analiz.py                     # cikti/analiz.json (koşusuz)
-    PYTHONIOENCODING=utf-8 .venv/Scripts/python -m rasyonalizasyon.hikaye     # cikti/hikaye.json (Görev 9)
+    PYTHONIOENCODING=utf-8 .venv/Scripts/python senaryolar.py                 # cikti/hikaye.json + site demo dosyası (Görev 9)
     PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py > cikti/rapor.txt
     PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py --taslak            # eksik ya da eski girdiyle biçim denetimi
     PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py --kucuk             # cikti/kucuk/ (geliştirme)
@@ -27,7 +27,10 @@ Bölümler (`BOLUMLER`, bu sırayla; plan Görev 8, spec §4, §5, §8):
     TEŞHİS       kesen koşular: kesilenlerin talebi, ikameyle geçen, kalıcı kayıp, MOQ fazlası, kalan alış, markdown TL,
                  bulunabilirlik, istenen ↔ verilen ek ilk alım (Ruling R3)
     DERİNLİK     `kural` %5 / %10 / %20 (MANŞET biçiminde; ayrıştırma)
-    SAHNE, DEMO  hikâye sahnesi ve demo (`cikti/hikaye.json`; Görev 9 doldurur)
+    SAHNE        hikâyenin iki option'ı (kural keser, model taşır; biri komşuya geçer, biri kaybolur; Ruling R24) ve
+                 sezon başına aday listesi; havuz kural koşusunun teşhisiyle denetlenir (`cikti/hikaye.json`)
+    DEMO         demo alt kategorisinin kol × sezon kartları (`demo_kartlari`; `senaryolar.py` site dosyasına taşır;
+                 Ruling R25)
     SINIRLAR     ölçümün varsayımları (R16, R17, modelin bilinen eğilimleri, spec §8 hedef dışı); "geçiş kestirimi düşük"
                  iddiası yalnız GEÇİŞ ölçümü tutarsa, dayanağıyla basılır (`gecis_dayanagi`; tutmazsa `Eksik`)
     KORUNUM      koşuların sözleşmeleri, toplamlar, tazelik
@@ -39,7 +42,8 @@ koduyla ya da yolunun bugünkü Lumoda koşusuyla değil, karar kaydı (`cikti/k
 aynı değil; kaydın anahtarı bugünkü kodun, verinin ve sürümlerin anahtarı değil (`simulasyon.hazirla`, koşmadan);
 koşu önbellekte yok; `gecerli` ya da bir korunum False; `durdur` boş değil; bir yolun kaydı ya da geçiş hatası
 yok; `analiz.json` bugünkü kodla ya da bu oyun.json'un koşularından değil; `hikaye.json` yok (Ruling R-PF3) ya da
-`lumoda_anahtar`'ı yok ya da yol 0 Lumoda koşusununki değil (Ruling R21). Kesin kipte de `Eksik`: TAM ölçekte aday
+`lumoda_anahtar`'ı yok ya da yol 0 Lumoda koşusununki değil (Ruling R21), bugünkü `hikaye` koduyla yazılmamış ya da
+okuduğu bir koşunun anahtarı oyun.json'dakinden farklı. Kesin kipte de `Eksik`: TAM ölçekte aday
 sayısı 210 değil; kesen bir koşunun `artis`'i yok; basılan "önde" sayısı ham farklardan sayılandan ayrı (bir fark
 0,00'a yuvarlanıyor); bir bölümde alan eksik (KeyError/TypeError).
 `--taslak` eski kayıtları kullanır, eksik girdiye dayanan bölümleri "[eksik: …]" diye geçer ve sonda listeler
@@ -67,6 +71,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import analiz
+from rasyonalizasyon import hikaye as hikaye_modulu
 from rasyonalizasyon import kaynak, oyun, sabitler, simulasyon
 
 KOK = Path(__file__).resolve().parent
@@ -342,7 +347,7 @@ class Veri:
 
 def hazirla(*, kucuk: bool = False, taslak: bool = False, cikti: Path | None = None, onbellek: Path | None = None,
             olcum_kodu: str | None = None, karar_kodu: str | None = None, analiz_kodu: str | None = None,
-            anahtar=None) -> Veri:
+            hikaye_kodu: str | None = None, anahtar=None) -> Veri:
     """Girdileri okur ve tazeliklerini denetler (modül notu). Kesin kipte eksik ya da eski girdi `Eksik`; taslakta
     `Veri.eksik`'e yazılır. `oyun.json` her iki kipte de gerekir. Testler kodları ve `anahtar`'ı verir."""
     olcek = "kucuk" if kucuk else "tam"
@@ -396,6 +401,14 @@ def hazirla(*, kucuk: bool = False, taslak: bool = False, cikti: Path | None = N
         sorun.append("hikaye.json lumoda_anahtar yok (Ruling R21)")
     elif h["lumoda_anahtar"] != (kosular.get(lumoda_adi(0)) or {}).get("anahtar"):
         sorun.append("hikaye.json bu oyun.json'un yol 0 Lumoda koşusundan değil (Ruling R21)")
+    else:
+        if h.get("kod") != (hikaye_modulu.kod_ozeti() if hikaye_kodu is None else hikaye_kodu):
+            sorun.append("hikaye.json bugünkü kodla yazılmamış (python -m rasyonalizasyon.hikaye)")
+        if not h.get("kosu_anahtarlari"):
+            sorun.append("hikaye.json kosu_anahtarlari yok")
+        for ad, an in (h.get("kosu_anahtarlari") or {}).items():
+            if (kosular.get(ad) or {}).get("anahtar") != an:
+                sorun.append(f"hikaye.json {ad} bu oyun.json'un koşusundan değil (python -m rasyonalizasyon.hikaye)")
     if kucuk:
         sorun.append("KÜÇÜK ölçek: geliştirme çıktısı")
     if sorun and not (taslak or kucuk):
@@ -886,31 +899,153 @@ def teshis_bolumu(v: Veri, ek: list) -> None:
 # ---------------------------------------------------------------------------
 
 
-def _duz(d, girinti: str = "  ") -> None:
-    for a, x in d.items():
-        if isinstance(x, dict):
-            print(f"{girinti}{a}:")
-            _duz(x, girinti + "  ")
-        elif isinstance(x, bool) or isinstance(x, str) or x is None:
-            print(f"{girinti}{a}: {x}")
-        elif isinstance(x, (int, float)):
-            print(f"{girinti}{a}: {s(x, 0 if float(x).is_integer() else 2)}")
-        else:
-            print(f"{girinti}{a}: {x}")
+ROL_ADLARI = {"gecen": "komşuya geçen", "kaybolan": "kaybolan"}
+
+
+def _kural_kaydi(v: Veri, z: str) -> tuple[dict, set, set]:
+    """(kural kaydı, kural'ın kestikleri, model'in kestikleri), yol 0."""
+    r = R(v, 0, "kural", z)
+    return r, set(r["kesilen"]), set(R(v, 0, "model", z)["kesilen"])
+
+
+def _aday_denetimi(v: Veri, z: str, r: dict, pay_h: float, ek: list) -> None:
+    """Bir aday satırının sözleşmesi (hikaye.py modül notu): dengeler, ders süzgeci, yön, kural keser model taşır."""
+    _, kural_kes, model_kes = _kural_kaydi(v, z)
+    o = r["option_id"]
+    pay = bolum(r["ikameyle_gecen"], r["kesilince_talep"])
+    ek.append((f"SAHNE {z} {o}: kesilince talep = geçen + kaybolan",
+               r["kesilince_talep"] == r["ikameyle_gecen"] + r["kalici_kayip"]))
+    ek.append((f"SAHNE {z} {o}: kural kesti, model taşıdı", o in kural_kes and o not in model_kes and r["model_tasir"]))
+    ek.append((f"SAHNE {z} {o}: ders (talep > plan, katkı farkı < 0)",
+               r["gercek_talep"] > r["plan_adet"] and r["katki_farki"] < 0))
+    ek.append((f"SAHNE {z} {o}: ikame değeri = geçen × komşu birim brüt kâr; katkı farkı = ikame − Lumoda katkısı",
+               _yakin(r["ikame_degeri"], r["ikameyle_gecen"] * r["komsu_marj"])
+               and _yakin(r["katki_farki"], r["ikame_degeri"] - r["lumoda_katki"])))
+    ek.append((f"SAHNE {z} {o}: yön ({r['yon']}) ikame payının havuza göre yeri",
+               pay is not None and (pay > pay_h if r["yon"] == "gecen" else pay < pay_h)))
+
+
+def _aday_tablosu(satirlar: list[dict]) -> None:
+    _tablo(["yön", "sıra", "option", "alt kategori", "segment", "plan", "talep", "talep ÷ plan", "ikame payı",
+            "katkı farkı (TL)"],
+           [[ROL_ADLARI[r["yon"]], str(r["sira"]), r["option_id"], r["alt_kategori"], r["fiyat_segmenti"],
+             s(r["plan_adet"]), s(r["gercek_talep"]), s(bolum(r["gercek_talep"], r["plan_adet"]), 2),
+             yd(100 * bolum(r["ikameyle_gecen"], r["kesilince_talep"]), 2),
+             isaretli(fark(r["lumoda_katki"], r["ikame_degeri"], 0))] for r in satirlar])
 
 
 def sahne_bolumu(v: Veri, ek: list) -> None:
     h = H(v)
-    if "sahne" not in h:
-        raise Eksik("hikaye.json sahne")
-    _duz(h["sahne"])
+    sz, ad = h["sahne"], h["adaylar"]
+    z = sz["sezon"]
+    print("Sahne (Ruling R24; rasyonalizasyon/hikaye.py): yol 0 (yayımlanan veri). Havuz: kural'ın kestiği option'lar "
+          "(model hepsini taşır, R13). Ders süzgeci: talep (Lumoda dünyasında, pencere) > plan adedi ve option hesabıyla "
+          "katkı farkı < 0. Yön: ikame payı (komşuya geçen ÷ kesilince talep) havuzunkinden büyükse komşuya geçen, "
+          "küçükse kaybolan; sahne iki yönün başıdır.")
+    print("Option hesabı (ölçüm değil; manşet her zaman koşunun ölçülen farkı): katkı farkı = ikame değeri − Lumoda "
+          "katkısı; Lumoda katkısı = option'ın spec §5 katkısı Lumoda dünyasında; ikame değeri = komşuya geçen × komşu "
+          "grubun birim brüt kârı (aynı alt kategori ve fiyat segmenti, kesilmeyen option'lar, kural dünyası).")
+    havuz_z = ad[z]["havuz"]
+    pay_h = bolum(havuz_z["ikameyle_gecen"], havuz_z["kesilince_talep"])
+    alt(f"sahne · {SEZON_ADLARI[z]} [{z}]: iki option yan yana (havuzun ikame payı {yd(100 * pay_h, 2)})")
+    ikisi = [("gecen", sz["gecen"]), ("kaybolan", sz["kaybolan"])]
+    _tablo(["rol", "option", "ad", "alt kategori", "segment", "plan", "talep", "talep ÷ plan", "kesilince talep",
+            "komşuya geçen", "kaybolan", "ikame payı"],
+           [[ROL_ADLARI[rol], r["option_id"], r["ad"], r["alt_kategori"], r["fiyat_segmenti"], s(r["plan_adet"]),
+             s(r["gercek_talep"]), s(bolum(r["gercek_talep"], r["plan_adet"]), 2), s(r["kesilince_talep"]),
+             s(r["ikameyle_gecen"]), s(r["kalici_kayip"]), yd(100 * bolum(r["ikameyle_gecen"], r["kesilince_talep"]), 2)]
+            for rol, r in ikisi])
+    _tablo(["rol", "option", "Lumoda katkısı (TL)", "komşu option", "komşu satış (adet)", "komşu birim brüt kâr (TL)",
+            "ikame değeri (TL)", "katkı farkı (TL)"],
+           [[ROL_ADLARI[rol], r["option_id"], s(r["lumoda_katki"]), s(r["komsu_option"]), s(r["komsu_adet"]),
+             s(r["komsu_marj"], 2), s(r["ikame_degeri"]), isaretli(fark(r["lumoda_katki"], r["ikame_degeri"], 0))]
+            for rol, r in ikisi])
+    for rol, r in ikisi:
+        bas = next((x for x in ad[z]["satirlar"] if x["yon"] == rol and x["sira"] == 1), None)
+        ek.append((f"SAHNE: {ROL_ADLARI[rol]} option aday listesinin başı", bas == r and r["yon"] == rol))
+    for zz in SEZONLAR:
+        a = ad.get(zz)
+        if a is None:
+            raise Eksik(f"hikaye.json adaylar {zz}")
+        hv = a["havuz"]
+        kr, kural_kes, model_kes = _kural_kaydi(v, zz)
+        t = kr["teshis"]
+        alt(f"adaylar · {SEZON_ADLARI[zz]} [{zz}], yön başına en çok {s(hikaye_modulu.ADAY_SAYISI)}")
+        print(f"  kural {s(hv['kesilen'])} option kesti, model bunların {s(hv['model_tasidi'])}'ini taşıdı; dersi taşıyan "
+              f"{s(hv['ders_tasiyan'])}. Kesilenlerin plan adedi {s(hv['plan_adet'])}, Lumoda dünyasında talebi "
+              f"{s(hv['gercek_talep'])} (÷ plan {s(bolum(hv['gercek_talep'], hv['plan_adet']), 2)}); kesilince talebi "
+              f"{s(hv['kesilince_talep'])} = komşuya geçen {s(hv['ikameyle_gecen'])} + kaybolan {s(hv['kalici_kayip'])} "
+              f"(ikame payı {yd(100 * bolum(hv['ikameyle_gecen'], hv['kesilince_talep']), 2)})")
+        print(f"  option hesaplarının toplamı {isaretli(hv['katki_farki'])} TL; koşunun ölçülen katkı farkı "
+              f"{isaretli(a['olculen_katki_farki'])} TL (aradaki {isaretli(fark(hv['katki_farki'], a['olculen_katki_farki'], 0))} "
+              "TL option hesabının görmediği etkilerdir, option'lara bölünmez)")
+        _aday_tablosu(a["satirlar"])
+        ek.append((f"SAHNE {zz}: havuz = kural koşusunun teşhisi (sayı, plan, talep, geçen, kayıp)",
+                   hv["kesilen"] == t["kesilen_sayi"] == len(kural_kes) and hv["plan_adet"] == t["kesilen_plan_adet"]
+                   and hv["gercek_talep"] == t["kesilen_gercek_talep_lumoda"]
+                   and hv["kesilince_talep"] == t["kesilen_gercek_talep"] and hv["ikameyle_gecen"] == t["ikameyle_gecen"]
+                   and hv["kalici_kayip"] == t["kalici_kayip"]))
+        ek.append((f"SAHNE {zz}: model'in taşıdığı = kural'ın kestikleri − model'in kestikleri",
+                   hv["model_tasidi"] == len(kural_kes - model_kes)))
+        ek.append((f"SAHNE {zz}: ölçülen fark = koşunun katki_fark'ı", _yakin(a["olculen_katki_farki"], kr["katki_fark"])))
+        pay_zz = bolum(hv["ikameyle_gecen"], hv["kesilince_talep"])
+        for r in a["satirlar"]:
+            _aday_denetimi(v, zz, r, pay_zz, ek)
+
+
+DEMO_KARTLARI = {"kesilen_option": 0, "tasinan_option": 0, "kesilen_plan_adet": 0, "kesilen_talep_adet": 0,
+                 "komsuya_gecen_adet": 0, "kaybolan_talep_adet": 0, "alt_katki_farki_mtl": 2}
+DEMO_BASLIKLARI = ["kesilen", "taşınan", "kesilenlerin planı", "kesilenlerin talebi", "komşuya geçen", "kaybolan",
+                   "alt kategori farkı (M TL)"]
+
+
+def demo_kartlari(h: dict) -> dict:
+    """Demo kartları (kol, sezon) başına (`DEMO_KARTLARI`; `senaryolar.py` aynı değerleri site dosyasına taşır): sayılar
+    hikaye.json'un ham ölçümünden, fark M TL iki ondalıklı basılan iki katkıdan (`fark`)."""
+    d = h["demo"]
+    out = {}
+    for z in SEZONLAR:
+        sz = d["sezonlar"][z]
+        for kol in d["kollar"]:
+            x = sz["kollar"][kol]
+            out[(kol, z)] = {
+                "kesilen_option": len(x["kesilen"]), "tasinan_option": len(sz["optionlar"]) - len(x["kesilen"]),
+                "kesilen_plan_adet": int(x["kesilen_plan_adet"]), "kesilen_talep_adet": int(x["kesilen_talep"]),
+                "komsuya_gecen_adet": int(x["ikameyle_gecen"]), "kaybolan_talep_adet": int(x["kalici_kayip"]),
+                "alt_katki_farki_mtl": fark(mtl(sz["alt_katki_lumoda"]), mtl(x["alt_katki"]), 2) + 0.0}
+    return out
 
 
 def demo_bolumu(v: Veri, ek: list) -> None:
     h = H(v)
-    if "demo" not in h:
-        raise Eksik("hikaye.json demo")
-    _duz(h["demo"])
+    d = h["demo"]
+    ak = d["alt_kategori"]
+    print(f"Demo (Ruling R25): {ak} option'ları (sahnenin kaybolan option'ının alt kategorisi), yol 0, kol × sezon. "
+          "Kartlar site dosyasına (`senaryolar.py`) bu tablodan taşınır (rapor.demo_kartlari). Kesilenlerin talebi kol "
+          "dünyasındadır (= komşuya geçen + kaybolan). Alt kategori katkısı: spec §5 katkısının alt kategoriye düşeni "
+          "(bütün line'lar ve sezonlar; ikame alt kategori içinde kalır); fark = kol − Lumoda, basılan iki ondalıklı "
+          "katkılardan.")
+    kartlar = demo_kartlari(h)
+    for z in SEZONLAR:
+        sz = d["sezonlar"][z]
+        lum = yuv(mtl(sz["alt_katki_lumoda"]), 2)
+        alt(f"{SEZON_ADLARI[z]} [{z}]: {ak}, {s(len(sz['optionlar']))} Collection option; Lumoda'da alt kategori "
+            f"katkısı {s(lum, 2)} M TL")
+        satir = []
+        for kol in d["kollar"]:
+            x, c = sz["kollar"][kol], kartlar[(kol, z)]
+            satir.append([kol_adi(kol)] + [s(c[k], o) for k, o in DEMO_KARTLARI.items()]
+                         + [s(yuv(mtl(x["alt_katki"]), 2), 2)])
+            oyun_kes = set() if kol == LUMODA else set(R(v, 0, kol, z)["kesilen"])
+            ek.append((f"DEMO {z} {kol}: kesilenler = oyun.json'daki kesilenler ∩ {ak}",
+                       x["kesilen"] == sorted(oyun_kes & set(sz["optionlar"]))))
+            ek.append((f"DEMO {z} {kol}: kesilenlerin talebi = komşuya geçen + kaybolan",
+                       x["kesilen_talep"] == x["ikameyle_gecen"] + x["kalici_kayip"]))
+            if kol == LUMODA or R(v, 0, kol, z)["lumoda_ile_ayni"]:
+                ek.append((f"DEMO {z} {kol}: koşu Lumoda'nınki → kesim yok, fark 0",
+                           not x["kesilen"] and x["kesilen_talep"] == 0 and x["alt_katki"] == sz["alt_katki_lumoda"]))
+        _tablo(["kol"] + DEMO_BASLIKLARI + ["kol katkısı (M TL)"], satir)
+        ek.append((f"DEMO {z}: kollar hikaye.py'nin demo kolları", list(d["kollar"]) == list(hikaye_modulu.DEMO_KOLLARI)))
 
 
 SINIRLAR = (

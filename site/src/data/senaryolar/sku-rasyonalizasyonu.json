@@ -1,0 +1,157 @@
+{
+ "surum": "d5ad29c76d2a",
+ "parametreler": [
+  {
+   "ad": "kol",
+   "etiket": "Kemer option'larında yöntem",
+   "degerler": [
+    "lumoda",
+    "kural",
+    "model",
+    "kahin_talep",
+    "kahin_pay"
+   ],
+   "deger_etiketleri": {
+    "lumoda": "Lumoda'nın planı: hiçbirini kesmez",
+    "kural": "kural: plana göre en alttaki %10'u keser",
+    "model": "model: taşırsam ve kesersem hesabı",
+    "kahin_talep": "kâhin: gerçek talebi bilir",
+    "kahin_pay": "kâhin: komşuya geçen payı bilir"
+   }
+  },
+  {
+   "ad": "sezon",
+   "etiket": "Sezon",
+   "degerler": [
+    "kis",
+    "yaz"
+   ],
+   "deger_etiketleri": {
+    "kis": "kış sezonu",
+    "yaz": "yaz sezonu"
+   }
+  }
+ ],
+ "sonuclar": {
+  "lumoda|kis": {
+   "ozet": {
+    "kesilen_option": 0,
+    "tasinan_option": 5,
+    "kesilen_plan_adet": 0,
+    "kesilen_talep_adet": 0,
+    "komsuya_gecen_adet": 0,
+    "kaybolan_talep_adet": 0,
+    "alt_katki_farki_mtl": 0.0
+   },
+   "satirlar": []
+  },
+  "lumoda|yaz": {
+   "ozet": {
+    "kesilen_option": 0,
+    "tasinan_option": 6,
+    "kesilen_plan_adet": 0,
+    "kesilen_talep_adet": 0,
+    "komsuya_gecen_adet": 0,
+    "kaybolan_talep_adet": 0,
+    "alt_katki_farki_mtl": 0.0
+   },
+   "satirlar": []
+  },
+  "kural|kis": {
+   "ozet": {
+    "kesilen_option": 5,
+    "tasinan_option": 0,
+    "kesilen_plan_adet": 4800,
+    "kesilen_talep_adet": 9498,
+    "komsuya_gecen_adet": 445,
+    "kaybolan_talep_adet": 9053,
+    "alt_katki_farki_mtl": -1.53
+   },
+   "satirlar": []
+  },
+  "kural|yaz": {
+   "ozet": {
+    "kesilen_option": 6,
+    "tasinan_option": 0,
+    "kesilen_plan_adet": 5680,
+    "kesilen_talep_adet": 9872,
+    "komsuya_gecen_adet": 2364,
+    "kaybolan_talep_adet": 7508,
+    "alt_katki_farki_mtl": -0.8
+   },
+   "satirlar": []
+  },
+  "model|kis": {
+   "ozet": {
+    "kesilen_option": 0,
+    "tasinan_option": 5,
+    "kesilen_plan_adet": 0,
+    "kesilen_talep_adet": 0,
+    "komsuya_gecen_adet": 0,
+    "kaybolan_talep_adet": 0,
+    "alt_katki_farki_mtl": 0.0
+   },
+   "satirlar": []
+  },
+  "model|yaz": {
+   "ozet": {
+    "kesilen_option": 0,
+    "tasinan_option": 6,
+    "kesilen_plan_adet": 0,
+    "kesilen_talep_adet": 0,
+    "komsuya_gecen_adet": 0,
+    "kaybolan_talep_adet": 0,
+    "alt_katki_farki_mtl": 0.0
+   },
+   "satirlar": []
+  },
+  "kahin_talep|kis": {
+   "ozet": {
+    "kesilen_option": 0,
+    "tasinan_option": 5,
+    "kesilen_plan_adet": 0,
+    "kesilen_talep_adet": 0,
+    "komsuya_gecen_adet": 0,
+    "kaybolan_talep_adet": 0,
+    "alt_katki_farki_mtl": 0.0
+   },
+   "satirlar": []
+  },
+  "kahin_talep|yaz": {
+   "ozet": {
+    "kesilen_option": 0,
+    "tasinan_option": 6,
+    "kesilen_plan_adet": 0,
+    "kesilen_talep_adet": 0,
+    "komsuya_gecen_adet": 0,
+    "kaybolan_talep_adet": 0,
+    "alt_katki_farki_mtl": 0.0
+   },
+   "satirlar": []
+  },
+  "kahin_pay|kis": {
+   "ozet": {
+    "kesilen_option": 0,
+    "tasinan_option": 5,
+    "kesilen_plan_adet": 0,
+    "kesilen_talep_adet": 0,
+    "komsuya_gecen_adet": 0,
+    "kaybolan_talep_adet": 0,
+    "alt_katki_farki_mtl": 0.0
+   },
+   "satirlar": []
+  },
+  "kahin_pay|yaz": {
+   "ozet": {
+    "kesilen_option": 0,
+    "tasinan_option": 6,
+    "kesilen_plan_adet": 0,
+    "kesilen_talep_adet": 0,
+    "komsuya_gecen_adet": 0,
+    "kaybolan_talep_adet": 0,
+    "alt_katki_farki_mtl": 0.0
+   },
+   "satirlar": []
+  }
+ }
+}

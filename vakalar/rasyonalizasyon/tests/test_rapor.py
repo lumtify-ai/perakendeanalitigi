@@ -156,7 +156,8 @@ def test_bozulan_toplam_yakalanir(tmp_path, capsys, boz):
 
 def test_main_yil_basarsa_cikis_1(tmp_path, capsys, monkeypatch):
     g = sahte_rapor.girdiler()
-    g["hikaye"]["sahne"]["alt_kategori"] = "Kazak 2025"
+    g["hikaye"]["sahne"]["gecen"]["ad"] = "Kazak 2025"
+    g["hikaye"]["adaylar"]["AW24"]["satirlar"][0]["ad"] = "Kazak 2025"
     assert _main(monkeypatch, sahte_rapor.yaz(tmp_path, g), []) == 1
     yakalanan = capsys.readouterr()
     assert yakalanan.out == "" and "yıl basıyor (2025)" in yakalanan.err

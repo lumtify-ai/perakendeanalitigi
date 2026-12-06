@@ -701,6 +701,43 @@ describe('Koleksiyonu Daraltmak dizisi', () => {
     }
   })
 
+  it('demo: senaryo dosyası var ve dizi demo: true (Ruling R22)', () => {
+    // Görev 9 demo dosyasını üretti; ikisinden biri düşerse demo sayfası ya hiç
+    // üretilmez (bayrak false) ya da build atar (dosya yok). Dosya
+    // vakalar/rasyonalizasyon/senaryolar.py ile yeniden üretilir.
+    const yol = fileURLToPath(new URL('../src/data/senaryolar/sku-rasyonalizasyonu.json', import.meta.url))
+    expect(existsSync(yol), 'src/data/senaryolar/sku-rasyonalizasyonu.json yok').toBe(true)
+    const dizi = diziler().find((d) => d.alan === 'koleksiyon' && d.dizi === 'sku-rasyonalizasyonu')
+    expect(dizi!.demo, 'senaryo JSON var, demo: true yapılmadı').toBe(true)
+    expect(oku(KOK + 'index.html')).toContain(`href="/${KOK}demo/"`)
+  })
+
+  it('demo sayfası: bütün bileşimler, kartların etiketi var, ham anahtar ve sezon kodu yok', async () => {
+    const { default: veri } = await import('../src/data/senaryolar/sku-rasyonalizasyonu.json')
+    const beklenen = veri.parametreler.reduce(
+      (carpim: number, p: { degerler: unknown[] }) => carpim * p.degerler.length,
+      1,
+    )
+    expect(Object.keys(veri.sonuclar).length).toBe(beklenen)
+    const ilk = Object.keys(veri.sonuclar)[0] as keyof typeof veri.sonuclar
+    const olcutler = Object.keys(veri.sonuclar[ilk].ozet)
+    const html = oku(KOK + 'demo/index.html')
+    for (const etiket of [
+      'Kesilen option',
+      'Taşınan option',
+      'Kesilenlerin plan adedi',
+      'Kesilenlerin talebi (adet)',
+      "Komşu option'a geçen talep (adet)",
+      'Kaybolan talep (adet)',
+      "Alt kategorinin katkı farkı, Lumoda'ya göre (milyon TL)",
+    ]) {
+      expect(html, etiket).toContain(`<dt>${etiket.replace("'", '&#39;')}</dt>`)
+    }
+    for (const olcut of olcutler) expect(html, olcut).not.toContain(`<dt>${olcut}</dt>`)
+    expect(html).toContain('kış sezonu')
+    expect(html).not.toMatch(/(?:AW|SS)\d{2}/)
+  })
+
   it('yazılar: dosyalar geldiyse altısı sırayla listelenir', () => {
     const dosyalar = existsSync(join(YAZI_KOKU, 'koleksiyon', 'sku-rasyonalizasyonu'))
       ? readdirSync(join(YAZI_KOKU, 'koleksiyon', 'sku-rasyonalizasyonu')).filter((a) => a.endsWith('.mdx'))

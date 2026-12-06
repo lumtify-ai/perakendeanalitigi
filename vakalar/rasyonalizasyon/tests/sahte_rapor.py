@@ -14,12 +14,15 @@ import hashlib
 import json
 from pathlib import Path
 
+import pandas as pd
+
 import rapor
-from rasyonalizasyon import oyun
+from rasyonalizasyon import hikaye, oyun
 
 OLCUM = "o" * 64
 KARAR = "k" * 64
 ANALIZ = "a" * 64
+HIKAYE = "h" * 64
 ADAY = 210
 LUMODA_KATKI = {"AW24": 2_983_249_295.06, "SS25": 3_226_132_456.10}
 # etiket → (yol 0 katkı farkı TL, kesilen option) sezon başına; yol p farkı = yol 0 + p × YOL_ADIMI
@@ -186,10 +189,61 @@ def analiz_kaydi(o: dict) -> dict:
             "karar_anahtar": karar_anahtar, "kesif": kesif, "kahinler": kahinler, "gecis": gecis}
 
 
+def _option_tablosu(kesilen: list[str]) -> pd.DataFrame:
+    """`hikaye.option_tablosu`'nun sahtesi: toplamları `_teshis(len(kesilen))` ile aynı (plan 969, Lumoda talebi 2.353,
+    kesilince talep 1.530 option başına; geçen toplamı round(0,155 × talep)). İlk option payı havuzun üstünde
+    (geçen yön), ikincisi sıfır (kaybolan yön); ilk 10 option Kemer, kalanı Çanta."""
+    n = len(kesilen)
+    t = _teshis(n, 0.0)
+    gecen = [600, 0] + [0] * (n - 2)
+    kalan = t["ikameyle_gecen"] - 600
+    for i in range(2, n):
+        gecen[i] = kalan // (n - 2) + (1 if i - 2 < kalan % (n - 2) else 0)
+    satir = []
+    for i, o in enumerate(kesilen):
+        marj = 10.0
+        ikame = gecen[i] * marj
+        satir.append({"option_id": o, "ad": "Sahte Model Siyah", "alt_kategori": "Kemer" if i < 10 else "Çanta",
+                      "fiyat_segmenti": "orta", "plan_adet": 969, "gercek_talep": 2_353, "kesilince_talep": 1_530,
+                      "ikameyle_gecen": gecen[i], "kalici_kayip": 1_530 - gecen[i], "lumoda_katki": ikame + 10_000.0 + i,
+                      "komsu_option": 3, "komsu_adet": 400, "komsu_marj": marj, "ikame_degeri": ikame,
+                      "katki_farki": -(10_000.0 + i), "model_tasir": True})
+    return pd.DataFrame(satir, columns=hikaye.SUTUNLAR)
+
+
+def _demo(o: dict, tablolar: dict) -> dict:
+    """Demonun ham ölçümü: Kemer (tablonun ilk 10 option'ı) ve kesilmeyen 2 option; kural 10'unu keser, kahin_talep
+    yol 0 kış sezonunda başka alt kategoride keser (koşusu ayrı: alt kategori katkısı biraz farklı)."""
+    kos = o["kosular"]
+    sezonlar = {}
+    for z in rapor.SEZONLAR:
+        t = tablolar[z].iloc[:10]
+        optionlar = sorted(list(t["option_id"]) + [f"MDL{z}9{i}-SYH" for i in range(2)])
+        lum = 1_250_000.0 + (0.0 if z == "AW24" else 100_000.0)
+        kollar = {}
+        for kol in hikaye.DEMO_KOLLARI:
+            x = {"kesilen": [], "kesilen_plan_adet": 0, "kesilen_talep": 0, "ikameyle_gecen": 0, "kalici_kayip": 0,
+                 "alt_katki": lum}
+            if kol == "kural":
+                x = {"kesilen": sorted(t["option_id"]), "kesilen_plan_adet": int(t["plan_adet"].sum()),
+                     "kesilen_talep": int(t["kesilince_talep"].sum()), "ikameyle_gecen": int(t["ikameyle_gecen"].sum()),
+                     "kalici_kayip": int(t["kalici_kayip"].sum()), "alt_katki": lum - 612_345.67}
+            elif kol != oyun.LUMODA and not kos[f"{kol}_{z}"]["lumoda_ile_ayni"]:
+                x["alt_katki"] = lum + 1_234.0
+            kollar[kol] = x
+        sezonlar[z] = {"optionlar": optionlar, "alt_katki_lumoda": lum, "kollar": kollar}
+    return {"alt_kategori": "Kemer", "kollar": list(hikaye.DEMO_KOLLARI), "sezonlar": sezonlar}
+
+
 def hikaye_kaydi(o: dict) -> dict:
-    return {"lumoda_anahtar": o["kosular"]["lumoda"]["anahtar"],
-            "sahne": {"alt_kategori": "Kazak", "option": 12, "kesilen_talep": 1_707},
-            "demo": {"bilesim": 24, "katki_farki_mtl": -0.61}}
+    """`hikaye.kayit` ile kurulur (yapı gerçek kayıtla aynı); kural koşularının teşhisiyle tutarlı."""
+    kos = o["kosular"]
+    tablolar = {z: _option_tablosu(kos[f"kural_{z}"]["kesilen"]) for z in rapor.SEZONLAR}
+    adlar = ["lumoda"] + [f"{k}_{z}" for z in rapor.SEZONLAR for k in ("kural", "model", "kahin_talep", "kahin_pay")]
+    return hikaye.kayit(kod=HIKAYE, lumoda_anahtar=kos["lumoda"]["anahtar"],
+                        kosu_anahtarlari={a: kos[a]["anahtar"] for a in adlar}, tablolar=tablolar,
+                        olculen={z: kos[f"kural_{z}"]["katki_fark"] for z in rapor.SEZONLAR},
+                        demo=_demo(o, tablolar))
 
 
 def girdiler() -> dict:
@@ -222,4 +276,4 @@ def yaz(tmp_path: Path, g: dict | None = None, *, hikaye: bool = True, onbellek_
         dizin = rapor.lumoda_adi(e["yol"]) if e["kol"] != oyun.LUMODA and e["anahtar"] == lum.get("anahtar") else ad
         _yaz_json(onbellek / f"{dizin}_{e['anahtar'][:20]}" / "meta.json", {"anahtar": e["anahtar"]})
     return {"cikti": cikti, "onbellek": onbellek, "olcum_kodu": OLCUM, "karar_kodu": KARAR, "analiz_kodu": ANALIZ,
-            "anahtar": beklenen}
+            "hikaye_kodu": HIKAYE, "anahtar": beklenen}

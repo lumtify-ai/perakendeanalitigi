@@ -39,6 +39,9 @@ const ONDALIK: Record<string, number> = {
   evre2_yanlilik: 3,
   kuyruk_ort: 3,
   katki_mtl: 2,
+  // Koleksiyonu Daraltmak: rapor alt kategorinin katkı farkını milyon TL olarak iki ondalıkla basar
+  // (DEMO tablosu; vakalar/rasyonalizasyon/senaryolar.py değerleri oradan taşır). Adet kartları tam sayıdır.
+  alt_katki_farki_mtl: 2,
 }
 
 /** Bir demo ölçütünün değerini Türkçe sayı biçimiyle basar. */

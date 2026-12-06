@@ -31,6 +31,7 @@ Testler: `.venv/Scripts/python -m pytest -q` (hızlı takım, KÜÇÜK dünya); 
 
     PYTHONIOENCODING=utf-8 .venv/Scripts/python -m rasyonalizasyon.oyun izgara --blok yol0 --blok yollar --blok derinlik --olc
     PYTHONIOENCODING=utf-8 .venv/Scripts/python analiz.py                 # cikti/analiz.json (koşmaz; ~10 dk, TAM dünya kurar)
+    PYTHONIOENCODING=utf-8 .venv/Scripts/python senaryolar.py             # cikti/hikaye.json (sahne, demo) + site demo dosyası
     PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py > cikti/rapor.txt
     PYTHONIOENCODING=utf-8 .venv/Scripts/python sayi_denetimi.py          # yazılardaki her sayı raporda mı
 
