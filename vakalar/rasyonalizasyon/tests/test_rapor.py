@@ -133,7 +133,7 @@ def test_eski_ya_da_eksik_girdi_eksik(tmp_path, boz, mesaj):
     lambda g: g["oyun"]["bedel"]["kahin_talep"]["AW24"].__setitem__("onde_yol", 3),
     lambda g: g["oyun"]["kosular"]["kural_SS25"].__setitem__("kesilen", ["MDL1"]),
     lambda g: g["oyun"]["kosular"]["y1_model_AW24"]["degerle_ozeti"].__setitem__("kes", 2),
-    lambda g: g["oyun"]["kosular"]["y1_kahin_pay_SS25"].__setitem__("katki_fark", 1.0),
+    lambda g: g["oyun"]["kosular"]["y1_kahin_pay_SS25"].__setitem__("katki_fark", -1.0),
     lambda g: g["analiz"]["kahinler"]["0"]["AW24"]["kahin_talep"].__setitem__("kes", 0),
     lambda g: g["analiz"]["kahinler"]["2"]["SS25"]["kahin_talep"].__setitem__("kesilen_d_kucuk_q", False),
     lambda g: g["analiz"]["gecis"]["SS25"].__setitem__("zincir", 0.2),
@@ -141,9 +141,10 @@ def test_eski_ya_da_eksik_girdi_eksik(tmp_path, boz, mesaj):
     lambda g: g["analiz"]["kesif"]["SS25"].__setitem__("ilk_alim_ayni", False),
     lambda g: g["analiz"]["kesif"]["AW24"].__setitem__("aday", 209),
     lambda g: g["oyun"]["kosular"]["kahin_talep_AW24"]["artis"].__setitem__("verilen_ek_adet", 480),
+    lambda g: g["oyun"]["kosular"]["y2_model_SS25"]["degerle_ozeti"].__setitem__("n", 209),
 ], ids=["teshis_toplami", "katki_parcalari", "lumoda_parcalari", "katki_fark", "bedel_farki", "bedel_medyani",
         "bedel_onde", "kesilen_listesi", "degerle_kes", "ayni_kosu_fark", "analiz_kahin", "kahin_d_kucuk_q",
-        "zincir_payi", "gecis_farki", "ilk_alim", "aday", "artis"])
+        "zincir_payi", "gecis_farki", "ilk_alim", "aday", "artis", "degerle_aday"])
 def test_bozulan_toplam_yakalanir(tmp_path, capsys, boz):
     g = sahte_rapor.girdiler()
     boz(g)
@@ -244,7 +245,8 @@ def test_manset_satirlari(tmp_path):
 def test_kahinler_mekanizmasi(tmp_path):
     k = _bolum(_metin(tmp_path), "KÂHİNLER")
     assert "net = m·S − a·(q − S) − p·m·S" in k and "yalnız D < q olan option kesilebilir" in k
-    assert "KÂHİN · kış sezonu: gerçek talebi planı aşan (D > q) option yol 0: 175/210, ΣD ÷ Σq 1,73" in k
+    assert ("KÂHİN · kış sezonu: gerçek talebi planı aşan (D > q) option yol 0: 175/210, ΣD 2.650.000 ÷ Σq 1.532.340 "
+            "= 1,73") in k
     assert "KÂHİN · yaz sezonu: gerçek talebi planı aşan (D > q) option yol 0: 182/210" in k
     assert "yol medyanı 173/210" in k
     assert "kahin_talep'in en düşük neti, yol 0: −632.655 TL (1 option'da net < 0, 1 option kesti)" in k
@@ -292,3 +294,109 @@ def test_taslak_analizsiz_oyun_json_bolumlerini_basar(tmp_path, capsys, monkeypa
     k = _bolum(m, "KÂHİNLER")
     assert "−632.655" in k and "[eksik: analiz.json kahinler AW24]" in k
     assert "denetim tuttu" in _bolum(m, "KORUNUM")
+
+
+# --------------------------------------------------------------------------- inceleme 1 düzeltmeleri
+
+
+_KAHIN_SATIRI = re.compile(r"^  (\d)\s+(\d+)/210\s+(\d+)\s+([\d.]+)\s+([\d.]+)\s+([\d,]+)\s", re.M)
+
+
+def test_kahinler_isleneni_basar(tmp_path):
+    """ΣD ve Σq basılır; oran basılan iki tamsayıdan (Inceleme 1, Important 1)."""
+    k = _bolum(_metin(tmp_path), "KÂHİNLER")
+    satirlar = _KAHIN_SATIRI.findall(k)
+    assert len(satirlar) == 2 * 5
+    for _, _, _, td, tq, oran in satirlar:
+        assert Decimal(str(rapor.yuv(rapor.bolum(int(_sayi(td)), int(_sayi(tq))), 2))) == _sayi(oran)
+    assert "  0    175/210  34     2.650.000  1.532.340  1,73" in k
+
+
+def test_gecis_iddiasi_olcume_bagli(tmp_path, capsys, monkeypatch):
+    """SINIRLAR'ın "kestirim düşük" satırı dayanağıyla basılır; ölçüm tutmazsa kesin kip `Eksik`, taslak satırı basmaz
+    (Inceleme 1, Important 2)."""
+    m = _metin(tmp_path)
+    assert "kestirim düşük mü (SINIRLAR'ın dayanağı): evet" in _bolum(m, "GEÇİŞ")
+    s = _bolum(m, "SINIRLAR")
+    assert "kestirimi düşük çıkıyor" in s and "Ölçüm: kış sezonu: ölçülen 5 yolun en düşüğü yol" in s
+    assert "yol 0'da ağırlıklı ortalama kestirim 0,110 ve zincir payı 0,112, gerçeğin ağırlıklı ortalaması 0,298" in s
+
+    def ters(g):                                   # yol 3'ün yaz sezonunda kestirim gerçeğin üstünde
+        for r in g["oyun"]["yollar"]["3"]["gecis_hatasi"]["SS25"]:
+            r["kestirim"] = r["gercek"] + 0.05
+            r["fark"] = 0.05
+        return g
+
+    for i, boz in enumerate([ters, lambda g: g["analiz"]["gecis"]["AW24"].__setitem__("kestirim", 0.4) or g]):
+        k = sahte_rapor.yaz(tmp_path / f"t{i}", boz(sahte_rapor.girdiler()))
+        assert _main(monkeypatch, k, []) == 1
+        y = capsys.readouterr()
+        assert y.out == "" and "kestirim düşük' iddiası ölçümle tutmuyor" in y.err
+        assert _main(monkeypatch, k, ["--taslak"]) == 2
+        m = capsys.readouterr().out
+        assert "kestirimi düşük çıkıyor" not in _bolum(m, "SINIRLAR")
+        assert "iddiası ölçümle tutmuyor, basılmadı" in _bolum(m, "SINIRLAR")
+        assert "dayanağı): HAYIR" in _bolum(m, "GEÇİŞ")
+
+
+def test_basilan_sabitler_koddan(tmp_path, monkeypatch):
+    """GEÇİŞ'in pencere günü ve olay eşiği, KEŞİF'in doluluk eşiği sabitlerden basılır (Inceleme 1, M1)."""
+    monkeypatch.setattr(rapor.kaynak, "GECMIS_GUN", 400)
+    monkeypatch.setattr(rapor.sabitler, "GECIS_EN_AZ_OLAY", 250)
+    monkeypatch.setattr(rapor.analiz, "DOLU_ESIGI", 0.98)
+    m = _metin(tmp_path)
+    assert "karar anından önceki 400 günün" in m and "(≥ 250 olay)" in m and "kullanımı ≥ %98 olan" in m
+
+
+def test_onde_sayisi_ham_farkla_ayni(tmp_path, capsys, monkeypatch):
+    """Ham farkı (0, 5.000 TL) olan yol basılı 0,00'da "önde" sayılmaz: basılan önde sayısı ham farklardan
+    sayılandan ayrılırsa kesin kip `Eksik`, taslak uyarı basar (Inceleme 1, M2)."""
+    g = sahte_rapor.girdiler()
+    ks = g["oyun"]["kosular"]
+    e = ks["y4_kural_SS25"]
+    lk = ks["y4_lumoda"]["sezonlar"]["SS25"]["katki"]["katki"]
+    e["katki"] = sahte_rapor._katki(lk + 3_000.0)
+    e["katki_fark"] = e["katki"]["katki"] - lk
+    e["teshis"]["kalan_alis"] = e["katki"]["kalan_alis"]
+    g["oyun"]["bedel"] = rapor.oyun.bedel_tablosu(ks)
+    k = sahte_rapor.yaz(tmp_path, g)
+    assert _main(monkeypatch, k, []) == 1
+    y = capsys.readouterr()
+    assert y.out == "" and "basılan önde yol sayısı 0 ≠ ham farklardan 1" in y.err
+    assert _main(monkeypatch, k, ["--taslak"]) == 2
+    assert "[uyarı: MANŞET kural SS25: basılan önde yol sayısı 0 ≠ ham farklardan 1" in capsys.readouterr().out
+
+
+def test_artis_yoksa_kesin_kip_eksik(tmp_path, capsys, monkeypatch):
+    """Kesen koşunun `artis`'i yoksa kesin kip `Eksik`; taslak "—" basar (Inceleme 1, M3)."""
+    g = sahte_rapor.girdiler()
+    g["oyun"]["kosular"]["kural_AW24"].pop("artis")
+    k = sahte_rapor.yaz(tmp_path, g)
+    assert _main(monkeypatch, k, []) == 1
+    y = capsys.readouterr()
+    assert y.out == "" and "kural_AW24 artis yok" in y.err
+    assert _main(monkeypatch, k, ["--taslak"]) == 2
+    assert "ek ilk alım (Ruling R3): — option'a istenen — adet" in _bolum(capsys.readouterr().out, "TEŞHİS")
+
+
+def test_kesin_kipte_eksik_alan_eksik_mesaji(tmp_path, capsys, monkeypatch):
+    """Kesin kipte bir bölümün KeyError/TypeError'u traceback değil `Eksik` (stdout boş, çıkış 1; Inceleme 1, M5)."""
+    g = sahte_rapor.girdiler()
+    g["oyun"]["kosular"]["kural_AW24"]["teshis"].pop("moq_fazlasi")
+    assert _main(monkeypatch, sahte_rapor.yaz(tmp_path, g), []) == 1
+    y = capsys.readouterr()
+    assert y.out == "" and "Eksik" in y.err and ("KESME" in y.err or "TEŞHİS" in y.err)
+    assert "moq_fazlasi" in y.err
+
+
+def test_hikaye_lumoda_anahtari_zorunlu(tmp_path):
+    """hikaye.json `lumoda_anahtar` taşımalı ve yol 0 Lumoda'nınki olmalı (Ruling R21)."""
+    for i, (deger, mesaj) in enumerate(((None, "hikaye.json lumoda_anahtar yok"),
+                                          ("baska", "yol 0 Lumoda koşusundan değil"))):
+        g = sahte_rapor.girdiler()
+        if deger is None:
+            g["hikaye"].pop("lumoda_anahtar")
+        else:
+            g["hikaye"]["lumoda_anahtar"] = deger
+        with pytest.raises(rapor.Eksik, match=mesaj):
+            rapor.hazirla(**sahte_rapor.yaz(tmp_path / str(i), g))

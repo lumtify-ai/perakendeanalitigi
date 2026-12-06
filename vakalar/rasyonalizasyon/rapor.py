@@ -23,12 +23,13 @@ Bölümler (`BOLUMLER`, bu sırayla; plan Görev 8, spec §4, §5, §8):
     MANŞET       kol − Lumoda katkı farkı: yol başına (basılan iki katkının farkı), yol medyanı, kaç yolda önde; iki
                  sezon ve toplam. Manşet sayı yol medyanıdır, yol 0 değil (spec §8). Hiç kesmeyen kol için ayrı satır
                  (Ruling R13, R20): kol Lumoda'nın kendisidir, fark 0
-    KÂHİNLER     kâhinlerin neden neredeyse hiç kesmediği: D > q option sayısı, ΣD ÷ Σq, en düşük net (R14, R20)
+    KÂHİNLER     kâhinlerin neden neredeyse hiç kesmediği: D > q option sayısı, ΣD, Σq ve oranları, en düşük net (R14, R20)
     TEŞHİS       kesen koşular: kesilenlerin talebi, ikameyle geçen, kalıcı kayıp, MOQ fazlası, kalan alış, markdown TL,
                  bulunabilirlik, istenen ↔ verilen ek ilk alım (Ruling R3)
     DERİNLİK     `kural` %5 / %10 / %20 (MANŞET biçiminde; ayrıştırma)
     SAHNE, DEMO  hikâye sahnesi ve demo (`cikti/hikaye.json`; Görev 9 doldurur)
-    SINIRLAR     ölçümün varsayımları (R16, R17, modelin bilinen eğilimleri, spec §8 hedef dışı, geçiş kestirimi)
+    SINIRLAR     ölçümün varsayımları (R16, R17, modelin bilinen eğilimleri, spec §8 hedef dışı); "geçiş kestirimi düşük"
+                 iddiası yalnız GEÇİŞ ölçümü tutarsa, dayanağıyla basılır (`gecis_dayanagi`; tutmazsa `Eksik`)
     KORUNUM      koşuların sözleşmeleri, toplamlar, tazelik
 
 Rapor önce tampona yazılır; korunum tutmazsa ya da bir girdi eksik ya da eskiyse stdout'a tek satır gitmez, mesaj
@@ -37,7 +38,10 @@ oyun.json'da ızgarada olmayan bir koşu var; bir kayıt bugünkü ölçüm kodu
 koduyla ya da yolunun bugünkü Lumoda koşusuyla değil, karar kaydı (`cikti/kararlar/<ad>.json`) oyun.json'dakiyle
 aynı değil; kaydın anahtarı bugünkü kodun, verinin ve sürümlerin anahtarı değil (`simulasyon.hazirla`, koşmadan);
 koşu önbellekte yok; `gecerli` ya da bir korunum False; `durdur` boş değil; bir yolun kaydı ya da geçiş hatası
-yok; `analiz.json` bugünkü kodla ya da bu oyun.json'un koşularından değil; `hikaye.json` yok (Ruling R-PF3).
+yok; `analiz.json` bugünkü kodla ya da bu oyun.json'un koşularından değil; `hikaye.json` yok (Ruling R-PF3) ya da
+`lumoda_anahtar`'ı yok ya da yol 0 Lumoda koşusununki değil (Ruling R21). Kesin kipte de `Eksik`: TAM ölçekte aday
+sayısı 210 değil; kesen bir koşunun `artis`'i yok; basılan "önde" sayısı ham farklardan sayılandan ayrı (bir fark
+0,00'a yuvarlanıyor); bir bölümde alan eksik (KeyError/TypeError).
 `--taslak` eski kayıtları kullanır, eksik girdiye dayanan bölümleri "[eksik: …]" diye geçer ve sonda listeler
 (çıkış kodu 2; bu çıktı yazılara kaynak olamaz: `TASLAK` imi, sayı denetimi reddeder); `--kucuk` KÜÇÜK ölçeğin
 çıktılarını okur (her zaman taslak).
@@ -63,7 +67,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import analiz
-from rasyonalizasyon import oyun, sabitler, simulasyon
+from rasyonalizasyon import kaynak, oyun, sabitler, simulasyon
 
 KOK = Path(__file__).resolve().parent
 SEZONLAR = sabitler.OYUN_SEZONLARI
@@ -79,6 +83,9 @@ KOL_ADLARI = {LUMODA: "Lumoda", "kural": "kural", "model": "model", "kahin_talep
 KORUNUM_ALANLARI = ("kesilen_bos", "kesilen_indirimsiz", "katki_parcalari_toplami", "talep_dengesi",
                     "oteki_sezon_alimi_ayni", "kalan_alimi_azalmaz", "kalan_dengesi")
 TASLAK_IMI = "TASLAK"
+# Kapsam (spec §2): sezon başına 210 Collection option aday (tests/test_kaynak.py::test_adaylar_210); TAM ölçekte
+# KEŞİF'in ve her değerlemenin aday sayısı bununla denetlenir.
+ADAY_SAYISI = 210
 _TOL = 1e-6
 
 
@@ -385,8 +392,10 @@ def hazirla(*, kucuk: bool = False, taslak: bool = False, cikti: Path | None = N
     h = _json(cikti / "hikaye.json")
     if h is None:
         sorun.append("hikaye.json yok (Ruling R-PF3: SAHNE ve DEMO Görev 9'da)")
-    elif "lumoda_anahtar" in h and h["lumoda_anahtar"] != (kosular.get(lumoda_adi(0)) or {}).get("anahtar"):
-        sorun.append("hikaye.json bu oyun.json'un yol 0 Lumoda koşusundan değil")
+    elif not h.get("lumoda_anahtar"):
+        sorun.append("hikaye.json lumoda_anahtar yok (Ruling R21)")
+    elif h["lumoda_anahtar"] != (kosular.get(lumoda_adi(0)) or {}).get("anahtar"):
+        sorun.append("hikaye.json bu oyun.json'un yol 0 Lumoda koşusundan değil (Ruling R21)")
     if kucuk:
         sorun.append("KÜÇÜK ölçek: geliştirme çıktısı")
     if sorun and not (taslak or kucuk):
@@ -494,13 +503,15 @@ def kesif_bolumu(v: Veri, ek: list) -> None:
               f"{s(k['gecmis_planli_kapanmis'])} option; zincirde ort. min(R, 1) {s(k['oran_satis'], 3)}, ort. R "
               f"{s(k['oran_talep'], 3)}")
         print(f"  MOQ'nun bağladığı option {s(k['moq_option'])}; kapasitenin kırptığı option {s(k['kapasite_kirpilan'])}; "
-              f"kullanımı ≥ %99 olan tedarikçi {s(k['dolu_tedarikci'])}/{s(k['tedarikci'])}, onlardaki option "
-              f"{s(k['dolu_option'])}/{s(k['aday'])}; en dolu tedarikçinin kullanımı {yd(100 * k['en_dolu'], 2)}")
+              f"kullanımı ≥ %{s(100 * analiz.DOLU_ESIGI)} olan tedarikçi {s(k['dolu_tedarikci'])}/"
+              f"{s(k['tedarikci'])}, onlardaki option {s(k['dolu_option'])}/{s(k['aday'])}; en dolu tedarikçinin kullanımı {yd(100 * k['en_dolu'], 2)}")
         ek.append((f"KEŞİF {z}: Lumoda dünyasının ilk alımı analizdekiyle aynı", k.get("ilk_alim_ayni") is True))
         ek.append((f"KEŞİF {z}: geçmiş option sayıları toplamı", k["gecmis_option"] == k["gecmis_kapanmis"] + k["gecmis_acik"]
                    and sum(d["option"] for d in k["gecmis_sezonlar"].values()) == k["gecmis_option"]))
         with contextlib.suppress(Eksik):
             ek.append((f"KEŞİF {z}: aday sayısı modelin değerlemesindekiyle aynı", _aday(v, 0, z) == k["aday"]))
+        if v.olcek == "tam":
+            ek.append((f"KEŞİF {z}: aday sayısı kapsamdaki {ADAY_SAYISI}", k["aday"] == ADAY_SAYISI))
 
 
 # ---------------------------------------------------------------------------
@@ -522,9 +533,10 @@ def _hata_ozeti(h: list[dict]) -> tuple[int, int, float]:
 
 
 def gecis_bolumu(v: Veri, ek: list) -> None:
-    print("Geçiş payı kestirimi (gecis.gecis_payi: karar anından önceki 365 günün stoksuzluk olayları, fark içinde fark) "
-          "↔ motorun gerçek ikame payı (gizli). fark = kestirim − gerçek, basılan üç ondalıklı değerlerden; kaynak "
-          "alt_kategori (≥ 200 olay) ya da zincir (bütün olayların havuzu). Model bu payı kullanır; kahin_pay gerçeğini.")
+    print(f"Geçiş payı kestirimi (gecis.gecis_payi: karar anından önceki {s(kaynak.GECMIS_GUN)} günün stoksuzluk "
+          "olayları, fark içinde fark) ↔ motorun gerçek ikame payı (gizli). fark = kestirim − gerçek, basılan üç "
+          f"ondalıklı değerlerden; kaynak alt_kategori (≥ {s(sabitler.GECIS_EN_AZ_OLAY)} olay) ya da zincir (bütün "
+          "olayların havuzu). Model bu payı kullanır; kahin_pay gerçeğini.")
     for z in SEZONLAR:
         h = _hata(v, 0, z)
         alt(f"{SEZON_ADLARI[z]} [{z}], yol 0 (yayımlanan veri)")
@@ -558,6 +570,39 @@ def gecis_bolumu(v: Veri, ek: list) -> None:
                 hucre += ["—", "—"]
         satir.append(hucre)
     _tablo(["yol"] + [f"{SEZON_ADLARI[z]}: {b}" for z in SEZONLAR for b in ("altında", "ort. mutlak fark")], satir)
+    tutar, dayanak = gecis_dayanagi(v)
+    print(f"  kestirim düşük mü (SINIRLAR'ın dayanağı): {'evet' if tutar else 'HAYIR'}; {dayanak}")
+    ek.append(("GEÇİŞ: kestirim her yolda ve sezonda gerçeğin altında (SINIRLAR iddiası)", tutar or v.taslak))
+    if not (tutar or v.taslak):
+        raise Eksik(f"GEÇİŞ: SINIRLAR'ın 'kestirim düşük' iddiası ölçümle tutmuyor ({dayanak})")
+
+
+def gecis_dayanagi(v: Veri) -> tuple[bool, str]:
+    """SINIRLAR'ın "geçiş kestirimi düşük" iddiasının ölçümü: (tutuyor mu, basılan dayanak). Tutar: her yolda ve
+    sezonda alt kategorilerin yarısından çoğunda kestirim gerçeğin altında (basılan farklardan) ve analiz varsa
+    kestirimin de zincir payının da karşılanmayan talep ağırlıklı ortalaması gerçeğinkinin altında (yol 0). Sayılar
+    GEÇİŞ'te basılanlarla aynı yuvarlamada."""
+    tutar, parca = True, []
+    for z in SEZONLAR:
+        oz = {}
+        for p in YOLLAR:
+            with contextlib.suppress(Eksik):
+                oz[p] = _hata_ozeti(_hata(v, p, z))
+        if not oz:
+            raise Eksik(f"oyun.json gecis_hatasi {z}")
+        tutar = tutar and all(alti > n / 2 for alti, n, _ in oz.values())
+        p_az = min(oz, key=lambda p: (oz[p][0] / oz[p][1], p))
+        alti, n, _ = oz[p_az]
+        metin = (f"{SEZON_ADLARI[z]}: ölçülen {s(len(oz))} yolun en düşüğü yol {p_az}, {s(n)} alt kategoriden "
+                 f"{s(alti)} tanesinde kestirim gerçeğin altında")
+        g = AK(v, "gecis", z)
+        if g is not None:
+            kg, zg, gg = yuv(g["kestirim"], 3), yuv(g["zincir"], 3), yuv(g["gercek"], 3)
+            tutar = tutar and kg < gg and zg < gg
+            metin += (f"; yol 0'da ağırlıklı ortalama kestirim {s(kg, 3)} ve zincir payı {s(zg, 3)}, gerçeğin "
+                      f"ağırlıklı ortalaması {s(gg, 3)}")
+        parca.append(metin)
+    return tutar, "; ".join(parca)
 
 
 # ---------------------------------------------------------------------------
@@ -655,6 +700,13 @@ def manset_blogu(v: Veri, etiket: str, ps: list[int], ek: list, on: str = "MANŞ
         degerler = [f for _, f in fs]
         med = yuv(statistics.median(degerler), 2)
         onde = sum(f > 0 for f in degerler)
+        ham = [sum(R(v, p, etiket, x)["katki_fark"] for x in (SEZONLAR if z == TOPLAM else (z,))) for p in ps]
+        if onde != sum(x > 0 for x in ham):
+            neden = (f"{on} {kol_adi(etiket)} {z}: basılan önde yol sayısı {onde} ≠ ham farklardan "
+                     f"{sum(x > 0 for x in ham)} (bir yolun farkı 0,00 M TL'ye yuvarlanıyor; daha çok ondalık gerekir)")
+            if not v.taslak:
+                raise Eksik(neden)
+            print(f"  [uyarı: {neden}]")
         print(f"  {on} · {kol_adi(etiket)} − Lumoda · {SEZON_ADLARI[z]}: yol medyanı {mtl_metni(med)}; "
               f"{s(onde)}/{s(len(degerler))} yolda önde")
         _bedel_denetimi(v, etiket, z, ps, med, ek, 0.0101 if z != TOPLAM else 0.0201, on)
@@ -733,24 +785,27 @@ def kahinler_bolumu(v: Veri, ek: list) -> None:
             k = AK(v, "kahinler", str(p), z)
             kt, kp, md = R(v, p, "kahin_talep", z), R(v, p, "kahin_pay", z), R(v, p, "model", z)
             if k is None:
-                d_sut = ["—", "—", "—"]
+                d_sut = ["—"] * 5
             else:
-                oran = yuv(bolum(k["toplam_d"], k["toplam_q"]), 2)
+                td, tq = yuv(k["toplam_d"]), yuv(k["toplam_q"])          # basılan tamsayılar; oran onlardan
+                oran = yuv(bolum(td, tq), 2)
                 oranlar.append(oran)
                 buyuk.append(k["d_buyuk_q"])
                 ilk = (p, k, oran) if ilk is None else ilk
-                d_sut = [f"{s(k['d_buyuk_q'])}/{s(k['n'])}", s(k["d_kucuk_q"]), s(oran, 2)]
+                d_sut = [f"{s(k['d_buyuk_q'])}/{s(k['n'])}", s(k["d_kucuk_q"]), s(td), s(tq), s(oran, 2)]
                 kk = k.get("kahin_talep") or {}
                 ek.append((f"KÂHİNLER yol {p} {z}: kesilen her option'da D < q", kk.get("kesilen_d_kucuk_q") is True))
                 ek.append((f"KÂHİNLER yol {p} {z}: analizin değerlemesi oyun.json'daki kahin_talep kaydıyla aynı",
                            kk.get("kes") == kt["kesilen_sayi"]
                            and _yakin(kk.get("net_min"), kt["degerle_ozeti"]["net_min"])))
                 ek.append((f"KÂHİNLER yol {p} {z}: D > q + D < q ≤ n", k["d_buyuk_q"] + k["d_kucuk_q"] <= k["n"]))
+                ek.append((f"KÂHİNLER yol {p} {z}: aday sayısı modelin değerlemesindekiyle aynı",
+                           k["n"] == md["degerle_ozeti"]["n"]))
             satir.append([str(p)] + d_sut + [
                 s(kt["kesilen_sayi"]), s(kt["degerle_ozeti"]["net_min"]), s(kt["degerle_ozeti"]["net_negatif"]),
                 s(kp["kesilen_sayi"]), s(kp["degerle_ozeti"]["net_min"]), s(md["kesilen_sayi"]),
                 s(md["degerle_ozeti"]["net_min"])])
-        _tablo(["yol", "D > q", "D < q", "ΣD ÷ Σq", "kahin_talep kesti", "en düşük net (TL)", "net < 0",
+        _tablo(["yol", "D > q", "D < q", "ΣD", "Σq", "ΣD ÷ Σq", "kahin_talep kesti", "en düşük net (TL)", "net < 0",
                 "kahin_pay kesti", "en düşük net (TL)", "model kesti", "en düşük net (TL)"], satir)
         if ilk is None:
             print(f"  [eksik: analiz.json kahinler {z}]")
@@ -758,7 +813,7 @@ def kahinler_bolumu(v: Veri, ek: list) -> None:
             p0, k0, oran0 = ilk
             b_med = statistics.median(buyuk)
             print(f"  KÂHİN · {SEZON_ADLARI[z]}: gerçek talebi planı aşan (D > q) option yol {p0}: {s(k0['d_buyuk_q'])}/"
-                  f"{s(k0['n'])}, ΣD ÷ Σq {s(oran0, 2)}; yol medyanı {s(b_med, 0 if float(b_med).is_integer() else 1)}/"
+                  f"{s(k0['n'])}, ΣD {s(yuv(k0['toplam_d']))} ÷ Σq {s(yuv(k0['toplam_q']))} = {s(oran0, 2)}; yol medyanı {s(b_med, 0 if float(b_med).is_integer() else 1)}/"
                   f"{s(k0['n'])}, ΣD ÷ Σq {s(yuv(statistics.median(oranlar), 2), 2)}")
         kt0 = R(v, ps[0], "kahin_talep", z)
         dk = "—" if ilk is None or ilk[0] != ps[0] else s((ilk[1].get("kahin_talep") or {}).get("net_min_d_kucuk_q"))
@@ -788,12 +843,17 @@ def _teshis_satirlari(v: Veri, r: dict, yol: int, z: str, ek: list) -> None:
     print(f"    bulunabilirlik {yd(t['bulunabilirlik'])} (Lumoda {yd(lt['bulunabilirlik'])}; "
           f"{isaretli(fark(lt['bulunabilirlik'], t['bulunabilirlik'], 2), 2)} puan); kesilmeyen option'larda "
           f"{yd(t['bulunabilirlik_kalan'])}")
-    ar = r.get("artis") or {}
+    ar = r.get("artis")
+    if not ar:
+        if not v.taslak:
+            raise Eksik(f"oyun.json {r['ad']} artis yok (Ruling R3)")
+        ar = {}
     print(f"    ek ilk alım (Ruling R3): {s(ar.get('artan_option'))} option'a istenen {s(ar.get('istenen_ek_adet'))} adet, "
           f"verilen {s(ar.get('verilen_ek_adet'))}; kapasitenin kırptığı {s(ar.get('kirpilan_option'))} option")
     ek.append((f"TEŞHİS {r['ad']}: kesilenlerin talebi = ikameyle geçen + kalıcı kayıp",
                talep == t["ikameyle_gecen"] + t["kalici_kayip"]))
-    ek.append((f"TEŞHİS {r['ad']}: verilen ek alım ≤ istenen", ar.get("verilen_ek_adet", 0) <= ar.get("istenen_ek_adet", 0)))
+    if ar:
+        ek.append((f"TEŞHİS {r['ad']}: verilen ek alım ≤ istenen", ar["verilen_ek_adet"] <= ar["istenen_ek_adet"]))
     ek.append((f"TEŞHİS {r['ad']}: kalan alış = katkının kalan alışı", _yakin(t["kalan_alis"], r["katki"]["kalan_alis"])))
 
 
@@ -862,8 +922,6 @@ SINIRLAR = (
     "kesmeye doğru eğilir.",
     "karmaşıklık maliyeti (numune, tasarım, katalog, depo yönetimi) Lumoda'da yok (spec §8): kesmenin bu kazancı "
     "ölçülmez.",
-    "geçiş payının kestirimi düşük çıkıyor (GEÇİŞ): stoksuzluklardan okunan pay gerçeğin altında; model geçişi az "
-    "görür, kahin_pay gerçeğini bilir.",
     "geçiş payı üretecin varsayımıdır: tek tur, yalnız aynı (mağaza, alt kategori, fiyat segmenti) grubu (spec §2).",
     "kesilen option çeşitte kalır (çeşit genişliği değişmez): kesmeye n^0,6 büyümesinden bedava kazanç yazılmaz "
     "(spec §2).",
@@ -875,6 +933,14 @@ def sinirlar_bolumu(v: Veri, ek: list) -> None:
     print("Ölçümün varsayımları ve hedef dışı kalanlar (yazı \"Sizin verinizde zor olan\"da söyler):")
     for x in SINIRLAR:
         print(f"  - {x}")
+    tutar, dayanak = gecis_dayanagi(v)
+    if tutar:
+        print("  - geçiş payının kestirimi düşük çıkıyor (GEÇİŞ): stoksuzluklardan okunan pay gerçeğin altında; model "
+              f"geçişi az görür, kahin_pay gerçeğini bilir. Ölçüm: {dayanak}.")
+    elif v.taslak:
+        print(f"  [eksik: 'kestirim düşük' iddiası ölçümle tutmuyor, basılmadı: {dayanak}]")
+    else:
+        raise Eksik(f"SINIRLAR: 'kestirim düşük' iddiası ölçümle tutmuyor ({dayanak})")
 
 
 # ---------------------------------------------------------------------------
@@ -904,6 +970,8 @@ def korunum_bolumu(v: Veri, ek: list) -> None:
                        e["kesilen_sayi"] == len(e["kesilen"]) == e["teshis"]["kesilen_sayi"]))
             if e.get("degerle_ozeti"):
                 ek.append((f"{k.ad}: değerlemenin kestikleri = kesilenler", e["degerle_ozeti"]["kes"] == e["kesilen_sayi"]))
+                if v.olcek == "tam":
+                    ek.append((f"{k.ad}: aday sayısı kapsamdaki {ADAY_SAYISI}", e["degerle_ozeti"]["n"] == ADAY_SAYISI))
             ek.append((f"{k.ad}: yolunun Lumoda koşusuyla ölçülmüş",
                        e.get("lumoda_anahtar") == (v.oyun["kosular"].get(lumoda_adi(k.yol)) or {}).get("anahtar")))
         sayi += 1
@@ -945,7 +1013,7 @@ def govde(v: Veri) -> None:
             atlanan.append(ad)
         except (KeyError, TypeError) as e:
             if not v.taslak:
-                raise
+                raise Eksik(f"{ad}: girdide eksik ya da bozuk alan ({type(e).__name__} {e})") from e
             print(f"  [eksik alan: {type(e).__name__} {e}]")
             atlanan.append(ad)
     if v.taslak:
