@@ -229,6 +229,7 @@ class Gun:
         return None
 
     def ara(self) -> Arama:
+        """K4'ün gününden en çok `ayar.yerel_tur` tur; hamlesiz tur aramayı bitirir."""
         d, tur, hamle = self.baslangic(), 0, 0
         while tur < self.ayar.yerel_tur:
             tur += 1
