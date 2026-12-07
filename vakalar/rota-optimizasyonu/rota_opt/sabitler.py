@@ -1,0 +1,52 @@
+"""Vakanın sabitleri: kapsam, kollar, sızıntı kilidi ve kurucunun parametreleri.
+
+Kurucunun parametreleri (spec §7'nin bıraktıkları) burada adlıdır ve raporun PARAMETRELER
+bölümünde basılır; değer değişikliği defterde Ruling olur.
+"""
+
+# --- Kapsam ---------------------------------------------------------------
+# Kalibrasyon: 2023 pazartesileri, yalnız yol 0. Manşet: 2024–2025 pazartesileri, yollar 0–4.
+KAL_YILI = 2023
+MANSET_YILLARI = (2024, 2025)
+YOLLAR = (0, 1, 2, 3, 4)
+PAZARTESI = 0  # pd.Timestamp.dayofweek
+
+KOL_SIRASI = ("K0", "K1", "K2", "K3", "K4", "K5")
+
+# --- Kolların gördüğü tablolar (spec §4.3) --------------------------------------
+# Rota ölçüm çekirdeğinin okuduğu sekiz tablo (`perakende_veri.lojistik.rota.TABLO_ADLARI`;
+# kol modülü `rota`'yı içe aktaramaz, eşitliği test sınar).
+ROTA_TABLOLARI = ("teslimat", "dugum", "mesafe", "magaza_teslim", "arac_tipi", "filo",
+                  "surucu_kurali", "parsiyel_tarife")
+# KolGirdisi'nin alanları bu sırayla: çekirdeğin tabloları ve Lumoda'nın planı.
+OKUNAN_TABLOLAR = ("teslimat", "mesafe", "arac_tipi", "filo", "magaza_teslim", "surucu_kurali",
+                   "parsiyel_tarife", "dugum", "lumoda_rota")
+
+# --- Sızıntı kilidi (tests/test_sizinti.py) ------------------------------------------
+# Kol modülleri bu adları ad, öznitelik ya da metin olarak kullanmaz: gerçekleşen tablolar,
+# gerçekleşen sütunlar ve gizli gerçek. Bu atama kilidin tek istisnasıdır.
+YASAK_ADLAR: frozenset[str] = frozenset({
+    "lumoda_rota_durak", "lumoda_rota_maliyet", "toplama_gerceklesen", "iade_isleme_gerceklesen",
+    "gerceklesen_varis_dk", "teslim_dk", "varis_gunu", "bekleme_dk", "zamaninda",
+    "pencere_ihlali", "gun_kaymasi", "gizli_gercek",
+})
+# Plan kuran taraf (kilitli) ve ölçen taraf. Paketteki her modül tam birindedir.
+KOL_MODULLERI = ("sabitler", "ayar", "girdi", "zaman", "denetim", "kollar", "sira", "pencere",
+                 "birlestirme", "arac", "yerel", "tam")
+OLCUM_MODULLERI = ("olcu", "kalibrasyon", "kosucu", "hikaye")
+
+# --- Kurucunun parametreleri: Ayar'ın varsayılanları ------------------------------
+# Planda pencere bitişinden önce bırakılan pay (dk). 0: kol motorun belgelediği pencereyi
+# olduğu gibi kullanır; ızgara kalibrasyonda payı arar.
+GUVENLIK_DK = 0
+# Planlanan sürüş × (1 + pay) ≤ haftalık sürüş sınırı. 0: sınır olduğu gibi.
+SURUS_PAYI = 0.0
+# Sefer içi sırada bütün permütasyonların sayıldığı en büyük durak sayısı (8! = 40 320);
+# üstünde 2-opt.
+TAM_SAYIM_ESIGI = 8
+# Tasarruf yönteminde a-b bacağının ağırlığı (Clarke-Wright'ın kendisi 1).
+TASARRUF_LAMBDA = 1.0
+# Yerel aramada en çok tur sayısı.
+YEREL_TUR = 20
+# En geç kalkış aramasının adımı (dk).
+KALKIS_ADIM_DK = 15

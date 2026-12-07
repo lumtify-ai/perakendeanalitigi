@@ -1,0 +1,27 @@
+[project]
+name = "rota-optimizasyonu-vaka"
+version = "0.1.0"
+description = "Rota optimizasyonu vakasi: ayni pazartesi teslimatlarini daha ucuza tasimak (lojistik katmani uzerinde K0-K5)"
+requires-python = ">=3.11"
+# Lojistik katmani perakende_veri.lojistik'tedir (salt okunur). Kurulum README'de:
+# numpy/pandas/duckdb/pyarrow sabit surumler, -e ../ortak, --no-deps -e ../../veri, -e ".[dev]".
+# OR-Tools ya da hazir VRP cozucusu yok; PuLP/CBC yalniz kucuk orneklerde tam model icin.
+dependencies = ["perakende-analitik", "duckdb>=1.0", "pandas>=2.2,<3", "numpy>=1.26,<3",
+                "pyarrow>=16", "pulp==3.3.2"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["rota_opt*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+# Hizli takim (oyuncak veri) varsayilan; TAM katmani okuyan testler `-m veri` ile
+addopts = ["-m", "not veri"]
+markers = ["veri: yayimlanan TAM lojistik katmanini (cikti/v4_lojistik) okur",
+           "yavas: TAM olcekte uzun kosu"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
