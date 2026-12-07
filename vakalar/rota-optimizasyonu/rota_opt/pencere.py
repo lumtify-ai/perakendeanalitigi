@@ -1,9 +1,11 @@
 """K2 Pencere: seferler K1'inkiler; her seferde sıra ve kalkış teslim penceresine göre seçilir.
 
-Aday sıralar K1'in sırası ve onun "öne alma" dizisidir: bir adayın planlanan çizelgesinde
-(`ayar.guvenlik_dk` ile) ilk ihlalli durak (teslimi `pencere_bit − guvenlik_dk`'yı aşan ya da güne
-kayan) bir öne alınır ve yeni aday olur; ihlalli durak yoksa, ilk duraksa ya da sıra daha önce
-görüldüyse dizi biter, en çok n² adım.
+Bir payın "öne alma" dizisi K1'in sırasından başlar: adayın o payla kalkışında, o payla planlanan
+ilk ihlalli durak (teslimi `pencere_bit − pay`'ı aşan ya da güne kayan) bir öne alınır ve yeni aday
+olur; ihlalli durak yoksa, ilk duraksa ya da sıra daha önce görüldüyse dizi biter, en çok n² adım.
+g payında aday sıralar `paylar_basamagi(g)`'nin (g ve ızgaranın küçük payları) dizilerinin
+birleşimidir, tekrarsız, ilk görülüş sırasıyla (Ruling R11): böylece g'nin adayları her küçük ızgara
+payının adaylarını kapsar ve büyük pay, küçük payın bulduğu sırayı kaçırmaz.
 
 Bir sıranın kalkışı basamaklıdır (Ruling R7; büyük pay bir seferi küçük paydan riskli yapmaz):
 1. `ayar.guvenlik_dk` payında ihlalsiz kalkış varsa onların en geçi (`zaman.en_gec_kalkis`).
@@ -15,11 +17,16 @@ Bir sıranın kalkışı basamaklıdır (Ruling R7; büyük pay bir seferi küç
 Sıralar arasında seçim sözlük sırasıyla en küçük (tutturulan pay büyükten küçüğe — 3. basamak
 hepsinden sonra —, pay 0'daki ihlal, planlanan TL); TL eşitliği `EPS` içinde, eşitlikte önceki
 aday. Pay 0'daki ihlal yalnız 3. basamakta sıfırdan büyüktür.
+
+Diziler, kalkışlar ve sefer TL'leri girdi (`KolGirdisi` nesnesi) başına bir önbellekte tutulur
+(`weakref`; girdi silinince gider). Anahtar sıra, paylar, araç tipi ve `Ayar`'dır; sonuç yalnız
+bunlara ve girdinin tablolarına bağlıdır, önbellek yalnız hızdır.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import weakref
 from collections.abc import Sequence
 from typing import NamedTuple
 
@@ -93,21 +100,46 @@ def sira_anahtari(k: Kalkis) -> tuple[int, int]:
     return (-k.pay_dk if k.pay_dk is not None else 1, k.ihlal0)
 
 
-def sefer_sec(tarih, rota_no, kaynak, tip, duraklar: list[str], paylar: list[float],
-              g: KolGirdisi, ayar: Ayar):
-    """K1 sırasıyla verilen seferin K2 sırası ve kalkışı: `(duraklar, paylar, cikis_dk)`."""
+_BELLEKLER: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()
+
+
+def _bellek(g: KolGirdisi) -> dict:
+    b = _BELLEKLER.get(g)
+    if b is None:
+        b = _BELLEKLER[g] = {"kalkis": {}, "dizi": {}, "tl": {}}
+    return b
+
+
+def _kalkis(r: tuple, p: tuple, tip: str, g: KolGirdisi, ayar: Ayar) -> Kalkis:
+    bellek = _bellek(g)["kalkis"]
+    anahtar = (r, p, tip, ayar)
+    if anahtar not in bellek:
+        bellek[anahtar] = kalkis(list(r), list(p), tip, g, ayar)
+    return bellek[anahtar]
+
+
+def _tl(tarih, rota_no, kaynak, tip, cikis_dk, r: tuple, p: tuple, g: KolGirdisi) -> float:
+    bellek = _bellek(g)["tl"]
+    anahtar = (tarih, rota_no, kaynak, tip, cikis_dk, r, p)
+    if anahtar not in bellek:
+        bellek[anahtar] = sefer_tl(tarih, rota_no, kaynak, tip, cikis_dk, list(r), list(p), g)
+    return bellek[anahtar]
+
+
+def one_alma_dizisi(duraklar: Sequence[str], paylar: Sequence[float], tip: str, g: KolGirdisi,
+                    ayar: Ayar) -> tuple[tuple[tuple[str, ...], tuple[float, ...]], ...]:
+    """`ayar.guvenlik_dk` payının öne alma dizisi: `(sıra, paylar)` adayları, ilki verilen sıra."""
+    bellek = _bellek(g)["dizi"]
+    anahtar = (tuple(duraklar), tuple(paylar), tip, ayar)
+    if anahtar in bellek:
+        return bellek[anahtar]
     n = len(duraklar)
-    en_iyi = None
-    gorulen = set()
     r, p = list(duraklar), list(paylar)
+    dizi, gorulen = [], set()
     for _ in range(n * n + 1):
         gorulen.add(tuple(r))
-        k = kalkis(r, p, tip, g, ayar)
-        anahtar = sira_anahtari(k)
-        tl = sefer_tl(tarih, rota_no, kaynak, tip, k.cikis_dk, r, p, g)
-        if (en_iyi is None or anahtar < en_iyi[0]
-                or (anahtar == en_iyi[0] and tl < en_iyi[1] - EPS)):
-            en_iyi = (anahtar, tl, list(r), list(p), k.cikis_dk)
+        dizi.append((tuple(r), tuple(p)))
+        k = _kalkis(tuple(r), tuple(p), tip, g, ayar)
         j = ilk_ihlal(r, p, tip, k.cikis_dk, g, ayar.guvenlik_dk)
         if j is None or j == 0:
             break
@@ -115,11 +147,42 @@ def sefer_sec(tarih, rota_no, kaynak, tip, duraklar: list[str], paylar: list[flo
         p[j - 1], p[j] = p[j], p[j - 1]
         if tuple(r) in gorulen:
             break
+    bellek[anahtar] = tuple(dizi)
+    return bellek[anahtar]
+
+
+def aday_siralar(duraklar: Sequence[str], paylar: Sequence[float], tip: str, g: KolGirdisi,
+                 ayar: Ayar, paylar_listesi: Sequence[int] | None = None) -> list[tuple[tuple, tuple]]:
+    """Aday sıralar: `paylar_listesi`'nin (verilmezse `paylar_basamagi(ayar.guvenlik_dk)`) her
+    payının öne alma dizisi, bu sırayla birleşik, tekrarsız, ilk görülüş sırasıyla."""
+    if paylar_listesi is None:
+        paylar_listesi = paylar_basamagi(ayar.guvenlik_dk)
+    adaylar, gorulen = [], set()
+    for q in paylar_listesi:
+        for r, p in one_alma_dizisi(duraklar, paylar, tip, g, dataclasses.replace(ayar, guvenlik_dk=q)):
+            if r not in gorulen:
+                gorulen.add(r)
+                adaylar.append((r, p))
+    return adaylar
+
+
+def sefer_sec(tarih, rota_no, kaynak, tip, duraklar: list[str], paylar: list[float],
+              g: KolGirdisi, ayar: Ayar, paylar_listesi: Sequence[int] | None = None):
+    """K1 sırasıyla verilen seferin K2 sırası ve kalkışı: `(duraklar, paylar, cikis_dk)`.
+    `paylar_listesi` yalnız testler içindir (R11 öncesi tek dizi: `[ayar.guvenlik_dk]`)."""
+    en_iyi = None
+    for r, p in aday_siralar(duraklar, paylar, tip, g, ayar, paylar_listesi):
+        k = _kalkis(r, p, tip, g, ayar)
+        anahtar = sira_anahtari(k)
+        tl = _tl(tarih, rota_no, kaynak, tip, k.cikis_dk, r, p, g)
+        if (en_iyi is None or anahtar < en_iyi[0]
+                or (anahtar == en_iyi[0] and tl < en_iyi[1] - EPS)):
+            en_iyi = (anahtar, tl, list(r), list(p), k.cikis_dk)
     return en_iyi[2], en_iyi[3], en_iyi[4]
 
 
 def k2_pencere(g: KolGirdisi, ayar: Ayar) -> pd.DataFrame:
-    """K2: K1'in seferleri; sıra öne alma adaylarından, kalkış basamaklı (R7)."""
+    """K2: K1'in seferleri; sıra öne alma dizilerinin birleşiminden (R11), kalkış basamaklı (R7)."""
     k1 = sira.k1_sira(g, ayar)
     rotalar = []
     for tarih, rota_no, kaynak, tip, duraklar, paylar in sira.seferler(k1):

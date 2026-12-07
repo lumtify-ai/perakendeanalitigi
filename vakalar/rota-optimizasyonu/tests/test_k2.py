@@ -153,6 +153,71 @@ def test_k2_secim_once_pay_sonra_ihlal():
     assert _sira(pencere.k2_pencere(t, a)) == secilen
 
 
+def _r11_oyuncagi():
+    return tek_sefer_girdisi(3, tohum=18, pencere=[(360, 400), (360, 600), (360, 520)])
+
+
+def test_k2_buyuk_pay_kucuk_payin_sirasini_bulur():
+    """R11: 240'ın kendi öne alma dizisi ihlalsiz kalkışı olan sıra bulamaz (ilk durak 240'ı
+    tutmayınca dizi biter); 30'un dizisi bulur. K2 240'ta o sırayı seçer; sırası ve pay 0'daki
+    ihlali 30'dakinden kötü değildir."""
+    t = _r11_oyuncagi()
+    (tarih, rota_no, kaynak, tip, r, p), = sira.seferler(sira.k1_sira(t, Ayar()))
+    a240, a30 = Ayar(guvenlik_dk=240), Ayar(guvenlik_dk=30)
+    tek = pencere.sefer_sec(tarih, rota_no, kaynak, tip, r, p, t, a240, paylar_listesi=[240])
+    k_tek = pencere.kalkis(tek[0], tek[1], tip, t, a240)
+    assert k_tek.pay_dk is None and k_tek.ihlal0 == 1
+    bulunan = ("T000000", "T000002", "T000001")
+    assert bulunan not in [x[0] for x in pencere.one_alma_dizisi(r, p, tip, t, a240)]
+    assert bulunan in [x[0] for x in pencere.one_alma_dizisi(r, p, tip, t, a30)]
+    k2_240, k2_30 = pencere.k2_pencere(t, a240), pencere.k2_pencere(t, a30)
+    assert tuple(_sira(k2_240)) == bulunan
+    k240 = pencere.kalkis(list(bulunan), p, tip, t, a240)
+    k30 = pencere.kalkis(_sira(k2_30), p, tip, t, a30)
+    assert k240.pay_dk is not None and k240.pay_dk >= k30.pay_dk
+    assert zaman.plan_seferleri(k2_240, t).ihlal.iloc[0] <= zaman.plan_seferleri(k2_30, t).ihlal.iloc[0] == 0
+
+
+def test_one_alma_dizisi_kendi_payiyla(g):
+    """q payının dizisi: her adımda adayın q'daki kalkışında, q payıyla ilk ihlalli durak bir öne
+    alınır; dizi ilk durakta, ihlal bitince ya da tekrar eden sırada biter."""
+    adim = 0
+    for x in [*_girdiler(g), _r11_oyuncagi()]:
+        for _, _, _, tip, ids, pay in sira.seferler(sira.k1_sira(x, Ayar())):
+            for q in sabitler.IZGARA_GUVENLIK_DK:
+                a = Ayar(guvenlik_dk=q)
+                dizi = pencere.one_alma_dizisi(ids, pay, tip, x, a)
+                assert dizi[0] == (tuple(ids), tuple(pay))
+                for (r, p), (r2, p2) in zip(dizi, dizi[1:]):
+                    k = pencere.kalkis(list(r), list(p), tip, x, a)
+                    j = pencere.ilk_ihlal(list(r), list(p), tip, k.cikis_dk, x, q)
+                    assert j is not None and j > 0
+                    assert r2 == r[:j - 1] + (r[j], r[j - 1]) + r[j + 1:]
+                    adim += 1
+                assert len({r for r, _ in dizi}) == len(dizi)
+    assert adim > 20
+
+
+def test_k2_pay_buyudukce_plan_riskli_olmaz(g):
+    """R7 + R11, plan düzeyinde: ızgara boyunca g büyüdükçe her seferin tutturduğu pay azalmaz,
+    pay 0'da planlanan ihlali artmaz."""
+    x_ler = [*_girdiler(g), _r11_oyuncagi(),
+             tek_sefer_girdisi(5, tohum=3, pencere=[(360, 600), (360, 520), (360, 520), (360, 840), (360, 430)]),
+             tek_sefer_girdisi(4, tohum=17, pencere=[(360, 700), (360, 470), (360, 430), (360, 840)])]
+    for x in x_ler:
+        onceki = None
+        for gv in sabitler.IZGARA_GUVENLIK_DK:
+            a = Ayar(guvenlik_dk=gv)
+            plan = pencere.k2_pencere(x, a)
+            ihlal = zaman.plan_seferleri(plan, x).ihlal.to_numpy()
+            pay = [pencere.kalkis(ids, py, tip, x, a).pay_dk for _, _, _, tip, ids, py in sira.seferler(plan)]
+            pay = [-1 if v is None else v for v in pay]
+            if onceki is not None:
+                assert (ihlal <= onceki[0]).all(), (gv, ihlal, onceki[0])
+                assert all(b >= o for b, o in zip(pay, onceki[1])), (gv, pay, onceki[1])
+            onceki = (ihlal, pay)
+
+
 def test_kalkis_adaylari(g):
     """3. basamağın kalkışları: ızgara, depo hazır saati ve Lumoda kuralının kalkışı."""
     for x in _girdiler(g):
