@@ -13,6 +13,11 @@ PAZARTESI = 0  # pd.Timestamp.dayofweek
 
 KOL_SIRASI = ("K0", "K1", "K2", "K3", "K4", "K5")
 
+# --- Planın sözlüğü (`perakende_veri.lojistik.rota` ile aynı; eşitliği test sınar) ------
+DEPO = "DEPO"          # Gebze düğümü: rotaların ve parsiyelin çıktığı tek kaynak
+PARSIYEL = "parsiyel"  # rotalanmayan satırın arac_tipi
+EPS = 1e-6             # dakika, pay ve kapasite karşılaştırmaları
+
 # --- Kolların gördüğü tablolar (spec §4.3) --------------------------------------
 # Rota ölçüm çekirdeğinin okuduğu sekiz tablo (`perakende_veri.lojistik.rota.TABLO_ADLARI`;
 # kol modülü `rota`'yı içe aktaramaz, eşitliği test sınar).
