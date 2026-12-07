@@ -192,6 +192,20 @@ def test_en_gec_kalkis(oyuncak):
     assert bulunan >= 5
 
 
+def test_kalkis_izgarasi(oyuncak):
+    """En geç kalkışın aradığı ızgara: üst sınırdan adım adım iner, depo hazır saatinin altına
+    inmez; `en_gec_kalkis` onun ihlalsiz ilk adayıdır."""
+    g = girdi.kol_girdisi(oyuncak, PAZARTESILER)
+    for ayar in (Ayar(), Ayar(guvenlik_dk=60, kalkis_adim_dk=10)):
+        for ids, pay, tip, _ in _rotalar(kollar.k0_lumoda(g, ayar)):
+            iz = zaman.kalkis_izgarasi(ids, tip, g, ayar)
+            assert len(iz) > 0 and min(iz) >= ls.DEPO_HAZIR_DK - TOL
+            assert np.allclose(np.diff(iz), -ayar.kalkis_adim_dk)
+            assert min(iz) - ayar.kalkis_adim_dk < ls.DEPO_HAZIR_DK - TOL
+            ihlalsiz = [k for k in iz if zaman.cizelge(ids, pay, tip, k, g, guvenlik_dk=ayar.guvenlik_dk).ihlal == 0]
+            assert zaman.en_gec_kalkis(ids, pay, tip, g, ayar) == (ihlalsiz[0] if ihlalsiz else None)
+
+
 def test_guvenlik_ve_surucu_siniri(oyuncak):
     g = girdi.kol_girdisi(oyuncak, PAZARTESILER)
     ids, pay, tip, cik = next(_rotalar(kollar.k0_lumoda(g, Ayar())))

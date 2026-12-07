@@ -2,7 +2,8 @@
 
 Plan `perakende_veri.lojistik.rota`'nın belgelediği biçimdedir (`PLAN_SUTUNLARI`). Kol gizli
 gerçeği görmez, plan yola bağlı değildir. K0 Lumoda'nın bugünkü planıdır (yayımlanan
-`lumoda_rota`); K1–K5 Görev 3–6'da `KOLLAR`'a kaydolur.
+`lumoda_rota`); K1 (`sira`) ve K2 (`pencere`) Görev 3'te,
+K3–K5 Görev 4–6'da `KOLLAR`'a kaydolur. `sira` bu modülün adlarını işlev içinde içe aktarır.
 """
 
 from __future__ import annotations
@@ -13,6 +14,8 @@ from typing import Protocol, runtime_checkable
 
 import pandas as pd
 
+from . import pencere, sira
+from . import sabitler as s
 from .ayar import Ayar
 from .girdi import KolGirdisi
 
@@ -54,4 +57,7 @@ def k0_lumoda(g: KolGirdisi, ayar: Ayar | None = None) -> pd.DataFrame:
 
 KOLLAR: dict[str, Kol] = {
     "K0": FonksiyonKol("K0", kalibre_edilir=False, fonksiyon=k0_lumoda),
+    "K1": FonksiyonKol("K1", kalibre_edilir=False, fonksiyon=sira.k1_sira),
+    "K2": FonksiyonKol("K2", kalibre_edilir=True, fonksiyon=pencere.k2_pencere,
+                       ayarlar=tuple(Ayar(guvenlik_dk=x) for x in s.IZGARA_GUVENLIK_DK)),
 }

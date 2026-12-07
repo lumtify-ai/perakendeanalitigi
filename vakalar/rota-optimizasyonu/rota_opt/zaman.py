@@ -279,11 +279,10 @@ def lumoda_kalkisi(ilk: str, arac_tipi: str, g: KolGirdisi) -> float:
     return max(float(np.floor(d.hedef_rel * 1440 + LUMODA_ILK_VARIS_DK - gec)), float(DEPO_HAZIR_DK))
 
 
-def en_gec_kalkis(duraklar: Sequence[str], paylar: Sequence[float], arac_tipi: str,
-                  g: KolGirdisi, ayar) -> float | None:
-    """İhlalsiz en geç kalkış. Üst sınır ilk durağa planlanan varışı onun pencere bitişine denk
-    getiren kalkıştır; oradan `DEPO_HAZIR_DK`'ya kadar `ayar.kalkis_adim_dk` adımla inilir ve
-    `ihlal == 0` olan ilk aday döner (güvenlik payı `ayar.guvenlik_dk`). Aday yoksa `None`."""
+def kalkis_izgarasi(duraklar: Sequence[str], arac_tipi: str, g: KolGirdisi, ayar) -> list[float]:
+    """En geç kalkış aramasının adayları, geçten erkene. Üst sınır ilk durağa planlanan varışı onun
+    pencere bitişine denk getiren kalkıştır; oradan `DEPO_HAZIR_DK`'ya kadar `ayar.kalkis_adim_dk`
+    adımla inilir. Üst sınır `DEPO_HAZIR_DK`'dan erkense boş."""
     if len(duraklar) == 0:
         raise ValueError("boş durak listesi")
     if ayar.kalkis_adim_dk <= 0:
@@ -291,11 +290,17 @@ def en_gec_kalkis(duraklar: Sequence[str], paylar: Sequence[float], arac_tipi: s
     b = baglam(g)
     d = _tes(b, duraklar[0])
     ust = d.hedef_rel * 1440 + b.pencere_bit[d.hedef_no] - _ilk_bacak(b, d, _arac(b, arac_tipi))
-    i = 0
-    while (k := ust - i * ayar.kalkis_adim_dk) >= DEPO_HAZIR_DK - EPS:
+    n = int(np.floor((ust - DEPO_HAZIR_DK + EPS) / ayar.kalkis_adim_dk)) + 1
+    return [ust - i * ayar.kalkis_adim_dk for i in range(max(n, 0))]
+
+
+def en_gec_kalkis(duraklar: Sequence[str], paylar: Sequence[float], arac_tipi: str,
+                  g: KolGirdisi, ayar) -> float | None:
+    """İhlalsiz en geç kalkış: `kalkis_izgarasi`'nın `ihlal == 0` olan ilk adayı (güvenlik payı
+    `ayar.guvenlik_dk`). Aday yoksa `None`."""
+    for k in kalkis_izgarasi(duraklar, arac_tipi, g, ayar):
         if cizelge(duraklar, paylar, arac_tipi, k, g, guvenlik_dk=ayar.guvenlik_dk).ihlal == 0:
             return k
-        i += 1
     return None
 
 

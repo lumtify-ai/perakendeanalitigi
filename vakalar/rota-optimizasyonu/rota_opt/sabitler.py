@@ -55,3 +55,9 @@ TASARRUF_LAMBDA = 1.0
 YEREL_TUR = 20
 # En geç kalkış aramasının adımı (dk).
 KALKIS_ADIM_DK = 15
+
+# --- Kurucunun parametreleri: ızgaralar ---------------------------------------------
+# K2 (ve Görev 8'in eğrisi) güvenlik payını bu değerlerde arar (dk). Lumoda ilk durağa 06.00'da
+# varır, mağaza pencereleri 6–8 saat açıktır; ızgara bu boşluğu ilk iki saatte yarım saatlik, sonra
+# saatlik adımlarla 6 saate kadar örter. Kalibrasyon koşusundan önce sabittir.
+IZGARA_GUVENLIK_DK = (0, 30, 60, 90, 120, 180, 240, 300, 360)

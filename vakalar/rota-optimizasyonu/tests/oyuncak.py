@@ -93,3 +93,56 @@ def oyuncak_veri() -> LojistikVeri:
         "lumoda_rota_durak": pd.DataFrame({"teslimat_id": teslimat.teslimat_id}),
     }
     return LojistikVeri(tablolar, tohum=LOJ_TOHUM)
+
+
+# ---------------------------------------------------------------------------
+# Tek seferlik oyuncak (K1, K2): bir şehirde n mağaza, Lumoda'nın tek seferi verilen sırayla
+# ---------------------------------------------------------------------------
+
+TEK_GUN = PAZARTESILER[0]
+
+
+def tek_sefer_girdisi(n: int, tohum: int = 0, pencere: list[tuple[int, int]] | None = None,
+                      konum: list[tuple[float, float]] | None = None, sira: list[int] | None = None,
+                      arac_tipi: str = "tir"):
+    """Gebze'den İstanbul'a tek sefer: `n` mağaza (`M101`…), her birine 1 paletlik teslimat
+    (`T000000`… mağaza sırasıyla). Konumlar verilmezse tohumla İstanbul kutusundan çekilir.
+    Lumoda'nın seferi `sira` (mağaza indeksleri; verilmezse tohumla karışık) sırasıyla, kalkışı
+    ilk durağın Lumoda kalkışı. Dönen `KolGirdisi` yalnız `TEK_GUN`'ü taşır."""
+    from rota_opt import girdi, zaman  # oyuncak modülü pytest'ten önce de içe aktarılabilsin
+
+    rng = np.random.default_rng(tohum)
+    if konum is None:
+        konum = list(zip(rng.uniform(40.95, 41.12, n), rng.uniform(28.75, 29.25, n)))
+    if pencere is None:
+        pencere = [(360, 840)] * n
+    if sira is None:
+        sira = [int(x) for x in rng.permutation(n)]
+    ids = [f"M{101 + i}" for i in range(n)]
+    magaza = pd.DataFrame({"magaza_id": ids, "sehir": "İstanbul", "bolge": "Marmara",
+                           "enlem": [k[0] for k in konum], "boylam": [k[1] for k in konum]})
+    dugum = tasima.dugum_tablosu(magaza)
+    mt = pd.DataFrame({"magaza_id": ids, "pencere_bas_dk": [p[0] for p in pencere],
+                       "pencere_bit_dk": [p[1] for p in pencere], "bosaltma_sabit_dk": 20,
+                       "bosaltma_palet_dk": 7.0, "rampa": True, "max_arac_tipi": "tir"})
+    t = pd.DataFrame({
+        "teslimat_id": [f"T{i:06d}" for i in range(n)], "tarih": TEK_GUN,
+        "varis_tarihi": TEK_GUN + np.timedelta64(1, "D"), "varis_yayimli": True, "hedef": ids,
+        "adet_replenishment": 40, "adet_ilk_dagitim": 0, "adet_acilis_transferi": 0,
+        "adet_outlet_akisi": 0, "adet": 40, "satir": 3, "hacim_dm3": 900.0, "agirlik_kg": 150.0,
+        "koli": 8, "palet": 1})
+    t["tarih"] = t.tarih.astype("datetime64[ns]")
+    t["varis_tarihi"] = t.varis_tarihi.astype("datetime64[ns]")
+    lumoda = pd.DataFrame({"tarih": TEK_GUN, "rota_no": 0, "kaynak": "DEPO", "arac_tipi": arac_tipi,
+                           "cikis_dk": np.nan, "sira": range(1, n + 1),
+                           "teslimat_id": [f"T{i:06d}" for i in sira], "pay": 1.0})
+    lumoda["tarih"] = lumoda.tarih.astype("datetime64[ns]")
+    tablolar = {
+        "teslimat": t, "dugum": dugum, "mesafe": tasima.mesafe_uret(dugum), "magaza_teslim": mt,
+        "arac_tipi": tasima.arac_tipi_tablosu(), "filo": tasima.filo_tablosu(),
+        "surucu_kurali": tasima.surucu_kurali_tablosu(),
+        "parsiyel_tarife": tasima.parsiyel_tarife_tablosu(), "lumoda_rota": lumoda,
+    }
+    g = girdi.kol_girdisi(LojistikVeri(tablolar, tohum=LOJ_TOHUM), [TEK_GUN])
+    g.lumoda_rota.loc[0, "cikis_dk"] = zaman.lumoda_kalkisi(g.lumoda_rota.teslimat_id[0], arac_tipi, g)
+    return g
