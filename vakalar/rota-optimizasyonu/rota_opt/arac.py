@@ -81,6 +81,12 @@ def _gunun(df: pd.DataFrame, tarih) -> pd.DataFrame:
     return df[pd.to_datetime(df.tarih).dt.normalize() == pd.Timestamp(tarih).normalize()]
 
 
+def kendi_araci_izinli(r: Rota) -> bool:
+    """R18: uzak teslimat tek başına kendi aracıyla ancak pay 0'da planlanan ihlali yoksa gider
+    (`r`: teslimatın tek duraklı `birlestirme.rota_kur` rotası)."""
+    return r.ihlal == 0
+
+
 def uzak_adaylar(tarih, g: KolGirdisi, ayar: Ayar) -> Uzak:
     """Günün Lumoda parsiyel teslimatlarından modül belgesinin adayları."""
     _, parsiyel = sira.lumoda(g)
@@ -91,9 +97,9 @@ def uzak_adaylar(tarih, g: KolGirdisi, ayar: Ayar) -> Uzak:
         r = birlestirme.rota_kur((t,), (1.0,), g, ayar)
         if r is None or not pencere.surus_siniri_icinde(r.duraklar, r.paylar, r.tip, g, ayar):
             continue
-        if r.ihlal == 0 and r.tl < ptl[t] - EPS:
+        if kendi_araci_izinli(r) and r.tl < ptl[t] - EPS:
             kendi.add(t)
-        tekil[t] = min(r.tl, ptl[t]) if r.ihlal == 0 else ptl[t]
+        tekil[t] = min(r.tl, ptl[t]) if kendi_araci_izinli(r) else ptl[t]
         adaylar.append(replace(r, ihlal=0))
     return Uzak(adaylar, tekil, ptl, frozenset(kendi))
 

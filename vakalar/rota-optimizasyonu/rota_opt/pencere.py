@@ -38,7 +38,7 @@ from perakende_veri.lojistik.sabitler import DEPO_HAZIR_DK
 from . import sira, zaman
 from .ayar import Ayar
 from .girdi import KolGirdisi
-from .sabitler import EPS, IZGARA_GUVENLIK_DK
+from .sabitler import DEPO, EPS, IZGARA_GUVENLIK_DK
 
 
 class Kalkis(NamedTuple):
@@ -91,7 +91,8 @@ def ilk_ihlal(duraklar: Sequence[str], paylar: Sequence[float], arac_tipi: str, 
 
 
 def sefer_tl(tarih, rota_no, kaynak, tip, cikis_dk, duraklar, paylar, g) -> float:
-    """Seferin planlanan TL'si (kiralık primi sefer kümesine bağlı; adaylar arasında sabittir)."""
+    """Seferin planlanan TL'si, tek seferlik planın `zaman.plan_seferleri`'siyle (kiralık primi sefer
+    kümesine bağlı; adaylar arasında sabittir). Seçim `_tl`'yi kullanır: aynı değer, DataFrame'siz."""
     p = sira.plan_kur([(tarih, rota_no, kaynak, tip, cikis_dk, duraklar, paylar)], pd.DataFrame())
     return float(zaman.plan_seferleri(p, g).tl.iloc[0])
 
@@ -121,10 +122,13 @@ def _kalkis(r: tuple, p: tuple, tip: str, g: KolGirdisi, ayar: Ayar) -> Kalkis:
 
 
 def _tl(tarih, rota_no, kaynak, tip, cikis_dk, r: tuple, p: tuple, g: KolGirdisi) -> float:
+    """`sefer_tl`'nin DataFrame'siz eşi (Ruling R21; eşitliği testli): tek seferlik planda sefer
+    tipinin ilk aracıdır, öz aracı yoksa (ya da `DEPO` dışından çıkıyorsa) kiralıktır."""
     bellek = _bellek(g)["tl"]
     anahtar = (tarih, rota_no, kaynak, tip, cikis_dk, r, p)
     if anahtar not in bellek:
-        bellek[anahtar] = sefer_tl(tarih, rota_no, kaynak, tip, cikis_dk, list(r), list(p), g)
+        kiralik = kaynak != DEPO or zaman.baglam(g).arac[tip].oz == 0
+        bellek[anahtar] = zaman.rota_tl(zaman.cizelge(r, p, tip, cikis_dk, g), tip, g, kiralik)
     return bellek[anahtar]
 
 

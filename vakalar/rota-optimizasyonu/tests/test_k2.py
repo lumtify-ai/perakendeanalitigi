@@ -332,3 +332,22 @@ def test_k2_yalniz_parsiyel(g):
         k2 = pencere.k2_pencere(x, a)
         denetim.plan_denetle(k2, x)
         pd.testing.assert_frame_equal(k2, k0)
+
+
+def test_tl_dataframe_yoluyla_ayni(g):
+    """R21: seçimin TL'si (`pencere._tl`, DataFrame'siz) tek seferlik planın `plan_seferleri` TL'sine
+    (`pencere.sefer_tl`) eşittir: her araç tipinde, iki kalkışta; öz aracı olmayan tipte ve `DEPO` dışı
+    kaynakta kiralık primiyle."""
+    kiralik = {"oz_yok": 0, "kaynak": 0}
+    for x in (g, tek_sefer_girdisi(6, tohum=4),
+              dataclasses.replace(g, filo=g.filo[g.filo.arac_tipi != "kamyon"])):
+        b = zaman.baglam(x)
+        for tarih, rota_no, _, _, r, p in sira.seferler(kollar.k0_lumoda(x)):
+            for tip in b.tipler:
+                for kaynak in ("DEPO", "M001"):
+                    for k in (float(DEPO_HAZIR_DK), zaman.lumoda_kalkisi(r[0], tip, x) + 60.0):
+                        yeni = pencere._tl(tarih, rota_no, kaynak, tip, k, tuple(r), tuple(p), x)
+                        assert yeni == pencere.sefer_tl(tarih, rota_no, kaynak, tip, k, r, p, x)
+                        kiralik["oz_yok"] += kaynak == "DEPO" and b.arac[tip].oz == 0
+                        kiralik["kaynak"] += kaynak != "DEPO"
+    assert min(kiralik.values()) > 0

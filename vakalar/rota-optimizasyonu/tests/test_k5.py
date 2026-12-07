@@ -69,9 +69,11 @@ def test_k5_k4ten_pahali_degil(g, guvenlik):
 
 
 def test_k5_olcut_plan_tl(g):
-    """Aramanın gün TL'si ve ihlali, durumdan kurulan planın `plan_tl`'si ve planlanan ihlali."""
+    """Aramanın gün TL'si ve ihlali, durumdan kurulan planın `plan_tl`'si ve planlanan ihlali; öz
+    filosu olmayan girdide kiralık primi terimi de (her rota kiralık)."""
     a = Ayar()
-    for x in _girdiler(g):
+    kiralik = 0
+    for x in [*_girdiler(g), dataclasses.replace(g, filo=g.filo.iloc[0:0])]:
         for tarih in x.gunler:
             gun = yerel.Gun(tarih, x, a)
             for d in (gun.baslangic(), yerel.gun_ara(tarih, x, a).durum):
@@ -79,6 +81,8 @@ def test_k5_olcut_plan_tl(g):
                 plan = yerel.durum_plani(tarih, d, x, a)
                 assert abs(tl - zaman.plan_tl(plan, x)["toplam"]) < 1e-6
                 assert ihlal == int(zaman.plan_seferleri(plan, x).ihlal.sum())
+                kiralik += zaman.plan_tl(plan, x)["kiralik_rota"]
+    assert kiralik > 0
 
 
 def _hamle_kabul(tarih, eski, yeni, cikan, giren, x, a, tl0, ihlal0):
@@ -327,3 +331,22 @@ def test_k5_surus_siniri():
         assert gun.degerlendir(yerel.Durum((m,), ()))[0] < tl0 - EPS
         assert gun._iyilestirir(yerel.Hamle(yerel.Durum((m,), ()), ayri, (m,)), tl0, ihlal0,
                                 sum(gun.en_ucuz(r) for r in ayri)) == beklenen
+
+
+def test_k5_r18_tek_uzak_gec_kalmaz():
+    """R18 kendi başına: hamle uzak teslimatı tek başına, planda geç kalan kendi aracına bırakmaz. İstanbul'da
+    X ve Y, Erzurum'a 8 paletlik F (Lumoda parsiyeli; varış ertesi gün: kendi aracıyla da birleşik rotada
+    da geç). [X, F], [Y] → [F], [Y, X]: X'in batıya sapması kalkar, gün TL'si düşer; R14 toplamı (1 → 1)
+    ve gün ihlali (1 → 1) artmaz, yani gün kapısı hamleyi durdurmaz. Hamleyi R18 reddeder."""
+    x = sehir_girdisi([{"yer": ISTANBUL}, {"yer": ISTANBUL}, {"yer": ERZURUM, "palet": 8}])
+    X, Y, F = "T000000", "T000001", "T000002"
+    gun = yerel.Gun(x.gunler[0], x, Ayar())
+    eski = (((X, F), (1.0, 1.0)), ((Y,), (1.0,)))
+    yeni = (((F,), (1.0,)), ((Y, X), (1.0, 1.0)))
+    assert F in gun.ptl and not arac.kendi_araci_izinli(gun.rota(yeni[0]))
+    assert sum(gun.rota(r).ihlal for r in yeni) <= sum(gun.rota(r).ihlal for r in eski)
+    (tl0, ihlal0, _), (tl1, ihlal1, _) = (gun.degerlendir(yerel.Durum(d, ())) for d in (eski, yeni))
+    assert ihlal0 > 0 and ihlal1 <= ihlal0 and tl1 < tl0 - EPS
+    assert all(gun.gecerli(r) for r in yeni)
+    h = yerel.Hamle(yerel.Durum(yeni, ()), eski, yeni)
+    assert not gun._iyilestirir(h, tl0, ihlal0, sum(gun.en_ucuz(r) for r in eski))

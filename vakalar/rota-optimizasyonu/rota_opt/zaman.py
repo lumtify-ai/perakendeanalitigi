@@ -335,6 +335,13 @@ SEFER_SUTUNLARI = ("tarih", "rota_no", "kaynak", "arac_tipi", "cikis_dk", "durak
                    "donus_dk", "sure_dk", "ihlal", "kiralik", "tl")
 
 
+def rota_tl(c: Cizelge, arac_tipi: str, g: KolGirdisi, kiralik: bool = False) -> float:
+    """Çizelgenin planlanan TL'si, `plan_seferleri`'nin formülüyle:
+    `sefer_tl × (kiralıksa KIRALIK_PRIM) + km × km_tl + süre / 60 × saat_tl`."""
+    a = _arac(baglam(g), arac_tipi)
+    return a.sefer_tl * (KIRALIK_PRIM if kiralik else 1.0) + c.km * a.km_tl + c.sure_dk / 60 * a.saat_tl
+
+
 def plan_seferleri(plan: pd.DataFrame, g: KolGirdisi) -> pd.DataFrame:
     """Rota başına planlanan çizelge ve TL, (tarih, rota_no) sırasıyla. Kalkış rotanın ilk dolu
     `cikis_dk`'sıdır; çizelge her rotayı `DEPO`'dan kurar (kaynağı plan denetimi sınar)."""

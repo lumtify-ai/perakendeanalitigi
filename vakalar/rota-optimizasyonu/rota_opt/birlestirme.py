@@ -54,9 +54,9 @@ class Rota:
 
 
 def rota_tl(c: zaman.Cizelge, tip: str, g: KolGirdisi) -> float:
-    """Çizelgenin planlanan TL'si, öz araçla: `sefer_tl + km × km_tl + süre / 60 × saat_tl`."""
-    a = zaman.baglam(g).arac[tip]
-    return a.sefer_tl + c.km * a.km_tl + c.sure_dk / 60 * a.saat_tl
+    """Çizelgenin planlanan TL'si, öz araçla: `sefer_tl + km × km_tl + süre / 60 × saat_tl`
+    (`zaman.rota_tl`)."""
+    return zaman.rota_tl(c, tip, g)
 
 
 def yuk(duraklar: Sequence[str], paylar: Sequence[float], b: zaman.Baglam) -> np.ndarray:

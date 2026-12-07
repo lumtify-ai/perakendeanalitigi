@@ -23,9 +23,10 @@ Lumoda'nın rotalı gönderdiği teslimat parsiyele itilmez.
 **Kabul.** Hamlenin yeni rotaları K3'ün koşullarını tutar (`birlestirme.birlestir`'in sınamalarıyla):
 2. bir tipe sığar (`rota_kur` `None` değil); 3. yeni rotaların pay 0'daki ihlali (`Rota.ihlal`, R14)
 toplamı yerini aldıkları rotalarınkini aşmaz, parsiyel 0 sayılır (R18); 4. sürüş sınırı
-(`pencere.surus_siniri_icinde`, R16). Ayrıca gün ihlali artmaz: filo adımı dokunulmayan bir rotanın
-tipini de değiştirebilir, gün toplamı onu da kapsar. Gün TL'si `EPS`'ten fazla düşen ilk hamle uygulanır
-ve tur biter. En çok `ayar.yerel_tur` tur; hamlesiz tur aramayı bitirir.
+(`pencere.surus_siniri_icinde`, R16). Tek başına kalan uzak teslimatın rotası pay 0'da ihlalsizdir
+(R18, `arac.kendi_araci_izinli`: K4'ün kendi aracı kuralı). Ayrıca gün ihlali artmaz: filo adımı
+dokunulmayan bir rotanın tipini de değiştirebilir, gün toplamı onu da kapsar. Gün TL'si `EPS`'ten fazla
+düşen ilk hamle uygulanır ve tur biter. En çok `ayar.yerel_tur` tur; hamlesiz tur aramayı bitirir.
 
 **Ön eleme** (yalnız hız; sonucu değiştirmez). Hamlenin gün TL'sinin alt sınırı: dokunulmayan rotaların
 en ucuz seçeneği + yeni rotaların alt sınırı (`Gun.alt_sinir`) + parsiyel TL (kiralık primi ≥ 0). Alt
@@ -211,6 +212,9 @@ class Gun:
         if sabit + sum(alt) >= tl0 - EPS:
             return False
         if not all(self.gecerli(r) for r in h.giren):
+            return False
+        if any(len(r[0]) == 1 and r[0][0] in self.ptl and not arac.kendi_araci_izinli(self.rota(r))
+               for r in h.giren):
             return False
         if sum(self.rota(r).ihlal for r in h.giren) > sum(self.rota(r).ihlal for r in h.cikan):
             return False
