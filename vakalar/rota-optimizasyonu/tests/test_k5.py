@@ -254,3 +254,76 @@ def test_k5_hamleler(g):
             yonler[0] += rotada_uzak
             yonler[1] += sum(len(h.durum.parsiyel) < len(d.parsiyel) for h in hamleler)
     assert min(yonler) > 0
+
+
+def test_k5_ihlal_kurallari():
+    """Kabulün iki ihlal kuralı ayrı ayrı bağlar. İstanbul'da X ve W (2'şer palet, pencere 360–390:
+    biri boşaltırken öteki geç kalır), İzmit'te Y. (a) R14: [X] ve [Y]'yi (Y, X) girişiyle birleştirmek
+    planda ihlalsizdir (sefer adımı X'i öne alır) ve ucuzdur, ama girişin pay 0'daki ihlali 1: red;
+    (X, Y) girişi kabul. (b) Gün ihlali: [Y, X] ve [W]'den X'i W'ye taşımak R14'ü tutar (1 → 1) ve
+    çok ucuzdur, ama planın ihlali 0 → 1: red."""
+    x = sehir_girdisi([{"yer": ISTANBUL, "palet": 2, "pencere": (360, 390)},
+                       {"yer": ISTANBUL, "palet": 2, "pencere": (360, 390)}, {"yer": IZMIT}])
+    X, W, Y = "T000000", "T000001", "T000002"
+    gun = yerel.Gun(x.gunler[0], x, Ayar())
+
+    def kabul(d, giren, cikan):
+        h = yerel.Hamle(yerel.Durum(giren, ()), cikan, giren)
+        tl0, ihlal0, _ = gun.degerlendir(d)
+        return gun._iyilestirir(h, tl0, ihlal0, sum(gun.en_ucuz(r) for r in d.rotalar))
+
+    # (a)
+    tek = (((X,), (1.0,)), ((Y,), (1.0,)))
+    yx, xy = ((Y, X), (1.0, 1.0)), ((X, Y), (1.0, 1.0))
+    assert (gun.rota(yx).ihlal, gun.rota(xy).ihlal) == (1, 0)
+    for r in (yx, xy):
+        tl, ihlal, _ = gun.degerlendir(yerel.Durum((r,), ()))
+        assert ihlal == 0 and tl < gun.degerlendir(yerel.Durum(tek, ()))[0] - EPS
+    assert not kabul(yerel.Durum(tek, ()), (yx,), tek)
+    assert kabul(yerel.Durum(tek, ()), (xy,), tek)
+    # (b)
+    eski = (yx, ((W,), (1.0,)))
+    yeni = (((Y,), (1.0,)), ((W, X), (1.0, 1.0)))
+    assert sum(gun.rota(r).ihlal for r in yeni) <= sum(gun.rota(r).ihlal for r in eski)
+    (tl0, ihlal0, _), (tl1, ihlal1, _) = gun.degerlendir(yerel.Durum(eski, ())), gun.degerlendir(yerel.Durum(yeni, ()))
+    assert (ihlal0, ihlal1) == (0, 1) and tl1 < tl0 - EPS
+    assert not kabul(yerel.Durum(eski, ()), yeni, eski)
+
+
+def test_k5_kabul_kesin_iyilesme(g):
+    """Gün TL'sini düşürmeyen hamle kabul edilmez. Öz filo yokken her rota kiralıktır; ön elemenin alt
+    sınırı kiralık primini saymadığından değişmeyen gün son sınamaya kadar gelir ve orada reddedilir.
+    Aramanın her hamlesi gün TL'sini `EPS`'ten fazla düşürür."""
+    x = dataclasses.replace(g, filo=g.filo.iloc[0:0])
+    bakilan = 0
+    for tarih in x.gunler:
+        gun = yerel.Gun(tarih, x, Ayar())
+        d = gun.baslangic()
+        tl0, ihlal0, _ = gun.degerlendir(d)
+        taban = sum(gun.en_ucuz(r) for r in d.rotalar)
+        for r in d.rotalar:
+            assert taban + sum(gun.ptl[t] for t in d.parsiyel) < tl0 - EPS  # son sınamaya gelir
+            assert not gun._iyilestirir(yerel.Hamle(d, (r,), (r,)), tl0, ihlal0, taban)
+            bakilan += 1
+        while (y := gun.tur(d)) is not None:
+            assert gun.degerlendir(y)[0] < gun.degerlendir(d)[0] - EPS
+            d = y
+    assert bakilan > 0
+
+
+def test_k5_surus_siniri():
+    """K3'ün 4. koşulu: İzmit ve Adapazarı'nın birleşik rotası ucuzdur; haftalık sürüş sınırı tek
+    duraklıları sığdırıp birleşiği aşınca hamle reddedilir, sınır olduğu gibiyken kabul edilir."""
+    x = sehir_girdisi([{"yer": IZMIT}, {"yer": ADAPAZARI}])
+    tek = [zaman.cizelge([t], [1.0], "kamyonet", 1080.0, x).surus_dk for t in ("T000000", "T000001")]
+    birlesik = zaman.cizelge(["T000000", "T000001"], [1.0, 1.0], "kamyonet", 1080.0, x).surus_dk
+    kisa = dataclasses.replace(x, surucu_kurali=x.surucu_kurali.assign(haftalik_surus_dk=(max(tek) + birlesik) / 2))
+    ayri = (((("T000000",), (1.0,))), (("T000001",), (1.0,)))
+    m = (("T000000", "T000001"), (1.0, 1.0))
+    for y, beklenen in ((x, True), (kisa, False)):
+        gun = yerel.Gun(x.gunler[0], y, Ayar())
+        d = yerel.Durum(ayri, ())
+        tl0, ihlal0, _ = gun.degerlendir(d)
+        assert gun.degerlendir(yerel.Durum((m,), ()))[0] < tl0 - EPS
+        assert gun._iyilestirir(yerel.Hamle(yerel.Durum((m,), ()), ayri, (m,)), tl0, ihlal0,
+                                sum(gun.en_ucuz(r) for r in ayri)) == beklenen
