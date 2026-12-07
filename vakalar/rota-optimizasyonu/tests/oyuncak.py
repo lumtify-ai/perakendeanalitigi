@@ -11,6 +11,8 @@ Günler: üç pazartesi (2023-01-02 kalibrasyon, 2024-01-01 ve 2025-12-29 manşe
 
 from __future__ import annotations
 
+import dataclasses
+
 import numpy as np
 import pandas as pd
 
@@ -161,7 +163,8 @@ ISTANBUL = ("İstanbul", "Marmara", 41.016, 28.980)
 def sehir_girdisi(magazalar: list[dict]):
     """`TEK_GUN`'de mağaza başına bir teslimat (`M201`…, `T000000`… mağaza sırasıyla). Mağaza
     sözlüğü: `yer` (şehir, bölge, enlem, boylam), isteğe bağlı `pencere` (360, 840), `palet` 1,
-    `max_arac_tipi` "tir". Hacim ve ağırlık palete orantılı (oyuncakla aynı), varış ertesi gün.
+    `max_arac_tipi` "tir", `varis_gun` 1 (varış teslimat gününden bu kadar gün sonra). Hacim ve
+    ağırlık palete orantılı (oyuncakla aynı).
     `lumoda_rota` katmanın Lumoda kuralıyla (`rota.lumoda_rota_plani`: şehirler birleşmez)."""
     from rota_opt import girdi  # oyuncak modülü pytest'ten önce de içe aktarılabilsin
 
@@ -180,8 +183,8 @@ def sehir_girdisi(magazalar: list[dict]):
     palet = [int(m.get("palet", 1)) for m in magazalar]
     t = pd.DataFrame({
         "teslimat_id": [f"T{i:06d}" for i in range(len(ids))], "tarih": TEK_GUN,
-        "varis_tarihi": TEK_GUN + np.timedelta64(1, "D"), "varis_yayimli": True, "hedef": ids,
-        "adet_replenishment": [40 * p for p in palet], "adet_ilk_dagitim": 0,
+        "varis_tarihi": [TEK_GUN + np.timedelta64(int(m.get("varis_gun", 1)), "D") for m in magazalar],
+        "varis_yayimli": True, "hedef": ids, "adet_replenishment": [40 * p for p in palet], "adet_ilk_dagitim": 0,
         "adet_acilis_transferi": 0, "adet_outlet_akisi": 0, "adet": [40 * p for p in palet],
         "satir": [3 * p for p in palet], "hacim_dm3": [900.0 * p for p in palet],
         "agirlik_kg": [150.0 * p for p in palet], "koli": [8 * p for p in palet], "palet": palet})
@@ -195,3 +198,24 @@ def sehir_girdisi(magazalar: list[dict]):
         "parsiyel_tarife": tasima.parsiyel_tarife_tablosu(), "lumoda_rota": lumoda,
     }
     return girdi.kol_girdisi(LojistikVeri(tablolar, tohum=LOJ_TOHUM), [TEK_GUN])
+
+
+# ---------------------------------------------------------------------------
+# Girdi dönüşümleri (bütün kol testleri)
+# ---------------------------------------------------------------------------
+
+
+def karistir(g, tohum):
+    """Bütün tabloların satırları karışık, aynı içerik (belirlenimcilik testleri)."""
+    rng = np.random.default_rng(tohum)
+    return dataclasses.replace(g, **{
+        f.name: getattr(g, f.name).sample(frac=1.0, random_state=rng).reset_index(drop=True)
+        for f in dataclasses.fields(g) if f.name != "gunler"})
+
+
+def yalniz_parsiyel(g):
+    """Bütün teslimatları parsiyel giden girdi (oyuncağın Erzurum teslimatları)."""
+    from rota_opt import kollar, sabitler  # oyuncak modülü pytest'ten önce de içe aktarılabilsin
+
+    k0 = kollar.k0_lumoda(g)
+    return g.alt(k0.teslimat_id[k0.arac_tipi == sabitler.PARSIYEL])

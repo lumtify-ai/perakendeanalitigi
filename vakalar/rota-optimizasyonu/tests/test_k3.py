@@ -7,10 +7,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from oyuncak import ADAPAZARI, ISTANBUL, IZMIT, PAZARTESILER, TEK_GUN, sehir_girdisi, tek_sefer_girdisi
+from oyuncak import (ADAPAZARI, ISTANBUL, IZMIT, PAZARTESILER, TEK_GUN, karistir, sehir_girdisi,
+                     tek_sefer_girdisi, yalniz_parsiyel)
 from rota_opt import birlestirme, denetim, girdi, kollar, pencere, sabitler, zaman
 from rota_opt.ayar import Ayar
-from test_k1 import _karistir, _yalniz_parsiyel
 
 EPS = sabitler.EPS
 PARSIYEL = sabitler.PARSIYEL
@@ -144,13 +144,13 @@ def test_k3_payi_dusuren_birlesme_kabul():
 
 def test_k3_parsiyel_kumesi_lumoda(g):
     """Parsiyel satırlar Lumoda'nınkiyle aynı; rotalı teslimatlar Lumoda'nın rotalılarıdır."""
-    for x in (g, _yalniz_parsiyel(g)):
+    for x in (g, yalniz_parsiyel(g)):
         k0, k3 = kollar.k0_lumoda(x), birlestirme.k3_birlestirme(x, Ayar())
         pd.testing.assert_frame_equal(k3[k3.arac_tipi == PARSIYEL].reset_index(drop=True),
                                       k0[k0.arac_tipi == PARSIYEL].reset_index(drop=True))
         assert set(k3.teslimat_id[k3.arac_tipi != PARSIYEL]) == set(k0.teslimat_id[k0.arac_tipi != PARSIYEL])
         denetim.plan_denetle(k3, x)
-    x = _yalniz_parsiyel(g)
+    x = yalniz_parsiyel(g)
     pd.testing.assert_frame_equal(birlestirme.k3_birlestirme(x, Ayar()), kollar.k0_lumoda(x))
 
 
@@ -272,7 +272,7 @@ def test_k3_belirlenimci(g):
     for x in (g, _koridor(), _buyuk(), tek_sefer_girdisi(10, tohum=5)):
         p = birlestirme.k3_birlestirme(x, a)
         for tohum in (1, 2):
-            pd.testing.assert_frame_equal(birlestirme.k3_birlestirme(_karistir(x, tohum), a), p)
+            pd.testing.assert_frame_equal(birlestirme.k3_birlestirme(karistir(x, tohum), a), p)
 
 
 def test_kayit():

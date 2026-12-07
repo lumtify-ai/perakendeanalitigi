@@ -2,8 +2,9 @@
 
 Plan `perakende_veri.lojistik.rota`'nın belgelediği biçimdedir (`PLAN_SUTUNLARI`). Kol gizli
 gerçeği görmez, plan yola bağlı değildir. K0 Lumoda'nın bugünkü planıdır (yayımlanan
-`lumoda_rota`); K1 (`sira`) ve K2 (`pencere`) Görev 3'te, K3 (`birlestirme`) Görev 4'te,
-K4–K5 Görev 5–6'da `KOLLAR`'a kaydolur. `sira` bu modülün adlarını işlev içinde içe aktarır.
+`lumoda_rota`); K1 (`sira`) ve K2 (`pencere`) Görev 3'te, K3 (`birlestirme`) Görev 4'te, K4
+(`arac`) Görev 5'te, K5 Görev 6'da `KOLLAR`'a kaydolur. `sira` bu modülün adlarını işlev içinde
+içe aktarır.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from typing import Protocol, runtime_checkable
 
 import pandas as pd
 
-from . import birlestirme, pencere, sira
+from . import arac, birlestirme, pencere, sira
 from . import sabitler as s
 from .ayar import Ayar
 from .girdi import KolGirdisi
@@ -62,5 +63,7 @@ KOLLAR: dict[str, Kol] = {
                        ayarlar=tuple(Ayar(guvenlik_dk=x) for x in s.IZGARA_GUVENLIK_DK)),
     # Görev 8 sürüş payı ve tasarruf λ ızgaralarını ekler; şimdilik K2'nin güvenlik payı ızgarası.
     "K3": FonksiyonKol("K3", kalibre_edilir=True, fonksiyon=birlestirme.k3_birlestirme,
+                       ayarlar=tuple(Ayar(guvenlik_dk=x) for x in s.IZGARA_GUVENLIK_DK)),
+    "K4": FonksiyonKol("K4", kalibre_edilir=True, fonksiyon=arac.k4_arac,
                        ayarlar=tuple(Ayar(guvenlik_dk=x) for x in s.IZGARA_GUVENLIK_DK)),
 }

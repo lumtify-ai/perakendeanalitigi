@@ -5,11 +5,11 @@ import dataclasses
 import pandas as pd
 import pytest
 
-from oyuncak import PAZARTESILER, TEK_GUN, tek_sefer_girdisi
+from oyuncak import PAZARTESILER, TEK_GUN, karistir, tek_sefer_girdisi, yalniz_parsiyel
 from perakende_veri.lojistik.sabitler import DEPO_HAZIR_DK
 from rota_opt import denetim, girdi, kollar, pencere, sabitler, sira, zaman
 from rota_opt.ayar import Ayar
-from test_k1 import _ayni_seferler, _karistir, _sira
+from test_k1 import _ayni_seferler, _sira
 
 EPS = sabitler.EPS
 SEC0 = ["T000001", "T000000", "T000002"]
@@ -300,7 +300,7 @@ def test_k2_belirlenimci(g):
         a = Ayar(guvenlik_dk=30)
         p = pencere.k2_pencere(x, a)
         for tohum in (1, 2):
-            pd.testing.assert_frame_equal(pencere.k2_pencere(_karistir(x, tohum), a), p)
+            pd.testing.assert_frame_equal(pencere.k2_pencere(karistir(x, tohum), a), p)
 
 
 def test_kayit():
@@ -324,10 +324,9 @@ def test_k2_veride_gecerli(veri):
     assert (s2.ihlal.to_numpy() <= s1.ihlal.to_numpy()).all()
 
 
-def test_k2_yalniz_parsiyel(g):
+def test_k2yalniz_parsiyel(g):
     """Rotalı seferi olmayan girdi: K2 geçerli ve K0'ın parsiyel satırlarıyla aynı (uyarısız)."""
-    from test_k1 import _yalniz_parsiyel
-    x = _yalniz_parsiyel(g)
+    x = yalniz_parsiyel(g)
     k0 = kollar.k0_lumoda(x)
     for a in (Ayar(), Ayar(guvenlik_dk=240)):
         k2 = pencere.k2_pencere(x, a)

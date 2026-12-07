@@ -1,13 +1,11 @@
 """K1 Sıra (`rota_opt.sira`): Lumoda'nın seferleri, sefer içinde km'yi en aza indiren sıra."""
 
-import dataclasses
 from itertools import permutations
 
-import numpy as np
 import pandas as pd
 import pytest
 
-from oyuncak import PAZARTESILER, tek_sefer_girdisi
+from oyuncak import PAZARTESILER, karistir, tek_sefer_girdisi, yalniz_parsiyel
 from rota_opt import denetim, girdi, kollar, sabitler, sira, zaman
 from rota_opt.ayar import Ayar
 
@@ -110,19 +108,11 @@ def test_k1_iki_opt_yerel_optimum():
                 assert sira.tur_km(hamle, t) >= km - EPS, (tohum, i, j)
 
 
-def _karistir(g, tohum):
-    """Bütün tabloların satırları karışık, aynı içerik."""
-    rng = np.random.default_rng(tohum)
-    return dataclasses.replace(g, **{
-        f.name: getattr(g, f.name).sample(frac=1.0, random_state=rng).reset_index(drop=True)
-        for f in dataclasses.fields(g) if f.name != "gunler"})
-
-
 def test_k1_belirlenimci(g):
     for x in (g, tek_sefer_girdisi(10, tohum=5)):
         a = sira.k1_sira(x, Ayar())
         for tohum in (1, 2):
-            pd.testing.assert_frame_equal(sira.k1_sira(_karistir(x, tohum), Ayar()), a)
+            pd.testing.assert_frame_equal(sira.k1_sira(karistir(x, tohum), Ayar()), a)
 
 
 @pytest.mark.veri
@@ -136,15 +126,9 @@ def test_k1_veride_gecerli(veri):
     assert (s1.km.to_numpy() <= s0.km.to_numpy() + EPS).all()
 
 
-def _yalniz_parsiyel(g):
-    """Bütün teslimatları parsiyel giden girdi (oyuncağın Erzurum teslimatları)."""
-    k0 = kollar.k0_lumoda(g)
-    return g.alt(k0.teslimat_id[k0.arac_tipi == sabitler.PARSIYEL])
-
-
-def test_k1_yalniz_parsiyel(g):
+def test_k1yalniz_parsiyel(g):
     """Rotalı seferi olmayan girdi: K1 geçerli ve K0'ın parsiyel satırlarıyla aynı (uyarısız)."""
-    x = _yalniz_parsiyel(g)
+    x = yalniz_parsiyel(g)
     k0 = kollar.k0_lumoda(x)
     assert len(k0) > 0 and (k0.arac_tipi == sabitler.PARSIYEL).all()
     k1 = sira.k1_sira(x, Ayar())
