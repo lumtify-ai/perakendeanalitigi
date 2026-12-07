@@ -145,8 +145,9 @@ def filo_sec(tl: Sequence[Mapping[str, float]], g: KolGirdisi) -> list[str]:
         tip[i] = u
 
 
-def gun_plani(tarih, g: KolGirdisi, ayar: Ayar) -> tuple[list[AracRotasi], list[str]]:
-    """Günün rotaları (`rota_no` sırasıyla) ve parsiyel kalan teslimatları (`teslimat_id` sırasıyla)."""
+def gun_rotalari(tarih, g: KolGirdisi, ayar: Ayar) -> tuple[list[Rota], list[str]]:
+    """Günün tip seçiminden önceki rotaları (sabit parçalar, sonra birleşmiş rotalar; `gun_plani`'nın
+    tip seçeneklerine giren sırayla) ve parsiyel kalan teslimatları (`teslimat_id` sırasıyla)."""
     sabit, aday = birlestirme.baslangic(tarih, g, ayar)
     uzak = uzak_adaylar(tarih, g, ayar)
     hepsi = [*aday, *uzak.adaylar]
@@ -155,23 +156,32 @@ def gun_plani(tarih, g: KolGirdisi, ayar: Ayar) -> tuple[list[AracRotasi], list[
     tek_uzak = {r.duraklar[0] for r in son if len(r.duraklar) == 1 and r.duraklar[0] in uzak.tekil_tl}
     kalan = tek_uzak - uzak.kendi_araci
     parsiyel = sorted(set(uzak.parsiyel_tl) - {t for r in son for t in r.duraklar} | kalan)
-    rotalar = [*sabit, *(r for r in son if not (len(r.duraklar) == 1 and r.duraklar[0] in kalan))]
+    return [*sabit, *(r for r in son if not (len(r.duraklar) == 1 and r.duraklar[0] in kalan))], parsiyel
 
-    secenekler = [tip_secenekleri(tarih, r, g, ayar) for r in rotalar]
+
+def gun_plani(tarih, g: KolGirdisi, ayar: Ayar) -> tuple[list[AracRotasi], list[str]]:
+    """Günün rotaları (`rota_no` sırasıyla) ve parsiyel kalan teslimatları (`teslimat_id` sırasıyla)."""
+    rotalar, parsiyel = gun_rotalari(tarih, g, ayar)
+    return arac_rotalari([tip_secenekleri(tarih, r, g, ayar) for r in rotalar], g), parsiyel
+
+
+def arac_rotalari(secenekler: Sequence[Mapping[str, Secenek]], g: KolGirdisi) -> list[AracRotasi]:
+    """Rota başına tip seçeneklerinden (`tip_secenekleri`, rota sırasıyla) filo ve plan: tip
+    `filo_sec`'le, öz ya da kiralık ve `rota_no` modül belgesinin **Plan** kuralıyla."""
     tipler = filo_sec([{t: s.tl for t, s in sec.items()} for sec in secenekler], g)
     secilen = [sec[t] for sec, t in zip(secenekler, tipler)]
 
     oz = {t: zaman.baglam(g).arac[t].oz for t in set(tipler)}
-    kiralik = [False] * len(rotalar)
+    kiralik = [False] * len(secilen)
     for t in oz:
         idx = sorted((i for i, x in enumerate(tipler) if x == t),
                      key=lambda i: (secilen[i].duraklar[0], secilen[i].duraklar, secilen[i].paylar))
         for i in idx[oz[t]:]:
             kiralik[i] = True
-    sira_ = sorted(range(len(rotalar)), key=lambda i: (kiralik[i], secilen[i].duraklar[0],
+    sira_ = sorted(range(len(secilen)), key=lambda i: (kiralik[i], secilen[i].duraklar[0],
                                                      secilen[i].duraklar, secilen[i].paylar))
-    return ([AracRotasi(no, tipler[i], kiralik[i], secilen[i].duraklar, secilen[i].paylar,
-                        secilen[i].cikis_dk) for no, i in enumerate(sira_)], parsiyel)
+    return [AracRotasi(no, tipler[i], kiralik[i], secilen[i].duraklar, secilen[i].paylar,
+                       secilen[i].cikis_dk) for no, i in enumerate(sira_)]
 
 
 def k4_arac(g: KolGirdisi, ayar: Ayar) -> pd.DataFrame:
