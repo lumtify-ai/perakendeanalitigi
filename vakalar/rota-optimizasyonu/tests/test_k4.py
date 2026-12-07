@@ -169,21 +169,33 @@ def test_k4_uzak_sehir_karari():
         zaman.parsiyel_tl(kollar.k0_lumoda(_uzak(carpan=3.0)), _uzak(carpan=3.0)).sum())
 
 
-def test_k4_uzak_teslimatlar_birlesir():
-    """İki uzak şehir tek başına parsiyelde kalır (kendi aracı pahalı) ama birlikte bir araç,
-    iki parsiyelden ucuzsa birleşir: tek başına maliyet `min(parsiyel, kendi aracı)`."""
+def _iki_uzak(carpan):
     x = sehir_girdisi([{"yer": ERZURUM, "palet": 6, "varis_gun": 3},
                        {"yer": ERZINCAN, "palet": 6, "varis_gun": 3}])
-    x = dataclasses.replace(x, parsiyel_tarife=x.parsiyel_tarife.assign(
-        palet_tl=x.parsiyel_tarife.palet_tl * 2.5))
-    k0 = kollar.k0_lumoda(x)
-    par = dict(zip(k0.teslimat_id, zaman.parsiyel_tl(k0, x)))
-    tek = {t: birlestirme.rota_kur((t,), (1.0,), x, Ayar()).tl for t in par}
-    assert all(tek[t] > par[t] for t in par)
-    plan = arac.k4_arac(x, Ayar())
-    (tip, ids, _), = _rotalar(plan)
-    assert sorted(ids) == ["T000000", "T000001"]
-    assert zaman.plan_tl(plan, x)["toplam"] < sum(par.values())
+    return dataclasses.replace(x, parsiyel_tarife=x.parsiyel_tarife.assign(
+        palet_tl=x.parsiyel_tarife.palet_tl * carpan))
+
+
+def test_k4_uzak_teslimatlar_birlesir():
+    """İki uzak şehrin ikisi de tek başına parsiyelde kalır (kendi aracı pahalı). Tek başına maliyet
+    `min(parsiyel, kendi aracı)` olduğundan birleşik araç iki parsiyelden ucuzsa birleşirler
+    (tarife 2,5 katı); yalnız iki tek başına kendi aracından ucuzsa birleşmezler (tarife olduğu
+    gibi: ikisi de parsiyel kalır)."""
+    birlesik = birlestirme.rota_kur(("T000000", "T000001"), (1.0, 1.0), _iki_uzak(1.0), Ayar()).tl
+    for carpan, birlesir in ((2.5, True), (1.0, False)):
+        x = _iki_uzak(carpan)
+        k0 = kollar.k0_lumoda(x)
+        par = dict(zip(k0.teslimat_id, zaman.parsiyel_tl(k0, x)))
+        tek = {t: birlestirme.rota_kur((t,), (1.0,), x, Ayar()).tl for t in par}
+        assert all(tek[t] > par[t] for t in par) and birlesik < sum(tek.values())
+        assert (birlesik < sum(par.values())) == birlesir
+        plan = arac.k4_arac(x, Ayar())
+        if birlesir:
+            (tip, ids, _), = _rotalar(plan)
+            assert sorted(ids) == ["T000000", "T000001"]
+            assert zaman.plan_tl(plan, x)["toplam"] < sum(par.values())
+        else:
+            pd.testing.assert_frame_equal(plan, k0)
 
 
 def test_k4_parsiyel_lumoda_alt_kumesi(g, oyuncak):
