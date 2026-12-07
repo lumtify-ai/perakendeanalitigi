@@ -1,0 +1,498 @@
+{
+  "kaynak": "retailanalyticslab: site/scripts/export-pairs.ts (glossary/site.tsv, terms.tsv); elle düzenlenmez",
+  "site": "https://retailanalyticslab.com",
+  "ciftler": [
+    {
+      "tr": "/",
+      "en": "/"
+    },
+    {
+      "tr": "/sezon-oncesi/",
+      "en": "/pre-season/"
+    },
+    {
+      "tr": "/sezon-ici/",
+      "en": "/in-season/"
+    },
+    {
+      "tr": "/diger-surecler/",
+      "en": "/other-processes/"
+    },
+    {
+      "tr": "/range-plan/",
+      "en": "/range-plan/"
+    },
+    {
+      "tr": "/koleksiyon/",
+      "en": "/collection/"
+    },
+    {
+      "tr": "/assortment/",
+      "en": "/assortment/"
+    },
+    {
+      "tr": "/magaza-kumeleme/",
+      "en": "/store-clustering/"
+    },
+    {
+      "tr": "/allocation/",
+      "en": "/allocation/"
+    },
+    {
+      "tr": "/replenishment/",
+      "en": "/replenishment/"
+    },
+    {
+      "tr": "/rpt/",
+      "en": "/rpt/"
+    },
+    {
+      "tr": "/transfer/",
+      "en": "/transfer/"
+    },
+    {
+      "tr": "/indirim/",
+      "en": "/markdown/"
+    },
+    {
+      "tr": "/is-zekasi/",
+      "en": "/business-intelligence/"
+    },
+    {
+      "tr": "/temeller/",
+      "en": "/foundations/"
+    },
+    {
+      "tr": "/allocation/ilk-sevkiyat/",
+      "en": "/allocation/initial-allocation/"
+    },
+    {
+      "tr": "/allocation/ilk-sevkiyat/demo/",
+      "en": "/allocation/initial-allocation/demo/"
+    },
+    {
+      "tr": "/assortment/beden-koli/",
+      "en": "/assortment/size-and-pack/"
+    },
+    {
+      "tr": "/assortment/beden-koli/demo/",
+      "en": "/assortment/size-and-pack/demo/"
+    },
+    {
+      "tr": "/indirim/indirim-takvimi/",
+      "en": "/markdown/markdown-calendar/"
+    },
+    {
+      "tr": "/indirim/indirim-takvimi/demo/",
+      "en": "/markdown/markdown-calendar/demo/"
+    },
+    {
+      "tr": "/is-zekasi/algoritma-basari/",
+      "en": "/business-intelligence/algorithm-success/"
+    },
+    {
+      "tr": "/is-zekasi/kiriklik-atil-stok/",
+      "en": "/business-intelligence/broken-sizes-and-slow-moving-stock/"
+    },
+    {
+      "tr": "/is-zekasi/satis-kaybi/",
+      "en": "/business-intelligence/lost-sales/"
+    },
+    {
+      "tr": "/koleksiyon/sku-rasyonalizasyonu/",
+      "en": "/collection/sku-rationalisation/"
+    },
+    {
+      "tr": "/koleksiyon/sku-rasyonalizasyonu/demo/",
+      "en": "/collection/sku-rationalisation/demo/"
+    },
+    {
+      "tr": "/magaza-kumeleme/magaza-gruplama/",
+      "en": "/store-clustering/store-grouping/"
+    },
+    {
+      "tr": "/magaza-kumeleme/magaza-gruplama/demo/",
+      "en": "/store-clustering/store-grouping/demo/"
+    },
+    {
+      "tr": "/range-plan/yasam-egrisi/",
+      "en": "/range-plan/life-cycle-curve/"
+    },
+    {
+      "tr": "/range-plan/yasam-egrisi/demo/",
+      "en": "/range-plan/life-cycle-curve/demo/"
+    },
+    {
+      "tr": "/replenishment/depodan-magazaya/",
+      "en": "/replenishment/warehouse-to-store/"
+    },
+    {
+      "tr": "/replenishment/depodan-magazaya/demo/",
+      "en": "/replenishment/warehouse-to-store/demo/"
+    },
+    {
+      "tr": "/rpt/tekrar-siparis/",
+      "en": "/rpt/repeat-order/"
+    },
+    {
+      "tr": "/transfer/blok-transfer/",
+      "en": "/transfer/block-transfer/"
+    },
+    {
+      "tr": "/transfer/blok-transfer/demo/",
+      "en": "/transfer/block-transfer/demo/"
+    },
+    {
+      "tr": "/transfer/kiriklik-transferi/",
+      "en": "/transfer/broken-size-transfer/"
+    },
+    {
+      "tr": "/transfer/kiriklik-transferi/demo/",
+      "en": "/transfer/broken-size-transfer/demo/"
+    },
+    {
+      "tr": "/sozluk/",
+      "en": "/glossary/"
+    },
+    {
+      "tr": "/kadro/",
+      "en": "/cast/"
+    },
+    {
+      "tr": "/veri-seti/",
+      "en": "/dataset/"
+    },
+    {
+      "tr": "/temeller/perakende-analitigi-nedir/",
+      "en": "/foundations/what-is-retail-analytics/"
+    },
+    {
+      "tr": "/temeller/urun-hiyerarsisi/",
+      "en": "/foundations/product-hierarchy/"
+    },
+    {
+      "tr": "/rpt/tekrar-siparis/ucuncu-pazartesi/",
+      "en": "/rpt/repeat-order/the-third-monday/"
+    },
+    {
+      "tr": "/rpt/tekrar-siparis/rpt-karari-nasil-verilir/",
+      "en": "/rpt/repeat-order/how-the-rpt-decision-is-made/"
+    },
+    {
+      "tr": "/rpt/tekrar-siparis/ne-kadar-daha-satardi/",
+      "en": "/rpt/repeat-order/how-much-more-would-it-have-sold/"
+    },
+    {
+      "tr": "/rpt/tekrar-siparis/hangi-urun-rpt-adayi/",
+      "en": "/rpt/repeat-order/which-product-is-an-rpt-candidate/"
+    },
+    {
+      "tr": "/rpt/tekrar-siparis/ne-kadar-ne-zaman/",
+      "en": "/rpt/repeat-order/how-much-and-when/"
+    },
+    {
+      "tr": "/rpt/tekrar-siparis/rpt-geldi/",
+      "en": "/rpt/repeat-order/the-rpt-has-arrived/"
+    },
+    {
+      "tr": "/is-zekasi/satis-kaybi/onceki-gece/",
+      "en": "/business-intelligence/lost-sales/the-night-before/"
+    },
+    {
+      "tr": "/is-zekasi/satis-kaybi/satis-kaybi-nasil-hesaplanir/",
+      "en": "/business-intelligence/lost-sales/how-lost-sales-are-calculated/"
+    },
+    {
+      "tr": "/is-zekasi/satis-kaybi/uc-yontem-bir-hakem/",
+      "en": "/business-intelligence/lost-sales/three-methods-one-referee/"
+    },
+    {
+      "tr": "/is-zekasi/satis-kaybi/ali-mi-veli-mi/",
+      "en": "/business-intelligence/lost-sales/ali-or-veli/"
+    },
+    {
+      "tr": "/is-zekasi/satis-kaybi/kaybin-sahibi/",
+      "en": "/business-intelligence/lost-sales/who-owns-the-loss/"
+    },
+    {
+      "tr": "/transfer/blok-transfer/magazanin-sorunu/",
+      "en": "/transfer/block-transfer/the-stores-problem/"
+    },
+    {
+      "tr": "/transfer/blok-transfer/karar-nasil-verilir/",
+      "en": "/transfer/block-transfer/how-the-decision-is-made/"
+    },
+    {
+      "tr": "/transfer/blok-transfer/matematiksel-model/",
+      "en": "/transfer/block-transfer/the-mathematical-model/"
+    },
+    {
+      "tr": "/transfer/blok-transfer/sql-ve-greedy/",
+      "en": "/transfer/block-transfer/sql-and-greedy/"
+    },
+    {
+      "tr": "/transfer/blok-transfer/mip-ve-pulp/",
+      "en": "/transfer/block-transfer/mip-and-pulp/"
+    },
+    {
+      "tr": "/transfer/blok-transfer/sonuclar/",
+      "en": "/transfer/block-transfer/results/"
+    },
+    {
+      "tr": "/transfer/blok-transfer/basari-nasil-olculur/",
+      "en": "/transfer/block-transfer/how-success-is-measured/"
+    },
+    {
+      "tr": "/replenishment/depodan-magazaya/sabahki-toplama-emri/",
+      "en": "/replenishment/warehouse-to-store/the-morning-pick-list/"
+    },
+    {
+      "tr": "/replenishment/depodan-magazaya/karar-nasil-verilir/",
+      "en": "/replenishment/warehouse-to-store/how-the-replenishment-decision-is-made/"
+    },
+    {
+      "tr": "/replenishment/depodan-magazaya/koli-mi-acik-mi/",
+      "en": "/replenishment/warehouse-to-store/packs-or-eaches/"
+    },
+    {
+      "tr": "/replenishment/depodan-magazaya/kural-tabanli-yontem/",
+      "en": "/replenishment/warehouse-to-store/the-rule-based-method/"
+    },
+    {
+      "tr": "/replenishment/depodan-magazaya/tahminle-yontem/",
+      "en": "/replenishment/warehouse-to-store/the-forecast-based-method/"
+    },
+    {
+      "tr": "/replenishment/depodan-magazaya/basari-nasil-olculur/",
+      "en": "/replenishment/warehouse-to-store/how-success-is-measured/"
+    },
+    {
+      "tr": "/allocation/ilk-sevkiyat/plan-boyle-diyor/",
+      "en": "/allocation/initial-allocation/the-plan-says-so/"
+    },
+    {
+      "tr": "/allocation/ilk-sevkiyat/karar-nasil-verilir/",
+      "en": "/allocation/initial-allocation/how-the-allocation-decision-is-made/"
+    },
+    {
+      "tr": "/allocation/ilk-sevkiyat/kural-tabanli-yontem/",
+      "en": "/allocation/initial-allocation/rule-based-allocation/"
+    },
+    {
+      "tr": "/allocation/ilk-sevkiyat/tahminle-yontem/",
+      "en": "/allocation/initial-allocation/forecast-based-allocation/"
+    },
+    {
+      "tr": "/allocation/ilk-sevkiyat/ne-kadarini-tutmali/",
+      "en": "/allocation/initial-allocation/how-much-to-hold-back/"
+    },
+    {
+      "tr": "/allocation/ilk-sevkiyat/basari-nasil-olculur/",
+      "en": "/allocation/initial-allocation/how-success-is-measured/"
+    },
+    {
+      "tr": "/magaza-kumeleme/magaza-gruplama/ali-nin-anadolu-magazasi/",
+      "en": "/store-clustering/store-grouping/alis-anatolian-store/"
+    },
+    {
+      "tr": "/magaza-kumeleme/magaza-gruplama/karar-nasil-verilir/",
+      "en": "/store-clustering/store-grouping/how-the-clustering-decision-is-made/"
+    },
+    {
+      "tr": "/magaza-kumeleme/magaza-gruplama/kural-tabanli-yontem/",
+      "en": "/store-clustering/store-grouping/grouping-by-rule/"
+    },
+    {
+      "tr": "/magaza-kumeleme/magaza-gruplama/makine-ogrenmesiyle-gruplama/",
+      "en": "/store-clustering/store-grouping/grouping-with-machine-learning/"
+    },
+    {
+      "tr": "/magaza-kumeleme/magaza-gruplama/kumeyi-kullanmak/",
+      "en": "/store-clustering/store-grouping/putting-the-clusters-to-use/"
+    },
+    {
+      "tr": "/magaza-kumeleme/magaza-gruplama/basari-nasil-olculur/",
+      "en": "/store-clustering/store-grouping/how-success-is-measured/"
+    },
+    {
+      "tr": "/assortment/beden-koli/l-bedeni-yine-bitti/",
+      "en": "/assortment/size-and-pack/sold-out-of-l-again/"
+    },
+    {
+      "tr": "/assortment/beden-koli/karar-nasil-verilir/",
+      "en": "/assortment/size-and-pack/how-the-decision-is-made/"
+    },
+    {
+      "tr": "/assortment/beden-koli/beden-egrisini-okumak/",
+      "en": "/assortment/size-and-pack/reading-the-size-curve/"
+    },
+    {
+      "tr": "/assortment/beden-koli/koliyi-tasarlamak/",
+      "en": "/assortment/size-and-pack/designing-the-pack/"
+    },
+    {
+      "tr": "/assortment/beden-koli/ilk-sevkiyatta-sinamak/",
+      "en": "/assortment/size-and-pack/testing-in-the-initial-allocation/"
+    },
+    {
+      "tr": "/assortment/beden-koli/basari-nasil-olculur/",
+      "en": "/assortment/size-and-pack/how-success-is-measured/"
+    },
+    {
+      "tr": "/indirim/indirim-takvimi/iki-lacivert-tulum/",
+      "en": "/markdown/markdown-calendar/two-navy-jumpsuits/"
+    },
+    {
+      "tr": "/indirim/indirim-takvimi/karar-nasil-verilir/",
+      "en": "/markdown/markdown-calendar/how-the-decision-is-made/"
+    },
+    {
+      "tr": "/indirim/indirim-takvimi/kural-tabanli-yontem/",
+      "en": "/markdown/markdown-calendar/the-coverage-rule/"
+    },
+    {
+      "tr": "/indirim/indirim-takvimi/indirim-ne-kadar-sattirir/",
+      "en": "/markdown/markdown-calendar/how-much-a-markdown-lifts-sales/"
+    },
+    {
+      "tr": "/indirim/indirim-takvimi/takvimi-kurmak/",
+      "en": "/markdown/markdown-calendar/building-the-calendar/"
+    },
+    {
+      "tr": "/indirim/indirim-takvimi/basari-nasil-olculur/",
+      "en": "/markdown/markdown-calendar/how-success-is-measured/"
+    },
+    {
+      "tr": "/transfer/kiriklik-transferi/tek-kalan-bedenler/",
+      "en": "/transfer/broken-size-transfer/the-sizes-left-behind/"
+    },
+    {
+      "tr": "/transfer/kiriklik-transferi/karar-nasil-verilir/",
+      "en": "/transfer/broken-size-transfer/how-the-decision-is-made/"
+    },
+    {
+      "tr": "/transfer/kiriklik-transferi/kural-tabanli-yontem/",
+      "en": "/transfer/broken-size-transfer/the-experts-rule/"
+    },
+    {
+      "tr": "/transfer/kiriklik-transferi/satis-potansiyeli/",
+      "en": "/transfer/broken-size-transfer/sales-potential/"
+    },
+    {
+      "tr": "/transfer/kiriklik-transferi/transferi-kurmak/",
+      "en": "/transfer/broken-size-transfer/building-the-transfer/"
+    },
+    {
+      "tr": "/transfer/kiriklik-transferi/basari-nasil-olculur/",
+      "en": "/transfer/broken-size-transfer/how-success-is-measured/"
+    },
+    {
+      "tr": "/is-zekasi/kiriklik-atil-stok/kiriklik-nedir/",
+      "en": "/business-intelligence/broken-sizes-and-slow-moving-stock/what-is-a-broken-size/"
+    },
+    {
+      "tr": "/is-zekasi/kiriklik-atil-stok/atil-stok-nedir/",
+      "en": "/business-intelligence/broken-sizes-and-slow-moving-stock/what-is-slow-moving-stock/"
+    },
+    {
+      "tr": "/range-plan/yasam-egrisi/pelinin-kazagi/",
+      "en": "/range-plan/life-cycle-curve/pelins-cardigan/"
+    },
+    {
+      "tr": "/range-plan/yasam-egrisi/karar-nasil-verilir/",
+      "en": "/range-plan/life-cycle-curve/how-the-decision-is-made/"
+    },
+    {
+      "tr": "/range-plan/yasam-egrisi/egriyi-satistan-okumak/",
+      "en": "/range-plan/life-cycle-curve/reading-the-curve-from-sales/"
+    },
+    {
+      "tr": "/range-plan/yasam-egrisi/neden-yanlis-okuyoruz/",
+      "en": "/range-plan/life-cycle-curve/why-we-misread-the-curve/"
+    },
+    {
+      "tr": "/range-plan/yasam-egrisi/egriyi-duzeltmek/",
+      "en": "/range-plan/life-cycle-curve/correcting-the-curve/"
+    },
+    {
+      "tr": "/range-plan/yasam-egrisi/basari-nasil-olculur/",
+      "en": "/range-plan/life-cycle-curve/how-success-is-measured/"
+    },
+    {
+      "tr": "/is-zekasi/algoritma-basari/herkes-kazandi/",
+      "en": "/business-intelligence/algorithm-success/everyone-won/"
+    },
+    {
+      "tr": "/is-zekasi/algoritma-basari/neye-gore-basarili/",
+      "en": "/business-intelligence/algorithm-success/successful-by-what-measure/"
+    },
+    {
+      "tr": "/is-zekasi/algoritma-basari/hakem-yokken/",
+      "en": "/business-intelligence/algorithm-success/without-a-referee/"
+    },
+    {
+      "tr": "/koleksiyon/sku-rasyonalizasyonu/hangisini-cikaralim/",
+      "en": "/collection/sku-rationalisation/which-one-do-we-cut/"
+    },
+    {
+      "tr": "/koleksiyon/sku-rasyonalizasyonu/kural-tabanli-yontem/",
+      "en": "/collection/sku-rationalisation/cutting-the-tail/"
+    },
+    {
+      "tr": "/koleksiyon/sku-rasyonalizasyonu/talep-nereye-gider/",
+      "en": "/collection/sku-rationalisation/where-does-the-demand-go/"
+    },
+    {
+      "tr": "/koleksiyon/sku-rasyonalizasyonu/kesmenin-hesabi/",
+      "en": "/collection/sku-rationalisation/carry-or-cut/"
+    },
+    {
+      "tr": "/koleksiyon/sku-rasyonalizasyonu/karar-nasil-verilir/",
+      "en": "/collection/sku-rationalisation/how-the-decision-is-made/"
+    },
+    {
+      "tr": "/koleksiyon/sku-rasyonalizasyonu/basari-nasil-olculur/",
+      "en": "/collection/sku-rationalisation/how-success-is-measured/"
+    },
+    {
+      "tr": "/sozluk/asorti/",
+      "en": "/glossary/size-ratio/"
+    },
+    {
+      "tr": "/sozluk/atil-stok/",
+      "en": "/glossary/slow-moving-stock/"
+    },
+    {
+      "tr": "/sozluk/kanibalizasyon/",
+      "en": "/glossary/cannibalisation/"
+    },
+    {
+      "tr": "/sozluk/kiriklik/",
+      "en": "/glossary/broken-size-set/"
+    },
+    {
+      "tr": "/sozluk/moq/",
+      "en": "/glossary/minimum-order-quantity/"
+    },
+    {
+      "tr": "/sozluk/option/",
+      "en": "/glossary/option/"
+    },
+    {
+      "tr": "/sozluk/ros/",
+      "en": "/glossary/rate-of-sale/"
+    },
+    {
+      "tr": "/sozluk/safety-stock/",
+      "en": "/glossary/safety-stock/"
+    },
+    {
+      "tr": "/sozluk/sku/",
+      "en": "/glossary/stock-keeping-unit/"
+    },
+    {
+      "tr": "/sozluk/str/",
+      "en": "/glossary/sell-through-rate/"
+    }
+  ]
+}

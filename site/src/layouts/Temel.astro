@@ -1,6 +1,7 @@
 ---
 // site/src/layouts/Temel.astro
 import '../styles/site.css'
+import { INGILIZCE_SITE, ingilizceYolu } from '../lib/ingilizce'
 
 interface Props {
   baslik: string
@@ -20,6 +21,14 @@ const { baslik, aciklama, isaretleme, dizinlenmesin = false, duzen = 'okuma' } =
 // dahil — başlığa yalnız alan adını koymak sekmede sitenin ne anlattığını
 // söylemiyordu.
 const tamBaslik = `${baslik} · perakendeanalitigi.com`
+
+// Aynı sayfanın İngilizce baskısı (src/lib/ingilizce.ts): hreflang ile arama
+// motoruna bildirilir, her okura kendi dilindeki sayfa gösterilsin diye.
+// Dizinlenmeyen sayfa çift bildirmez: zaten bulunması istenmiyor. İngilizce
+// sayfa da bu sayfayı gösteriyor (retailanalyticslab, src/layouts/Base.astro);
+// Google çifti ancak iki taraf birbirini gösterince kullanır.
+const kanonik = new URL(Astro.url.pathname, Astro.site)
+const ingilizce = dizinlenmesin ? undefined : ingilizceYolu(Astro.url.pathname)
 
 const kurum = {
   '@context': 'https://schema.org',
@@ -43,7 +52,16 @@ const kurum = {
          kapağı ona bağlanıyor — ama indekslenmez. */
       dizinlenmesin && <meta name="robots" content="noindex" />
     }
-    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="canonical" href={kanonik} />
+    {
+      ingilizce && (
+        <>
+          <link rel="alternate" hreflang="tr" href={kanonik} />
+          <link rel="alternate" hreflang="en" href={new URL(ingilizce, INGILIZCE_SITE)} />
+          <link rel="alternate" hreflang="x-default" href={new URL(ingilizce, INGILIZCE_SITE)} />
+        </>
+      )
+    }
     <script type="application/ld+json" set:html={JSON.stringify(kurum)} is:inline />
     {
       isaretleme && (

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import matter from 'gray-matter'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { algoritmaBul, asamaBul, HARITA } from '../src/data/harita'
+import { INGILIZCE_SITE, ingilizceCiftleri, ingilizceYolu } from '../src/lib/ingilizce'
 import {
   aktifAlgoritmalar,
   asamalar,
@@ -2510,5 +2511,42 @@ describe('yazı sayfası yan gezinmesi', () => {
     const css = baglıCss(oku('rpt/tekrar-siparis/ne-kadar-daha-satardi/index.html'))
     expect(css).toMatch(/\.dizi-yan-menu[^{]*\{[^}]*position:\s*sticky/)
     expect(css).toMatch(/\.bu-yazida[^{]*\{[^}]*position:\s*sticky/)
+  })
+})
+
+describe('İngilizce baskıyla hreflang çiftleri', () => {
+  const ALTERNATE = /<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g
+
+  it('çifti olan her dizinlenen sayfa kendini ve İngilizcesini gösterir; dizinlenmeyen sayfa ve 404 göstermez', () => {
+    const yanlis: string[] = []
+    let ciftli = 0
+    for (const { yol, html } of tumSayfalar()) {
+      const baglantilar = [...html.matchAll(ALTERNATE)].map((m) => [m[1], m[2]])
+      const urlYolu = '/' + yol.replace(/index\.html$/, '')
+      const en = ingilizceYolu(urlYolu)
+      if (yol === '404.html' || html.includes(NOINDEX) || en === undefined) {
+        if (baglantilar.length > 0) yanlis.push(`${yol}: çifti olmayan ya da dizinlenmeyen sayfada hreflang`)
+        continue
+      }
+      const beklenen = [
+        ['tr', SITE + urlYolu],
+        ['en', INGILIZCE_SITE + en],
+        ['x-default', INGILIZCE_SITE + en],
+      ]
+      if (JSON.stringify(baglantilar) !== JSON.stringify(beklenen)) yanlis.push(`${yol}: ${JSON.stringify(baglantilar)}`)
+      else ciftli += 1
+    }
+    expect(yanlis).toEqual([])
+    expect(ciftli).toBeGreaterThan(100)
+  })
+
+  it('ingilizce.json\'daki her Türkçe yol üretilmiş, dizinlenen bir sayfa', () => {
+    const eksik = ingilizceCiftleri()
+      .map((c) => c.tr)
+      .filter((tr) => {
+        const dosya = DIST + tr.slice(1) + 'index.html'
+        return !existsSync(dosya) || readFileSync(dosya, 'utf-8').includes(NOINDEX)
+      })
+    expect(eksik).toEqual([])
   })
 })
