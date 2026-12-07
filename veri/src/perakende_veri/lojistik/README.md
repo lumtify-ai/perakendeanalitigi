@@ -131,10 +131,10 @@ Geçerli bir plan (motor bunları reddeder ya da sayar):
   yükseltir, bedeli TL'dedir; karşılaştırmada payda da yazılmalı.
 - **Toplama**: göz toplama bölgesindedir; aynı toplama gününde bir ürün tek gözde, bir
   gözde tek ürün vardır (motor gözü toplama gününde fiyatlar). İstisna: Lumoda
-  yerleşiminin değiştiği güne (yedi sezon açılış günü, `YERLESIM_ARALIK_BASLARI`) kayan
+  yerleşiminin değiştiği güne (altı sezon açılış günü; `YERLESIM_ARALIK_BASLARI` pencere başını da taşır) kayan
   satır, emir tarihinin yerleşimiyle sınanır. Sınırlar sabittir, `tablolar["yerlesim"]`'den
   okunmaz. Artık: yalnız sınır günü B ölçülürse (`gunler=[B]`) B-1'in kayan satırları
-  istisnadır ve B'nin gözleriyle örtüşebilir (TAM'da yedi sınırda toplam 4 799 satır);
+  istisnadır ve B'nin gözleriyle örtüşebilir (TAM'da altı sınırda toplam 4 799 satır);
   sınır gününü ölçerken önceki günü de ölçün. Göz hacmi sınanmaz.
 - **Toplama**: `gunler` verilirse doğal toplama günü ölçülen gün olan satır ölçülmeyen bir
   günde toplanamaz. Doğal gün emrin tarihidir; son vardiyadan sonra düşen online emrinki
