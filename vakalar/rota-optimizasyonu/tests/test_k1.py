@@ -134,3 +134,32 @@ def test_k1_veride_gecerli(veri):
     denetim.plan_denetle(k1, v)
     s0, s1 = zaman.plan_seferleri(k0, v), zaman.plan_seferleri(k1, v)
     assert (s1.km.to_numpy() <= s0.km.to_numpy() + EPS).all()
+
+
+def _yalniz_parsiyel(g):
+    """Bütün teslimatları parsiyel giden girdi (oyuncağın Erzurum teslimatları)."""
+    k0 = kollar.k0_lumoda(g)
+    return g.alt(k0.teslimat_id[k0.arac_tipi == sabitler.PARSIYEL])
+
+
+def test_k1_yalniz_parsiyel(g):
+    """Rotalı seferi olmayan girdi: K1 geçerli ve K0'ın parsiyel satırlarıyla aynı (uyarısız)."""
+    x = _yalniz_parsiyel(g)
+    k0 = kollar.k0_lumoda(x)
+    assert len(k0) > 0 and (k0.arac_tipi == sabitler.PARSIYEL).all()
+    k1 = sira.k1_sira(x, Ayar())
+    denetim.plan_denetle(k1, x)
+    pd.testing.assert_frame_equal(k1, k0)
+
+
+def test_plan_kur_tipleri_sabit(g):
+    """Boş parçalar birleştirmeye girmez: yalnız parsiyel, yalnız rotalı ve ikisi de boş planlarda
+    sütun tipleri K0'ınkiyle aynı."""
+    k0 = kollar.k0_lumoda(g)
+    parsiyel = k0[k0.arac_tipi == sabitler.PARSIYEL]
+    rotalar = [(t, rn, ky, tip, zaman.lumoda_kalkisi(ids[0], tip, g), ids, pay)
+               for t, rn, ky, tip, ids, pay in sira.seferler(k0)]
+    for plan in (sira.plan_kur([], parsiyel), sira.plan_kur(rotalar, parsiyel.iloc[:0]),
+                 sira.plan_kur([], parsiyel.iloc[:0]), sira.plan_kur(rotalar, parsiyel)):
+        assert plan.dtypes.to_dict() == k0.dtypes.to_dict()
+    assert len(sira.plan_kur([], parsiyel.iloc[:0])) == 0

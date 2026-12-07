@@ -106,6 +106,11 @@ def seferler(plan: pd.DataFrame):
                list(d.teslimat_id), [float(x) for x in d.pay])
 
 
+# Planın sütun tipleri (K0'ınkiyle aynı); boş parçalar birleştirmeye girmez, tipler sabit kalır.
+_TIPLER = {"tarih": "datetime64[ns]", "rota_no": "int64", "kaynak": "object", "arac_tipi": "object",
+           "cikis_dk": "float64", "sira": "int64", "teslimat_id": "object", "pay": "float64"}
+
+
 def plan_kur(rotalar, parsiyel: pd.DataFrame) -> pd.DataFrame:
     """`(tarih, rota_no, kaynak, arac_tipi, cikis_dk, duraklar, paylar)` seferlerinden ve
     parsiyel satırlardan plan. Kalkış ilk durağın satırında, `sira` 1'den; satırlar
@@ -115,10 +120,11 @@ def plan_kur(rotalar, parsiyel: pd.DataFrame) -> pd.DataFrame:
     satir = [(tarih, rota_no, kaynak, tip, cikis if j == 0 else np.nan, j + 1, t, pay)
              for tarih, rota_no, kaynak, tip, cikis, duraklar, paylar in rotalar
              for j, (t, pay) in enumerate(zip(duraklar, paylar))]
-    r = pd.DataFrame(satir, columns=list(PLAN_SUTUNLARI))
-    p = pd.concat([parsiyel.loc[:, list(PLAN_SUTUNLARI)], r], ignore_index=True) if len(parsiyel) else r
-    p = p.astype({"tarih": "datetime64[ns]", "rota_no": "int64", "cikis_dk": "float64",
-                  "sira": "int64", "pay": "float64"})
+    parcalar = [x.loc[:, list(PLAN_SUTUNLARI)].astype(_TIPLER)
+                for x in (parsiyel, pd.DataFrame(satir, columns=list(PLAN_SUTUNLARI))) if len(x)]
+    if not parcalar:  # ne rotalı sefer ne parsiyel: boş ama tipli plan
+        return pd.DataFrame(columns=list(PLAN_SUTUNLARI)).astype(_TIPLER)
+    p = pd.concat(parcalar, ignore_index=True) if len(parcalar) > 1 else parcalar[0]
     return p.sort_values(PLAN_SIRASI, kind="stable").reset_index(drop=True)
 
 

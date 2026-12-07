@@ -282,3 +282,14 @@ def test_k2_veride_gecerli(veri):
     denetim.plan_denetle(k2, v)
     s1, s2 = zaman.plan_seferleri(sira.k1_sira(v, Ayar()), v), zaman.plan_seferleri(k2, v)
     assert (s2.ihlal.to_numpy() <= s1.ihlal.to_numpy()).all()
+
+
+def test_k2_yalniz_parsiyel(g):
+    """Rotalı seferi olmayan girdi: K2 geçerli ve K0'ın parsiyel satırlarıyla aynı (uyarısız)."""
+    from test_k1 import _yalniz_parsiyel
+    x = _yalniz_parsiyel(g)
+    k0 = kollar.k0_lumoda(x)
+    for a in (Ayar(), Ayar(guvenlik_dk=240)):
+        k2 = pencere.k2_pencere(x, a)
+        denetim.plan_denetle(k2, x)
+        pd.testing.assert_frame_equal(k2, k0)
