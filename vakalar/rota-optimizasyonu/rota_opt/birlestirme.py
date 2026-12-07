@@ -59,7 +59,8 @@ def rota_tl(c: zaman.Cizelge, tip: str, g: KolGirdisi) -> float:
     return a.sefer_tl + c.km * a.km_tl + c.sure_dk / 60 * a.saat_tl
 
 
-def _yuk(duraklar: Sequence[str], paylar: Sequence[float], b: zaman.Baglam) -> np.ndarray:
+def yuk(duraklar: Sequence[str], paylar: Sequence[float], b: zaman.Baglam) -> np.ndarray:
+    """Durakların paylarıyla yük: (palet, hacim_dm3, agirlik_kg)."""
     y = np.zeros(3)
     for t, p in zip(duraklar, paylar):
         d = b.teslimat[t]
@@ -72,7 +73,7 @@ def rota_kur(duraklar: tuple[str, ...], paylar: tuple[float, ...], g: KolGirdisi
     """Duraklar bu sırayla: tip (verilmezse yükü taşıyan en küçük uygun tip; yoksa `None`),
     basamaklı kalkış, TL. Sürüş sınırına bakmaz."""
     if tip is None:
-        uygun = zaman.uygun_tipler(_yuk(duraklar, paylar, zaman.baglam(g)), duraklar, g)
+        uygun = zaman.uygun_tipler(yuk(duraklar, paylar, zaman.baglam(g)), duraklar, g)
         if not uygun:
             return None
         tip = uygun[0]

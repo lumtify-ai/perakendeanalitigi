@@ -99,7 +99,7 @@ def tip_secenekleri(tarih, r: Rota, g: KolGirdisi, ayar: Ayar) -> dict[str, Sece
     """Rotanın tip seçenekleri, küçükten büyüğe (modül belgesi). `r.tip` her zaman içindedir."""
     b = zaman.baglam(g)
     secenek = {}
-    for tip in zaman.uygun_tipler(birlestirme._yuk(r.duraklar, r.paylar, b), r.duraklar, g):
+    for tip in zaman.uygun_tipler(birlestirme.yuk(r.duraklar, r.paylar, b), r.duraklar, g):
         dr, pr, cikis = pencere.sefer_sec(tarih, 0, DEPO, tip, list(r.duraklar), list(r.paylar), g, ayar)
         if tip != r.tip and not pencere.surus_siniri_icinde(dr, pr, tip, g, ayar):
             continue
@@ -190,6 +190,6 @@ def baglayici_boyut(plan: pd.DataFrame, g: KolGirdisi) -> pd.Series:
     adlar = []
     for _, d in r.groupby(["tarih", "rota_no"], sort=True):
         tip = d.arac_tipi.iloc[0]
-        y = birlestirme._yuk(list(d.teslimat_id), [float(x) for x in d.pay], b)
+        y = birlestirme.yuk(list(d.teslimat_id), [float(x) for x in d.pay], b)
         adlar.append(BOYUTLAR[int(np.argmax(y / b.arac[tip].kapasite))])
     return pd.Series(Counter(adlar), dtype="int64").reindex(list(BOYUTLAR), fill_value=0).rename("rota")
