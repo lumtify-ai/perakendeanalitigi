@@ -1,9 +1,11 @@
 """K2 Pencere (`rota_opt.pencere`): K1'in seferleri; sıra ve kalkış teslim penceresine göre."""
 
+import dataclasses
+
 import pandas as pd
 import pytest
 
-from oyuncak import PAZARTESILER, tek_sefer_girdisi
+from oyuncak import PAZARTESILER, TEK_GUN, tek_sefer_girdisi
 from perakende_veri.lojistik.sabitler import DEPO_HAZIR_DK
 from rota_opt import denetim, girdi, kollar, pencere, sabitler, sira, zaman
 from rota_opt.ayar import Ayar
@@ -253,6 +255,44 @@ def test_k2_esit_ihlalde_ucuz_aday(konum, sec):
     assert len(adaylar) == 3 and {x[0] for x in adaylar} == {1}
     assert len({round(x[1], 6) for x in adaylar}) == 3
     assert _sira(pencere.k2_pencere(t, a)) == min(adaylar)[2] == sec
+
+
+def _r16_oyuncagi(ek_dk: float = 0.0, haftalik: float | None = None):
+    """Üç komşu mağaza, K1 sırası T000000 → T000001 → T000002. T000000'ın penceresi geç açılır,
+    T000002'ninki erken kapanır: K1 sırası geç kalır, öne alma T000002'yi başa taşır ve o sıra
+    ihlalsizdir. `ek_dk` yalnız T000002 → T000000 bacağının planlanan sürüşüne eklenir (yön
+    asimetrik: K1 sırası o bacağı kullanmaz); `haftalik` haftalık sürüş sınırının yerine geçer."""
+    x = tek_sefer_girdisi(3, konum=[(41.00, 29.00), (41.02, 29.03), (41.04, 29.06)],
+                          pencere=[(600, 900), (360, 840), (360, 620)], sira=[0, 1, 2])
+    m = x.mesafe.copy()
+    m.loc[(m.kaynak == "M103") & (m.hedef == "M101"), "plan_dk"] += ek_dk
+    kural = x.surucu_kurali if haftalik is None else x.surucu_kurali.assign(haftalik_surus_dk=haftalik)
+    return dataclasses.replace(x, mesafe=m, surucu_kurali=kural)
+
+
+def test_sefer_sec_surus_sinirini_korur():
+    """R16: sefer adımı yalnız planlanan sürüşü × (1 + `surus_payi`) haftalık sınırı aşmayan
+    sıraları seçer; hiçbiri geçmezse girdi sırası kalır. Asimetrik bacakla öne alınan sıra sınırı
+    aşar, girdi sırası aşmaz."""
+    r, p, tip = ["T000000", "T000001", "T000002"], [1.0, 1.0, 1.0], "tir"
+    one = ["T000002", "T000000", "T000001"]
+    x = _r16_oyuncagi(ek_dk=60.0)
+    surus = {tuple(o): zaman.cizelge(list(o), p, tip, 0.0, x).surus_dk
+             for o, _ in pencere.aday_siralar(r, p, tip, x, Ayar())}
+    assert tuple(one) in surus and surus[tuple(r)] == min(surus.values())
+    assert surus[tuple(one)] > surus[tuple(r)] + 60 - EPS
+    # sınır bağlamazken öne alınan sıra seçilir (ihlalsiz)
+    assert pencere.sefer_sec(TEK_GUN, 0, "DEPO", tip, r, p, x, Ayar())[0] == one
+    sinir = surus[tuple(r)] + 30
+    for y, a in ((_r16_oyuncagi(60.0, haftalik=sinir), Ayar()),
+                 (x, Ayar(surus_payi=float(x.surucu_kurali.haftalik_surus_dk.iloc[0]) / sinir - 1))):
+        dr, pr, k = pencere.sefer_sec(TEK_GUN, 0, "DEPO", tip, r, p, y, a)
+        assert dr != one
+        assert zaman.cizelge(dr, pr, tip, k, y).surus_dk <= sinir + EPS
+    # hiçbir sıra geçmez: girdi sırası, kendi kalkışıyla
+    y = _r16_oyuncagi(60.0, haftalik=surus[tuple(r)] - 1)
+    assert pencere.sefer_sec(TEK_GUN, 0, "DEPO", tip, r, p, y, Ayar()) == (
+        r, p, pencere.kalkis(r, p, tip, y, Ayar()).cikis_dk)
 
 
 def test_k2_belirlenimci(g):

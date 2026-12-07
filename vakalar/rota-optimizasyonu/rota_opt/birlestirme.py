@@ -18,7 +18,8 @@ tutarsa `ri` ile `rj`'nin yerine geçer:
 3. Kalkış `pencere.kalkis` (R7'nin basamakları, `ayar.guvenlik_dk`'da); pay 0'daki planlanan
    ihlal parçalarınkinin toplamını aşmaz (Ruling R14). Tutturulan payın düşmesi engel değildir:
    bağlayan güvence ölçümdeki geç koşuludur, kalibrasyon onu sağlar.
-4. Planlanan sürüş × (1 + `surus_payi`) haftalık sürüş sınırını aşmaz.
+4. Planlanan sürüş × (1 + `surus_payi`) haftalık sürüş sınırını aşmaz
+   (`pencere.surus_siniri_icinde`; bitişteki sefer adımı da aynı sınamayla seçer, R16).
 5. Planlanan TL parçalarınkinin toplamından küçüktür (kiralık primi hariç; tek duraklı parçada
    `tekil_tl` verildiyse onun değeri).
 
@@ -141,8 +142,6 @@ def birlestir(baslangic: list[Rota], adaylar: Iterable[tuple[float, str, str]], 
     bas = {r.duraklar[0]: i for i, r in rotalar.items()}
     son = {r.duraklar[-1]: i for i, r in rotalar.items()}
     tekil_tl = tekil_tl or {}
-    haftalik = zaman.baglam(g).kural[4]
-    carpan = 1.0 + ayar.surus_payi
 
     def tl(r: Rota) -> float:
         if len(r.duraklar) == 1 and r.duraklar[0] in tekil_tl:
@@ -160,8 +159,7 @@ def birlestir(baslangic: list[Rota], adaylar: Iterable[tuple[float, str, str]], 
             continue
         if m.ihlal > ri.ihlal + rj.ihlal:
             continue
-        c = zaman.cizelge(m.duraklar, m.paylar, m.tip, m.cikis_dk, g)
-        if c.surus_dk * carpan > haftalik + EPS:
+        if not pencere.surus_siniri_icinde(m.duraklar, m.paylar, m.tip, g, ayar):
             continue
         if not m.tl < tl(ri) + tl(rj) - EPS:
             continue

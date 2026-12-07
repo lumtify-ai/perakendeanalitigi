@@ -16,7 +16,9 @@ Bir sıranın kalkışı basamaklıdır (Ruling R7; büyük pay bir seferi küç
 
 Sıralar arasında seçim sözlük sırasıyla en küçük (tutturulan pay büyükten küçüğe — 3. basamak
 hepsinden sonra —, pay 0'daki ihlal, planlanan TL); TL eşitliği `EPS` içinde, eşitlikte önceki
-aday. Pay 0'daki ihlal yalnız 3. basamakta sıfırdan büyüktür.
+aday. Pay 0'daki ihlal yalnız 3. basamakta sıfırdan büyüktür. Yalnız planlanan sürüşü
+× (1 + `ayar.surus_payi`) haftalık sürüş sınırını aşmayan sıralar seçilebilir (Ruling R16; K3'ün
+birleşme koşulu 4 ile aynı sınama); hiçbiri geçmezse girdi sırası kendi kalkışıyla kalır.
 
 Diziler, kalkışlar ve sefer TL'leri girdi (`KolGirdisi` nesnesi) başına bir önbellekte tutulur
 (`weakref`; girdi silinince gider). Anahtar sıra, paylar, araç tipi ve `Ayar`'dır; sonuç yalnız
@@ -106,7 +108,7 @@ _BELLEKLER: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()
 def _bellek(g: KolGirdisi) -> dict:
     b = _BELLEKLER.get(g)
     if b is None:
-        b = _BELLEKLER[g] = {"kalkis": {}, "dizi": {}, "tl": {}}
+        b = _BELLEKLER[g] = {"kalkis": {}, "dizi": {}, "tl": {}, "surus": {}}
     return b
 
 
@@ -124,6 +126,20 @@ def _tl(tarih, rota_no, kaynak, tip, cikis_dk, r: tuple, p: tuple, g: KolGirdisi
     if anahtar not in bellek:
         bellek[anahtar] = sefer_tl(tarih, rota_no, kaynak, tip, cikis_dk, list(r), list(p), g)
     return bellek[anahtar]
+
+
+def _surus(r: tuple, p: tuple, tip: str, g: KolGirdisi) -> float:
+    """Sıranın planlanan sürüşü (kalkışa bağlı değildir)."""
+    bellek = _bellek(g)["surus"]
+    anahtar = (r, p, tip)
+    if anahtar not in bellek:
+        bellek[anahtar] = zaman.cizelge(r, p, tip, 0.0, g).surus_dk
+    return bellek[anahtar]
+
+
+def surus_siniri_icinde(r: Sequence[str], p: Sequence[float], tip: str, g: KolGirdisi, ayar: Ayar) -> bool:
+    """Planlanan sürüş × (1 + `ayar.surus_payi`) haftalık sürüş sınırını aşmıyor mu (R16)."""
+    return _surus(tuple(r), tuple(p), tip, g) * (1.0 + ayar.surus_payi) <= zaman.baglam(g).kural[4] + EPS
 
 
 def one_alma_dizisi(duraklar: Sequence[str], paylar: Sequence[float], tip: str, g: KolGirdisi,
@@ -169,15 +185,21 @@ def aday_siralar(duraklar: Sequence[str], paylar: Sequence[float], tip: str, g: 
 def sefer_sec(tarih, rota_no, kaynak, tip, duraklar: list[str], paylar: list[float],
               g: KolGirdisi, ayar: Ayar, paylar_listesi: Sequence[int] | None = None):
     """K1 sırasıyla verilen seferin K2 sırası ve kalkışı: `(duraklar, paylar, cikis_dk)`.
+    Sürüş sınırını aşan aday seçilmez; hiçbiri geçmezse girdi sırası (R16).
     `paylar_listesi` yalnız testler içindir (R11 öncesi tek dizi: `[ayar.guvenlik_dk]`)."""
     en_iyi = None
     for r, p in aday_siralar(duraklar, paylar, tip, g, ayar, paylar_listesi):
+        if not surus_siniri_icinde(r, p, tip, g, ayar):
+            continue
         k = _kalkis(r, p, tip, g, ayar)
         anahtar = sira_anahtari(k)
         tl = _tl(tarih, rota_no, kaynak, tip, k.cikis_dk, r, p, g)
         if (en_iyi is None or anahtar < en_iyi[0]
                 or (anahtar == en_iyi[0] and tl < en_iyi[1] - EPS)):
             en_iyi = (anahtar, tl, list(r), list(p), k.cikis_dk)
+    if en_iyi is None:
+        r, p = tuple(duraklar), tuple(paylar)
+        return list(r), list(p), _kalkis(r, p, tip, g, ayar).cikis_dk
     return en_iyi[2], en_iyi[3], en_iyi[4]
 
 
