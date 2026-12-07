@@ -55,10 +55,15 @@ def test_k1_ayni_seferler(g):
 
 
 def test_k1_kalkis_lumoda_kurali(g):
-    k1 = sira.k1_sira(g, Ayar())
-    r = k1[k1.arac_tipi != sabitler.PARSIYEL]
-    for _, d in r.groupby(["tarih", "rota_no"]):
-        assert d.cikis_dk.iloc[0] == zaman.lumoda_kalkisi(d.teslimat_id.iloc[0], d.arac_tipi.iloc[0], g)
+    for x in (g, tek_sefer_girdisi(10, tohum=11)):
+        k1 = sira.k1_sira(x, Ayar())
+        r = k1[k1.arac_tipi != sabitler.PARSIYEL]
+        for _, d in r.groupby(["tarih", "rota_no"]):
+            assert d.cikis_dk.iloc[0] == zaman.lumoda_kalkisi(d.teslimat_id.iloc[0], d.arac_tipi.iloc[0], x)
+    # ilk durak değişince kalkış da değişir (yeni ilk durağınki)
+    eski = x.lumoda_rota.sort_values("sira")
+    assert d.teslimat_id.iloc[0] != eski.teslimat_id.iloc[0]
+    assert d.cikis_dk.iloc[0] != eski.cikis_dk.iloc[0]
 
 
 @pytest.mark.parametrize("n, esik", [(5, 8), (10, 8), (7, 3)])

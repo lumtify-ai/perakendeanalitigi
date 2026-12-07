@@ -78,6 +78,41 @@ def test_k2_kalkis_en_gec(g, guvenlik):
             assert cik >= DEPO_HAZIR_DK - EPS
 
 
+def test_kalkis_adaylari(g):
+    """İhlalsiz kalkış yoksa bakılanlar: ızgara, depo hazır saati ve Lumoda kuralının kalkışı."""
+    for x in _girdiler(g):
+        for a in (Ayar(), Ayar(guvenlik_dk=60)):
+            for _, _, _, tip, ids, _ in sira.seferler(sira.k1_sira(x, a)):
+                beklenen = {*zaman.kalkis_izgarasi(ids, tip, x, a), float(DEPO_HAZIR_DK),
+                            zaman.lumoda_kalkisi(ids[0], tip, x)}
+                assert pencere.kalkis_adaylari(ids, tip, x, a) == sorted(beklenen, reverse=True)
+
+
+@pytest.mark.parametrize("konum, sec", [
+    ([(41.00, 29.00), (41.01, 29.01), (41.10, 28.80)], ["T000001", "T000000", "T000002"]),
+    ([(41.00, 29.00), (41.06, 29.10), (41.10, 28.80)], ["T000000", "T000002", "T000001"]),
+])
+def test_k2_esit_ihlalde_ucuz_aday(konum, sec):
+    """T000000 ve T000001'in pencereleri 20 dk: biri her sırada geç kalır. Öne alma adaylarının
+    hepsi bir ihlalli; seçilen, adaylar arasında (ihlal, TL) en küçüğüdür."""
+    t = tek_sefer_girdisi(3, konum=konum, pencere=[(360, 380), (360, 380), (360, 840)], sira=[0, 1, 2])
+    a = Ayar()
+    (tarih, rota_no, kaynak, tip, r, p), = sira.seferler(sira.k1_sira(t, a))
+    adaylar, gorulen = [], set()
+    while tuple(r) not in gorulen:
+        gorulen.add(tuple(r))
+        k = pencere.kalkis(r, p, tip, t, a)
+        tl = zaman.plan_seferleri(sira.plan_kur([(tarih, rota_no, kaynak, tip, k, r, p)], pd.DataFrame()), t).tl.iloc[0]
+        adaylar.append((zaman.cizelge(r, p, tip, k, t).ihlal, tl, list(r)))
+        j = pencere.ilk_ihlal(r, p, tip, k, t, 0)
+        if j in (None, 0):
+            break
+        r = r[:j - 1] + [r[j], r[j - 1]] + r[j + 1:]
+    assert len(adaylar) == 3 and {x[0] for x in adaylar} == {1}
+    assert len({round(x[1], 6) for x in adaylar}) == 3
+    assert _sira(pencere.k2_pencere(t, a)) == min(adaylar)[2] == sec
+
+
 def test_k2_belirlenimci(g):
     for x in (g, tek_sefer_girdisi(10, tohum=5), _one_alma_oyuncagi()):
         a = Ayar(guvenlik_dk=30)
