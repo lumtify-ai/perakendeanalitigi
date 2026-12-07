@@ -10,6 +10,8 @@ from rota_opt.ayar import Ayar
 from test_k1 import _ayni_seferler, _karistir, _sira
 
 EPS = sabitler.EPS
+SEC0 = ["T000001", "T000000", "T000002"]
+SEC1 = ["T000000", "T000002", "T000001"]
 
 
 @pytest.fixture(scope="module")
@@ -36,8 +38,9 @@ def test_k2_ayni_seferler(g):
         denetim.plan_denetle(k2, x)
 
 
-@pytest.mark.parametrize("guvenlik", [0, 60])
+@pytest.mark.parametrize("guvenlik", [0, 60, 240, 360])
 def test_k2_ihlal_k1den_fazla_degil(g, guvenlik):
+    """Sefer başına planlanan ihlal (pay 0) K1'inkini aşmaz; büyük payda da (R7)."""
     for x in _girdiler(g):
         a = Ayar(guvenlik_dk=guvenlik)
         s1 = zaman.plan_seferleri(sira.k1_sira(x, a), x)
@@ -57,29 +60,101 @@ def test_k2_one_alma():
     assert zaman.plan_seferleri(k2, t).ihlal.iloc[0] == 0
 
 
-@pytest.mark.parametrize("guvenlik", [0, 60])
-def test_k2_kalkis_en_gec(g, guvenlik):
+def _basamakli(ids, pay, tip, x, guvenlik):
+    """R7'nin kalkışı, `pencere`'den bağımsız: (kalkış, tutturulan pay ya da None)."""
+    paylar = [guvenlik, *sorted((p for p in sabitler.IZGARA_GUVENLIK_DK if p < guvenlik), reverse=True)]
+    for p in paylar:
+        e = zaman.en_gec_kalkis(ids, pay, tip, x, Ayar(guvenlik_dk=p))
+        if e is not None:
+            return e, p
+    adaylar = {*zaman.kalkis_izgarasi(ids, tip, x, Ayar()), float(DEPO_HAZIR_DK),
+               zaman.lumoda_kalkisi(ids[0], tip, x)}
+    c = {k: zaman.cizelge(ids, pay, tip, k, x) for k in adaylar}
+    tl = {k: pencere.sefer_tl(pd.Timestamp("2023-01-02"), 0, "DEPO", tip, k, ids, pay, x) for k in adaylar}
+    en_az = min(v.ihlal for v in c.values())
+    ucuz = min(tl[k] for k in adaylar if c[k].ihlal == en_az)
+    return min(k for k in adaylar if c[k].ihlal == en_az and tl[k] <= ucuz + EPS), None
+
+
+@pytest.mark.parametrize("guvenlik", [0, 60, 240])
+def test_k2_kalkis_basamakli(g, guvenlik):
+    """K2'nin kalkışı R7'nin üç basamağıyla: kendi payında en geç ihlalsiz; yoksa ihlalsiz kalkışı
+    olan en büyük küçük payınki; o da yoksa pay 0'da en az ihlal, sonra düşük TL, sonra erken."""
     a = Ayar(guvenlik_dk=guvenlik)
     for x in _girdiler(g):
         k2 = pencere.k2_pencere(x, a)
         r = k2[k2.arac_tipi != sabitler.PARSIYEL]
         for _, d in r.groupby(["tarih", "rota_no"]):
             ids, pay, tip = list(d.teslimat_id), list(d.pay), d.arac_tipi.iloc[0]
-            cik = d.cikis_dk.iloc[0]
-            e = zaman.en_gec_kalkis(ids, pay, tip, x, a)
-            if e is not None:
-                assert cik == e
-                continue
-            # ihlalsiz kalkış yok: ihlali en aza indiren kalkışların en geçi
-            adaylar = pencere.kalkis_adaylari(ids, tip, x, a)
-            ihlal = {k: zaman.cizelge(ids, pay, tip, k, x, guvenlik_dk=guvenlik).ihlal for k in adaylar}
-            en_az = min(ihlal.values())
-            assert cik == max(k for k, v in ihlal.items() if v == en_az)
-            assert cik >= DEPO_HAZIR_DK - EPS
+            k, p = _basamakli(ids, pay, tip, x, guvenlik)
+            assert d.cikis_dk.iloc[0] == k
+            assert pencere.kalkis(ids, pay, tip, x, a)[:2] == (k, p)
+            assert k >= DEPO_HAZIR_DK - EPS
+
+
+def test_k2_pay_tutmayan_pencere_kucuk_paya_duser():
+    """Pencere 360–460: pay ≤ 100 dk tutar (en erken teslim pencere başı). 240'ta sefer ızgaranın
+    tutan en büyük payına (90) düşer ve onun en geç ihlalsiz kalkışını alır."""
+    t = tek_sefer_girdisi(1, pencere=[(360, 460)])
+    ids, pay, tip = ["T000000"], [1.0], "tir"
+    assert zaman.en_gec_kalkis(ids, pay, tip, t, Ayar(guvenlik_dk=90)) is not None
+    assert zaman.en_gec_kalkis(ids, pay, tip, t, Ayar(guvenlik_dk=120)) is None
+    for guvenlik in (120, 240, 360):
+        k = pencere.kalkis(ids, pay, tip, t, Ayar(guvenlik_dk=guvenlik))
+        assert k == (zaman.en_gec_kalkis(ids, pay, tip, t, Ayar(guvenlik_dk=90)), 90, 0)
+        assert _sira(pencere.k2_pencere(t, Ayar(guvenlik_dk=guvenlik))) == ids
+        assert pencere.k2_pencere(t, Ayar(guvenlik_dk=guvenlik)).cikis_dk.iloc[0] == k.cikis_dk
+    assert pencere.kalkis(ids, pay, tip, t, Ayar(guvenlik_dk=60)).pay_dk == 60
+
+
+def test_k2_buyuk_pay_gec_kalkmaz(g):
+    """R7'nin ilkesi: bir sıranın g payındaki kalkışı, 1. basamağın uyduğu hiçbir küçük paydakinden
+    geç değildir; tutturulan pay g büyüdükçe azalmaz."""
+    x_ler = [*_girdiler(g), tek_sefer_girdisi(1, pencere=[(360, 460)]),
+             tek_sefer_girdisi(4, tohum=8, pencere=[(360, 420), (360, 700), (400, 520), (360, 840)])]
+    bakilan = 0
+    for x in x_ler:
+        for _, _, _, tip, ids, pay in sira.seferler(sira.k1_sira(x, Ayar())):
+            onceki = None
+            for gv in sabitler.IZGARA_GUVENLIK_DK:
+                k = pencere.kalkis(ids, pay, tip, x, Ayar(guvenlik_dk=gv))
+                for kucuk in (p for p in sabitler.IZGARA_GUVENLIK_DK if p < gv):
+                    e = zaman.en_gec_kalkis(ids, pay, tip, x, Ayar(guvenlik_dk=kucuk))
+                    if e is not None:
+                        assert k.cikis_dk <= e + EPS
+                        bakilan += 1
+                if onceki is not None and onceki.pay_dk is not None:
+                    assert k.pay_dk is not None and k.pay_dk >= onceki.pay_dk
+                onceki = k
+    assert bakilan > 100
+
+
+def test_k2_secim_once_pay_sonra_ihlal():
+    """Sıralar arasında önce tutturulan pay, sonra pay 0'daki ihlal, sonra TL. İki oyuncakta TL'si
+    aynı ya da düşük olan K1 sırası, daha büyük payı ya da daha az ihlali olan adaya yenilir."""
+    t = tek_sefer_girdisi(2, konum=[(41.00, 29.00), (41.02, 29.03)], pencere=[(360, 840), (360, 600)],
+                          sira=[0, 1])
+    a = Ayar(guvenlik_dk=240)
+    (tarih, rota_no, kaynak, tip, r, p), = sira.seferler(sira.k1_sira(t, a))
+    assert r == ["T000000", "T000001"]
+    k1, k2 = pencere.kalkis(r, p, tip, t, a), pencere.kalkis(r[::-1], p, tip, t, a)
+    assert (k1.pay_dk, k2.pay_dk) == (180, 240)
+    assert pencere.sefer_tl(tarih, rota_no, kaynak, tip, k1.cikis_dk, r, p, t) <=         pencere.sefer_tl(tarih, rota_no, kaynak, tip, k2.cikis_dk, r[::-1], p, t) + EPS
+    assert _sira(pencere.k2_pencere(t, a)) == ["T000001", "T000000"]
+
+    t = tek_sefer_girdisi(3, konum=[(41.00, 29.00), (41.06, 29.10), (41.10, 28.80)],
+                          pencere=[(360, 840), (360, 380), (360, 400)], sira=[0, 1, 2])
+    a = Ayar()
+    (tarih, rota_no, kaynak, tip, r, p), = sira.seferler(sira.k1_sira(t, a))
+    secilen = ["T000001", "T000002", "T000000"]
+    k1, ks = pencere.kalkis(r, p, tip, t, a), pencere.kalkis(secilen, p, tip, t, a)
+    assert (k1.pay_dk, k1.ihlal0, ks.pay_dk, ks.ihlal0) == (None, 2, None, 1)
+    assert pencere.sefer_tl(tarih, rota_no, kaynak, tip, k1.cikis_dk, r, p, t) <=         pencere.sefer_tl(tarih, rota_no, kaynak, tip, ks.cikis_dk, secilen, p, t) + EPS
+    assert _sira(pencere.k2_pencere(t, a)) == secilen
 
 
 def test_kalkis_adaylari(g):
-    """İhlalsiz kalkış yoksa bakılanlar: ızgara, depo hazır saati ve Lumoda kuralının kalkışı."""
+    """3. basamağın kalkışları: ızgara, depo hazır saati ve Lumoda kuralının kalkışı."""
     for x in _girdiler(g):
         for a in (Ayar(), Ayar(guvenlik_dk=60)):
             for _, _, _, tip, ids, _ in sira.seferler(sira.k1_sira(x, a)):
@@ -89,12 +164,13 @@ def test_kalkis_adaylari(g):
 
 
 @pytest.mark.parametrize("konum, sec", [
-    ([(41.00, 29.00), (41.01, 29.01), (41.10, 28.80)], ["T000001", "T000000", "T000002"]),
-    ([(41.00, 29.00), (41.06, 29.10), (41.10, 28.80)], ["T000000", "T000002", "T000001"]),
+    ([(41.00, 29.00), (41.01, 29.01), (41.10, 28.80)], SEC0),
+    ([(41.00, 29.00), (41.06, 29.10), (41.10, 28.80)], SEC1),
 ])
 def test_k2_esit_ihlalde_ucuz_aday(konum, sec):
-    """T000000 ve T000001'in pencereleri 20 dk: biri her sırada geç kalır. Öne alma adaylarının
-    hepsi bir ihlalli; seçilen, adaylar arasında (ihlal, TL) en küçüğüdür."""
+    """T000000 ve T000001'in pencereleri 20 dk: biri her sırada geç kalır, hiçbir payda ihlalsiz
+    kalkış yok (3. basamak). Öne alma adaylarının hepsi bir ihlalli; seçilen, adaylar arasında
+    (pay 0 ihlali, TL) en küçüğüdür."""
     t = tek_sefer_girdisi(3, konum=konum, pencere=[(360, 380), (360, 380), (360, 840)], sira=[0, 1, 2])
     a = Ayar()
     (tarih, rota_no, kaynak, tip, r, p), = sira.seferler(sira.k1_sira(t, a))
@@ -102,9 +178,10 @@ def test_k2_esit_ihlalde_ucuz_aday(konum, sec):
     while tuple(r) not in gorulen:
         gorulen.add(tuple(r))
         k = pencere.kalkis(r, p, tip, t, a)
-        tl = zaman.plan_seferleri(sira.plan_kur([(tarih, rota_no, kaynak, tip, k, r, p)], pd.DataFrame()), t).tl.iloc[0]
-        adaylar.append((zaman.cizelge(r, p, tip, k, t).ihlal, tl, list(r)))
-        j = pencere.ilk_ihlal(r, p, tip, k, t, 0)
+        assert k.pay_dk is None
+        tl = pencere.sefer_tl(tarih, rota_no, kaynak, tip, k.cikis_dk, r, p, t)
+        adaylar.append((zaman.cizelge(r, p, tip, k.cikis_dk, t).ihlal, tl, list(r)))
+        j = pencere.ilk_ihlal(r, p, tip, k.cikis_dk, t, 0)
         if j in (None, 0):
             break
         r = r[:j - 1] + [r[j], r[j - 1]] + r[j + 1:]
