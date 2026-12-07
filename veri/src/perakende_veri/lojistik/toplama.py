@@ -22,8 +22,9 @@ bagli `zincir`. `tarih` is gunudur; `(tarih, tur_no)` bir turdur (gun icinde tek
 `sira` tur icindeki yurume sirasidir. Plan satirin gozunu da tasir: yerlesim
 yontemleri planin `lokasyon_id`'lerini degistirerek karsilastirilir. Gozler bir yerlesim
 olmalidir: goz toplama bolgesindedir; ayni toplama gununde bir urun tek gozde, bir gozde tek
-urun vardir (`ValueError`). Istisna: emir tarihi ile toplama gunu yayimlanan `yerlesim`'in
-farkli araliklarina dusen kaydirilmis satir emir tarihinin yerlesimiyle sinanir (R31).
+urun vardir (`ValueError`). Istisna: emir tarihi ile toplama gunu Lumoda yerlesiminin farkli
+araliklarina dusen kaydirilmis satir emir tarihinin yerlesimiyle sinanir (R31); aralik baslari
+sabittir (`sabitler.YERLESIM_ARALIK_BASLARI`, R34).
 `gunler` verilirse dogal toplama gunu (emrin tarihi; gec online emirde ertesi gun) olculen
 gun olan satir olculmeyen bir gunde toplanamaz (`ValueError`, R29).
 `zincir`: ayni zincirin turlari tek bir toplayiciya birlikte gider ve arka arkaya
@@ -111,7 +112,9 @@ from .gizli import MAX_TOPLAYICI, GizliGercek
 MAGAZA, ONLINE = "magaza", "online"
 PLAN_SUTUNLARI = ("tarih", "tur_no", "sira", "emir_id", "urun_id", "adet", "lokasyon_id")
 TABLO_ADLARI = ("toplama_emri", "toplama_satiri", "depo_lokasyon", "urun_fizik", "toplayici",
-                "vardiya", "yerlesim")
+                "vardiya")
+# kayan satir istisnasinin sinirlari (sabit, yayimlanan; `_goz_dogrula`)
+ARALIK_BAS = np.array(s.YERLESIM_ARALIK_BASLARI, dtype="datetime64[ns]")
 BASLANGIC = "P-SEVK"  # turlar sevk hazirliktan cikar ve oraya doner
 EPS = 1e-9
 PARCA = 4_000_000  # yurume_m cagrisi basina bacak (bellek)
@@ -390,7 +393,6 @@ class _Baglam:
     hacim: np.ndarray  # urun kodu -> dm3 (bilinmeyen NaN)
     kadro: dict  # hafta gunu -> (toplayici_no, toplayici_id, bas, bit)
     son_bit: np.ndarray  # hafta gunu -> son vardiya bitisi
-    aralik_bas: np.ndarray  # yayimlanan yerlesim araliklarinin baslari (sirali; yoksa bos)
 
 
 def _baglam(tablolar: Mapping[str, pd.DataFrame]) -> _Baglam:
@@ -433,8 +435,6 @@ def _baglam(tablolar: Mapping[str, pd.DataFrame]) -> _Baglam:
         l_seviye=lok.seviye.to_numpy(np.int64), l_no=lok.lokasyon_no.to_numpy(np.int64),
         hacim=fizik.reindex(urun_idx).to_numpy(float),
         kadro=kadro, son_bit=_son_bitis(v),
-        aralik_bas=np.unique(pd.to_datetime(tablolar["yerlesim"].gecerli_bas)
-                             .to_numpy("datetime64[ns]")),
     )
 
 
@@ -466,15 +466,16 @@ def _goz_dogrula(p: pd.DataFrame, pe: np.ndarray, pu: np.ndarray, pl: np.ndarray
     """Planin gozleri bir yerlesimdir (butun planda, R31). Goz toplama bolgesindedir; ayni
     yerlesim gununde bir urun tek gozde, bir gozde tek urun vardir. Yerlesim gunu toplama
     gunudur: motor gozu o gun fiyatlar (yurume ve arama). Tek istisna: emir tarihi ile
-    toplama gunu yayimlanan `yerlesim`'in farkli araliklarina dusen kaydirilmis satir
+    toplama gunu Lumoda yerlesiminin farkli araliklarina dusen kaydirilmis satir
     (yerlesim degisen gune kayan emir). `toplama_satiri.lokasyon_id` urunun emir
-    tarihindeki gozudur, bu satir emir tarihinin yerlesimiyle sinanir. Araliklar
-    yayimlanan `yerlesim`'in `gecerli_bas` degerleridir."""
+    tarihindeki gozudur, bu satir emir tarihinin yerlesimiyle sinanir. Aralik baslari
+    sabittir (`sabitler.YERLESIM_ARALIK_BASLARI`), tablolardan okunmaz: bir yerlesim
+    yontemi kendi `yerlesim` tablosuyla istisnayi genisletemez (R34)."""
     toplama_gozu = b.lokasyon.bolge.to_numpy(object)[pl] == "toplama"
     if not toplama_gozu.all():
         raise ValueError(f"toplama bolgesinde olmayan goz {_ornek(p.lokasyon_id[~toplama_gozu])}")
     et = b.e_tarih[pe]
-    ab = b.aralik_bas
+    ab = ARALIK_BAS
     istisna = ((tarih > et) & (np.searchsorted(ab, et, side="right")
                                != np.searchsorted(ab, tarih, side="right")))
     gun = np.where(istisna, et, tarih)

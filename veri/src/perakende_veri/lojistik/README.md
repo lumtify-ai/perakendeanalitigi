@@ -130,14 +130,20 @@ Geçerli bir plan (motor bunları reddeder ya da sayar):
   `parsiyel_teslimat`). Geç kalan mağazayı parsiyele itmek payı paydayı küçülterek
   yükseltir, bedeli TL'dedir; karşılaştırmada payda da yazılmalı.
 - **Toplama**: göz toplama bölgesindedir; aynı toplama gününde bir ürün tek gözde, bir
-  gözde tek ürün vardır (motor gözü toplama gününde fiyatlar). İstisna: yerleşimin
-  değiştiği güne kayan satır, emir tarihinin yerleşimiyle sınanır. Göz hacmi sınanmaz.
+  gözde tek ürün vardır (motor gözü toplama gününde fiyatlar). İstisna: Lumoda
+  yerleşiminin değiştiği güne (yedi sezon açılış günü, `YERLESIM_ARALIK_BASLARI`) kayan
+  satır, emir tarihinin yerleşimiyle sınanır. Sınırlar sabittir, `tablolar["yerlesim"]`'den
+  okunmaz. Artık: yalnız sınır günü B ölçülürse (`gunler=[B]`) B-1'in kayan satırları
+  istisnadır ve B'nin gözleriyle örtüşebilir (TAM'da yedi sınırda toplam 4 799 satır);
+  sınır gününü ölçerken önceki günü de ölçün. Göz hacmi sınanmaz.
 - **Toplama**: `gunler` verilirse doğal toplama günü ölçülen gün olan satır ölçülmeyen bir
   günde toplanamaz. Doğal gün emrin tarihidir; son vardiyadan sonra düşen online emrinki
   ertesi gündür (D-1'in geç emirleri D'nin işidir).
 - **İade**: rafa dağıtım Lumoda'nın yayımlanan yerleşimine göredir. Bir yerleşim
-  yönteminin iade dağıtımına etkisi ancak `veri.tablolar["yerlesim"]` değiştirilerek
-  ölçülür.
+  yönteminin iade dağıtımına etkisi `yerlesim`'i değiştirilmiş ayrı bir kopyayla ölçülür:
+  `LojistikVeri({**veri.tablolar, "yerlesim": benim}, veri.tohum)`. Asıl `veri`
+  değiştirilmez, Lumoda'nın taban çizgisi yayımlanan yerleşimle kalır. Toplama ölçümü
+  `yerlesim`'i okumaz (gözler plandandır), takas onu etkilemez.
 
 Motorun varsayımları (planlar bunlarla yarışır):
 

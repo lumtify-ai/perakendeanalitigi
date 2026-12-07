@@ -14,9 +14,6 @@ from perakende_veri.lojistik.toplama import (
 )
 
 BIR_GUN = np.timedelta64(1, "D")
-# sentetik dunyalarin yerlesimi: tek aralik (goz dogrulamasinda kayan satir istisnasi yok)
-TEK_ARALIK = pd.DataFrame({"urun_id": ["-"], "gecerli_bas": [s.PENCERE[0]],
-                           "gecerli_bit": [s.PENCERE[1]], "lokasyon_id": ["-"]})
 PENCERE_GUNLERI = pd.date_range("2024-03-04", "2024-03-17")  # iki hafta, iki pazartesi
 
 
@@ -356,27 +353,22 @@ def test_olculen_gunun_emri_olculmeyen_gune_kacamaz(plan_gun, tablolar_toplama_k
 D = pd.Timestamp("2024-03-05")  # sali
 
 
-def _kaydirma_tablolar(lokasyon, urun_b="U1", sinir=None):
-    """O-a: D, normal online (dusme 1000); O-b: D+1 (dusme 400); O-g: D, gec online (dusme
-    1330 >= son vardiya bitisi 1320). Urunler U0, `urun_b`, U2; satirdaki gozler ayri.
-    `sinir` verilirse yayimlanan yerlesim o gun yeni bir araliga gecer."""
+def _kaydirma_tablolar(lokasyon, urun_b="U1", d=D):
+    """O-a: d, normal online (dusme 1000); O-b: d+1 (dusme 400); O-g: d, gec online (dusme
+    1330 >= son vardiya bitisi 1320). Urunler U0, `urun_b`, U2; satirdaki gozler ayri."""
     lok = lokasyon[lokasyon.bolge == "toplama"].lokasyon_id.to_numpy()
     emir = pd.DataFrame({"emir_id": ["O-a", "O-b", "O-g"], "tip": "online", "hedef": "ONL",
-                         "tarih": [D, D + BIR_GUN, D], "dusme_dk": [1000, 400, 1330],
+                         "tarih": [d, d + BIR_GUN, d], "dusme_dk": [1000, 400, 1330],
                          "kesim_dk": [960 + 1440] * 3})
     satir = pd.DataFrame({"emir_id": ["O-a", "O-b", "O-g"], "urun_id": ["U0", urun_b, "U2"],
                           "adet": 1, "lokasyon_id": [lok[0], lok[1], lok[2]]})
-    bas = [s.PENCERE[0]] + ([sinir] if sinir is not None else [])
-    yerlesim = pd.DataFrame({"urun_id": "U0", "gecerli_bas": pd.to_datetime(bas),
-                             "gecerli_bit": pd.to_datetime(bas), "lokasyon_id": lok[0]})
     tb = {"toplama_emri": emir, "toplama_satiri": satir, "depo_lokasyon": lokasyon,
           "urun_fizik": pd.DataFrame({"urun_id": ["U0", "U1", "U2"], "hacim_dm3": 2.0}),
           "toplayici": pd.DataFrame({"toplayici_id": ["P0", "P1"], "toplayici_no": [0, 1]}),
           "vardiya": pd.DataFrame({"haftanin_gunu": list(range(7)) * 2,
                                    "vardiya": ["sabah"] * 7 + ["aksam"] * 7,
                                    "bas_dk": [360] * 7 + [840] * 7,
-                                   "bit_dk": [840] * 7 + [1320] * 7, "kisi": 1}),
-          "yerlesim": yerlesim}
+                                   "bit_dk": [840] * 7 + [1320] * 7, "kisi": 1})}
     return lok, tb
 
 
@@ -412,18 +404,36 @@ def test_kaydirilan_satir_toplama_gunu_gozunde(lokasyon):
         toplama_olc_cekirdek(plan, tb, gizli_gercek(0))
 
 
-def test_yerlesim_degisiminde_kayan_satir_istisna(lokasyon):
-    """R31: emir tarihi ile toplama gunu farkli yerlesim araliklarindaysa kayan satir emir
-    tarihinin yerlesimiyle sinanir: U0 eski gozunde (D) ve yeni gozunde (D+1) ayni toplama
-    gununde olabilir. Aralik ayni ise (sinir yok) ayni plan reddedilir."""
+def test_degistirilmis_yerlesim_istisnayi_acmaz(lokasyon):
+    """T2-1: istisnanin aralik sinirlari cagiranin `tablolar["yerlesim"]`'inden okunmaz. Her gun
+    yeni aralik baslatan (takas edilmis) bir yerlesim, kayan satiri toplama gunu gozunde baska
+    urunle paylastirmaya izin vermez."""
+    lok, tb = _kaydirma_tablolar(lokasyon)
+    gunluk = pd.DataFrame({"urun_id": "U0", "gecerli_bas": pd.date_range(s.PENCERE[0], s.PENCERE[1]),
+                           "lokasyon_id": lok[0]})
+    tb["yerlesim"] = gunluk.assign(gecerli_bit=gunluk.gecerli_bas)
     ertesi = D + BIR_GUN
-    lok, tb = _kaydirma_tablolar(lokasyon, urun_b="U0", sinir=ertesi)
-    plan = _kplan([("O-a", "U0", ertesi, lok[0]), ("O-b", "U0", ertesi, lok[1]),
+    plan = _kplan([("O-a", "U0", ertesi, lok[0]), ("O-b", "U1", ertesi, lok[0]),
                    ("O-g", "U2", ertesi, lok[2])])
-    toplama_olc_cekirdek(plan, tb, gizli_gercek(0))
-    lok, tb = _kaydirma_tablolar(lokasyon, urun_b="U0")
-    with pytest.raises(ValueError, match="urun ayni yerlesim gununde birden cok gozde"):
+    with pytest.raises(ValueError, match="gozde ayni yerlesim gununde birden cok urun"):
         toplama_olc_cekirdek(plan, tb, gizli_gercek(0))
+
+
+def test_yerlesim_degisiminde_kayan_satir_istisna(lokasyon):
+    """R31, R34: emir tarihi ile toplama gunu Lumoda yerlesiminin farkli araliklarindaysa
+    (sabit sinir 2024-02-12, SS24) kayan satir emir tarihinin yerlesimiyle sinanir: U0 eski
+    gozunde (02-11) ve yeni gozunde (02-12) ayni toplama gununde olabilir. Bir hafta sonra
+    (sinir yok) ayni plan reddedilir."""
+    for d, gecer in ((pd.Timestamp("2024-02-11"), True), (pd.Timestamp("2024-02-18"), False)):
+        lok, tb = _kaydirma_tablolar(lokasyon, urun_b="U0", d=d)
+        ertesi = d + BIR_GUN
+        plan = _kplan([("O-a", "U0", ertesi, lok[0]), ("O-b", "U0", ertesi, lok[1]),
+                       ("O-g", "U2", ertesi, lok[2])])
+        if gecer:
+            toplama_olc_cekirdek(plan, tb, gizli_gercek(0))
+        else:
+            with pytest.raises(ValueError, match="urun ayni yerlesim gununde birden cok gozde"):
+                toplama_olc_cekirdek(plan, tb, gizli_gercek(0))
 
 
 @pytest.mark.veri
@@ -494,8 +504,7 @@ def _ornek_tablolar(lokasyon):
                             "kisi": [2] * 7 + [1] * 7})
     toplayici = pd.DataFrame({"toplayici_id": ["P0", "P1", "P2"], "toplayici_no": [0, 1, 2]})
     tablolar = {"toplama_emri": emir, "toplama_satiri": satir, "depo_lokasyon": lokasyon,
-                "urun_fizik": fizik, "toplayici": toplayici, "vardiya": vardiya,
-                "yerlesim": TEK_ARALIK}
+                "urun_fizik": fizik, "toplayici": toplayici, "vardiya": vardiya}
     return gun, tablolar
 
 
@@ -595,7 +604,6 @@ def test_sonraki_zincir_onceki_zincirin_turunu_kapsar(lokasyon):
         "toplayici": pd.DataFrame({"toplayici_id": ["P0", "P1"], "toplayici_no": [0, 1]}),
         "vardiya": pd.DataFrame({"haftanin_gunu": range(7), "vardiya": "sabah", "bas_dk": 360,
                                  "bit_dk": 840, "kisi": 2}),
-        "yerlesim": TEK_ARALIK,
     }
     plan = satir.assign(tarih=gun, tur_no=[0, 1, 2], sira=1, zincir=satir.emir_id)
     g = gizli_gercek(0)
@@ -652,7 +660,6 @@ def _iki_vardiya_tek_kisi(lokasyon, n_emir=2, dusme=1000):
                                  "vardiya": ["sabah"] * 7 + ["aksam"] * 7,
                                  "bas_dk": [360] * 7 + [840] * 7,
                                  "bit_dk": [840] * 7 + [1320] * 7, "kisi": 1}),
-        "yerlesim": TEK_ARALIK,
     }
     plan = pd.DataFrame({"tarih": gun, "tur_no": range(n_emir), "sira": 1, "emir_id": ids,
                          "urun_id": urun, "adet": 1, "lokasyon_id": tb["toplama_satiri"].lokasyon_id})
@@ -745,7 +752,7 @@ def test_lumoda_tam_kesim_ve_hiz(girdi_tam, fizik_tam, teslimat_tam, teslimat_sa
     p = lumoda_toplama_plani(e, st, lokasyon, fizik_tam)
     tb = {"toplama_emri": e, "toplama_satiri": st, "depo_lokasyon": lokasyon,
           "urun_fizik": fizik_tam, "toplayici": toplama.toplayici_tablosu(),
-          "vardiya": toplama.vardiya_tablosu(), "yerlesim": yer}
+          "vardiya": toplama.vardiya_tablosu()}
     oz = toplama_olc_cekirdek(p, tb, gizli_gercek(0)).ozet
     assert oz["kesim_kacirma_magaza"] <= 0.05
     assert oz["kesim_kacirma_online"] <= 0.10

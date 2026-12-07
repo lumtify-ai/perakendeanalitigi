@@ -255,6 +255,13 @@ DEPO_NOKTALARI: dict[str, tuple[float, float]] = {
 # olculdu; `test_toplama_kapasitesi_tam` esler). Toplama kapasitesi >= 1,15x.
 TAM_EN_KALABALIK_AKTIF_SKU = 2516
 TOPLAMA_KAPASITE_CARPANI = 1.15
+# Lumoda yerlesiminin yayimlanan aralik baslari (`depo.yerlesim_araliklari`: pencere basi ve
+# her ana sezonun ilk lansmani; v4 `sezon`'dan, tohumdan bagimsiz; `test_yerlesim_aralik_baslari`
+# yayimlanan `yerlesim` ve sezon tablosuyla esler). Toplama goz dogrulamasinin kayan satir
+# istisnasi bu sabit sinirlari kullanir: cagiranin `tablolar["yerlesim"]`'i istisnayi acamaz (R34).
+YERLESIM_ARALIK_BASLARI = tuple(pd.Timestamp(x) for x in (
+    "2023-01-02", "2023-02-13", "2023-08-21", "2024-02-12", "2024-08-19", "2025-02-10",
+    "2025-08-18"))
 
 # --- Toplama (toplama.py) ---------------------------------------------------
 # Magaza emri cikis gunu sabahi, sabah vardiyasinin basinda duser (gecenin

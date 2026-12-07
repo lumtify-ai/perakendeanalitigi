@@ -206,3 +206,14 @@ def test_lokasyon_ata_eskiyle_ayni(yerlesim_kucuk, girdi_kucuk):
     assert (pd.isna(yeni) == pd.isna(eski)).all()
     assert (yeni[pd.notna(yeni)] == eski[pd.notna(eski)]).all()
     assert pd.isna(yeni[:150]).all() and pd.notna(yeni[150:]).any()
+
+
+@pytest.mark.veri
+def test_yerlesim_aralik_baslari(girdi_kucuk, yerlesim_kucuk):
+    """R34: toplama goz dogrulamasinin sabit aralik baslari Lumoda yerlesiminin araliklaridir
+    (v4 sezonundan; eskirse burada duser)."""
+    from perakende_veri.lojistik.sabitler import YERLESIM_ARALIK_BASLARI
+
+    ar = depo.yerlesim_araliklari(girdi_kucuk.sezon)
+    assert list(ar.gecerli_bas) == list(YERLESIM_ARALIK_BASLARI)
+    assert set(yerlesim_kucuk.gecerli_bas) <= set(YERLESIM_ARALIK_BASLARI)
