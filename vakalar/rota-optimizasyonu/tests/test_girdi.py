@@ -176,8 +176,9 @@ def test_k0_taban_cizgisi(veri):
     assert oz["kapasite_ihlali"] == oz["surucu_ihlali"] == 0
     m = veri.tablolar["lumoda_rota_maliyet"]
     m = m[m.tarih.dt.dayofweek == 0].reset_index(drop=True)
-    ortak = [c for c in m.columns if c in r.sefer.columns]
-    assert len(ortak) >= 15
+    assert set(m.columns) <= set(r.sefer.columns)
+    assert set(r.sefer.columns) - set(m.columns) == {"surus_dk", "mola_dk", "dinlenme_dk", "bosaltma_dk"}
+    ortak = list(m.columns)
     pd.testing.assert_frame_equal(r.sefer[ortak].reset_index(drop=True), m[ortak], check_exact=True)
 
 
