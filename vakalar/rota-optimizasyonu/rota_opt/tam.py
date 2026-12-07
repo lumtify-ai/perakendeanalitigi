@@ -163,7 +163,7 @@ def _cbc_ozeti(log: str) -> tuple[str | None, float | None, float | None]:
 
 def tam_coz(g: KolGirdisi, ayar: Ayar, sure_sn: int = PULP_SURE_SN) -> TamSonuc:
     """Küme bölme modeli (modül belgesi). Bir parçanın sütunu yoksa `ValueError`; CBC süre içinde
-    plan bulamazsa `RuntimeError`."""
+    plan bulamazsa `RuntimeError`. Optimal değilse ve CBC günlüğünde alt sınır yoksa `alt_sinir` NaN."""
     tarih = _tek_gun(g)
     b = zaman.baglam(g)
     cok, ptl = parcalar(g, ayar)
@@ -243,10 +243,8 @@ def tam_coz(g: KolGirdisi, ayar: Ayar, sure_sn: int = PULP_SURE_SN) -> TamSonuc:
     tl = zaman.plan_tl(plan, g)["toplam"]
     if optimal:
         alt_sinir = float(pulp.value(m.objective))
-    elif alt is not None:
-        alt_sinir = alt
-    else:
-        raise RuntimeError(f"CBC günlüğünde alt sınır yok ({sonuc})")
+    else:  # CBC alt sınır yazmadan durduysa NaN: koşu kesilmez, uzaklık "bilinmiyor" basılır
+        alt_sinir = alt if alt is not None else float("nan")
     return TamSonuc(tl=float(tl), alt_sinir=alt_sinir, optimal=optimal, plan=plan)
 
 
@@ -305,7 +303,11 @@ def ornekler(veri, gunler, *, k5_plani: pd.DataFrame | None = None, en_az: int =
 def uzaklik(veri, ornekler: list[frozenset[str]], ayar_k5: Ayar, sure_sn: int = PULP_SURE_SN) -> pd.DataFrame:
     """Örnek başına K5 ve tam modelin planlanan TL'si aynı alt girdide; `fark_yuzde` = (K5 − tam) /
     tam × 100, tam optimal değilse `alt_sinir`'a göre (farkın üst sınırı: "en çok"). `sure_sn` sütunu
-    tam modelin duvar saati süresidir. `attrs["guvenlik_dk"]` ayarın güvenlik payıdır (R24: 0)."""
+    tam modelin duvar saati süresidir. `attrs["guvenlik_dk"]` ayarın güvenlik payıdır. Uzaklık yalnız
+    güvenlik payı 0'da ölçülür (R24; tam ≤ K5 yalnız orada kurgu gereğidir): başka pay `ValueError`.
+    Alt sınırı bilinmeyen örnekte (`alt_sinir` NaN) `fark_yuzde` NaN'dır."""
+    if ayar_k5.guvenlik_dk != 0:
+        raise ValueError(f"uzaklık güvenlik payı 0'da ölçülür (R24); verilen {ayar_k5.guvenlik_dk}")
     t = veri.tablolar["teslimat"]
     tarih = pd.Series(pd.to_datetime(t.tarih).dt.normalize().to_numpy(), index=t.teslimat_id.to_numpy())
     satir = []

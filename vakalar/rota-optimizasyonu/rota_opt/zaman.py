@@ -193,6 +193,35 @@ class Cizelge:
         return self.donus_dk - self.cikis_dk
 
 
+class CizelgeOkuyucu:
+    """Bir durak dizisinin (herhangi bir kalkış ve payla kurulmuş) çizelgelerini okur; kalkış araması
+    bir çizelgeyi bütün paylarda okur (Ruling R32). Durakların sınırları bir kez okunur."""
+
+    def __init__(self, duraklar: Sequence[str], g: KolGirdisi):
+        b = baglam(g)
+        self._sinir = [(d.hedef_rel, b.pencere_bit[d.hedef_no]) for d in (_tes(b, t) for t in duraklar)]
+        _, self._mola_dk, _, self._dinlenme_dk, _ = b.kural
+
+    def ihlal(self, c: Cizelge, guvenlik_dk: int) -> int:
+        """`guvenlik_dk` payıyla ihlal sayısı: `cizelge(..., guvenlik_dk=guvenlik_dk).ihlal`'in aynısı,
+        aynı işlemlerle (teslim zamanları paya bağlı değildir)."""
+        n = 0
+        for (rel, bit), basla in zip(self._sinir, c.teslim_bas_dk.tolist()):
+            tgun = basla // 1440
+            if tgun > rel or basla - tgun * 1440 > bit - guvenlik_dk + EPS:
+                n += 1
+        return n
+
+    def mola_bandinda(self, c: Cizelge) -> bool:
+        """İlk durakta en az mola kadar ama dinlenmeden az bekleniyor mu (`cizelge`'nin
+        karşılaştırmasıyla). Böyle iki kalkışın çizelgesi ilk teslimden sonra aynıdır: teslim pencere
+        başıdır (kalkışa bağlı değil), bekleme kesintisiz sürüşü sıfırlar, günlük sürüş ilk bacağınkidir
+        (kalkışa bağlı değil). Kalkış büyüdükçe ilk varış azalmaz, bekleme artmaz; bu yüzden bantta iki
+        kalkış arasındaki her kalkış da banttadır."""
+        w = float(c.teslim_bas_dk[0]) - float(c.varis_dk[0])
+        return w >= self._mola_dk - EPS and not w >= self._dinlenme_dk - EPS
+
+
 def _tes(b: Baglam, teslimat_id: str) -> _Teslimat:
     try:
         return b.teslimat[teslimat_id]

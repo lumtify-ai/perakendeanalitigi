@@ -62,18 +62,50 @@ def paylar_basamagi(guvenlik_dk: int) -> list[int]:
 
 def kalkis(duraklar: Sequence[str], paylar: Sequence[float], arac_tipi: str, g: KolGirdisi,
            ayar: Ayar) -> Kalkis:
-    """Sıranın kalkışı, modül belgesindeki üç basamakla."""
+    """Sıranın kalkışı, modül belgesindeki üç basamakla. 1. ve 2. basamak her payda
+    `zaman.en_gec_kalkis`'in aramasıdır (aynı ızgara, aynı sıra); sonuç onunla birebir aynıdır,
+    yalnız daha az çizelge kurulur (Ruling R32, eşitliği testli):
+    - bir kalkışın çizelgesi bir kez kurulur, her payın ihlali ondan okunur (`zaman.CizelgeOkuyucu`);
+    - ızgaranın i. kalkışı ve son kalkışı ilk durakta mola bandındaysa (`CizelgeOkuyucu.mola_bandinda`)
+      aradaki her kalkışın çizelgesi ilk teslimden sonra i.'ninkiyle aynıdır: ihlali her payda aynı,
+      süresi `dönüş − kalkış`. Arama i.'de durur; 3. basamak bu kalkışların değerini i.'den okur."""
+    cizelgeler: dict[float, zaman.Cizelge] = {}
+
+    def cz(k: float) -> zaman.Cizelge:
+        c = cizelgeler.get(k)
+        if c is None:
+            c = cizelgeler[k] = zaman.cizelge(duraklar, paylar, arac_tipi, k, g)
+        return c
+
+    oku = zaman.CizelgeOkuyucu(duraklar, g)
+    izgara = zaman.kalkis_izgarasi(duraklar, arac_tipi, g, ayar)
+    son, bant = len(izgara), None  # taranan ızgara uzunluğu; bandın ilk kalkışının sırası
+    son_bantta = None  # ızgaranın son kalkışı mola bandında mı (gerekince bir kez bakılır)
     for pay in paylar_basamagi(ayar.guvenlik_dk):
-        k = zaman.en_gec_kalkis(duraklar, paylar, arac_tipi, g, dataclasses.replace(ayar, guvenlik_dk=pay))
-        if k is not None:
-            return Kalkis(k, pay, 0)
+        i = 0
+        while i < son:
+            c = cz(izgara[i])
+            if oku.ihlal(c, pay) == 0:
+                return Kalkis(izgara[i], pay, 0)
+            if bant is None and son_bantta is not False and oku.mola_bandinda(c):
+                if son_bantta is None:
+                    son_bantta = oku.mola_bandinda(cz(izgara[-1]))
+                if son_bantta:
+                    bant, son = i, i + 1
+            i += 1
+    sira_no = {k: i for i, k in enumerate(izgara)}
     en_iyi = None
     for k in kalkis_adaylari(duraklar, arac_tipi, g, ayar):
-        c = zaman.cizelge(duraklar, paylar, arac_tipi, k, g)
-        if (en_iyi is None or c.ihlal < en_iyi[0]
-                or (c.ihlal == en_iyi[0] and c.sure_dk < en_iyi[1] - EPS)
-                or (c.ihlal == en_iyi[0] and abs(c.sure_dk - en_iyi[1]) <= EPS and k < en_iyi[2])):
-            en_iyi = (c.ihlal, c.sure_dk, k)
+        if bant is not None and sira_no.get(k, -1) > bant:
+            cb = cz(izgara[bant])
+            ihlal, sure = cb.ihlal, cb.donus_dk - k
+        else:
+            c = cz(k)
+            ihlal, sure = c.ihlal, c.sure_dk
+        if (en_iyi is None or ihlal < en_iyi[0]
+                or (ihlal == en_iyi[0] and sure < en_iyi[1] - EPS)
+                or (ihlal == en_iyi[0] and abs(sure - en_iyi[1]) <= EPS and k < en_iyi[2])):
+            en_iyi = (ihlal, sure, k)
     return Kalkis(en_iyi[2], None, en_iyi[0])
 
 

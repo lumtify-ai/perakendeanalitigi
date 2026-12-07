@@ -283,3 +283,26 @@ def test_tam_veride_k5ten_kotu_degil(veri):
     u = tam.uzaklik(veri, o, A0, sure_sn=60)
     assert (u.tam_tl <= u.k5_tl + EPS).all()
     assert (u.alt_sinir <= u.tam_tl + 1e-6).all()
+
+
+def test_uzaklik_guvenlik_payi_0_ister(oyuncak):
+    """R24: uzaklık yalnız güvenlik payı 0'da ölçülür; başka pay `ValueError` (tam ≤ K5 yalnız orada
+    kurgu gereğidir)."""
+    o = tam.ornekler(oyuncak, PAZARTESILER, en_az=1, en_cok=5, sayi=1)
+    with pytest.raises(ValueError, match="güvenlik payı 0"):
+        tam.uzaklik(oyuncak, o, Ayar(guvenlik_dk=60))
+
+
+def test_alt_sinirsiz_durus_satir_yazar(oyuncak, monkeypatch):
+    """CBC alt sınır yazmadan durursa (`_cbc_ozeti` alt sınırı `None`) koşu kesilmez: `tam_coz` planı
+    `alt_sinir = NaN`, `optimal = False` ile döner; uzaklık satırı yazılır, farkı NaN ("en çok" bile
+    bilinmez)."""
+    monkeypatch.setattr(tam, "_cbc_ozeti", lambda log: ("Stopped on time limit", None, None))
+    x = _bes()
+    s = tam.tam_coz(x, A0, sure_sn=0)
+    assert not s.optimal and s.alt_sinir != s.alt_sinir
+    denetim.plan_denetle(s.plan, x)
+    o = tam.ornekler(oyuncak, PAZARTESILER, en_az=1, en_cok=5, sayi=2)
+    u = tam.uzaklik(oyuncak, o, A0, sure_sn=0)
+    assert len(u) == len(o)
+    assert (~u.optimal).all() and u.alt_sinir.isna().all() and u.fark_yuzde.isna().all()

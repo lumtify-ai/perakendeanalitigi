@@ -351,3 +351,66 @@ def test_tl_dataframe_yoluyla_ayni(g):
                         kiralik["oz_yok"] += kaynak == "DEPO" and b.arac[tip].oz == 0
                         kiralik["kaynak"] += kaynak != "DEPO"
     assert min(kiralik.values()) > 0
+
+
+def _kalkis_r32_oncesi(duraklar, paylar, arac_tipi, x, ayar):
+    """R32 öncesi `pencere.kalkis` (başvuru): her payda `zaman.en_gec_kalkis`'in ayrı araması, 3.
+    basamakta adayların çizelgesi yeniden."""
+    for p in pencere.paylar_basamagi(ayar.guvenlik_dk):
+        k = zaman.en_gec_kalkis(duraklar, paylar, arac_tipi, x, dataclasses.replace(ayar, guvenlik_dk=p))
+        if k is not None:
+            return pencere.Kalkis(k, p, 0)
+    en_iyi = None
+    for k in pencere.kalkis_adaylari(duraklar, arac_tipi, x, ayar):
+        c = zaman.cizelge(duraklar, paylar, arac_tipi, k, x)
+        if (en_iyi is None or c.ihlal < en_iyi[0]
+                or (c.ihlal == en_iyi[0] and c.sure_dk < en_iyi[1] - EPS)
+                or (c.ihlal == en_iyi[0] and abs(c.sure_dk - en_iyi[1]) <= EPS and k < en_iyi[2])):
+            en_iyi = (c.ihlal, c.sure_dk, k)
+    return pencere.Kalkis(en_iyi[2], None, en_iyi[0])
+
+
+def _r32_girdileri(g):
+    from oyuncak import ADAPAZARI, IZMIT, sehir_girdisi
+    from test_k4 import ERZURUM
+    return [*_girdiler(g),
+            tek_sefer_girdisi(7, tohum=9, pencere=[(360, 420), (360, 450), (400, 480), (420, 500),
+                                                   (360, 600), (600, 700), (360, 380)]),
+            sehir_girdisi([{"yer": IZMIT, "pencere": (360, 400)}, {"yer": ADAPAZARI, "pencere": (360, 400)},
+                           {"yer": ERZURUM, "palet": 6, "varis_gun": 3},
+                           {"yer": ERZURUM, "palet": 2, "varis_gun": 1, "pencere": (360, 420)}])]
+
+
+def test_kalkis_r32_eski_yolla_ayni(g, monkeypatch):
+    """R32: tek taramalı, mola bandında duran `pencere.kalkis` R32 öncesi yolla birebir aynı (`==`): her
+    oyuncakta her Lumoda seferinin ve tersinin bütün ön ekleri, her araç tipi, ızgaranın her payı. Üç
+    basamağın hepsi ve mola bandı en az bir kez görülür; `zaman.CizelgeOkuyucu.ihlal` her payda
+    `cizelge(..., guvenlik_dk).ihlal`."""
+    basamak = {"kendi": 0, "kucuk": 0, "yok": 0, "bant": 0}
+    bandinda = zaman.CizelgeOkuyucu.mola_bandinda
+
+    def casus(self, c):
+        sonuc = bandinda(self, c)
+        basamak["bant"] += sonuc
+        return sonuc
+
+    monkeypatch.setattr(zaman.CizelgeOkuyucu, "mola_bandinda", casus)
+    for x in _r32_girdileri(g):
+        b = zaman.baglam(x)
+        for _, _, _, _, r, p in sira.seferler(kollar.k0_lumoda(x)):
+            for d, q in ((r, p), (r[::-1], p[::-1])):
+                for n in range(1, len(d) + 1):
+                    ids, pay = list(d[:n]), list(q[:n])
+                    for tip in b.tipler:
+                        for gp in sabitler.IZGARA_GUVENLIK_DK:
+                            a = Ayar(guvenlik_dk=gp)
+                            yeni = pencere.kalkis(ids, pay, tip, x, a)
+                            assert yeni == _kalkis_r32_oncesi(ids, pay, tip, x, a)
+                            basamak["kendi" if yeni.pay_dk == gp else "yok" if yeni.pay_dk is None
+                                    else "kucuk"] += 1
+                        for k in zaman.kalkis_izgarasi(ids, tip, x, Ayar())[::7]:
+                            c = zaman.cizelge(ids, pay, tip, k, x)
+                            for gp in (0, 30, 240):
+                                assert (zaman.CizelgeOkuyucu(ids, x).ihlal(c, gp)
+                                        == zaman.cizelge(ids, pay, tip, k, x, guvenlik_dk=gp).ihlal)
+    assert min(basamak.values()) > 0, basamak

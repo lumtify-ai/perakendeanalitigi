@@ -61,6 +61,20 @@ KALKIS_ADIM_DK = 15
 # varır, mağaza pencereleri 6–8 saat açıktır; ızgara bu boşluğu ilk iki saatte yarım saatlik, sonra
 # saatlik adımlarla 6 saate kadar örter. Kalibrasyon koşusundan önce sabittir.
 IZGARA_GUVENLIK_DK = (0, 30, 60, 90, 120, 180, 240, 300, 360)
+# Kollar yalnız güvenlik payında kalibre edilir (Ruling R30): sürüş payı ve tasarruf λ tek değerdir,
+# varsayılanları. R16 planı zaten sürüş sınırında tutar; λ ölçüme göre ayarlanacak bir biçim düğmesidir.
+IZGARA_SURUS_PAYI = (SURUS_PAYI,)
+IZGARA_TASARRUF_LAMBDA = (TASARRUF_LAMBDA,)
+
+# --- Kurucunun parametreleri: rapor (Görev 8; koşudan önce sabit) ---------------------
+# Hikâye sahnesi (`hikaye.sahne`): DEPO'dan mağazasına planlanan sürüşü (`mesafe.plan_dk`, çarpan 1;
+# şehrin mağazalarının medyanı) günlük sürüş sınırına (9 saat) en çok bu kadar dakika yakın şehirler.
+SAHNE_YAKIN_DK = 60
+# Hikâyenin parsiyel faturası kabarık uzak şehri (spec §5.2).
+SAHNE_UZAK_SEHIR = "Erzurum"
+# Demo pazartesisi (spec §5.4, yol 0): manşet pazartesilerinden Lumoda'nın yol 0 TL'si medyan olan
+# gün (105 günün 53.'sü; sıradan bir pazartesi). Rapor kuralı yeniden sınar.
+DEMO_PAZARTESI = "2024-07-01"
 
 # --- Kurucunun parametreleri: optimuma uzaklık (Görev 7, `tam`) ----------------------
 # Örnekler 2024–2025 pazartesilerinin (pazartesi, bölge) kümeleridir: K5'in tam gün planında

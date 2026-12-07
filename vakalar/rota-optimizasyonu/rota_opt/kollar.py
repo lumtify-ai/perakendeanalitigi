@@ -9,6 +9,7 @@ içe aktarır.
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
@@ -56,16 +57,19 @@ def k0_lumoda(g: KolGirdisi, ayar: Ayar | None = None) -> pd.DataFrame:
         PLAN_SIRASI, kind="stable").reset_index(drop=True).copy()
 
 
+def izgara() -> tuple[Ayar, ...]:
+    """Kalibre edilen kolların ızgarası: güvenlik payı × sürüş payı × tasarruf λ (Ruling R30: son
+    ikisi tek değer), güvenlik payı sırasıyla."""
+    return tuple(Ayar(guvenlik_dk=x, surus_payi=sp, tasarruf_lambda=lam)
+                 for x, sp, lam in itertools.product(s.IZGARA_GUVENLIK_DK, s.IZGARA_SURUS_PAYI,
+                                                     s.IZGARA_TASARRUF_LAMBDA))
+
+
 KOLLAR: dict[str, Kol] = {
     "K0": FonksiyonKol("K0", kalibre_edilir=False, fonksiyon=k0_lumoda),
     "K1": FonksiyonKol("K1", kalibre_edilir=False, fonksiyon=sira.k1_sira),
-    "K2": FonksiyonKol("K2", kalibre_edilir=True, fonksiyon=pencere.k2_pencere,
-                       ayarlar=tuple(Ayar(guvenlik_dk=x) for x in s.IZGARA_GUVENLIK_DK)),
-    # Görev 8 sürüş payı ve tasarruf λ ızgaralarını ekler; şimdilik K2'nin güvenlik payı ızgarası.
-    "K3": FonksiyonKol("K3", kalibre_edilir=True, fonksiyon=birlestirme.k3_birlestirme,
-                       ayarlar=tuple(Ayar(guvenlik_dk=x) for x in s.IZGARA_GUVENLIK_DK)),
-    "K4": FonksiyonKol("K4", kalibre_edilir=True, fonksiyon=arac.k4_arac,
-                       ayarlar=tuple(Ayar(guvenlik_dk=x) for x in s.IZGARA_GUVENLIK_DK)),
-    "K5": FonksiyonKol("K5", kalibre_edilir=True, fonksiyon=yerel.k5_birlesik,
-                       ayarlar=tuple(Ayar(guvenlik_dk=x) for x in s.IZGARA_GUVENLIK_DK)),
+    "K2": FonksiyonKol("K2", kalibre_edilir=True, fonksiyon=pencere.k2_pencere, ayarlar=izgara()),
+    "K3": FonksiyonKol("K3", kalibre_edilir=True, fonksiyon=birlestirme.k3_birlestirme, ayarlar=izgara()),
+    "K4": FonksiyonKol("K4", kalibre_edilir=True, fonksiyon=arac.k4_arac, ayarlar=izgara()),
+    "K5": FonksiyonKol("K5", kalibre_edilir=True, fonksiyon=yerel.k5_birlesik, ayarlar=izgara()),
 }
