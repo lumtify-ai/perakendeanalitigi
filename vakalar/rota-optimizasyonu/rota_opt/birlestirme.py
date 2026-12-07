@@ -15,9 +15,9 @@ tutarsa `ri` ile `rj`'nin yerine geçer:
 1. `ri ≠ rj`; a `ri`'nin son, b `rj`'nin ilk durağı (yön çevrilmez: pencere yönü bağlar).
 2. Yük `zaman.uygun_tipler`'e sığar; tip yükü taşıyan en küçük uygun tiptir (Lumoda'nın tip
    kuralı; filo K4'te).
-3. Kalkış `pencere.kalkis` (R7'nin basamakları, `ayar.guvenlik_dk`'da). Birleşme planı riskli
-   yapmaz (Ruling R13): pay 0'daki ihlali parçalarınkinin toplamını aşmaz ve tutturduğu pay
-   parçaların küçük payından küçük değildir (hiçbir payı tutmamak en küçüğüdür).
+3. Kalkış `pencere.kalkis` (R7'nin basamakları, `ayar.guvenlik_dk`'da); pay 0'daki planlanan
+   ihlal parçalarınkinin toplamını aşmaz (Ruling R14). Tutturulan payın düşmesi engel değildir:
+   bağlayan güvence ölçümdeki geç koşuludur, kalibrasyon onu sağlar.
 4. Planlanan sürüş × (1 + `surus_payi`) haftalık sürüş sınırını aşmaz.
 5. Planlanan TL parçalarınkinin toplamından küçüktür (kiralık primi hariç; tek duraklı parçada
    `tekil_tl` verildiyse onun değeri).
@@ -50,7 +50,6 @@ class Rota:
     cikis_dk: float
     tl: float           # planlanan TL, kiralık primi hariç
     ihlal: int          # pay 0 ile planlanan ihlal (`Kalkis.ihlal0`)
-    pay_dk: int | None  # ihlalsiz tutturulan güvenlik payı (`Kalkis.pay_dk`)
 
 
 def rota_tl(c: zaman.Cizelge, tip: str, g: KolGirdisi) -> float:
@@ -78,7 +77,7 @@ def rota_kur(duraklar: tuple[str, ...], paylar: tuple[float, ...], g: KolGirdisi
         tip = uygun[0]
     k = pencere.kalkis(list(duraklar), list(paylar), tip, g, ayar)
     c = zaman.cizelge(duraklar, paylar, tip, k.cikis_dk, g)
-    return Rota(tuple(duraklar), tuple(paylar), tip, k.cikis_dk, rota_tl(c, tip, g), k.ihlal0, k.pay_dk)
+    return Rota(tuple(duraklar), tuple(paylar), tip, k.cikis_dk, rota_tl(c, tip, g), k.ihlal0)
 
 
 def _gun_teslimatlari(tarih, g: KolGirdisi) -> list[str]:
@@ -129,10 +128,6 @@ def tasarruflar(duraklar: Iterable[str], g: KolGirdisi, ayar: Ayar) -> list[tupl
     return sorted((x for x in s if x[0] > EPS), key=lambda x: (-x[0], x[1], x[2]))
 
 
-def _pay(p: int | None) -> int:
-    return -1 if p is None else p
-
-
 def birlestir(baslangic: list[Rota], adaylar: Iterable[tuple[float, str, str]], g: KolGirdisi,
               ayar: Ayar, tekil_tl: dict | None = None) -> list[Rota]:
     """Modül belgesinin birleşme adımı. `adaylar` `(s, a, b)` çiftleri, taranacak sırayla
@@ -163,7 +158,7 @@ def birlestir(baslangic: list[Rota], adaylar: Iterable[tuple[float, str, str]], 
         m = rota_kur(ri.duraklar + rj.duraklar, ri.paylar + rj.paylar, g, ayar)
         if m is None:
             continue
-        if m.ihlal > ri.ihlal + rj.ihlal or _pay(m.pay_dk) < min(_pay(ri.pay_dk), _pay(rj.pay_dk)):
+        if m.ihlal > ri.ihlal + rj.ihlal:
             continue
         c = zaman.cizelge(m.duraklar, m.paylar, m.tip, m.cikis_dk, g)
         if c.surus_dk * carpan > haftalik + EPS:

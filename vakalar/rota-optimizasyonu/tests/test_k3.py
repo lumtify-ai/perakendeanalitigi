@@ -1,5 +1,5 @@
 """K3 Birleştirme (`rota_opt.birlestirme`): tasarruf yöntemiyle (Clarke-Wright) şehirler arası
-birleştirme; kapasite, tip, pencere (R13), sürüş ve TL koşullarıyla."""
+birleştirme; kapasite, tip, pencere (R14: pay 0'daki ihlal artmaz), sürüş ve TL koşullarıyla."""
 
 import dataclasses
 
@@ -124,17 +124,22 @@ def test_k3_ihlal_k2den_fazla_degil(g, guvenlik):
         assert (k3.reindex(gun, fill_value=0) <= k2.reindex(gun, fill_value=0)).all()
 
 
-def test_k3_birlesme_payi_dusurmez():
-    """R13: birleşme planı riskli yapmaz. Pencereler 360–600: tek duraklı rotalar 240 dk payı
-    tutturur, birleşik 120'yi tutar 180'i tutmaz. 240'ta birleşmez, 120'de ve 0'da birleşir."""
+def test_k3_payi_dusuren_birlesme_kabul():
+    """R14: birleşme yalnız pay 0'daki ihlali artırırsa reddedilir; tutturulan payı düşürmesi
+    engel değildir. Pencereler 360–600: tek duraklı rotalar 240 dk payı tutturur, birleşik 120'yi
+    tutar 180'i tutmaz, pay 0'da ihlalsizdir. 240'ta da birleşir ve bitişte R7'nin basamaklarıyla
+    120'yi tutturur."""
     x = _koridor((360, 600))
     for t in ("T000000", "T000001"):
         assert pencere.kalkis([t], [1.0], "kamyonet", x, Ayar(guvenlik_dk=240)).pay_dk == 240
     for r in (["T000000", "T000001"], ["T000001", "T000000"]):
-        assert pencere.kalkis(r, [1.0, 1.0], "kamyonet", x, Ayar(guvenlik_dk=240)).pay_dk == 120
-    assert len(_rotalar(birlestirme.k3_birlestirme(x, Ayar(guvenlik_dk=240)))) == 2
-    assert len(_rotalar(birlestirme.k3_birlestirme(x, Ayar(guvenlik_dk=120)))) == 1
-    assert len(_rotalar(birlestirme.k3_birlestirme(x, Ayar()))) == 1
+        k = pencere.kalkis(r, [1.0, 1.0], "kamyonet", x, Ayar(guvenlik_dk=240))
+        assert (k.pay_dk, k.ihlal0) == (120, 0)
+    for gv in (240, 120, 0):
+        plan = birlestirme.k3_birlestirme(x, Ayar(guvenlik_dk=gv))
+        (tip, ids, pay), = _rotalar(plan)
+        k = pencere.kalkis(ids, pay, tip, x, Ayar(guvenlik_dk=gv))
+        assert k.pay_dk == min(gv, 120) and plan.cikis_dk.iloc[0] == k.cikis_dk
 
 
 def test_k3_parsiyel_kumesi_lumoda(g):
@@ -204,7 +209,7 @@ def test_rota_tl_sefer_tl_ile_ayni(g):
         assert r is not None
         assert abs(r.tl - pencere.sefer_tl(TEK_GUN, 0, "DEPO", r.tip, r.cikis_dk, ids, [1.0] * len(ids), x)) < 1e-6
         k = pencere.kalkis(ids, [1.0] * len(ids), r.tip, x, Ayar())
-        assert (r.cikis_dk, r.pay_dk, r.ihlal) == (k.cikis_dk, k.pay_dk, k.ihlal0)
+        assert (r.cikis_dk, r.ihlal) == (k.cikis_dk, k.ihlal0)
 
 
 def test_birlestir_yalniz_uclar():
@@ -227,7 +232,7 @@ def test_birlestir_yalniz_uclar():
 
 
 def test_birlestir_ihlal_artmaz():
-    """R13'ün ihlal yarısı: hiçbir payı tutmayan parça (İzmit'in penceresi başlamadan kapanır: her
+    """R14: hiçbir payı tutmayan parça (İzmit'in penceresi başlamadan kapanır: her
     kalkışta 1 ihlal) Adapazarı'yla birleşince pay 0'daki ihlal parçalarınkinin toplamını (1)
     aşıyorsa birleşmez; aşmıyorsa birleşir."""
     a = Ayar()
@@ -235,7 +240,7 @@ def test_birlestir_ihlal_artmaz():
         x = sehir_girdisi([{"yer": IZMIT, "pencere": (500, 400)}, {"yer": ADAPAZARI, "pencere": pencere_b}])
         ra = birlestirme.rota_kur(("T000000",), (1.0,), x, a)
         rb = birlestirme.rota_kur(("T000001",), (1.0,), x, a)
-        assert (ra.pay_dk, ra.ihlal, rb.pay_dk, rb.ihlal) == (None, 1, 0, 0)
+        assert (ra.ihlal, rb.ihlal) == (1, 0)
         m = pencere.kalkis(["T000000", "T000001"], [1.0, 1.0], "kamyonet", x, a)
         assert m.pay_dk is None and m.ihlal0 == (1 if birlesir else 2)
         son = birlestirme.birlestir([ra, rb], [(1.0, "T000000", "T000001")], x, a)
