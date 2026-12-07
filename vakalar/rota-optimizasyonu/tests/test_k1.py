@@ -126,7 +126,7 @@ def test_k1_veride_gecerli(veri):
     assert (s1.km.to_numpy() <= s0.km.to_numpy() + EPS).all()
 
 
-def test_k1yalniz_parsiyel(g):
+def test_k1_yalniz_parsiyel(g):
     """Rotalı seferi olmayan girdi: K1 geçerli ve K0'ın parsiyel satırlarıyla aynı (uyarısız)."""
     x = yalniz_parsiyel(g)
     k0 = kollar.k0_lumoda(x)

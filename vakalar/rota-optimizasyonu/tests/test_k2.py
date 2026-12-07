@@ -324,7 +324,7 @@ def test_k2_veride_gecerli(veri):
     assert (s2.ihlal.to_numpy() <= s1.ihlal.to_numpy()).all()
 
 
-def test_k2yalniz_parsiyel(g):
+def test_k2_yalniz_parsiyel(g):
     """Rotalı seferi olmayan girdi: K2 geçerli ve K0'ın parsiyel satırlarıyla aynı (uyarısız)."""
     x = yalniz_parsiyel(g)
     k0 = kollar.k0_lumoda(x)

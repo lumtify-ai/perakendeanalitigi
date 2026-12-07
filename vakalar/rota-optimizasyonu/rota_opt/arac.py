@@ -20,7 +20,10 @@ değildir; birleşmenin tipi her zaman seçenektir.
 TL'si öz TL'lerin toplamı artı tip başına öz filoyu aşan rota sayısı × `sefer_tl × (KIRALIK_PRIM −
 1)`; hangi rotanın kiralık olduğu toplamı değiştirmez. Sonra açgözlü iyileştirme: gün TL'sini en
 çok düşüren tek değişiklik (bir rotayı boş öz aracı olan başka bir seçeneğine almak) uygulanır,
-iyileşme `EPS`'i aşmayana dek; eşitlikte rota sırası, sonra küçük tip.
+iyileşme `EPS`'i aşmayana dek; eşitlikte rota sırası, sonra küçük tip. Değişikliğin farkı gün TL'sindeki
+gerçek farktır (Ruling R19): çıkılan tip doluysa onun primi düşer, girilen tip doluysa onun primi
+eklenir. Boş öz araç şartıyla ikincisi hep 0'dır; fark gerçek olduğundan her adım gün TL'sini düşürür
+ve iyileştirme şarttan bağımsız olarak biter.
 
 **Plan** (`gun_plani`). Tip içinde rotalar ilk durağın `teslimat_id`'si (eşitlikte durak ve pay
 dizileri) sırasıyla; ilk `oz` tanesi öz, gerisi kiralık (planın niyeti). `rota_no` gün içinde
@@ -131,7 +134,7 @@ def filo_sec(tl: Sequence[Mapping[str, float]], g: KolGirdisi) -> list[str]:
             for u in sr:
                 if u == t or n[u] >= oz[u]:
                     continue
-                d = s[u] - s[t] - (ek[t] if n[t] > oz[t] else 0.0)
+                d = s[u] - s[t] - (ek[t] if n[t] > oz[t] else 0.0) + (ek[u] if n[u] >= oz[u] else 0.0)
                 if d < -EPS and (en_iyi is None or d < en_iyi[0] - EPS):
                     en_iyi = (d, i, u)
         if en_iyi is None:

@@ -112,6 +112,24 @@ def test_filo_sec():
     assert arac.filo_sec(tl, x) == ["kamyon"] + ["tir"] * 4
 
 
+def test_filo_sec_dolu_tipe_alinmaz():
+    """R19: değişikliğin farkı gün TL'sindeki gerçek farktır; dolu tipe giren rota o tipin kiralık
+    primini öder. 8 öz kamyonet 8 kamyonet rotasıyla dolu; 5 tır rotasından biri kiralık. Kiralık
+    tırı kiralık kamyonete almak (a) primler sayılmazsa ucuz görünür, gerçekte pahalıdır; (b) primler
+    sayılınca da ucuzdur ama kamyonette boş öz araç yok: ikisinde de değişiklik olmaz."""
+    x = sehir_girdisi([{"yer": IZMIT}])
+    b = zaman.baglam(x)
+    ek = {t: b.arac[t].sefer_tl * (KIRALIK_PRIM - 1) for t in b.tipler}
+    assert ek["kamyonet"] < ek["tir"]
+    # fark: kamyonet seçeneği − tır seçeneği (öz TL); tırdan çıkan kiralık tır primini kazandırır
+    for fark, gercek_isaret in ((ek["tir"] - ek["kamyonet"] / 2, +1),  # (a) primsiz −, gerçek +
+                                ((ek["tir"] - ek["kamyonet"]) / 2, -1)):  # (b) gerçek −
+        assert fark - ek["tir"] < 0
+        assert np.sign(fark + ek["kamyonet"] - ek["tir"]) == gercek_isaret
+        tl = [{"kamyonet": 1000.0}] * 8 + [{"kamyonet": 1000.0 + fark, "tir": 1000.0}] * 5
+        assert arac.filo_sec(tl, x) == ["kamyonet"] * 8 + ["tir"] * 5
+
+
 def test_k4_bos_oz_arac_kiraliktan_ucuzsa():
     """Öz kamyonet tek: iki kamyonet rotasından biri kiralık olurdu. Kiralık kamyonet öz tırdan
     pahalı olan İzmit rotası boş öz tıra alınır; Adapazarı öz kamyonette kalır, kiralık yok."""
@@ -196,6 +214,42 @@ def test_k4_uzak_teslimatlar_birlesir():
             assert zaman.plan_tl(plan, x)["toplam"] < sum(par.values())
         else:
             pd.testing.assert_frame_equal(plan, k0)
+
+
+def _gec_uzak(*yakin):
+    """`yakin` mağazalar, sonra Erzurum'a 8 paletlik teslimat; varış ertesi gün olduğundan hiçbir
+    kalkışla yetişilmez (kendi aracı pay 0'da ihlalli). Tarife 10 katı: kendi aracı parsiyelden ucuz."""
+    x = sehir_girdisi([*yakin, {"yer": ERZURUM, "palet": 8}])
+    return dataclasses.replace(x, parsiyel_tarife=x.parsiyel_tarife.assign(
+        palet_tl=x.parsiyel_tarife.palet_tl * 10))
+
+
+def test_k4_gec_uzak_parsiyel_kalir():
+    """R18: kendi aracı planda geç kalan uzak teslimat, kendi aracı parsiyelden ucuz olsa da parsiyel
+    kalır; tek başına maliyeti parsiyel TL'dir; birleşmede ihlali 0 sayılır, bu yüzden onu geç
+    taşıyacak birleşme (İzmit + Erzurum: ihlal 1, TL çok ucuz) reddedilir."""
+    x = _gec_uzak()
+    k0 = kollar.k0_lumoda(x)
+    oz = birlestirme.rota_kur(("T000000",), (1.0,), x, Ayar())
+    par = float(zaman.parsiyel_tl(k0, x).sum())
+    assert list(k0.arac_tipi) == [PARSIYEL] and oz.ihlal > 0 and oz.tl < par
+    u = arac.uzak_adaylar(TEK_GUN, x, Ayar())
+    assert u.kendi_araci == frozenset() and u.tekil_tl == {"T000000": par}
+    assert [(r.duraklar, r.ihlal) for r in u.adaylar] == [(("T000000",), 0)]
+    pd.testing.assert_frame_equal(arac.k4_arac(x, Ayar()), k0)
+
+    x = _gec_uzak({"yer": IZMIT, "palet": 2})  # T000000 İzmit (Lumoda rotalı), T000001 Erzurum
+    k0 = kollar.k0_lumoda(x)
+    assert list(k0.teslimat_id[k0.arac_tipi == PARSIYEL]) == ["T000001"]
+    tek = {t: birlestirme.rota_kur((t,), (1.0,), x, Ayar()) for t in ("T000000", "T000001")}
+    m = birlestirme.rota_kur(("T000000", "T000001"), (1.0, 1.0), x, Ayar())
+    par = float(zaman.parsiyel_tl(k0, x).sum())
+    assert (tek["T000000"].ihlal, tek["T000001"].ihlal, m.ihlal) == (0, 1, 1)
+    assert m.tl < par + tek["T000000"].tl
+    plan = arac.k4_arac(x, Ayar())
+    assert [ids for _, ids, _ in _rotalar(plan)] == [["T000000"]]
+    assert list(plan.teslimat_id[plan.arac_tipi == PARSIYEL]) == ["T000001"]
+    assert zaman.plan_seferleri(plan, x).ihlal.sum() == 0
 
 
 def test_k4_parsiyel_lumoda_alt_kumesi(g, oyuncak):
