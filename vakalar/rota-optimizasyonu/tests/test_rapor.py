@@ -1,0 +1,129 @@
+"""Rapor (`rapor.py`): sahte `kosu.json` (tests/sahte_kosu.py) üstünde manşet kuralı, geçersiz kol,
+eşleşik fark, Türkçe biçim ve tazelik."""
+
+import re
+
+import pytest
+
+import rapor
+import sahte_kosu
+from perakende_analitik.sayi_denetimi import GECERLI, SAYI
+
+
+def _kos(tmp_path, capsys, k):
+    y = sahte_kosu.yaz(tmp_path, k)
+    kod = rapor.main(["--kosu", str(y)])
+    c = capsys.readouterr()
+    return kod, c.out, c.err
+
+
+def _bolum(metin: str, ad: str) -> str:
+    m = re.search(rf"=== {ad} ===\n(.*?)(?=\n=== |\Z)", metin, re.S)
+    assert m, ad
+    return m.group(1)
+
+
+def _manset_kolu(metin: str) -> str:
+    return re.search(r"manşet kolu: (K\d)", metin).group(1)
+
+
+def test_sahte_kosu_tam_rapor(tmp_path, capsys):
+    kod, out, err = _kos(tmp_path, capsys, sahte_kosu.kosu())
+    assert kod == 0, err
+    for b in ("KEŞİF", "LUMODA", "PARAMETRELER", "KALİBRASYON", "ANA TABLO", "YOLLAR", "MANŞET", "KALEMLER", "K1",
+              "BAĞLAYICI BOYUT", "EĞRİ", "OPTİMUMA UZAKLIK", "SAHNE", "DEMO", "157 GÜN", "SINIRLAR", "KORUNUM"):
+        assert f"=== {b} ===" in out
+    uz = _bolum(out, "OPTİMUMA UZAKLIK")
+    assert "güvenlik payı 0'da" in uz and "yol 0" in uz and "6–12" in uz and "tohum" in uz
+
+
+def test_manset_gecen_en_ucuz(tmp_path, capsys):
+    """Manşet koşulu geçen en ucuz kol; koşulu tutmayan kol (K1 yol 2'de aşar) en ucuz olsa da girmez."""
+    kod, out, _ = _kos(tmp_path, capsys, sahte_kosu.kosu())
+    assert kod == 0 and _manset_kolu(out) == "K5"
+    k = sahte_kosu.kosu()
+    for y in range(5):
+        k["manset"]["K1"][str(y)]["tl"] -= 5_000_000  # K1 en ucuz ama yol 2'de geç fazla
+    kod, out, _ = _kos(tmp_path, capsys, k)
+    assert kod == 0 and _manset_kolu(out) == "K5"
+    assert "K1 Sıra" not in _bolum(out, "MANŞET").split("koşulu geçen geçerli kollar")[1].split("\n")[0]
+
+
+def test_k5_gecemezse_yol_asimi_yazilir(tmp_path, capsys):
+    k = sahte_kosu.kosu()
+    k["manset"]["K5"]["1"]["gec"] = sahte_kosu.LUMODA_GEC[1] + 7
+    k["egri"][str(sahte_kosu.GUVENLIK["K5"])] = k["manset"]["K5"]
+    kod, out, err = _kos(tmp_path, capsys, k)
+    assert kod == 0, err
+    m = _bolum(out, "MANŞET")
+    assert _manset_kolu(out) == "K4"
+    assert "K5 geç koşulunu geçemedi: yol 1'de 7 geçle aştı (4/5 yolda tuttu)" in m
+
+
+def test_gecersiz_kol_mansete_girmez(tmp_path, capsys):
+    """Review Focus 1: K5'in yol 3'te sürücü ihlali 1 → GEÇERSİZ satırı, manşet başka kol; korunum
+    yalnız geçersiz kolda ihlale izin verir."""
+    k = sahte_kosu.kosu()
+    k["manset"]["K5"]["3"]["surucu_ihlali"] = 1
+    k["egri"][str(sahte_kosu.GUVENLIK["K5"])] = k["manset"]["K5"]
+    kod, out, err = _kos(tmp_path, capsys, k)
+    assert kod == 0, err
+    m = _bolum(out, "MANŞET")
+    assert "GEÇERSİZ: K5 Birleşik — yol 3: kapasite ihlali 0, sürücü ihlali 1" in m
+    assert _manset_kolu(out) == "K4"
+    # geçersiz olmayan bir kolda ihlal korunumu düşürür
+    k = sahte_kosu.kosu()
+    k["tum157"]["K2"]["0"]["kapasite_ihlali"] = 1
+    kod, out, err = _kos(tmp_path, capsys, k)
+    assert kod == 1 and out == "" and "ihlalli ölçüm" in err
+
+
+def test_fark_yol_basina_eslesik(tmp_path, capsys):
+    """Fark yol başına eşleşik farkların medyanıdır, medyanların farkı değil."""
+    k = sahte_kosu.kosu()
+    lum = [100e6, 200e6, 300e6, 400e6, 500e6]
+    kol = [100e6 - 1e6, 200e6 - 2e6, 500e6 - 5e6, 300e6 - 3e6, 400e6 - 4e6]  # yol 2 ↔ 4 yer değişmiş
+    for y in range(5):
+        k["manset"]["K0"][str(y)]["tl"] = lum[y]
+        k["manset"]["K5"][str(y)]["tl"] = kol[y]
+        for ad in ("K1", "K2", "K3", "K4"):
+            k["manset"][ad][str(y)]["tl"] = lum[y]
+    k["egri"][str(sahte_kosu.GUVENLIK["K5"])] = k["manset"]["K5"]
+    kod, out, err = _kos(tmp_path, capsys, k)
+    assert kod == 0, err
+    m = _bolum(out, "MANŞET")
+    # eşleşik farklar: −1, −2, +195, −97, −96 M → medyan −2 M; medyanların farkı 297 − 300 = −3 M olurdu
+    assert "TL farkı, yol medyanı: −2,00 M TL (−2,0) = −2.000.000 TL" in m
+    assert "yol 2 +195,00 M TL" in m
+
+
+def test_turkce_bicim(tmp_path, capsys):
+    assert rapor.s(1234567.891, 2) == "1.234.567,89"
+    assert rapor.s(-0.004, 2) == "0,00" and rapor.s(-3.25, 1) == "−3,3"
+    assert rapor.yd(-3.2) == "−%3,20" and rapor.yd(65.102) == "%65,10"
+    assert rapor.isaretli(1500) == "+1.500" and rapor.mtl_fark(-1_234_567) == "−1,23 M TL (−1,2)"
+    assert rapor.s(float("nan")) == "—"
+    kod, out, _ = _kos(tmp_path, capsys, sahte_kosu.kosu())
+    assert kod == 0
+    for sayi in SAYI.findall(out):
+        assert GECERLI.fullmatch(sayi), sayi
+
+
+def test_eski_kosu_reddedilir(tmp_path, capsys):
+    """Anahtarı bugünkünden farklı (kol kodu, ölçüm kodu, koşucu kodu ya da veri) ya da olmayan koşu: stdout
+    boş, çıkış 1."""
+    for ad in ("kol_kod", "olcum_kod", "kosu_kod", "veri"):
+        k = sahte_kosu.kosu()
+        k["anahtarlar"][ad] = "eski"
+        kod, out, err = _kos(tmp_path, capsys, k)
+        assert kod == 1 and out == "" and "eski" in err and ad in err
+    kod = rapor.main(["--kosu", str(tmp_path / "yok.json")])
+    c = capsys.readouterr()
+    assert kod == 1 and c.out == "" and "yok" in c.err
+
+
+@pytest.mark.parametrize("bozuk", ["demo__sira", "korunum__k0_yol0_yayimlanan"])
+def test_korunum_duserse_bos(tmp_path, capsys, bozuk):
+    k = sahte_kosu.kosu(**{bozuk: 0 if bozuk.endswith("sira") else False})
+    kod, out, err = _kos(tmp_path, capsys, k)
+    assert kod == 1 and out == "" and "korunum bozuldu" in err

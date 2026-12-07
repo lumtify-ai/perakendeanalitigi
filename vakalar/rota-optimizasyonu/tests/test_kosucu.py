@@ -1,0 +1,180 @@
+"""Koşucu (`rota_opt.kosucu`): plan ve ölçüm önbelleği, gün birleşimi, plan denetimi, havuz, bloklar."""
+
+import json
+
+import pandas as pd
+import pytest
+
+from oyuncak import PAZARTESILER
+from perakende_veri.lojistik.olc import rota_olc
+from rota_opt import denetim, girdi, kollar, kosucu, olcu, sabitler
+from rota_opt.ayar import Ayar
+
+
+def _casus(kol):
+    """Kolu sarar, `planla` çağrılarını sayar."""
+    sayac = []
+
+    def f(g, a):
+        sayac.append((tuple(g.gunler), a.kimlik))
+        return kol.planla(g, a)
+
+    return kollar.FonksiyonKol(kol.ad, kol.kalibre_edilir, f, tuple(kol.izgara())), sayac
+
+
+def _k(veri, dizin, **kw):
+    return kosucu.Kosucu(veri, dizin=dizin, veri_kimligi="oyuncak", isci=1, **kw)
+
+
+def test_onbellek_anahtari(oyuncak, tmp_path, monkeypatch):
+    """Plan gün başına `planlar/<anahtar>/{kol}_{kimlik}_{gün}.parquet`; aynı ayarda ikinci koşucu kolu
+    çağırmaz; ayar değişince yeni dosya; anahtar kol kodunun özeti ve veri kimliğiyle değişir."""
+    kol, sayac = _casus(kollar.KOLLAR["K2"])
+    a = Ayar()
+    k = _k(oyuncak, tmp_path)
+    p = k.plan(kol, a, PAZARTESILER)
+    assert len(sayac) == len(PAZARTESILER)
+    for d in PAZARTESILER:
+        y = k.plan_yolu("K2", a, d)
+        assert y.exists() and y.name == f"K2_{a.kimlik}_{d:%Y%m%d}.parquet"
+        assert y.parent.name == k.plan_anahtari
+    p2 = _k(oyuncak, tmp_path).plan(kol, a, PAZARTESILER)
+    assert len(sayac) == len(PAZARTESILER)
+    pd.testing.assert_frame_equal(p, p2)
+    b = Ayar(guvenlik_dk=60)
+    _k(oyuncak, tmp_path).plan(kol, b, PAZARTESILER[:1])
+    assert len(sayac) == len(PAZARTESILER) + 1 and k.plan_yolu("K2", b, PAZARTESILER[0]).exists()
+
+    assert _k(oyuncak, tmp_path).plan_anahtari == k.plan_anahtari
+    assert kosucu.Kosucu(oyuncak, dizin=tmp_path, veri_kimligi="baska", isci=1).plan_anahtari != k.plan_anahtari
+    monkeypatch.setattr(kosucu, "kol_kod_ozeti", lambda: "degisti")
+    k3 = _k(oyuncak, tmp_path)
+    assert k3.plan_anahtari != k.plan_anahtari
+    k3.plan(kol, a, PAZARTESILER[:1])
+    assert len(sayac) == len(PAZARTESILER) + 2
+
+
+def test_kol_kod_ozeti_kol_modullerini_kapsar(monkeypatch, tmp_path):
+    """Kol modüllerinden birinin kaynağı değişince özet değişir; ölçüm tarafı (koşucu) değişince değişmez."""
+    import inspect
+
+    from rota_opt import pencere
+    ozet = kosucu.kol_kod_ozeti()
+    asil = kosucu._kaynak
+
+    def sahte(m):
+        return asil(m) + (b"#" if m is pencere else b"")
+
+    monkeypatch.setattr(kosucu, "_kaynak", sahte)
+    assert kosucu.kol_kod_ozeti() != ozet
+    monkeypatch.setattr(kosucu, "_kaynak", lambda m: asil(m) + (b"#" if m.__name__ == "rota_opt.kosucu" else b""))
+    assert kosucu.kol_kod_ozeti() == ozet
+    assert inspect.getsourcefile(pencere)
+
+
+@pytest.mark.parametrize("ad", sabitler.KOL_SIRASI)
+def test_gun_birlesimi_cok_gunlu_planla_ayni(oyuncak, ad, tmp_path):
+    """Gün kümesinin planı günlük planların birleşimidir: kolun çok günlü planıyla aynı satırlar
+    ve aynı ölçüm (kollar günleri ayrı planlar)."""
+    kol = kollar.KOLLAR[ad]
+    a = Ayar(guvenlik_dk=60) if kol.kalibre_edilir else Ayar()
+    birlesik = _k(oyuncak, tmp_path).plan(kol, a, PAZARTESILER)
+    cok = kol.planla(girdi.kol_girdisi(oyuncak, PAZARTESILER), a)
+    cok = cok.sort_values(list(kollar.PLAN_SIRASI), kind="stable").reset_index(drop=True)
+    pd.testing.assert_frame_equal(birlesik, cok, check_dtype=False)
+    assert rota_olc(birlesik, oyuncak, 0).ozet == rota_olc(cok, oyuncak, 0).ozet
+
+
+def test_gecersiz_plan_onbellege_girmez(oyuncak, tmp_path):
+    """Review Focus 1: koşucu her planı yazmadan önce denetler; geçersiz plan dosya bırakmaz."""
+    def bozuk(g, a):
+        p = kollar.k0_lumoda(g)
+        return p[p.teslimat_id != p.teslimat_id.iloc[0]]
+
+    kol = kollar.FonksiyonKol("KX", False, bozuk)
+    k = _k(oyuncak, tmp_path)
+    with pytest.raises(denetim.GecersizPlan):
+        k.plan(kol, Ayar(), PAZARTESILER[:1])
+    assert not k.plan_yolu("KX", Ayar(), PAZARTESILER[0]).exists()
+    assert not list(tmp_path.rglob("*.tmp"))
+
+
+def test_olcum_onbellegi_ve_lumoda_gunleri(oyuncak, tmp_path, monkeypatch):
+    """Ölçüm `olcum/{sha}_y{yol}.json`'a yazılır ve ikinci kez hesaplanmaz; geç, aynı günlerde aynı
+    yolda Lumoda'nın ölçümüyle sayılır (Lumoda ölçümü planın bütün günlerini kapsar)."""
+    k = _k(oyuncak, tmp_path)
+    kol = kollar.KOLLAR["K3"]
+    a = Ayar(guvenlik_dk=30)
+    d = k.olc(kol, a, PAZARTESILER, 2)
+    p = k.plan(kol, a, PAZARTESILER)
+    lum = rota_olc(kollar.k0_lumoda(girdi.kol_girdisi(oyuncak, PAZARTESILER)), oyuncak, 2)
+    assert set(pd.to_datetime(lum.durak.tarih)) | set(pd.to_datetime(lum.parsiyel.tarih)) == set(PAZARTESILER)
+    beklenen = olcu.olc_gec(p, oyuncak, 2, lum).ozet
+    assert {x: d[x] for x in beklenen} == pytest.approx(beklenen, nan_ok=True)
+    assert d["gun"] == len(PAZARTESILER)
+    dosyalar = list((tmp_path / "olcum").glob("*_y2.json"))
+    assert len(dosyalar) == 1 and json.loads(dosyalar[0].read_text(encoding="utf-8")) == d
+    monkeypatch.setattr(olcu, "olc_gec", lambda *x: pytest.fail("önbellekteki ölçüm yeniden hesaplandı"))
+    assert _k(oyuncak, tmp_path).olc(kol, a, PAZARTESILER, 2) == d
+    with pytest.raises(FileNotFoundError):
+        _k(oyuncak, tmp_path).olc(kol, Ayar(guvenlik_dk=90), PAZARTESILER, 2, kur=False)
+
+
+def test_olcum_ozeti_kalemleri(oyuncak):
+    """TL kalemleri rotalı TL'yi verir; bağlayıcı boyut sayıları sefer sayısını."""
+    g = girdi.kol_girdisi(oyuncak, PAZARTESILER)
+    o = rota_olc(kollar.KOLLAR["K4"].planla(g, Ayar()), oyuncak, 0)
+    d = kosucu.olcum_ozeti(o, oyuncak, 3)
+    assert d["tl_sefer_bedeli"] + d["tl_km"] + d["tl_surucu"] == pytest.approx(d["tl_rota"])
+    assert d["baglayici_palet"] + d["baglayici_hacim"] + d["baglayici_agirlik"] == d["rota"]
+    assert d["durak_satiri"] == len(o.durak) and d["gun"] == 3
+
+
+def test_havuz_seri_ile_ayni(oyuncak, tmp_path):
+    """Süreç havuzunun yazdığı planlar havuzsuz koşununkilerle aynı."""
+    kol = kollar.KOLLAR["K5"]
+    a = Ayar()
+    seri = _k(oyuncak, tmp_path / "seri").plan(kol, a, PAZARTESILER)
+    k = kosucu.Kosucu(oyuncak, dizin=tmp_path / "havuz", veri_kimligi="oyuncak", isci=2)
+    assert k.hazirla([(kol, a, d) for d in PAZARTESILER]) == len(PAZARTESILER)
+    assert k.hazirla([(kol, a, d) for d in PAZARTESILER]) == 0
+    pd.testing.assert_frame_equal(k.plan(kol, a, PAZARTESILER, kur=False), seri)
+
+
+def test_kalibre_blogu(oyuncak, tmp_path):
+    """`kalibre` bloğu: kalibrasyon.json'da her kolun ayarı ve tablosu; kalibre edilmeyen kol `Ayar()`.
+    Kalibre edilen bir kol geçemezse koşu durur (R33) ama dosya yazılır."""
+    k = _k(oyuncak, tmp_path)
+    gunler = {"kal": PAZARTESILER[:1], "manset": PAZARTESILER[1:], "tum": PAZARTESILER}
+    try:
+        kosucu.blok_kalibre(k, gunler)
+        durdu = None
+    except kosucu.Durdur as e:
+        durdu = str(e)
+    d = json.loads((tmp_path / "kalibrasyon.json").read_text(encoding="utf-8"))
+    assert set(d["kollar"]) == set(sabitler.KOL_SIRASI) and d["anahtar"] == k.plan_anahtari
+    for ad, x in d["kollar"].items():
+        kol = kollar.KOLLAR[ad]
+        assert len(x["tablo"]) == len(kol.izgara())
+        if not kol.kalibre_edilir:
+            assert x["ayar"]["kimlik"] == Ayar().kimlik
+    gecemeyen = [ad for ad, x in d["kollar"].items() if x["kalibre_edilir"] and not x["gecti"]]
+    assert (durdu is not None) == bool(gecemeyen)
+    ayarlar = kosucu.kalibrasyon_ayarlari(k)
+    assert {ad: a.kimlik for ad, a in ayarlar.items()} == {ad: x["ayar"]["kimlik"] for ad, x in d["kollar"].items()}
+
+
+def test_egri_ayarlari():
+    k5 = Ayar(guvenlik_dk=60)
+    e = kosucu.egri_ayarlari(k5)
+    assert [a.guvenlik_dk for a in e] == list(sabitler.IZGARA_GUVENLIK_DK)
+    assert k5 in e
+
+
+@pytest.mark.veri
+def test_rota_verisi_yayimlananla_ayni(veri):
+    """Koşucunun okuduğu tablolar `LojistikVeri.oku()`'nunkilerle aynı, tohum aynı."""
+    v = kosucu.rota_verisi()
+    assert v.tohum == veri.tohum == 2027
+    for ad in kosucu.OKUNAN:
+        pd.testing.assert_frame_equal(v.tablolar[ad], veri.tablolar[ad])

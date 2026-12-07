@@ -1,0 +1,116 @@
+"""Rapor testleri için sahte `kosu.json` (`kosucu.blok_olc`'un biçimi): tutarlı, küçük, elle kurulan
+sayılar. `kosu(**degisiklik)` sözlüğü döner; `yaz(dizin, kosu)` dosyaya yazar.
+
+Varsayılan dünyada K5 her yolda geçer ve en ucuzdur; K1 yol 2'de Lumoda'yı aşar; manşet K5.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+from pathlib import Path
+
+from rota_opt import kosucu, sabitler
+from rota_opt.ayar import Ayar
+
+GUN_MANSET = 105
+GUN_KAL = 52
+YOLLAR = sabitler.YOLLAR
+
+# kol -> (yol başına TL farkı Lumoda'ya göre, yol başına geç farkı), Lumoda TL'si yol başına
+LUMODA_TL = [78_665_855.72, 78_694_089.54, 78_701_000.00, 78_650_000.00, 78_720_000.00]
+LUMODA_GEC = [620, 640, 610, 655, 630]
+FARK = {
+    "K0": ([0.0] * 5, [0] * 5),
+    "K1": ([-150_000.0, -140_000.0, -160_000.0, -155_000.0, -149_000.0], [-5, -2, 3, -1, 0]),
+    "K2": ([-180_000.0, -170_000.0, -175_000.0, -182_000.0, -171_000.0], [-20, -18, -25, -30, -15]),
+    "K3": ([-900_000.0, -880_000.0, -910_000.0, -905_000.0, -890_000.0], [-10, -12, -8, -9, -11]),
+    "K4": ([-950_000.0, -940_000.0, -930_000.0, -960_000.0, -945_000.0], [-10, -11, -7, -9, -12]),
+    "K5": ([-1_300_000.0, -1_210_000.0, -1_250_000.0, -1_330_000.0, -1_280_000.0], [-1, -3, 0, -2, -4]),
+}
+GUVENLIK = {"K0": 0, "K1": 0, "K2": 60, "K3": 180, "K4": 180, "K5": 120}
+
+
+def ozet(tl: float, gec: int, gun: int, **ek) -> dict:
+    tl_par = tl * 0.33
+    tl_rota = tl - tl_par
+    d = {"km": tl / 40, "sure_saat": tl / 1500, "tl": tl, "tl_rota": tl_rota, "tl_parsiyel": tl_par, "rota": 1900,
+         "kiralik_rota": 60, "teslimat": 5931, "parsiyel_teslimat": 2200, "pencere_ihlali": gec - 3,
+         "kapasite_ihlali": 0, "surucu_ihlali": 0, "gun_kayan": 3, "zamaninda_pay": 1 - gec / 5931,
+         "hacim_dolulugu": 0.41, "hacim_dolulugu_oz": 0.43, "gec": gec, "gec_rotali": gec, "itilen": 0,
+         "gun": gun, "durak_satiri": 5962, "rota_2_durak": 900, "rota_3_durak": 300,
+         "tl_sefer_bedeli": tl_rota * 0.3, "tl_kiralik_primi": tl_rota * 0.01, "tl_km": tl_rota * 0.5,
+         "tl_surucu": tl_rota * 0.2, "baglayici_palet": 1500, "baglayici_hacim": 350, "baglayici_agirlik": 50,
+         "doluluk_palet": 0.55, "doluluk_hacim": 0.41, "doluluk_agirlik": 0.2}
+    d.update(ek)
+    return d
+
+
+def _yollar(ad: str, gun: int, olcek: float = 1.0) -> dict:
+    dtl, dgec = FARK[ad]
+    return {str(y): ozet((LUMODA_TL[y] + dtl[y]) * olcek, LUMODA_GEC[y] + dgec[y], gun) for y in YOLLAR}
+
+
+def _ayar(ad: str) -> dict:
+    a = Ayar(guvenlik_dk=GUVENLIK[ad])
+    return {**{k: getattr(a, k) for k in a.__dataclass_fields__}, "kimlik": a.kimlik}
+
+
+def kosu(**degisiklik) -> dict:
+    gunler = {"kal": [f"2023{i:04d}" for i in range(GUN_KAL)], "manset": [f"2024{i:04d}" for i in range(GUN_MANSET)],
+              "tum": [f"x{i}" for i in range(GUN_KAL + GUN_MANSET)]}
+    kal_kollar = {}
+    for ad in sabitler.KOL_SIRASI:
+        kalibre = ad not in ("K0", "K1")
+        izgara = sabitler.IZGARA_GUVENLIK_DK if kalibre else (0,)
+        tablo = [{"kimlik": Ayar(guvenlik_dk=g).kimlik, "guvenlik_dk": g, "surus_payi": 0.0, "tasarruf_lambda": 1.0,
+                  "tl": 35_000_000.0 + g * 1000, "tl_rota": 23_000_000.0, "tl_parsiyel": 12_000_000.0,
+                  "rota": 930, "kiralik_rota": 50, "gec": 400 - g, "gec_rotali": 400 - g, "itilen": 0,
+                  "kapasite_ihlali": 0, "surucu_ihlali": 0, "aday": 400 - g <= 318} for g in izgara]
+        kal_kollar[ad] = {"kalibre_edilir": kalibre, "ayar": _ayar(ad), "gecti": True, "tablo": tablo}
+    tam_satir = [{"ornek": f"2024-01-{i + 1:02d} {'Ege' if i % 2 else 'Akdeniz'}", "n": 6 + i % 6,
+                  "k5_tl": 100_000.0 + i, "tam_tl": 95_000.0, "alt_sinir": 95_000.0, "optimal": True,
+                  "fark_yuzde": (100_000.0 + i - 95_000.0) / 95_000.0 * 100, "sure_sn": 1.0} for i in range(20)]
+    k = {
+        "anahtarlar": kosucu.anahtarlar(),
+        "parametreler": {ad: getattr(sabitler, ad) for ad in kosucu.PARAMETRELER},
+        "gunler": gunler,
+        "kalibrasyon": {"anahtar": "x", "gunler": gunler["kal"], "lumoda_gec0": 318, "kollar": kal_kollar},
+        "ayarlar": {ad: _ayar(ad) for ad in sabitler.KOL_SIRASI},
+        "kal_yol0": {ad: ozet(35_729_988.0 - 100_000 * i, 318 - i, GUN_KAL) for i, ad in enumerate(sabitler.KOL_SIRASI)},
+        "manset": {ad: _yollar(ad, GUN_MANSET) for ad in sabitler.KOL_SIRASI},
+        "tum157": {ad: _yollar(ad, GUN_MANSET + GUN_KAL, 1.5) for ad in sabitler.KOL_SIRASI},
+        "egri": {str(g): {str(y): ozet(LUMODA_TL[y] - 1_400_000 + 1_500 * g, LUMODA_GEC[y] + 40 - g // 3, GUN_MANSET)
+                          for y in YOLLAR} for g in sabitler.IZGARA_GUVENLIK_DK},
+        "tam": {"anahtar": "x", "guvenlik_dk": 0, "kume": 578, "aralikta": 206,
+                "aralikta_bolge": {"Akdeniz": 95, "Ege": 105, "İç Anadolu": 6}, "kurulabilir": 206, "secilen": 20,
+                "satirlar": tam_satir},
+        "sahne": {"yakin_sehirler": {"Antalya": {"surus_dk": 552.5, "gec": 37, "teslimat": 400}},
+                  "sinir_dk": 540.0, "sehir": "Antalya", "surus_dk": 552.5, "gec": 37, "teslimat": 400, "sefer": 300,
+                  "gun_sayisi": GUN_MANSET, "uzak_sehir": "Erzurum", "uzak_parsiyel_tl": 3_150_000.0,
+                  "uzak_parsiyel_tl_pazartesi": 30_000.0, "uzak_parsiyel_teslimat": 315,
+                  "uzak_parsiyel_palet": 900.0, "parsiyel_tl": 26_000_000.0},
+        "demo": {"gun": "20240701", "gun_sayisi": GUN_MANSET, "sira": 53, "medyan_sira": 53, "gun_tl": 723_934.93,
+                 "medyan_tl": 723_934.93,
+                 "kollar": {ad: {"ayar": _ayar(ad), "ozet": ozet(723_934.93 - 12_000 * (ad == "K5"), 6, 1),
+                                 "seferler": [{"rota_no": 0, "arac_tipi": "tir", "kiralik": False,
+                                               "magazalar": ["M001"], "sehirler": ["İstanbul"], "km": 120.0,
+                                               "tl": 4000.0, "hacim_dolulugu": 0.5, "gec": 0}],
+                                 "parsiyel_sehir": {"Erzurum": 3}} for ad in ("K0", "K5")}},
+        "korunum": {"k0_yol0_yayimlanan": True, "k0_gec_yayimlanan": 1180, "k0_gec_olculen": 1180},
+        "plan_dosyasi": 6000,
+    }
+    k["egri"][str(GUVENLIK["K5"])] = copy.deepcopy(k["manset"]["K5"])  # eğrinin kalibrasyon noktası
+    for yol, deger in degisiklik.items():
+        hedef = k
+        parca = yol.split("__")
+        for p in parca[:-1]:
+            hedef = hedef[p]
+        hedef[parca[-1]] = deger
+    return copy.deepcopy(k)
+
+
+def yaz(dizin: Path, k: dict) -> Path:
+    y = Path(dizin) / "kosu.json"
+    y.write_text(json.dumps(k, ensure_ascii=False), encoding="utf-8")
+    return y
