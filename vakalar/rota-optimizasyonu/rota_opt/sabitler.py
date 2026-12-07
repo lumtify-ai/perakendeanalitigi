@@ -61,3 +61,14 @@ KALKIS_ADIM_DK = 15
 # varır, mağaza pencereleri 6–8 saat açıktır; ızgara bu boşluğu ilk iki saatte yarım saatlik, sonra
 # saatlik adımlarla 6 saate kadar örter. Kalibrasyon koşusundan önce sabittir.
 IZGARA_GUVENLIK_DK = (0, 30, 60, 90, 120, 180, 240, 300, 360)
+
+# --- Kurucunun parametreleri: optimuma uzaklık (Görev 7, `tam`) ----------------------
+# Örnekler 2024–2025 pazartesilerinin (pazartesi, bölge) kümeleridir: K5'in tam gün planında
+# kendi araçla giden teslimatı EN_AZ..EN_COK olan kümeler (tarih, bölge) sırasıyla dizilir,
+# PULP_TOHUM'la karıştırılır, ilk PULP_ORNEK_SAYISI alınır (Ruling R26).
+PULP_EN_AZ_TESLIMAT = 6
+PULP_EN_COK_TESLIMAT = 12
+PULP_ORNEK_SAYISI = 20
+PULP_TOHUM = 7
+# CBC'nin örnek başına süre sınırı (sn); dolarsa alt sınır basılır.
+PULP_SURE_SN = 120
