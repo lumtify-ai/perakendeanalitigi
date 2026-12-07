@@ -72,6 +72,10 @@ def test_k3_kapasite_ve_tip(g, guvenlik):
             assert d.cikis_dk.notna().sum() == 1 and pd.notna(d.cikis_dk.iloc[0])
         for tip, ids, pay in _rotalar(plan):
             assert tip == zaman.uygun_tipler(_yuk(ids, pay, x), ids, x)[0]
+        for _, d in r.groupby("tarih"):  # rota_no 0'dan, ilk durağın teslimat_id sırasıyla
+            ilk = d[d.sira == 1].sort_values("rota_no")
+            assert list(ilk.rota_no) == list(range(len(ilk)))
+            assert list(ilk.teslimat_id) == sorted(ilk.teslimat_id)
 
 
 def test_k3_sehirleri_birlestirir():
@@ -237,6 +241,25 @@ def test_birlestir_ihlal_artmaz():
         son = birlestirme.birlestir([ra, rb], [(1.0, "T000000", "T000001")], x, a)
         assert [r.duraklar for r in son] == ([("T000000", "T000001")] if birlesir else
                                              [("T000000",), ("T000001",)])
+
+
+def test_k3_bitis_k2_sefer_adimi(g, monkeypatch):
+    """Bitiş: her rotanın sırası ve kalkışı K2'nin sefer adımının (`pencere.sefer_sec`) çıktısı."""
+    asil, donen = pencere.sefer_sec, []
+
+    def kayitli(*args, **kw):
+        donen.append(asil(*args, **kw))
+        return donen[-1]
+
+    monkeypatch.setattr(pencere, "sefer_sec", kayitli)
+    a = Ayar(guvenlik_dk=60)
+    for x in (g, _buyuk(), tek_sefer_girdisi(6, tohum=4)):
+        donen.clear()
+        plan = birlestirme.k3_birlestirme(x, a)
+        r = plan[plan.arac_tipi != PARSIYEL]
+        rotalar = sorted((tuple(d.teslimat_id), tuple(d.pay), float(d.cikis_dk.iloc[0]))
+                         for _, d in r.groupby(["tarih", "rota_no"]))
+        assert rotalar == sorted((tuple(dr), tuple(pr), float(k)) for dr, pr, k in donen)
 
 
 def test_k3_belirlenimci(g):
