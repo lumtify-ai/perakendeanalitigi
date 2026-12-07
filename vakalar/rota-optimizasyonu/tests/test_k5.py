@@ -230,6 +230,7 @@ def test_k5_veride_gecerli(veri):
 def test_k5_hamleler(g):
     """Hamle kümesi: uzak teslimat (Lumoda parsiyeli) rota ↔ parsiyel taşınır, Lumoda'nın rotalı
     teslimatı parsiyele hiç girmez; sayılar modül belgesinin kuralıyla; boşalan rota silinir."""
+    yonler = [0, 0]  # rota → parsiyel, parsiyel → rota
     for x in (g, _uzak_ikili(2.5), _sehirler()):
         uzak = set(kollar.k0_lumoda(x).query("arac_tipi == @PARSIYEL").teslimat_id)
         for tarih in x.gunler:
