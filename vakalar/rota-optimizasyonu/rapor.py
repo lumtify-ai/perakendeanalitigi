@@ -638,6 +638,26 @@ def k3(v: Veri) -> None:
                       isaretli(statistics.median(kg[y] - lg[y] for y in lg), 0), s(int(x["teslimat"])),
                       s(int(x["cok_sehirli_teslimat"])), en])
     tablo(["şehir", "Lumoda geç", "K3 geç", "fark", "teslimat", "çok şehirli seferde", "en sık ortak şehir"], satir)
+    print("  sınırdaki şehirlerin turları (tur: seferin uğradığı şehirler sırasıyla; şehrin o turdaki teslimatı ve geçi, "
+          "yol medyanı; geçi en çok iki tur):")
+    for c, x in d["sehirler"].items():
+        tur = sorted(x["turlar"].items(),
+                     key=lambda kv: (-statistics.median(kv[1]["gec"].values()), -kv[1]["teslimat"], kv[0]))[:2]
+        if tur:
+            print(f"    {c}: " + "; ".join(f"{ad} {s(int(z['teslimat']))} teslimat, "
+                                         f"{s(statistics.median(z['gec'].values()), 0)} geç" for ad, z in tur))
+    print(f"  planda (bütün çarpanlar 1) penceresini kaçıran teslimat K3 {s(int(d['plan_gec']))}; kiralık araç tutulan "
+          f"pazartesi (planlanan ölçüm) Lumoda {s(int(d['kiralik_pazartesi']['K0']))} / {s(int(d['pazartesi']))}, "
+          f"K3 {s(int(d['kiralik_pazartesi']['K3']))} / {s(int(d['pazartesi']))}")
+
+    def oran(k_: str) -> str:
+        x = d["konum"][k_]
+        g = statistics.median(x["gec"].values())
+        return f"{s(g, 0)} / {s(int(x['teslimat']))} ({yd(g / x['teslimat'] * 100, 1) if x['teslimat'] else '—'})"
+
+    print("  teslimatın şehrinin seferdeki sırasına göre geç (yol medyanı) / teslimat (hikaye.birlestirme; bölünen "
+          f"teslimat ilk parçasının seferiyle): tek şehirli seferde {oran('tek')}; çok şehirli seferde 1. şehir "
+          f"{oran('1')}, 2. şehir {oran('2')}, 3. ve sonraki şehir {oran('3+')}")
     c = d["cift"]
     if c is None:
         print("  şehir çifti yok (rotalı sınır şehri ikiden az)")
@@ -653,7 +673,10 @@ def k3(v: Veri) -> None:
           f"mağazalarının kabul ettiği en büyük araç {s(c['kapasite_palet'], 0)} palet; ikisinin de teslimat aldığı pazartesi "
           f"{s(int(c['ikisi_pazartesi']))}, yükleri bir araca sığan {s(int(c['sigan_pazartesi']))}; K3'te ikisine aynı seferde "
           f"uğrayan sefer {s(int(c['ortak_sefer']))} ({s(int(c['ortak_pazartesi']))} pazartesi); bu pazartesilerden yükleri bir "
-          f"araca sığan {s(int(c['ortak_sigan_pazartesi']))}, yalnız {a} yükü aracı aşan {s(int(c['ortak_sehir_asan_pazartesi']))}")
+          f"araca sığan {s(int(c['ortak_sigan_pazartesi']))}, yalnız {a} yükü aracı aşan {s(int(c['ortak_sehir_asan_pazartesi']))}"
+          + (f"; bu pazartesilerde {a}'nın bölünen teslimatı {s(int(c['ortak_sehir_bolunen']))}, {a}'nın teslimatlarını "
+             f"taşıyan sefer pazartesi başına {s(min(c['ortak_sehir_sefer']))}–{s(max(c['ortak_sehir_sefer']))} "
+             f"(medyan {s(statistics.median(c['ortak_sehir_sefer']), 0)})" if c["ortak_sehir_sefer"] else ""))
 
 
 def k4(v: Veri) -> None:

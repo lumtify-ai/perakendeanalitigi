@@ -305,8 +305,15 @@ def test_k3_bolumu(tmp_path, capsys):
                   "palet, pazartesi başına medyan: Antalya 16, Kemer 3; ikisinin mağazalarının kabul ettiği en büyük araç 18 palet",
                   "ikisinin de teslimat aldığı pazartesi 105, yükleri bir araca sığan 36",
                   "K3'te ikisine aynı seferde uğrayan sefer 8 (8 pazartesi); bu pazartesilerden yükleri bir araca "
-                  "sığan 0, yalnız Antalya yükü aracı aşan 8"):
+                  "sığan 0, yalnız Antalya yükü aracı aşan 8; bu pazartesilerde Antalya'nın bölünen teslimatı 1, "
+                  "Antalya'nın teslimatlarını taşıyan sefer pazartesi başına 1–3 (medyan 2)",
+                  "planda (bütün çarpanlar 1) penceresini kaçıran teslimat K3 3",
+                  "kiralık araç tutulan pazartesi (planlanan ölçüm) Lumoda 101 / 105, K3 29 / 105",
+                  "tek şehirli seferde 281 / 3.690 (%7,6); çok şehirli seferde 1. şehir 77 / 1.140 (%6,8), "
+                  "2. şehir 250 / 1.040 (%24,0), 3. ve sonraki şehir 30 / 60 (%50,0)",
+                  "Antalya: Antalya 170 teslimat, 72 geç; Antalya→Fethiye 181 teslimat, 55 geç"):
         assert parca in b, parca
+    assert "Kocaeli→Antalya" not in b and "Konya:" not in b
     antalya = next(x for x in b.splitlines() if x.strip().startswith("Antalya "))
     for parca in (" 122 ", " 144 ", " +22 ", " 408 ", " 230 ", "Fethiye 56 (önce 55)"):
         assert parca in f"{antalya} ", parca

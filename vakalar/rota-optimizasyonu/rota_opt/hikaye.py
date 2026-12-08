@@ -371,7 +371,7 @@ def _simetrik(m: pd.DataFrame) -> bool:
     return bool(((x.km_x - x.km_y).abs() <= s.EPS).all())
 
 
-def _cift(t, gunler, sehirler: dict, lumoda_rotali: set, k3_sefer: pd.Series) -> dict | None:
+def _cift(t, gunler, sehirler: dict, lumoda_rotali: set, k3_sefer: pd.Series, r: pd.DataFrame) -> dict | None:
     """Şehir çifti: Lumoda'nın yol 0'da en çok geç kaldığı (eşitlikte ad sırası) rotalı sınır şehri ve ona
     mağazaları arasındaki km medyanıyla en yakın öbür rotalı sınır şehri (komşu)."""
     aday = sorted((c for c in sehirler if c in lumoda_rotali), key=lambda c: (-sehirler[c]["lumoda_gec"]["0"], c))
@@ -398,6 +398,7 @@ def _cift(t, gunler, sehirler: dict, lumoda_rotali: set, k3_sefer: pd.Series) ->
     ikisi = pal[(pal[sehir] > 0) & (pal[komsu] > 0)]
     ortak = k3_sefer[k3_sefer.map(lambda sl: sehir in sl and komsu in sl)]
     ortak_gun = pal.loc[sorted(set(ortak.index.get_level_values("tarih")))]
+    sehir_sefer = r[(r.sehir == sehir) & r.tarih.isin(ortak_gun.index)]
     return {
         "sehir": sehir, "komsu": komsu,
         "km_depo_sehir": depo_a, "km_komsu_depo": b_depo, "km_arasi": yakinlik[komsu],
@@ -411,6 +412,8 @@ def _cift(t, gunler, sehirler: dict, lumoda_rotali: set, k3_sefer: pd.Series) ->
         "ortak_pazartesi": int(len(ortak_gun)),
         "ortak_sigan_pazartesi": int(((ortak_gun[sehir] + ortak_gun[komsu]) <= kapasite).sum()),
         "ortak_sehir_asan_pazartesi": int((ortak_gun[sehir] > kapasite).sum()),
+        "ortak_sehir_bolunen": int((sehir_sefer.pay < 1 - s.EPS).sum()),
+        "ortak_sehir_sefer": sorted(sehir_sefer.groupby("tarih").rota_no.nunique().astype(int).tolist()),
     }
 
 
@@ -420,7 +423,11 @@ def birlestirme(kosu, gunler, ayarlar) -> dict:
     (`olcu.gec_kumeleri`: geç ∪ itilen); sınırdaki şehirlerin (SAHNE (a)) Lumoda ve K3 geçi, çok şehirli
     seferdeki teslimatı ve ortak şehirleri (aynı çok şehirli seferde; `once`: şehir ortağından önce); şehir
     çifti (`_cift`: aynı seferde buluştukları pazartesilerde yüklerinin bir araca sığıp sığmadığı ve şehrin
-    kendi yükünün aracı aşıp aşmadığı dahil); haftalık sürüş sınırı. Kol koşmaz, plan kurulmaz."""
+    kendi yükünün aracı aşıp aşmadığı dahil; o pazartesilerde şehrin bölünen teslimatı ve şehrin mallarını
+    taşıyan sefer sayısı); haftalık sürüş sınırı. Ayrıca: K3'ün planında planda geç teslimat (ölçüm çekirdeği,
+    çarpanlar 1); kiralık tutulan pazartesi (planlanan ölçüm), Lumoda ve K3; teslimatın şehrinin seferdeki
+    sırası (çok şehirli seferde 1, 2, 3+; tek şehirli seferler `tek`) ve şehir başına turlar (seferin şehirleri
+    sırasıyla): teslimat ve yol başına geç. Kol koşmaz, plan kurulmaz."""
     v = kosu.veri
     t = v.tablolar
     a3 = ayarlar["K3"]
@@ -430,6 +437,17 @@ def birlestirme(kosu, gunler, ayarlar) -> dict:
     sehirleri = sefer.sehir.agg(lambda x: list(dict.fromkeys(x)))
     cok = sehirleri[sehirleri.map(len) > 1]
     cok_tes = set(r.merge(cok.index.to_frame(index=False), on=["tarih", "rota_no"]).teslimat_id)
+    tur = sehirleri.map(lambda sl: "→".join(map(str, sl))).rename("tur")
+    r = r.join(tur, on=["tarih", "rota_no"])
+    ilk = r.drop_duplicates("teslimat_id")  # teslimatın ilk parçasının seferi
+    sira_no = ilk.apply(lambda q: q.tur.split("→").index(str(q.sehir)) + 1, axis=1)
+    konum_of = pd.Series(["tek" if "→" not in tr else ("3+" if n >= 3 else str(n)) for tr, n in zip(ilk.tur, sira_no)],
+                         index=ilk.teslimat_id.to_numpy())
+    konum = {k_: {"teslimat": int((konum_of == k_).sum()), "gec": {}} for k_ in ("1", "2", "3+", "tek")}
+    sehir_tur = r.drop_duplicates(["teslimat_id", "tur"])[["teslimat_id", "sehir", "tur"]]
+    turlar: dict[str, dict] = {}
+    for (c, tr), x in sehir_tur.groupby(["sehir", "tur"], sort=True):
+        turlar.setdefault(str(c), {})[str(tr)] = {"teslimat": int(len(x)), "gec": {}, "_ids": set(x.teslimat_id)}
 
     gec, gec_cok = {}, {}
     sehir_gec = {"lumoda": {}, "k3": {}}
@@ -437,6 +455,12 @@ def birlestirme(kosu, gunler, ayarlar) -> dict:
         lg, kg = _gec_kimlikleri(kosu, gunler, None, y), _gec_kimlikleri(kosu, gunler, p3, y)
         gec[str(y)], gec_cok[str(y)] = len(kg), len(kg & cok_tes)
         sehir_gec["lumoda"][str(y)], sehir_gec["k3"][str(y)] = _sehre_gore(lg, t), _sehre_gore(kg, t)
+        kk = konum_of.reindex(sorted(kg)).dropna()
+        for k_ in konum:
+            konum[k_]["gec"][str(y)] = int((kk == k_).sum())
+        for c_tur in turlar.values():
+            for z in c_tur.values():
+                z["gec"][str(y)] = int(len(z["_ids"] & kg))
 
     sehirler = {}
     for c in sinirdaki_sehirler(v).query("yakin").index:
@@ -451,10 +475,13 @@ def birlestirme(kosu, gunler, ayarlar) -> dict:
                         x["once"] += int(sl.index(c) < sl.index(z))
         sehirler[str(c)] = {
             **{f"{ad}_gec": {y: int(n.get(c, 0)) for y, n in sehir_gec[ad].items()} for ad in sehir_gec},
-            "teslimat": int(len(ids)), "cok_sehirli_teslimat": int(len(ids & cok_tes)), "ortak": ortak}
+            "teslimat": int(len(ids)), "cok_sehirli_teslimat": int(len(ids & cok_tes)), "ortak": ortak,
+            "turlar": {tr: {"teslimat": z["teslimat"], "gec": z["gec"]} for tr, z in turlar.get(str(c), {}).items()}}
 
     p0 = kollar.k0_lumoda(girdi.kol_girdisi(v, gunler))
     lumoda_rotali = set(_rotali(p0, t).sehir)
+    o3, o0 = _rota.rota_olc_cekirdek(p3, t, None), _rota.rota_olc_cekirdek(p0, t, None)
+    plan_gec = o3.durak[o3.durak.pencere_ihlali | o3.durak.gun_kaymasi]
     return {
         "sefer": int(len(sehirleri)),
         "cok_sehirli_sefer": int(len(cok)),
@@ -465,7 +492,11 @@ def birlestirme(kosu, gunler, ayarlar) -> dict:
         "guvenlik_dk": int(a3.guvenlik_dk),
         "haftalik_surus_dk": float(t["surucu_kurali"].haftalik_surus_dk.iloc[0]),
         "sehirler": sehirler,
-        "cift": _cift(t, pd.DatetimeIndex(gunler), sehirler, lumoda_rotali, sehirleri),
+        "plan_gec": int(plan_gec.teslimat_id.nunique()),
+        "kiralik_pazartesi": {ad: int(o.sefer.groupby("tarih").kiralik.any().sum()) for ad, o in (("K0", o0), ("K3", o3))},
+        "pazartesi": int(len(gunler)),
+        "konum": konum,
+        "cift": _cift(t, pd.DatetimeIndex(gunler), sehirler, lumoda_rotali, sehirleri, r),
     }
 
 

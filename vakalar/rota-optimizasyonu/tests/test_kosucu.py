@@ -659,6 +659,46 @@ def test_birlestirme_k3_oyuncakta(oyuncak, tmp_path, monkeypatch):
     og = pal.loc[sorted({k_[0] for k_ in ortak_sefer})]
     assert c["ortak_sigan_pazartesi"] == int(((og[c["sehir"]] + og[c["komsu"]]) <= c["kapasite_palet"]).sum())
     assert c["ortak_sehir_asan_pazartesi"] == int((og[c["sehir"]] > c["kapasite_palet"]).sum())
+    sehir_sefer = p3[(p3.arac_tipi != sabitler.PARSIYEL) & p3.tarih.isin(og.index)
+                     & (_sehir(oyuncak, p3.teslimat_id).to_numpy() == c["sehir"])]
+    assert c["ortak_sehir_bolunen"] == int((sehir_sefer.pay < 1 - sabitler.EPS).sum())
+    assert c["ortak_sehir_sefer"] == sorted(sehir_sefer.groupby("tarih").rota_no.nunique().astype(int).tolist())
+
+
+def test_birlestirme_k3_konum_ve_tur(oyuncak, tmp_path, monkeypatch):
+    """Yazı 4 (C1, I3): K3'ün planında planda geç teslimat (çarpanlar 1); kiralık tutulan pazartesi (planlanan
+    ölçüm), Lumoda ve K3; çok şehirli seferde teslimatın şehrinin seferdeki sırası (1, 2, 3+) ve tek şehirli
+    seferler: teslimat ve yol başına geç; şehir başına turlar (seferin şehirleri sırasıyla): teslimat ve geç."""
+    from perakende_veri.lojistik import rota as _rota
+    from rota_opt import hikaye
+    man = GUNLER["manset"]
+    monkeypatch.setattr(sabitler, "SAHNE_YAKIN_DK", 10_000)
+    k = _k(oyuncak, tmp_path)
+    ayarlar = _ayarlar()
+    p0 = k.plan(kollar.KOLLAR["K0"], ayarlar["K0"], man)
+    _elle_planla(k, monkeypatch, "K3", _elle_plan(p0, {
+        (man[0], 0): ("kamyon", 1354.0, ["T000010", "T000011", "T000008", "T000009"])}))
+    d = hikaye.birlestirme(k, man, ayarlar)
+    t = oyuncak.tablolar
+    p3 = k.plan(kollar.KOLLAR["K3"], ayarlar["K3"], man, kur=False)
+    # bağımsız beklenti: tek çok şehirli sefer Ankara (2 teslimat) → İstanbul (2 teslimat)
+    assert d["konum"]["1"]["teslimat"] == 2 and d["konum"]["2"]["teslimat"] == 2 and d["konum"]["3+"]["teslimat"] == 0
+    assert d["konum"]["tek"]["teslimat"] == d["teslimat"] - 4
+    assert d["sehirler"]["Ankara"]["turlar"]["Ankara→İstanbul"]["teslimat"] == 2
+    assert d["sehirler"]["İstanbul"]["turlar"]["Ankara→İstanbul"]["teslimat"] == 2
+    for y in sabitler.YOLLAR:
+        assert sum(x["gec"][str(y)] for x in d["konum"].values()) == d["gec"][str(y)]
+        for c, x in d["sehirler"].items():
+            assert sum(z["gec"][str(y)] for z in x["turlar"].values()) >= x["k3_gec"][str(y)]
+    for c, x in d["sehirler"].items():
+        assert sum(z["teslimat"] for z in x["turlar"].values()) >= x["teslimat"]
+    o3 = _rota.rota_olc_cekirdek(p3, t, None)
+    assert d["plan_gec"] == int(o3.durak[o3.durak.pencere_ihlali | o3.durak.gun_kaymasi].teslimat_id.nunique())
+    p0 = k.plan(kollar.KOLLAR["K0"], ayarlar["K0"], man, kur=False)
+    o0 = _rota.rota_olc_cekirdek(p0, t, None)
+    assert d["kiralik_pazartesi"] == {"K0": int(o0.sefer.groupby("tarih").kiralik.any().sum()),
+                                      "K3": int(o3.sefer.groupby("tarih").kiralik.any().sum())}
+    assert d["pazartesi"] == len(man)
 
 
 def test_arac_k4_oyuncakta(oyuncak, tmp_path, monkeypatch):
