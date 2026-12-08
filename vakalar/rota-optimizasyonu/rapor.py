@@ -328,6 +328,13 @@ def maliyet(v: Veri) -> None:
           f"{s(int(k['ilk_varis_kural']))} / {s(int(k['sefer']))}; teslim penceresine bakılmaz: planlanan çizelgede "
           f"(bütün çarpanlar 1) penceresini kaçıran teslimat {s(int(k['plan_gec_teslimat']))} "
           f"({s(int(k['plan_gec_sefer']))} sefer); parsiyel eşiği {s(m['parsiyel_esik_km'], 0)} km")
+    print("  zamanında (ölçüm motoru): teslim boşaltmanın başladığı andır; pencere açılmadan varan araç pencere açılana "
+          "kadar bekler (bekleme geç değildir, süreye ve sürücü saatine girer); teslim pencere kapanışından sonraysa "
+          "pencere ihlali, hedef günden sonraki bir günde ise gün kayması; ikisi de geçtir")
+    print("  yollar: planlar çarpansız planlanan sürelerle kurulur (planlanan çizelge); ölçüm motoru planı gizli gerçekle "
+          "(yolun trafiği, mağazada boşaltma süresi) gerçekleşen süreye çevirir; trafiğin ve boşaltmanın şansı beş kez "
+          "çekilir (yol 0–4); yol 0 yayımlanan dünyadır (KORUNUM: K0'ın yol 0 seferleri yayımlanan tabloyla aynı); "
+          "manşet beş yolun medyanıdır")
     pc = m["pencere"]
     print(f"  pencereler (magaza_teslim): {s(int(pc['magaza']))} mağaza; açılış {saat(pc['acilis_dk'][0])}–"
           f"{saat(pc['acilis_dk'][1])}; kapanış {saat(pc['kapanis_dk'][0])}–{saat(pc['kapanis_dk'][1])}; uzunluk en kısa "
@@ -542,7 +549,8 @@ def k2(v: Veri) -> None:
     d = v.k["k2"]
     print(f"  K2: her seferde kalkış ve durak sırası; kalkış, planlanan çizelgede her durağın teslimi pencere kapanışından "
           f"en az güvenlik payı önce olan en geç saattir ({sb.KALKIS_ADIM_DK} dk adımla geçten erkene taranır); payı "
-          "bozan durak bir öne alınır")
+          "bozan durak bir öne alınır (başlangıç K1'in sırası); pay hiçbir kalkışta tutmazsa ızgaranın daha küçük "
+          "paylarından tutanların en büyüğü, hiçbiri tutmazsa planda en az geç durak bırakan kalkış")
     print(f"  manşet planı, Lumoda'nın seferleriyle (gün, teslimat kümesi) eşlenir: aynı araç tipi {s(int(d['ayni_tip']))}, "
           f"aynı kiralık bayrağı {s(int(d['ayni_kiralik']))}, aynı teslimat kümesi (aynı mağazalar) {s(int(d['ayni_kume']))} / "
           f"{s(int(d['sefer']))} sefer (Lumoda {s(int(d['lumoda_sefer']))})")

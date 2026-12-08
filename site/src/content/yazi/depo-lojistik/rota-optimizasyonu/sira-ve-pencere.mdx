@@ -3,9 +3,177 @@ baslik: Sıra ve Pencere
 tip: teknik
 sira: 3
 ozet: >-
-  Aynı araçlar aynı mağazalara giderken durakların sırasını ve kalkış saatini teslim penceresine göre seçmek ne kazandırır?
+  Aynı araçlar aynı mağazalara giderken durakların sırasını ve kalkış
+  saatini teslim penceresine göre seçmek ne kazandırır?
 yazar: Sabri Suyunu
-durum: hazirlaniyor
+durum: yayinda
 ---
 
-Bu yazı hazırlanıyor.
+import T from '../../../../components/T.astro'
+
+Kamyonlar aynı kalsa, aynı mağazalara aynı malı götürse, yalnız mağazalara
+uğrama sırasını ve depodan çıkış saatini değiştirsek ne kazanırız? Bu yazı
+Lumoda'nın planına ilk iki yöntemi ekliyor. Birincisi her seferin içinde
+durakların sırasını yeniden seçiyor. İkincisi kalkış saatini mağazaların
+<T k="teslim-penceresi">teslim penceresine</T> göre ayarlıyor. İkisi de yeni
+bir kamyon istemiyor, iki şehri aynı kamyonda birleştirmiyor. Ölçü ikinci
+yazıdaki ölçü: aynı pazartesiler, beş dünya, medyan ve Pars'ın koşulu.
+
+## Sıra
+
+Lumoda'nın kamyonu bir şehrin mağazalarına mağaza numarası sırasıyla uğrar.
+Numara sırası yolun sırası değildir. Üç mağazalı bir seferde kamyon şehrin
+bir ucuna gidip öbür ucuna geçebilir, sonra ortadakine dönebilir.
+
+İlk yöntem, sıra yöntemi, her seferin içinde gidiş dönüş kilometresini
+en kısa yapan sırayı seçer. Sekiz durağa kadar bütün sıraları tek tek dener.
+Daha büyük seferde iki durak arasındaki yolu ters çevirip kısalıp
+kısalmadığına bakan bir arama yapar; bu aramanın adı 2-opt. Kamyon, mağazalar
+ve yük aynı kalır. Sıra değişince kamyonun ilk uğradığı mağaza da
+değişebilir. Lumoda'nın kuralı kalkışı ilk mağazaya göre hesapladığı için
+kalkış saati de onunla birlikte kayar; yeni ilk mağazaya yine sabah altıda
+varacak saatte çıkılır.
+
+Sıranın kazancı küçük. Beş dünyanın medyanında kilometre %0,06 kısalıyor;
+pazartesi başına 11 km ve 470 TL. Nedeni seferlerin büyüklüğü. Lumoda'nın bir
+seferi ortalama 2,27 mağazaya uğruyor. 2.625 seferin 1.644'ünde iki ya da daha
+çok durak var; kalanında seçilecek bir sıra yok. İki duraklı seferde de
+yalnız iki sıra var. Kısaltılacak yol azsa sırayı en iyi biçimde seçmek de az
+kazandırır. Kazancın küçük çıkması da bir bulgu: Lumoda'nın seferleri kısa,
+sırayla oynanacak yer az.
+
+Sıranın bir yan etkisi var. Sıra yöntemi pencereye hiç bakmıyor, ama geç teslimat yine
+de azalıyor: 560'tan 515'e. Beş dünyanın her birinde Lumoda'dan az geç
+bırakıyor.
+
+## Pencere
+
+Lumoda'nın kamyonu ilk mağazaya sabah altıda varacak saatte çıkar; pencerenin
+kaçta açıldığına bakmaz. Erken varan kamyon kapıda bekler ve bekleme şoförün
+saatine yazılır. Yayımlanan veride kamyonlar mağaza önünde 3.284 saat
+bekliyor. Aynı kural bazı mağazalarda da pencereyi kaçırıyor. Kural iki
+yönde birden kaybediyor: bir mağazada erken, öbüründe geç.
+
+İkinci yöntem, pencere yöntemi, kalkışı pencereye göre seçer. Fikir
+basit. Kamyon ne kadar geç çıkarsa kapıda o kadar az bekler; çok geç çıkarsa
+pencereyi kaçırır. Pencere yöntemi en geç kalkışı arıyor: seferin bütün mağazalarına
+pencereleri kapanmadan varılabilen en geç saati.
+
+Bir sorun var. Plan, planlanan sürelerle kurulur: trafik yoktur, boşaltma
+planlandığı kadar sürer. Tam pencere kapanırken varmayı hedefleyen bir plan yoldaki ilk
+trafikte geç kalır. Bu yüzden plana bir boşluk bırakıyoruz: kamyon, planda her
+mağazada boşaltmaya pencere kapanmadan en az belli bir süre önce başlamalı.
+Bu süreye güvenlik payı diyoruz. Arama, en geç adaydan başlayıp on beşer
+dakika geriye gidiyor:
+
+```python
+# rota_opt/zaman.py, en_gec_kalkis (sadeleştirildi)
+def en_gec_kalkis(duraklar, pay_dk, adim_dk=15):
+    # en geç aday: ilk mağazaya tam pencere kapanırken varan kalkış
+    kalkis = ilk_pencere_kapanisi(duraklar) - ilk_bacak_suresi(duraklar)
+    while kalkis >= DEPO_HAZIR_DK:              # depo malı hazırlamadan çıkılmaz
+        plan = cizelge(duraklar, kalkis)         # planlanan süreler, trafiksiz
+        if all(d.teslim <= d.pencere_bitis - pay_dk for d in plan.duraklar):
+            return kalkis                        # payı her durakta tutan en geç kalkış
+        kalkis -= adim_dk
+    return None                                  # hiçbir kalkış payı tutmuyor
+```
+
+Arama bir kalkış bulamazsa yöntem durmaz. Payı bozan mağazayı sırada bir öne
+alıp yeniden dener; başladığı sıra, sıra yönteminin sırası. Örneğin iki mağazalı bir seferde
+ikinci mağazanın penceresi erken kapanıyorsa, onu ilk durak yapmak ikisini
+de yetiştirebilir. Böylece yöntem kalkışla birlikte sefer içindeki sırayı da
+seçer. Hiçbir sırada pay tutmuyorsa daha küçük bir
+payla yetinir. O da olmazsa planda en az geç durak bırakan kalkışı alır.
+
+## Pay ne kadar?
+
+Pay olmazsa yöntem en ucuz planı kurar ve çok geç kalır. Ayar
+pazartesilerinde payı sıfır olan pencere yöntemi 949 teslimatı geç bıraktı;
+Lumoda 318. Payı, ikinci yazıda
+anlattığımız gibi, ölçtüğümüz pazartesilerden önceki yılın 52 pazartesisinde
+ve yalnız yayımlanan dünyada seçtik. Dokuz değer denedik ve Lumoda'dan çok
+geç bırakmayanların en ucuzunu aldık. Çıkan pay 300 dakika: beş saat.
+Ölçtüğümüz pazartesilerde pay bir daha değişmedi.
+
+Payın iki yüzü var. Pay büyüdükçe kamyon daha erken çıkar ve trafiğe karşı
+korunur. Ama boşaltma pencere açılmadan başlayamaz; çok erken varan kamyon
+yine kapıda bekler. Büyük bir pay kamyonun varışını pencerenin açılışına
+doğru iter, küçük bir pay kapanışına. Hangisinin daha ucuz olduğunu ve
+hangisinin daha az geç kaldığını hesap değil ölçü söyler. Bu yüzden payı
+elle seçmedik, ölçerek seçtik.
+
+Beş saat çoğu pencereden uzun: 84 mağazanın 47'sinde pencere beş saatten
+kısa. Böyle bir mağazaya uğrayan seferde yöntem sığan en büyük payla yetiniyor.
+Planda 917 sefer beş saatlik payı bütün mağazalarında tutturuyor.
+32 seferde hiçbir pay tutmuyor; o kamyonlar planda bile geç kalıyor.
+
+## Ne kazandırıyor
+
+Levent sonuçlara bakınca önce kamyon sayısını arıyor.
+
+— Aynı kamyonlar, aynı mağazalar, diyor. Neyi değiştirdik?
+
+— Saati, diyor Pars. Kamyon kapıda beklemek yerine depoda bekliyor. Şoförün
+saati kalkışla başlıyor; depoda geçen saat faturaya yazılmıyor.
+
+Pencere yöntemi Lumoda'nın seferlerini koruyor: aynı araçlar aynı mağazalara gidiyor,
+değişen kalkış saati ve durak sırası. Bütün seferlerde araç tipi,
+kiralık olup olmadığı ve mağazalar aynı. Çok duraklı 1.644 seferin 939'unda
+sıra değişiyor. Kalkışların çoğu ileri kayıyor; ortanca sefer Lumoda'dan bir
+saat geç çıkıyor.
+
+Beş dünyanın medyanında pencere yöntemi Lumoda'dan 1,27 milyon TL ucuz:
+%1,61, pazartesi başına 12.048 TL. Farkın 1,26 milyon TL'si şoför saatinden;
+kilometre ve sefer bedeli yerinde. Yayımlanan veride mağaza önündeki bekleme
+3.284 saatten 571 saate iniyor, şoförün yolda dinlendiği süre de kısalıyor.
+
+Geç teslimat da azalıyor: 560'tan 358'e. Zamanında payı %90,56'dan %93,96'ya
+çıkıyor. Yöntem beş dünyanın her birinde Lumoda'dan az geç bırakıyor, yani
+koşulu geçiyor. Kamyon daha geç çıkıyor ama daha çok mağazaya yetişiyor;
+çünkü artık kalkışı pencere belirliyor.
+
+## Antalya
+
+Birinci yazının kamyonuna dönelim. Antalya'ya giden kamyon Lumoda'nın
+kuralıyla neredeyse her pazartesi sabah dokuzda çıkıyordu ve on teslimattan
+üçünde geç kalıyordu. Gebze'den Antalya'ya sürüş dokuz saati biraz aşıyor;
+şoför yolda on bir saat dinlenmek zorunda. Antalya'daki pencereler sabah altı
+sularında açılıp en geç onda kapanıyor.
+
+Pencere yöntemi bütün kalkış saatlerini taradı ve Antalya için yine sabah dokuzu seçti:
+122 seferin 119'unda. Antalya'nın geç teslimatı azalmıyor, biraz artıyor:
+beş dünyanın medyanında 131'den 142'ye. Fethiye'de de 7'den 13'e çıkıyor.
+Dokuz saat sınırının yakınındaki öbür şehirlerde düşüyor: Kemer'de 40'tan
+26'ya, Konya'da ve Bodrum'da da aşağı.
+
+Sürüşü sınırda, penceresi dar Antalya'da arama yine aynı saati buluyor.
+Kalkış saati Antalya'nın derdini çözmüyor. Antalya'nın hemen ötesinde Kemer
+var; iki kamyon aynı yoldan ayrı ayrı iniyor. Dördüncü yazıda şehirleri aynı
+kamyonda birleştirmeyi deniyoruz.
+
+## Sizin verinizde zor olan
+
+Planlanan süre ile gerçekleşen süre arasındaki fark bu yazının bütün yükünü
+taşıyor. Güvenlik payı o farkın büyüklüğüdür. Sizin verinizde o farkı görmek
+için kamyonun mağaza kapısına kaçta vardığının ve boşaltmanın kaçta
+başladığının kaydı gerekir. Çoğu zincirde bu kayıt ya yoktur ya da
+nakliyecinin elindedir. Kayıt olmadan pay tahminle seçilir; tahmin de ya
+çok cömert olur ya çok cimri.
+
+Payı bir yerde seçip başka yerde sınamak gerekir. Biz payı bir yılda seçtik,
+sonraki pazartesilerde ölçtük. Payı ölçtüğünüz haftalarda seçerseniz sonuç
+olduğundan iyi görünür.
+
+Bekleme her faturada görünmez. Nakliyeciye sefer başına ödüyorsanız kapıda
+geçen saat faturada ayrı yazmaz, ama nakliyeci onu fiyatına katar. Kendi
+şoförünüz varsa fazla mesaide görünür. Kazancın nerede çıkacağını bilmek
+için sözleşmeyi okumak gerekir.
+
+Sıranın hesabı mağazalar arasındaki mesafeye dayanıyor. Sizin verinizde bu
+mesafe çoğu zaman bir harita servisinden gelir. Servis kamyonun girebildiği
+yolu, şehir içindeki saat yasaklarını ve dar sokakları bilmez.
+
+Son olarak sıra yalnız bir sayı değildir. Mağaza müdürü kamyonun hep aynı
+saatte gelmesine alışmıştır; rampası dar bir mağaza iki kamyonu aynı anda
+alamaz. Kalkışı ve sırayı değiştiren bir plan, mağazanın gününü de değiştirir.

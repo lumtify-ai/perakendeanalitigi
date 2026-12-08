@@ -228,7 +228,8 @@ def test_maliyet_bolumu(tmp_path, capsys):
                   "parsiyel eşiği 830 km",
                   "84 mağaza; açılış 05:30–09:00; kapanış 09:15–18:30; uzunluk en kısa 210 dk, medyan 255 dk, en uzun 600 dk",
                   "yollar arasında (Lumoda): sefer bedeli, km ve parsiyel her yolda aynı; değişen: sürücü saati",
-                  "geç 610–655"):
+                  "geç 610–655", "pencere açılmadan varan araç pencere açılana kadar bekler",
+                  "trafiğin ve boşaltmanın şansı beş kez çekilir (yol 0–4); yol 0 yayımlanan dünyadır"):
         assert parca in b, parca
     satir = next(x for x in b.splitlines() if x.strip().startswith("km "))
     assert rapor.mtl(lum["tl_km"]) in satir and rapor.yd(lum["tl_km"] / lum["tl"] * 100, 1) in satir

@@ -3,9 +3,182 @@ baslik: Bir Seferin Maliyeti
 tip: anlatici
 sira: 2
 ozet: >-
-  Bir seferin ve bir parsiyel teslimatın bedeli neyden oluşur, Lumoda'nın bugünkü planı neye mal olur ve yöntemleri hangi koşulla ölçeceğiz?
+  Bir seferin ve bir parsiyel teslimatın bedeli neyden oluşur, Lumoda'nın
+  bugünkü planı neye mal olur ve yöntemleri hangi koşulla ölçeceğiz?
 yazar: Sabri Suyunu
-durum: hazirlaniyor
+durum: yayinda
 ---
 
-Bu yazı hazırlanıyor.
+import T from '../../../../components/T.astro'
+
+Levent'in tablosu her pazartesi tek bir toplam gösteriyor: yayımlanan veride
+bir pazartesinin taşıma bedeli ortalama 749.199 TL. Bu para nereye gidiyor?
+Bir kamyonun bir seferi neden bu kadar tutuyor, bir mağazanın malını
+parsiyel firmaya vermek neden şu kadar? Bu yazıda faturayı kalemlerine
+ayırıyoruz, Lumoda'nın bugünkü planının bedelini çıkarıyoruz ve sonraki
+yazılarda her yöntemi hangi ölçüyle tartacağımızı kuruyoruz.
+
+## Bir seferin faturası
+
+Bir <T k="sefer">seferin</T> bedeli üç kalemden oluşur.
+
+**Sefer bedeli.** Araç depodan her çıktığında ödenen sabit bir tutar. Araç
+büyüdükçe artar. Lumoda'nın 18 paletlik kamyonunda 700 TL.
+
+**Kilometre.** Gidilen her kilometre için, dönüş yolu dahil. Kamyonda
+kilometre başına 17 TL.
+
+**Şoför saati.** Kamyonun depodan çıktığı andan depoya döndüğü ana kadar
+geçen her saat. Kamyonda saati 300 TL. Bu saat yalnız direksiyonda işlemez.
+Şoför molasını verirken, mağazanın önünde kapının açılmasını beklerken, mal
+indirilirken ve gece dinlenirken de işler.
+
+Kendi araçları yetmeyince Lumoda araç kiralar. Kiralık araçta sefer bedeli
+1,35 katına çıkar; kilometre ve şoför saati aynı kalır.
+
+Pars bunu okuyunca Levent'e dönüyor.
+
+— İki kamyon daha alırsak kira biter demiştin. Kiranın farkı yalnız sefer
+bedelinde. Bütün faturanın binde biri.
+
+Bazı mağazalara ise kamyon hiç gitmez. Lumoda o malı
+<T k="parsiyel">parsiyel</T> firmaya verir ve palet başına öder. Tarife
+Gebze'den uzaklığa göre dilimlenmiş: 800 ile 1.300 km arasındaki bir
+mağazaya palet başına 3.000 TL, daha uzağına 3.800 TL. Lumoda'nın kuralı
+830 km'den uzak her mağazayı parsiyele verir. Bu faturada kilometre, saat ya
+da sefer bedeli yoktur. Tutarı yalnız palet sayısı ve uzaklık dilimi
+belirler.
+
+## Lumoda'nın faturası
+
+Yayımlanan veride 105 pazartesinin faturası kalemlerine şöyle ayrılıyor:
+
+| Kalem | Faturadaki payı | Pazartesi başına |
+|---|---:|---:|
+| Sefer bedeli | %1,9 | 14.443 TL |
+| Kilometre | %33,8 | 253.178 TL |
+| Şoför saati | %27,1 | 203.347 TL |
+| Parsiyel | %37,1 | 278.230 TL |
+| Toplam | | 749.199 TL |
+
+Sefer bedeli küçük. Kamyonla taşımanın parası yolda gidiyor: kilometrede ve
+şoförün saatinde. Parsiyel ise tek başına en büyük kalem.
+
+Levent tabloya bir süre bakıyor.
+
+— Yani seferi ucuzlatmak için kamyonun yolda geçirdiği kilometreyi ve saati
+azaltmak gerek, diyor.
+
+— Parsiyeli de, diyor Pars. Ama onu sona bırakalım. Önce saate bakalım; orada
+senin tablonda görünmeyen bir şey var.
+
+Şoför saatinin içine bakınca bir sürpriz çıkıyor. Yayımlanan veride 105
+pazartesinin seferleri toplam 76.820 saat sürüyor ve bunun %38,9'u dinlenme.
+Şoför bir günde en çok dokuz saat sürebilir, sonra on bir saat dinlenmesi
+gerekir. Uzak bir şehre gidip dönen kamyon bu dinlenmeyi yolda yapar: kamyon
+durur, saat işler. Bir de bekleme var. Kamyon mağazaya kapı açılmadan varınca
+bekliyor; bu bekleme bütün seferlerde toplam 3.284 saat tutuyor.
+
+## Pencere ve zamanında
+
+Her mağaza malı günün belli saatleri arasında teslim alır. Bu aralık
+mağazanın <T k="teslim-penceresi">teslim penceresi</T>. Lumoda'nın 84
+mağazasında pencereler sabah beş buçukla dokuz arasında açılıyor.
+Pencerelerin ortancası 255 dakika: dört saatten biraz fazla.
+
+Kamyon pencere açılmadan varırsa bekler. Bekleme geç sayılmaz, ama şoförün
+saatine girer. Boşaltma pencere kapandıktan sonra başlarsa teslimat geç
+kalmıştır. Kamyon mağazaya hedef günden sonra varırsa da geçtir.
+
+Zamanında payı, kamyonla giden teslimatların penceresine yetişen kısmıdır.
+Yayımlanan veride 5.931 teslimatın %90,83'ü zamanında. Parsiyel teslimatlar
+bu payın içinde yok: parsiyel firma malın kaçta vardığını yazmaz, o
+teslimatın geç kalıp kalmadığını bilmiyoruz.
+
+## Lumoda'nın kuralı
+
+Bugünkü plan birkaç basit kuraldan çıkıyor. Her şehre ayrı araç gider; iki
+şehrin malı aynı kamyona binmez. Bir şehrin mağazaları kamyona mağaza
+numarası sırasıyla yüklenir ve kamyon onlara bu sırayla uğrar. Kalkış saati
+geriye doğru hesaplanır: kamyon ilk mağazaya teslim gününün sabahı altıda
+varacak saatte çıkar. Pazartesi teslimatlarında bu saat hep ertesi güne,
+salıya düşüyor.
+
+Kuralda olmayan şey pencere. Kamyon ilk mağazaya sabah altıda varır.
+Mağazanın penceresi dokuzda açılıyorsa üç saat bekler. Sonraki mağazanın
+penceresi erken kapanıyorsa yetişemeyebilir. Yollar planlandığı gibi aksa,
+hiç trafik olmasa bile Lumoda'nın planında 251 teslimat penceresini
+kaçırıyor.
+
+Bu planın bedeli ve geç teslimat sayısı, her yöntemi karşılaştıracağımız
+çizgi. Buna taban çizgisi diyoruz. Sonraki yazılardaki her yöntem aynı
+pazartesilerin aynı malını, aynı mağazalara, aynı depodan taşıyacak. Değişen
+yalnız plan: hangi mağazanın hangi kamyona bineceği, kamyonun mağazalara
+hangi sırayla uğrayacağı ve depodan ne zaman çıkacağı. Mağazaların teslim
+günü ve pencereleri de yerinde kalıyor.
+
+## Ölçü
+
+Bir plan nasıl ölçülür? Plan kâğıt üstünde kurulur: her yolun ne kadar
+süreceği, her mağazada malın ne kadar sürede ineceği planlanan sürelerle.
+Gerçek yol öyle akmaz. Bir gün trafik olur, bir mağazada boşaltma uzar.
+Lumoda'nın yayımlanan verisi gerçekleşen haftaları gösteriyor, ama yeni bir
+plan başka saatte yola çıkar, başka trafiğe denk gelir.
+
+Bu yüzden her planı bir ölçüm motorundan geçiriyoruz. Motor planı alır,
+yolun trafiğini ve mağazadaki boşaltmayı ekler, gerçekleşen süreyi ve
+maliyeti çıkarır. Trafiğin ve boşaltmanın şansını beş kez çeker; beş ayrı
+dünya kurar. Birincisi yayımlanan dünyadır: Lumoda'nın planı orada
+ölçülünce yayımlanan veriyi birebir verir. Öbür dördünde mağazalar ve yollar
+aynı, şans başka. Kodda ve raporda bu dünyalara yol deniyor.
+
+Lumoda'nın planının faturası beş dünyada neredeyse aynı. Sefer bedeli,
+kilometre ve parsiyel her dünyada aynı; yalnız şoför saati biraz oynuyor.
+Geç teslimat ise belirgin biçimde oynuyor: 105 pazartesinde en iyi dünyada
+544, en kötüsünde 582. Tek dünyaya bakan biri, yöntemin yanında şansı da
+ölçer. Bu yüzden her sayının beş dünyadaki ortancasını, medyanını yazıyoruz:
+beş sonucu küçükten büyüğe dizip ortadakini alıyoruz. En şanslı ve en
+şanssız dünya sonucu kendi yanına çekemiyor. Lumoda'nın medyanı 560 geç
+teslimat, zamanında payı %90,56.
+
+Kazanç TL'de ölçülüyor. Ama birinci yazıda Pars bir koşul koymuştu: Lumoda'dan
+daha çok geç teslimat yok. Bu koşulu sıkı okuyoruz. Bir yöntem beş dünyanın
+her birinde, o dünyadaki Lumoda'dan daha çok geç teslimat bırakmamalı. Bir
+dünyada bile aşarsa koşulu geçemez; ne kadar ucuz olursa olsun kazanan
+sayılmaz. Geç kalmaya bir TL bedeli koymuyoruz. Geç sayısı ayrı bir koşul.
+
+Bir tuzağı da kapatmak gerekiyor. Kamyonla giden bir mağaza geç kalıyorsa
+onu parsiyele vermek geç sayısını düşürür gibi görünür: parsiyelin saati
+yok, o teslimat artık hiç geç sayılmaz. Zamanında payı da yükselir, çünkü
+paydası küçülür. Bu yüzden Lumoda'nın kamyonla gönderdiği bir teslimatı
+parsiyele iten yöntemde o teslimat geç sayılıyor.
+
+Son olarak, bazı yöntemlerin bir ayarı var. Ayarı, ölçtüğümüz pazartesilerden
+önceki yılın 52 pazartesisinde ve yalnız yayımlanan dünyada seçiyoruz.
+Ölçtüğümüz 105 pazartesiyi ayar hiç görmüyor.
+
+Taban çizgisi ve ölçü hazır. Üçüncü yazıda ilk iki yöntemle başlıyoruz:
+kamyonlar aynı mağazalara gidiyor, değişen durakların sırası ve kalkış
+saati.
+
+## Sizin verinizde zor olan
+
+Faturanın kalemlerini ayırmak ilk zorluk. Nakliyecinin faturası çoğu zaman
+sefer başına tek bir tutardır; kilometre, saat ve bekleme ayrı yazılmaz.
+Kendi araçlarınızın yakıtı, şoförün maaşı ve aracın yıpranması da ayrı
+defterlerdedir. Bir seferin neye mal olduğunu bilmek için bu defterleri bir
+araya getirmek gerekir.
+
+Pencere ikinci zorluk. Kâğıttaki pencere ile mağazanın kamyonu gerçekten
+kabul ettiği saat çoğu zaman aynı değildir. Kamyonun kapıya kaçta vardığı,
+boşaltmanın kaçta başladığı birçok zincirde hiç kaydedilmez. Kayıt yoksa
+zamanında payı da yoktur.
+
+Parsiyelin saati üçüncüsü. Firma malı teslim eder ama saatini bildirmez. Biz
+itilen teslimatı geç saydık; sizin verinizde bunun yerine mağazanın mal kabul
+kaydına bakmak gerekir.
+
+En zoru tek dünya. Gerçek hayatta bir haftayı beş kez yaşayamazsınız. Bir
+planın yolda ne yapacağını görmek için geçmiş haftaların trafiğinden ve
+boşaltma sürelerinden bir ölçüm motoru kurmanız gerekir. Bu dizinin bütün
+sayıları böyle bir motorun üstünde duruyor.
