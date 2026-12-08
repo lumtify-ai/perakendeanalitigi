@@ -608,7 +608,8 @@ def k3(v: Veri) -> None:
     baslik("K3")
     d = v.k["k3"]
     print("  K3: gün başına her rotalı teslimat tek duraklı seferle başlar (Lumoda'nın parsiyeli parsiyel kalır; araca "
-          "sığmayan teslimat Lumoda'nın kuralıyla bölünür); tasarruf s(a, b) = km(DEPO, a) + km(b, DEPO) − λ × km(a, b) "
+          "sığmayan teslimat Lumoda'nın kuralıyla bölünür: dolu parçalar kendi seferiyle gider, yalnız kalan parça "
+          "birleşmeye girer; birlestirme.baslangic); tasarruf s(a, b) = km(DEPO, a) + km(b, DEPO) − λ × km(a, b) "
           f"(λ = {s(sb.TASARRUF_LAMBDA, 1)}), büyükten küçüğe bir kez taranır; a bir seferin son, b başka bir seferin ilk "
           "durağıysa iki sefer şu koşulların hepsi tutarsa birleşir: yük, mağazaların kabul ettiği araçlardan yükü taşıyan "
           "en küçüğüne sığar (palet, hacim, ağırlık); kalkışı K2'nin kuralı seçer ve birleşik sefer planda (pay 0) "
@@ -662,8 +663,10 @@ def k4(v: Veri) -> None:
     print("  K4: K3'ün birleştirmesi, üstüne: Lumoda'nın parsiyel teslimatı da tek duraklı kendi araç seferiyle birleşmeye "
           "aday olur (bir araca sığmayan ya da tek başına sürüş sınırını aşan aday olmaz); tek kalırsa, kendi aracı "
           "parsiyelden ucuz değilse ya da planda geç kalıyorsa (R18) parsiyel kalır; Lumoda'nın rotalı teslimatı parsiyele "
-          "itilmez; her seferde her uygun araç tipi denenir, gün başına öz filo ve kiralık seçilir (kiralık: o tipteki öz "
-          f"filo doluysa, sefer bedeli × {s(v.k['maliyet']['kiralik_prim'], 2)}) (arac.k4_arac: arac.uzak_adaylar, "
+          "itilmez; her seferde mağazaların kabul ettiği ve yükü taşıyan her araç tipi denenir (sıra ve kalkış K2'nin sefer "
+          "adımıyla); gün başına her sefer en ucuz tipiyle başlar, sonra bir seferi boşta öz aracı olan başka bir tipe "
+          "almak günün TL'sini düşürdükçe en çok düşüren alınır (kiralık: o tipteki öz filo doluysa, sefer bedeli × "
+          f"{s(v.k['maliyet']['kiralik_prim'], 2)}) (arac.k4_arac: arac.uzak_adaylar, "
           "arac.kendi_araci_izinli, arac.tip_secenekleri, arac.filo_sec)")
     print(f"  uzak teslimat, tek başına (hikaye.arac: arac.uzak_adaylar, K4'ün ayarıyla): Lumoda'nın parsiyel teslimatı "
           f"{s(int(d['lumoda_parsiyel']))}; tek başına kendi araç seferine aday {s(int(d['aday']))}; kendi araç TL'si ÷ "

@@ -277,7 +277,7 @@ def test_yontem_satirlari_kodu_adlandirir(tmp_path, capsys):
     beklenen = {"sira.sirala", "zaman.lumoda_kalkisi", "perakende_veri.lojistik.rota.rota_olc_cekirdek",
                 "olcu.gec_kumeleri", "perakende_veri.lojistik.olc.yollarda_olc", "olcu.yollarda", "pencere.k2_pencere",
                 "pencere.kalkis", "pencere.one_alma_dizisi", "zaman.en_gec_kalkis", "hikaye.pencere",
-                "birlestirme.k3_birlestirme", "birlestirme.tasarruflar", "birlestirme.birlestir",
+                "birlestirme.k3_birlestirme", "birlestirme.baslangic", "birlestirme.tasarruflar", "birlestirme.birlestir",
                 "pencere.surus_siniri_icinde", "pencere.sefer_sec", "hikaye.birlestirme", "arac.k4_arac",
                 "arac.uzak_adaylar", "arac.kendi_araci_izinli", "arac.tip_secenekleri", "arac.filo_sec",
                 "zaman.uygun_tipler", "hikaye.arac"}
