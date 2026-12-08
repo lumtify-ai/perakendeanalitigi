@@ -174,6 +174,7 @@ def test_demo_bolumu(tmp_path, capsys):
     d = _bolum(out, "DEMO")
     satirlar = {ad: [x for x in d.splitlines() if x.strip().startswith(rapor.ADLAR[ad] + " ")] for ad in ("K0", "K2", "K5")}
     assert all(len(x) == 1 for x in satirlar.values()), satirlar
-    assert "bin TL" in d
+    assert "bin TL" in d and "palet dol." in d
+    assert " %55,8 " in satirlar["K0"][0] and " %79,4 " in satirlar["K5"][0]  # R37: palet doluluğu sütunu
     assert " 723,9 " in satirlar["K0"][0] and " 718,4 " in satirlar["K2"][0] and " 639,5 " in satirlar["K5"][0]
     assert "K2 Pencere: fark: −5.532 TL" in d and "K5 Birleşik: fark: −84.469 TL" in d

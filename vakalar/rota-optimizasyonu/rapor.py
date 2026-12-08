@@ -577,15 +577,17 @@ def demo(v: Veri) -> None:
     d = v.k["demo"]
     print(f"  {tarih(d['gun'])}, yol 0. Gerekçe: manşet pazartesilerinde Lumoda'nın yol 0 TL'sine göre sırada "
           f"{d['sira']}. / {d['gun_sayisi']} (medyan {d['medyan_sira']}.): {s(d['gun_tl'], 0)} TL; sıradan bir pazartesi")
-    print("  demonun kolları (R36): Lumoda, manşet kolu K2 ve K5; demo kartları bu satırlardan (bin TL bir ondalık)")
+    print("  demonun kolları (R36): Lumoda, manşet kolu K2 ve K5; demo kartları bu satırlardan (bin TL bir ondalık; "
+          "doluluk kartı palet doluluğu, bağlayan boyut: R37)")
     satir = []
     for ad in kosucu.DEMO_KOLLARI:
         o = d["kollar"][ad]["ozet"]
         satir.append([ADLAR[ad], s(int(o["rota"])), s(int(o["kiralik_rota"])), s(o["tl"], 0), s(o["tl"] / 1000, 1),
                       s(o["tl_rota"], 0), s(o["tl_parsiyel"], 0), s(int(o["parsiyel_teslimat"])),
-                      yd(o["hacim_dolulugu"] * 100, 1), s(o["km"], 0), s(int(o["gec"]))])
-    tablo(["kol", "sefer", "kiralık", "TL", "bin TL", "rotalı", "parsiyel", "parsiyel teslimat", "hacim dol.", "km",
-           "geç"], satir)
+                      yd(o["doluluk_palet"] * 100, 1), yd(o["hacim_dolulugu"] * 100, 1), s(o["km"], 0),
+                      s(int(o["gec"]))])
+    tablo(["kol", "sefer", "kiralık", "TL", "bin TL", "rotalı", "parsiyel", "parsiyel teslimat", "palet dol.",
+           "hacim dol.", "km", "geç"], satir)
     k0 = d["kollar"]["K0"]["ozet"]
     for ad in kosucu.DEMO_KOLLARI[1:]:
         o = d["kollar"][ad]["ozet"]

@@ -1,5 +1,5 @@
 {
- "surum": "01e6cb3",
+ "surum": "1cf5ef9",
  "parametreler": [
   {
    "ad": "kol",
@@ -16,13 +16,17 @@
    }
   }
  ],
+ "aciklama": [
+  "Kartlar ve harita sıradan bir pazartesinin seferlerini gösterir.",
+  "Teslim saatine göre kalkış Lumoda'nın seferlerini korur: aynı araçlar aynı mağazalara gider, değişen kalkış saati ve sefer içindeki durak sırasıdır. Bu yüzden haritası Lumoda'nınkine çok benzer; fark kartlarda."
+ ],
  "sonuclar": {
   "lumoda": {
    "ozet": {
     "sefer_sayisi": 25,
     "kiralik_sefer": 5,
     "tasima_bin_tl": 723.9,
-    "hacim_doluluk_yuzde": 21.2,
+    "palet_doluluk_yuzde": 55.8,
     "parsiyel_teslimat": 21,
     "gec_teslimat": 6
    },
@@ -943,7 +947,7 @@
     "sefer_sayisi": 25,
     "kiralik_sefer": 5,
     "tasima_bin_tl": 710.0,
-    "hacim_doluluk_yuzde": 21.2,
+    "palet_doluluk_yuzde": 55.8,
     "parsiyel_teslimat": 21,
     "gec_teslimat": 5
    },
@@ -1864,7 +1868,7 @@
     "sefer_sayisi": 16,
     "kiralik_sefer": 0,
     "tasima_bin_tl": 639.5,
-    "hacim_doluluk_yuzde": 30.6,
+    "palet_doluluk_yuzde": 79.4,
     "parsiyel_teslimat": 21,
     "gec_teslimat": 11
    },

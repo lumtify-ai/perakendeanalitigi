@@ -56,9 +56,9 @@ def _ayar(ad: str) -> dict:
     return {**{k: getattr(a, k) for k in a.__dataclass_fields__}, "kimlik": a.kimlik}
 
 
-# Demo (R36): K0, K2, K5; kol başına TL, sefer, kiralık, hacim doluluğu, parsiyel teslimat ve geç.
-DEMO = {"K0": (723_934.93, 3, 1, 0.212, 4, 6), "K2": (718_402.47, 3, 1, 0.2234, 4, 2),
-        "K5": (639_465.55, 2, 0, 0.30649, 4, 11)}
+# Demo (R36, R37): K0, K2, K5; kol başına TL, sefer, kiralık, palet ve hacim doluluğu, parsiyel teslimat ve geç.
+DEMO = {"K0": (723_934.93, 3, 1, 0.558, 0.212, 4, 6), "K2": (718_402.47, 3, 1, 0.5581, 0.2234, 4, 2),
+        "K5": (639_465.55, 2, 0, 0.79358, 0.30649, 4, 11)}
 KONUM = {"depo": [29.43, 40.8], "magazalar": {"M001": [28.98, 41.016], "M002": [32.85, 39.92],
                                              "M003": [27.14, 38.42], "M004": [41.27, 39.9]}}
 
@@ -70,10 +70,10 @@ def _sefer(no: int, magazalar: list[str], kiralik: bool) -> dict:
 
 def demo() -> dict:
     kollar = {}
-    for ad, (tl, sefer, kiralik, hacim, parsiyel, gec) in DEMO.items():
+    for ad, (tl, sefer, kiralik, palet, hacim, parsiyel, gec) in DEMO.items():
         rotalar = [["M001"], ["M002", "M003"], ["M003"]][:sefer]
         kollar[ad] = {"ayar": _ayar(ad),
-                      "ozet": ozet(tl, gec, 1, rota=sefer, kiralik_rota=kiralik, hacim_dolulugu=hacim,
+                      "ozet": ozet(tl, gec, 1, rota=sefer, kiralik_rota=kiralik, doluluk_palet=palet, hacim_dolulugu=hacim,
                                    parsiyel_teslimat=parsiyel),
                       "seferler": [_sefer(i, m, i < kiralik) for i, m in enumerate(rotalar)],
                       "parsiyel_sehir": {"Erzurum": parsiyel}, "parsiyel_magazalar": ["M004"]}

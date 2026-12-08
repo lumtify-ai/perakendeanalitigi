@@ -774,7 +774,9 @@ function tarihIzleri(metin: string): string[] {
 /** Bir MDX yazısının ölçülen düzyazısı (bkz. yukarı). */
 function duzyazi(kaynak: string): string {
   return matter(kaynak)
-    .content.replace(/^(?:import|export)\s.*$/gm, '')
+    // import'lar çok satırlı da olabilir: `import {\n  A,\n  B,\n} from '...'`
+    .content.replace(/^import\s[^;]*?\bfrom\s*['"][^'"\n]*['"];?[ \t]*$/gm, '')
+    .replace(/^(?:import|export)\s.*$/gm, '')
     .replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1\s*$/gm, '')
     .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
     .replace(/<Lumtify\b[^>]*\/>/g, '')
@@ -889,6 +891,30 @@ describe('Pazartesi Seferleri dizisi', () => {
     expect(html).toContain('Levent · Lojistik sorumlusu')
   })
 
+  it('kadro sayfasının başlığı ve girişi kişileri saymaz, ad listesi vermez (R38)', () => {
+    // Kadro büyüdükçe "üç kişi" ya da "Ali, Veli, Pelin" eskir; sayfa bütün kadroyu kapsar.
+    const html = oku('kadro/index.html')
+    const baslik = html.match(/<title>([^<]*)<\/title>/)![1]
+    const giris = html.slice(html.indexOf('<h1'), html.indexOf('<section'))
+    for (const metin of [baslik, giris]) {
+      expect(metin).not.toMatch(/\b(?:\d+|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on)\s+kişi/i)
+      expect(metin).not.toMatch(/Ali, Veli/)
+    }
+    for (const kisi of readdirSync(join(ICERIK, 'kadro')).filter((ad) => ad.endsWith('.md'))) {
+      expect(html, kisi).toContain(`id="${kisi.replace(/\.md$/, '')}"`)
+    }
+  })
+
+  it('dizi sayfası ve demo parsiyel firmayı ilk geçtiği yerde düz Türkçeyle tanımlar', () => {
+    const tanim = 'başka şirketlerin yüküyle aynı araçta taşıyan'
+    const dizi = matter(readFileSync(join(ICERIK, 'dizi', 'depo-lojistik', 'rota-optimizasyonu.md'), 'utf-8')).content
+    expect(dizi).toContain(tanim)
+    const ilk = dizi.indexOf('parsiyel')
+    expect(dizi.slice(ilk, ilk + 120)).toContain(tanim)
+    const demo = oku(KOK + 'demo/index.html').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'")
+    expect(demo).toContain(`Parsiyel firma, malı ${tanim} nakliyecidir.`)
+  })
+
   it('alan, dizi ve kadro sayfalarının metninde yıl, takvim tarihi ve sezon kodu yok', () => {
     const izler = SAYFA_MDLERI.flatMap((yol) =>
       tarihIzleri(readFileSync(join(ICERIK, yol), 'utf-8')).map((iz) => `${yol}: ${iz}`),
@@ -906,7 +932,7 @@ describe('Pazartesi Seferleri dizisi', () => {
       'Sefer',
       'Kiralık araçla sefer',
       'Taşıma maliyeti (bin TL)',
-      'Kamyon hacim doluluğu (%)',
+      'Kamyonların palet doluluğu (%)',
       'Parsiyel firmayla giden teslimat',
       'Geç teslimat',
     ]) {
@@ -916,8 +942,16 @@ describe('Pazartesi Seferleri dizisi', () => {
     for (const etiket of Object.values(veri.parametreler[0].deger_etiketleri)) {
       expect(html, etiket).toContain(`<span>${String(etiket).replace("'", '&#39;')}</span>`)
     }
-    // Kartlar raporun bastığı haneyle: taşıma ve doluluk bir ondalık.
-    expect(html).toContain(`<dt>Taşıma maliyeti (bin TL)</dt><dd>${veri.sonuclar.lumoda.ozet.tasima_bin_tl.toLocaleString('tr-TR', { minimumFractionDigits: 1 })}</dd>`)
+    // Kartlar raporun bastığı haneyle: taşıma ve doluluk bir ondalık. Doluluk kartı palettir (R37): hacim
+    // her seferde palet bağlarken kamyonları olduğundan boş gösterirdi.
+    const ondalik = (x: number) => x.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    expect(html).toContain(`<dt>Taşıma maliyeti (bin TL)</dt><dd>${ondalik(veri.sonuclar.lumoda.ozet.tasima_bin_tl)}</dd>`)
+    expect(html).toContain(`<dt>Kamyonların palet doluluğu (%)</dt><dd>${ondalik(veri.sonuclar.lumoda.ozet.palet_doluluk_yuzde)}</dd>`)
+    expect(Object.keys(veri.sonuclar.lumoda.ozet)).not.toContain('hacim_doluluk_yuzde')
+    // Harita açıklaması: tarihsiz "sıradan bir pazartesi" ve senaryo dosyasının cümleleri.
+    const aciklama = html.slice(html.indexOf('<p class="harita-acik">'), html.indexOf('</p>', html.indexOf('<p class="harita-acik">')))
+    expect(aciklama).toContain('sıradan bir pazartesi')
+    for (const cumle of veri.aciklama) expect(aciklama).toContain(cumle.replace(/'/g, '&#39;'))
     expect(html).not.toMatch(SCRIPT_DESENI)
     expect(tarihIzleri(html.replace(/<[^>]+>/g, ' '))).toEqual([])
   })
@@ -935,6 +969,13 @@ describe('Pazartesi Seferleri dizisi', () => {
       expect((parca.match(/<svg\b/g) ?? []).length, anahtar).toBe(1)
       expect(parca, anahtar).toMatch(/<svg[^>]*role="img"/)
       expect(parca, anahtar).toMatch(/<svg[^>]*>\s*<title>[^<]+<\/title>/)
+      // Başlık sayfadaki açıklamayla aynı sözcüğü kullanır ("sefer"); kiralık yoksa "kiralık araç yok".
+      const baslik = parca.match(/<title>([^<]+)<\/title>/)![1]
+      expect(baslik, anahtar).toContain(`Haritada ${ozet.sefer_sayisi} sefer, `)
+      expect(baslik, anahtar).toContain('gezen bir sefer')
+      if (ozet.kiralik_sefer === 0) expect(baslik, anahtar).toContain('kiralık araç yok')
+      else expect(baslik, anahtar).toContain(`${ozet.kiralik_sefer} tanesi kiralık araçla`)
+      expect(baslik, anahtar).not.toContain('0 tanesi')
       expect((parca.match(/<polyline\b/g) ?? []).length, anahtar).toBe(ozet.sefer_sayisi)
       expect((parca.match(/<polyline\b[^>]*class="harita-sefer kiralik"/g) ?? []).length, anahtar).toBe(ozet.kiralik_sefer)
       expect((parca.match(/class="harita-magaza"/g) ?? []).length, anahtar).toBe(harita.magazalar.length)
@@ -970,6 +1011,10 @@ describe('Pazartesi Seferleri dizisi', () => {
     for (const beklenen of ['2 tablo', '2 çitli kod', 'soru yok', 'Sizin verinizde zor olan']) {
       expect(t, beklenen).toContain(beklenen)
     }
+    // Çok satırlı import sayılmaz, JSX etiketinin iç metni sayılır.
+    const importlu = `---\nbaslik: X\n---\n\nimport {\n  Alfa,\n  Beta,\n  Gama,\n} from '../x'\nimport Kadro from 'y'\n\n<Kadro />\n\nBir <T k="sefer">sefer</T> var.\n`
+    expect(kelimeSay(duzyazi(importlu))).toBe(3)
+    expect(duzyazi(importlu)).not.toMatch(/Alfa|Beta|Gama|from/)
     // Lumtify gövdesi ve çitli kod sayılmaz.
     const lumtify = teknik(`Soru?\n\n<Lumtify>\n${'123 '.repeat(50)}\n</Lumtify>\n\n${cumle.repeat(130)}\n\n## Sizin verinizde zor olan\n\nx\n`)
     expect(yazimIhlalleri(lumtify, { ad: 'l', tip: 'teknik', sira: 6 })).toEqual([])
