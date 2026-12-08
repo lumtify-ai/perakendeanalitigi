@@ -18,6 +18,11 @@ tipi) kümesinde kendi filonun o tipteki bütün araçlarının seferde olup olm
 sefer, teslimat alınan, tek seferli ve geç teslimatı olan pazartesi; araç tipleri; en sık kalkış saati;
 dinlenmeli sefer (`dinlenme_dk` > 0); en sık varış günü (gerçekleşen varış, pazartesiye göre); mağaza
 pencerelerinin açılış ve kapanış aralığı. Hepsi yayımlanan tablolardan ve Lumoda'nın yol 0 ölçümünden.
+
+`maliyet` (yazı 2) ve `pencere` (yazı 3) aynı kuralla (R42) o yazıların olgularını verir: tarife, sürücü
+saatinin kalemleri, Lumoda'nın kuralının ölçülen hâli ve pencereler; K2'nin seferlerinin Lumoda'nınkilerle
+karşılaştırması, tutturduğu güvenlik payı ve sınırdaki şehirlerin geçi. Planlar önbellekten okunur, kol
+koşmaz; planlanan çizelge ölçüm çekirdeğinin çarpansız (`gizli=None`) çizelgesidir.
 """
 
 from __future__ import annotations
@@ -25,7 +30,10 @@ from __future__ import annotations
 import math
 
 import pandas as pd
+from perakende_veri.lojistik import rota as _rota
+from perakende_veri.lojistik import sabitler as _ls
 
+from . import girdi, kollar, olcu
 from . import sabitler as s
 
 
@@ -156,3 +164,161 @@ def sahne(kosu) -> dict:
         "uzak_parsiyel_palet": float(uzak.palet.sum()),
         "parsiyel_tl": float(p.tl.sum()),
     }
+
+
+# ---------------------------------------------------------------------------
+# Yazı 2: bir seferin maliyeti
+# ---------------------------------------------------------------------------
+
+SURE_KALEMLERI = ("surus", "mola", "dinlenme", "bekleme", "bosaltma")
+
+
+def _sure_saat(sefer: pd.DataFrame) -> dict:
+    """Seferlerin süresi (kalkıştan depoya dönüşe; sürücü saati bununla ödenir) ve kalemleri, saat."""
+    d = {k: float(sefer[f"{k}_dk"].sum() / 60) for k in SURE_KALEMLERI}
+    d["toplam"] = float(sefer.sure_dk.sum() / 60)
+    return d
+
+
+def _planlanan(plan: pd.DataFrame, tablolar) -> pd.DataFrame:
+    """Planlanan çizelgenin durakları (çarpanlar 1) ve her durağın pencere kapanışına kalan payı (dk;
+    güne kayan durakta −∞): `hedef_gun`'e göre göreli kapanış eksi teslim."""
+    o = _rota.rota_olc_cekirdek(plan, tablolar, None)
+    d = o.durak.copy()
+    mt = tablolar["magaza_teslim"].set_index("magaza_id")
+    rel = (pd.to_datetime(d.hedef_gun) - pd.to_datetime(d.tarih)).dt.days
+    d["rel"] = rel
+    d["kalan_dk"] = (rel * 1440 + d.hedef.map(mt.pencere_bit_dk) - d.teslim_dk).where(~d.gun_kaymasi, -math.inf)
+    return d
+
+
+def maliyet(kosu, gunler) -> dict:
+    """Yazı 2'nin olguları (modül belgesi): `gunler`'de Lumoda'nın planı ve yol 0 ölçümü."""
+    v = kosu.veri
+    t = v.tablolar
+    a = t["arac_tipi"].sort_values("palet", kind="stable")
+    filo = t["filo"][t["filo"].sahiplik == "oz"].groupby("arac_tipi").size()
+    tarife = {str(r.arac_tipi): {"palet": float(r.palet), "sefer_tl": float(r.sefer_tl), "km_tl": float(r.km_tl),
+                                 "surucu_saat_tl": float(r.surucu_saat_tl), "oz_arac": int(filo.get(r.arac_tipi, 0))}
+              for r in a.itertuples()}
+    o = kosu.lumoda_olcumu(gunler, 0)
+    d = _planlanan(kollar.k0_lumoda(girdi.kol_girdisi(v, gunler)), t)
+    d = d.sort_values(["tarih", "rota_no", "sira"], kind="stable")
+    sefer = d.groupby(["tarih", "rota_no"], sort=True)
+    artan = sefer.hedef.agg(lambda x: list(x) == sorted(x))
+    ilk = d[d.sira == 1].drop_duplicates(["tarih", "rota_no"])
+    ilk_varis = ilk.planlanan_varis_dk - ilk.rel * 1440
+    kural_dk = float(_ls.LUMODA_ILK_VARIS_DK)
+    gec = d[d.pencere_ihlali | d.gun_kaymasi]
+    mt = t["magaza_teslim"]
+    uzun = mt.pencere_bit_dk - mt.pencere_bas_dk
+    return {
+        "tarife": tarife,
+        "kiralik_prim": float(_ls.KIRALIK_PRIM),
+        "parsiyel_esik_km": float(_ls.PARSIYEL_ESIK_KM),
+        "sefer": int(len(o.sefer)),
+        "sure_saat": _sure_saat(o.sefer),
+        "dinlenmeli_sefer": int((o.sefer.dinlenme_dk > 0).sum()),
+        "kural": {
+            "sefer": int(sefer.ngroups),
+            "sira_artan": int(artan.sum()),
+            # kalkış aşağı yuvarlanır (rota.lumoda_rota_plani): planlanan varış kuraldan en çok 1 dk erken
+            "ilk_varis_dk": kural_dk,
+            "ilk_varis_kural": int(((ilk_varis <= kural_dk + s.EPS) & (ilk_varis > kural_dk - 1 - s.EPS)).sum()),
+            "plan_gec_teslimat": int(gec.teslimat_id.nunique()),
+            "plan_gec_sefer": int(len(gec.drop_duplicates(["tarih", "rota_no"]))),
+        },
+        "pencere": {"magaza": int(len(mt)),
+                    "acilis_dk": [float(mt.pencere_bas_dk.min()), float(mt.pencere_bas_dk.max())],
+                    "kapanis_dk": [float(mt.pencere_bit_dk.min()), float(mt.pencere_bit_dk.max())],
+                    "uzunluk_dk": [float(uzun.min()), float(uzun.median()), float(uzun.max())]},
+    }
+
+
+# ---------------------------------------------------------------------------
+# Yazı 3: sıra ve pencere (K2)
+# ---------------------------------------------------------------------------
+
+
+def _seferler(plan: pd.DataFrame) -> pd.DataFrame:
+    """Plan seferleri, (tarih, teslimat kümesi, aynı kümenin kaçıncı seferi) indeksli: araç tipi, durak sırası,
+    kalkış, ilk teslimat."""
+    r = plan[plan.arac_tipi != s.PARSIYEL].sort_values(["tarih", "rota_no", "sira"], kind="stable")
+    g = r.groupby(["tarih", "rota_no"], sort=True)
+    x = pd.DataFrame({"tip": g.arac_tipi.first(), "sira": g.teslimat_id.agg(tuple), "cikis": g.cikis_dk.first()})
+    x["kume"] = x.sira.map(lambda z: tuple(sorted(z)))
+    x["ilk"] = x.sira.str[0]
+    x = x.reset_index()
+    # bölünmüş teslimatta aynı (gün, küme) birden çok seferdir: rota_no sırasıyla numaralanır
+    x["n"] = x.groupby(["tarih", "kume"], sort=False).cumcount()
+    return x.set_index(["tarih", "kume", "n"])
+
+
+def _en_sik_saat(cikis: pd.Series) -> tuple[int | None, int]:
+    """En sık kalkış saati ve sefer sayısı; sefer yoksa (None, 0)."""
+    return _en_sik((cikis % 1440 // 60).astype(int)) if len(cikis) else (None, 0)
+
+
+def pencere(kosu, gunler, ayarlar) -> dict:
+    """Yazı 3'ün olguları (modül belgesi): manşet kolu K2'nin `gunler`'deki önbellekteki planı Lumoda'nınkiyle."""
+    v = kosu.veri
+    t = v.tablolar
+    a2 = ayarlar["K2"]
+    p0 = kollar.k0_lumoda(girdi.kol_girdisi(v, gunler))
+    p2 = kosu.plan(kollar.KOLLAR["K2"], a2, gunler, kur=False)
+    s0, s2 = _seferler(p0), _seferler(p2)
+    ortak = s2.index.intersection(s0.index)
+    x0, x2 = s0.loc[ortak], s2.loc[ortak]
+    fark = x2.cikis - x0.cikis
+    l0 = kosu.lumoda_olcumu(gunler, 0)
+    o2 = olcu.olc_gec(p2, v, 0, l0)
+
+    paylar = sorted((g for g in s.IZGARA_GUVENLIK_DK if g <= a2.guvenlik_dk), reverse=True)
+    kalan = _planlanan(p2, t).groupby(["tarih", "rota_no"]).kalan_dk.min()
+    kova = kalan.map(lambda k: next((str(g) for g in paylar if k >= g - s.EPS), "yok"))
+    mt = t["magaza_teslim"]
+
+    sehir_of = t["dugum"].set_index("dugum_id").sehir
+    hedef = t["teslimat"].set_index("teslimat_id").hedef
+    sehirler = sinirdaki_sehirler(v)
+    yakin = list(sehirler[sehirler.yakin].index)
+    gec = {"lumoda": {}, "k2": {}}
+    for y in s.YOLLAR:
+        ly = kosu.lumoda_olcumu(gunler, y)
+        for ad, o in (("lumoda", ly), ("k2", olcu.olc_gec(p2, v, y, ly))):
+            g, itilen = olcu._kumeler(o, ly)
+            gec[ad][str(y)] = pd.Series(sorted(g | itilen), dtype=object).map(hedef).map(sehir_of).value_counts()
+    ilk_sehir = {ad: x.ilk.map(hedef).map(sehir_of) for ad, x in (("lumoda", s0), ("k2", s2))}
+    sehir = {}
+    for c in yakin:
+        d = {f"{ad}_gec": {y: int(gec[ad][y].get(c, 0)) for y in gec[ad]} for ad in gec}
+        for ad, x in (("lumoda", s0), ("k2", s2)):
+            saat, n = _en_sik_saat(x.cikis[ilk_sehir[ad] == c])
+            d[f"{ad}_kalkis_saat"], d[f"{ad}_kalkis_saat_sefer"] = saat, n
+        sehir[str(c)] = d
+    return {
+        "sefer": int(len(s2)),
+        "lumoda_sefer": int(len(s0)),
+        "ayni_kume": int(len(ortak)),
+        "ayni_tip": int((x0.tip == x2.tip).sum()),
+        "ayni_kiralik": int((_kiralik(l0.sefer, x0) == _kiralik(o2.sefer, x2)).sum()),
+        "cok_durakli": int((x0.sira.map(len) >= 2).sum()),
+        "sira_degisen": int((x0.sira != x2.sira).sum()),
+        "kalkis_gec": int((fark > s.EPS).sum()),
+        "kalkis_erken": int((fark < -s.EPS).sum()),
+        "kalkis_ayni": int((fark.abs() <= s.EPS).sum()),
+        "kalkis_fark_medyan_dk": float(fark.median()) if len(fark) else math.nan,
+        "sure_saat": {"lumoda": _sure_saat(l0.sefer), "k2": _sure_saat(o2.sefer)},
+        "guvenlik_dk": int(a2.guvenlik_dk),
+        "pay_kovasi": {k: int(n) for k, n in kova.value_counts().items()},
+        "pencere_paydan_kisa": int(((mt.pencere_bit_dk - mt.pencere_bas_dk) < a2.guvenlik_dk).sum()),
+        "magaza": int(len(mt)),
+        "sehirler": sehir,
+    }
+
+
+def _kiralik(sefer: pd.DataFrame, x: pd.DataFrame) -> pd.Series:
+    """`x`'in (`_seferler` satırları) seferlerinin ölçülen kiralık bayrağı (filo sırası ölçümdendir)."""
+    k = sefer.set_index(["tarih", "rota_no"]).kiralik
+    return pd.Series(k.reindex(pd.MultiIndex.from_arrays([x.index.get_level_values("tarih"), x.rota_no])).to_numpy(),
+                     index=x.index)

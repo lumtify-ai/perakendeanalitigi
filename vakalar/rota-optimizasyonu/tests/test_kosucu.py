@@ -384,3 +384,144 @@ def test_sahne_elle(monkeypatch):
     assert s["parsiyel_tarife"] == [[0.0, 800.0, 1000.0], [800.0, None, 3000.0]]
     assert (s["uzak_parsiyel_tl"], s["uzak_parsiyel_tl_pazartesi"], s["uzak_parsiyel_teslimat"],
             s["uzak_parsiyel_palet"], s["parsiyel_tl"], s["sinir_dk"]) == (400.0, 200.0, 2, 5.0, 450.0, 540.0)
+
+
+# ---------------------------------------------------------------------------
+# Görev 11 (R42): yazı 2 (maliyet) ve yazı 3 (K2) olguları
+# ---------------------------------------------------------------------------
+
+
+def test_maliyet_oyuncakta(oyuncak, tmp_path):
+    """Yazı 2: tarife ve kendi filo yayımlanan tablolardan; sürücü saati kalemleri ölçülen süreye toplanır;
+    Lumoda'nın kuralı (mağaza sırası, ilk durağa 06:00 varış) bütün seferlerinde tutar; planlanan çizelgede
+    geç teslimat, çarpanlar 1 ile kurulan ölçümle aynı; pencere sayıları `magaza_teslim`'den."""
+    from perakende_veri.lojistik import rota as _rota
+    from perakende_veri.lojistik import sabitler as ls
+    from rota_opt import hikaye
+    man = GUNLER["manset"]
+    k = _k(oyuncak, tmp_path)
+    d = hikaye.maliyet(k, man)
+    a = oyuncak.tablolar["arac_tipi"].set_index("arac_tipi")
+    filo = oyuncak.tablolar["filo"]
+    assert list(d["tarife"]) == list(a.sort_values("palet").index)
+    for tip, x in d["tarife"].items():
+        assert (x["palet"], x["sefer_tl"], x["km_tl"], x["surucu_saat_tl"]) == (
+            a.palet[tip], a.sefer_tl[tip], a.km_tl[tip], a.surucu_saat_tl[tip])
+        assert x["oz_arac"] == int(((filo.arac_tipi == tip) & (filo.sahiplik == "oz")).sum())
+    assert d["kiralik_prim"] == ls.KIRALIK_PRIM and d["parsiyel_esik_km"] == ls.PARSIYEL_ESIK_KM
+    o = k.lumoda_olcumu(man, 0)
+    sure = d["sure_saat"]
+    assert sure["toplam"] == pytest.approx(o.sefer.sure_dk.sum() / 60)
+    assert sum(sure[x] for x in ("surus", "mola", "dinlenme", "bekleme", "bosaltma")) == pytest.approx(sure["toplam"])
+    assert d["dinlenmeli_sefer"] == int((o.sefer.dinlenme_dk > 0).sum()) and d["sefer"] == len(o.sefer) > 0
+    kural = d["kural"]
+    assert kural["sira_artan"] == kural["ilk_varis_kural"] == d["sefer"]
+    plan = _rota.rota_olc_cekirdek(kollar.k0_lumoda(girdi.kol_girdisi(oyuncak, man)), oyuncak.tablolar, None)
+    gec = plan.durak[plan.durak.pencere_ihlali | plan.durak.gun_kaymasi]
+    assert (kural["plan_gec_teslimat"], kural["plan_gec_sefer"]) == (
+        gec.teslimat_id.nunique(), len(gec.drop_duplicates(["tarih", "rota_no"])))
+    mt = oyuncak.tablolar["magaza_teslim"]
+    uzun = mt.pencere_bit_dk - mt.pencere_bas_dk
+    assert d["pencere"] == {"magaza": len(mt), "acilis_dk": [float(mt.pencere_bas_dk.min()), float(mt.pencere_bas_dk.max())],
+                            "kapanis_dk": [float(mt.pencere_bit_dk.min()), float(mt.pencere_bit_dk.max())],
+                            "uzunluk_dk": [float(uzun.min()), float(uzun.median()), float(uzun.max())]}
+
+
+def test_maliyet_kurali_bozulunca_sayar(oyuncak, tmp_path, monkeypatch):
+    """Kural sayıları ölçüdür, sabit değil: bir seferin durakları ters çevrilince ve kalkışı bir saat öne
+    alınınca `sira_artan` ve `ilk_varis_kural` birer düşer."""
+    from rota_opt import hikaye
+    man = GUNLER["manset"]
+    asil = kollar.k0_lumoda
+
+    def bozuk(g):
+        p = asil(g).copy()
+        r = p[p.arac_tipi != sabitler.PARSIYEL].groupby(["tarih", "rota_no"]).size()
+        t, no = r[r >= 2].index[0]
+        m = (p.tarih == t) & (p.rota_no == no)
+        n = int(m.sum())
+        cik = p.loc[m, "cikis_dk"].dropna().iloc[0] - 60
+        p.loc[m, "sira"] = list(range(n, 0, -1))
+        p.loc[m, "cikis_dk"] = [cik if s == 1 else float("nan") for s in range(n, 0, -1)]
+        return p.sort_values(["tarih", "rota_no", "sira"]).reset_index(drop=True)
+
+    d0 = hikaye.maliyet(_k(oyuncak, tmp_path), man)
+    monkeypatch.setattr(kollar, "k0_lumoda", bozuk)
+    d1 = hikaye.maliyet(_k(oyuncak, tmp_path), man)
+    assert d1["kural"]["sira_artan"] == d0["kural"]["sira_artan"] - 1
+    assert d1["kural"]["ilk_varis_kural"] == d0["kural"]["ilk_varis_kural"] - 1
+
+
+def test_pencere_k2_oyuncakta(oyuncak, tmp_path, monkeypatch):
+    """Yazı 3: K2'nin seferleri Lumoda'nınkilerle (gün, mağaza kümesi) eşlenir; aynı tip ve kiralık, sırası
+    değişen ve kalkışı kayan sefer sayıları; yol 0 süreleri ölçümle aynı; tutturulan pay kovaları her seferi
+    bir kez sayar; sınırdaki şehirlerin geçi (bütün şehirler sınıra yakın sayılınca) toplam geçe eşit."""
+    from rota_opt import hikaye
+    man = GUNLER["manset"]
+    monkeypatch.setattr(sabitler, "SAHNE_YAKIN_DK", 10_000)
+    k = _k(oyuncak, tmp_path)
+    ayarlar = _ayarlar()
+    for ad in ("K0", "K2"):
+        k.plan(kollar.KOLLAR[ad], ayarlar[ad], man)
+    d = hikaye.pencere(k, man, ayarlar)
+    p0 = k.plan(kollar.KOLLAR["K0"], ayarlar["K0"], man, kur=False)
+    p2 = k.plan(kollar.KOLLAR["K2"], ayarlar["K2"], man, kur=False)
+
+    def seferler(p):
+        r = p[p.arac_tipi != sabitler.PARSIYEL].sort_values(["tarih", "rota_no", "sira"])
+        return {(t, tuple(sorted(x.teslimat_id))): (x.arac_tipi.iloc[0], tuple(x.teslimat_id), x.cikis_dk.iloc[0])
+                for (t, _), x in r.groupby(["tarih", "rota_no"])}
+
+    s0, s2 = seferler(p0), seferler(p2)
+    ortak = set(s0) & set(s2)
+    assert d["sefer"] == len(s2) and d["ayni_kume"] == len(ortak)
+    assert d["ayni_tip"] == sum(s0[x][0] == s2[x][0] for x in ortak)
+    assert d["cok_durakli"] == sum(len(s0[x][1]) >= 2 for x in ortak)
+    assert d["sira_degisen"] == sum(s0[x][1] != s2[x][1] for x in ortak)
+    assert d["kalkis_gec"] == sum(s2[x][2] > s0[x][2] + sabitler.EPS for x in ortak)
+    assert d["kalkis_erken"] == sum(s2[x][2] < s0[x][2] - sabitler.EPS for x in ortak)
+    assert d["kalkis_gec"] + d["kalkis_erken"] + d["kalkis_ayni"] == d["ayni_kume"]
+    l0 = k.lumoda_olcumu(man, 0)
+    o2 = olcu.olc_gec(p2, oyuncak, 0, l0)
+    for kol, o in (("lumoda", l0), ("k2", o2)):
+        assert d["sure_saat"][kol]["toplam"] == pytest.approx(o.sefer.sure_dk.sum() / 60)
+        assert d["sure_saat"][kol]["bekleme"] == pytest.approx(o.sefer.bekleme_dk.sum() / 60)
+        assert d["sure_saat"][kol]["dinlenme"] == pytest.approx(o.sefer.dinlenme_dk.sum() / 60)
+    assert d["guvenlik_dk"] == ayarlar["K2"].guvenlik_dk
+    assert sum(d["pay_kovasi"].values()) == d["sefer"]
+    assert set(d["pay_kovasi"]) <= {str(x) for x in sabitler.IZGARA_GUVENLIK_DK if x <= ayarlar["K2"].guvenlik_dk} | {"yok"}
+    uzun = oyuncak.tablolar["magaza_teslim"].pencere_bit_dk - oyuncak.tablolar["magaza_teslim"].pencere_bas_dk
+    assert d["pencere_paydan_kisa"] == int((uzun < ayarlar["K2"].guvenlik_dk).sum())
+    sehir = d["sehirler"]
+    for y in sabitler.YOLLAR:
+        ly = k.lumoda_olcumu(man, y)
+        assert sum(x["lumoda_gec"][str(y)] for x in sehir.values()) == olcu.gec_sayisi(ly, ly)
+        assert sum(x["k2_gec"][str(y)] for x in sehir.values()) == olcu.gec_sayisi(olcu.olc_gec(p2, oyuncak, y, ly), ly)
+    assert d["ayni_kiralik"] == d["ayni_kume"]  # K2 Lumoda'nın seferlerini ve sırasını korur (oyuncakta da)
+    rotali = set(_sehir(oyuncak, p0[p0.arac_tipi != sabitler.PARSIYEL].teslimat_id))
+    for c, x in sehir.items():
+        if c in rotali:
+            assert x["lumoda_kalkis_saat_sefer"] >= 1 and 0 <= x["lumoda_kalkis_saat"] < 24
+            assert x["k2_kalkis_saat_sefer"] >= 1 and 0 <= x["k2_kalkis_saat"] < 24
+        else:  # yalnız parsiyel giden şehir (oyuncakta Erzurum): seferi yok
+            assert (x["lumoda_kalkis_saat"], x["lumoda_kalkis_saat_sefer"]) == (None, 0)
+
+
+def _sehir(v, teslimat_id):
+    sehir = v.tablolar["dugum"].set_index("dugum_id").sehir
+    return teslimat_id.map(v.tablolar["teslimat"].set_index("teslimat_id").hedef).map(sehir)
+
+
+def test_seferler_bolunmus_teslimat():
+    """Bölünmüş teslimat (aynı teslimatı taşıyan iki araç) aynı (gün, mağaza kümesi)'ni iki kez verir:
+    eşleme kayıp ve yanlış eşleşme olmadan sırayla numaralar (`rota_no` sırası)."""
+    from rota_opt import hikaye
+    d = pd.Timestamp("2024-01-01")
+    p = pd.DataFrame({"tarih": [d] * 4, "rota_no": [0, 1, 2, 2], "arac_tipi": ["tir", "kamyon", "kamyon", "kamyon"],
+                      "cikis_dk": [1500.0, 1600.0, 1700.0, float("nan")], "sira": [1, 1, 1, 2],
+                      "teslimat_id": ["T1", "T1", "T2", "T3"]})
+    x = hikaye._seferler(p)
+    assert x.index.is_unique and len(x) == 3
+    t1 = x[x.index.get_level_values("kume") == ("T1",)]
+    assert list(t1.index.get_level_values("n")) == [0, 1]
+    assert list(t1.tip) == ["tir", "kamyon"] and list(t1.cikis) == [1500.0, 1600.0]

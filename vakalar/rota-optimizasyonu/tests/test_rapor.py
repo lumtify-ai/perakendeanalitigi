@@ -30,7 +30,7 @@ def _manset_kolu(metin: str) -> str:
 def test_sahte_kosu_tam_rapor(tmp_path, capsys):
     kod, out, err = _kos(tmp_path, capsys, sahte_kosu.kosu())
     assert kod == 0, err
-    for b in ("KEŞİF", "LUMODA", "PARAMETRELER", "KALİBRASYON", "ANA TABLO", "YOLLAR", "MANŞET", "YILLAR", "KALEMLER", "K1",
+    for b in ("KEŞİF", "LUMODA", "MALİYET", "PARAMETRELER", "KALİBRASYON", "ANA TABLO", "YOLLAR", "MANŞET", "YILLAR", "KALEMLER", "K1", "K2",
               "BAĞLAYICI BOYUT", "EĞRİ", "OPTİMUMA UZAKLIK", "SAHNE", "DEMO", "157 GÜN", "SINIRLAR", "KORUNUM"):
         assert f"=== {b} ===" in out
     uz = _bolum(out, "OPTİMUMA UZAKLIK")
@@ -202,3 +202,58 @@ def test_sahne_r42_olgulari(tmp_path, capsys):
     for parca in ("300", "90", "30", "kamyon 290, tır 10", "09:00 (300)", "çarşamba (400)", "05:45–06:15",
                   "09:30–10:00"):
         assert parca in satir, parca
+
+
+def test_maliyet_bolumu(tmp_path, capsys):
+    """Yazı 2 (R42): tarife ve kendi filo, kiralık primi, Lumoda'nın kalemleri (yol 0 payıyla, yol medyanı ve
+    pazartesi başına), yollar arasında değişen tek kalem, sürücü saatinin kalemleri, kuralın ölçülen hâli ve
+    pencereler."""
+    k = sahte_kosu.kosu()
+    for o in k["manset"]["K0"].values():  # yayımlanan dünyadaki gibi: yalnız sürücü saati yoldan yola değişir
+        o.update(tl_sefer_bedeli=1_516_535.0, tl_km=26_583_689.0, tl_parsiyel=29_214_200.0)
+    kod, out, err = _kos(tmp_path, capsys, k)
+    assert kod == 0, err
+    b = _bolum(out, "MALİYET")
+    tarife = next(x for x in b.splitlines() if x.strip().startswith("kamyon "))
+    for parca in ("18", "700", "17,0", "300", "12"):
+        assert f" {parca} " in f"{tarife} ", parca
+    lum = k["manset"]["K0"]["0"]
+    for parca in ("kiralık araçta sefer bedeli × 1,35",
+                  "sürücü saati: kalkıştan depoya dönüşe; yayımlanan veride (yol 0) 76.820 saat: sürüş 35.952 (%46,8), "
+                  "mola 2.721 (%3,5), dinlenme 29.865 (%38,9), bekleme 3.284 (%4,3), boşaltma 4.998 (%6,5); "
+                  "dinlenmeli sefer 1.611 / 2.625",
+                  "mağaza numarası sırasıyla 2.625 / 2.625 sefer",
+                  "ilk durağa planlanan varış hedef günün 06:00'ı (kalkış aşağı yuvarlanır, en çok 1 dk erken) 2.625 / 2.625",
+                  "planlanan çizelgede (bütün çarpanlar 1) penceresini kaçıran teslimat 240 (195 sefer)",
+                  "parsiyel eşiği 830 km",
+                  "84 mağaza; açılış 05:30–09:00; kapanış 09:15–18:30; uzunluk en kısa 210 dk, medyan 255 dk, en uzun 600 dk",
+                  "yollar arasında (Lumoda): sefer bedeli, km ve parsiyel her yolda aynı; değişen: sürücü saati",
+                  "geç 610–655"):
+        assert parca in b, parca
+    satir = next(x for x in b.splitlines() if x.strip().startswith("km "))
+    assert rapor.mtl(lum["tl_km"]) in satir and rapor.yd(lum["tl_km"] / lum["tl"] * 100, 1) in satir
+    toplam = next(x for x in b.splitlines() if x.strip().startswith("toplam "))
+    assert rapor.s(lum["tl"] / 105, 0) in toplam
+
+
+def test_k2_bolumu(tmp_path, capsys):
+    """Yazı 3 (R42, R41'in düzeltmesi): K2'nin seferleri Lumoda'nınkiler (araç, kiralık, mağaza), sırası değişen
+    ve kalkışı kayan seferler, süre kalemleri, tutturulan güvenlik payı ve sınırdaki şehirlerin geçi (yol medyanı,
+    yol 0), en sık kalkış saatleri."""
+    kod, out, err = _kos(tmp_path, capsys, sahte_kosu.kosu())
+    assert kod == 0, err
+    b = _bolum(out, "K2")
+    for parca in ("aynı araç tipi 2.625, aynı kiralık bayrağı 2.625, aynı teslimat kümesi (aynı mağazalar) 2.625 / 2.625 sefer",
+                  "durak sırası değişen 939 / 1.644 (2+ duraklı)",
+                  "kalkış Lumoda'dan geç 2.255, erken 370, aynı 0 sefer; kalkış farkının medyanı +60 dk",
+                  "sürücü saati 76.820 → 71.619 saat (−5.201); mağaza önünde bekleme 3.284 → 571 saat (−2.713); "
+                  "dinlenme 29.865 → 28.248 saat (−1.617)",
+                  "güvenlik payı 60 dk (kalibrasyondan)",
+                  "60 dk: 2.000 sefer; 30 dk: 600 sefer; hiçbir payda tutmayan (planda geç durağı olan): 25 sefer",
+                  "penceresi güvenlik payından kısa mağaza 47 / 84"):
+        assert parca in b, parca
+    antalya = next(x for x in b.splitlines() if x.strip().startswith("Antalya"))
+    for parca in (" 122 ", " 134 ", " 120 ", " 130 ", " +12 ", "09:00 (121)", "09:00 (119)"):
+        assert parca in f"{antalya} ", parca
+    konya = next(x for x in b.splitlines() if x.strip().startswith("Konya"))
+    assert " −12 " in f"{konya} " and "—" in konya

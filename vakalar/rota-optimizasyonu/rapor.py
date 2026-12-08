@@ -13,8 +13,8 @@ Girdi yalnız `cikti/kosu.json`'dur (`kosucu.blok_olc`); bu dosya veriyi okumaz,
 tampona yazılır; `kosu.json` yoksa, anahtarları (kol kodu, ölçüm kodu, koşucu kodu, katmanın meta.json'u)
 bugünkülerden farklıysa ya da korunum düşerse stdout'a tek satır gitmez, mesaj stderr'e, çıkış 1.
 
-Bölümler (bu sırayla): KEŞİF, LUMODA, PARAMETRELER, KALİBRASYON, ANA TABLO, YOLLAR, MANŞET, KALEMLER, K1,
-BAĞLAYICI BOYUT, EĞRİ, OPTİMUMA UZAKLIK, SAHNE, DEMO, 157 GÜN, SINIRLAR, KORUNUM.
+Bölümler (bu sırayla): KEŞİF, LUMODA, MALİYET, PARAMETRELER, KALİBRASYON, ANA TABLO, YOLLAR, MANŞET, YILLAR,
+KALEMLER, K1, K2, BAĞLAYICI BOYUT, EĞRİ, OPTİMUMA UZAKLIK, SAHNE, DEMO, 157 GÜN, SINIRLAR, KORUNUM.
 
 Tanımlar (Global Constraints, spec §4.2):
 - **Geç sayısı**: rotalı teslimatlarda (bir payı) `pencere_ihlali ∨ gun_kaymasi` olanlar ∪ Lumoda'nın
@@ -285,6 +285,55 @@ def lumoda(v: Veri) -> None:
     print("  manşet yolları (geç):", ", ".join(f"yol {y} {s(int(o['gec']))}" for y, o in v.lum.items()))
 
 
+def maliyet(v: Veri) -> None:
+    """Yazı 2 (R42): tarife, Lumoda'nın kalemleri, sürücü saatinin kalemleri, kuralın ölçülen hâli, pencereler."""
+    baslik("MALİYET")
+    m = v.k["maliyet"]
+    print("  tarife (yayımlanan arac_tipi; kendi araç: filo, sahiplik öz):")
+    tablo(["tip", "palet", "sefer bedeli TL", "km TL", "sürücü saati TL", "kendi araç"],
+          [[ARAC.get(t, t), s(x["palet"], 0), s(x["sefer_tl"], 0), s(x["km_tl"], 1), s(x["surucu_saat_tl"], 0),
+            s(int(x["oz_arac"]))] for t, x in m["tarife"].items()])
+    print(f"  kiralık araçta sefer bedeli × {s(m['kiralik_prim'], 2)} (kiralık primi); seferin TL'si = sefer bedeli + "
+          "km × km TL + süre (saat) × sürücü saati TL; parsiyel palet başına, km dilimine göre (tarife SAHNE'de)")
+    lum, o0 = v.lum, v.lum[0]
+    print(f"  Lumoda'nın kalemleri (manşet, {v.gun['manset']} pazartesi); pay yol 0'ın toplamına göre:")
+    satir = []
+    for alan, etiket in (("tl_sefer_bedeli", "sefer bedeli (kiralık primi dahil)"), ("tl_kiralik_primi", "kiralık primi"),
+                         ("tl_km", "km"), ("tl_surucu", "sürücü saati"), ("tl_rota", "rotalı"),
+                         ("tl_parsiyel", "parsiyel"), ("tl", "toplam")):
+        satir.append([etiket, mtl(o0[alan]), yd(o0[alan] / o0["tl"] * 100, 1), mtl(med(lum, alan)),
+                      s(o0[alan] / v.gun["manset"], 0)])
+    tablo(["kalem", "yol 0 (M TL)", "yol 0 payı", "yol medyanı (M TL)", "pazartesi başına TL (yol 0)"], satir)
+    ayni, degisen = [], []
+    for alan, etiket in (("tl_sefer_bedeli", "sefer bedeli"), ("tl_km", "km"), ("tl_parsiyel", "parsiyel"),
+                         ("tl_surucu", "sürücü saati"), ("tl", "toplam")):
+        x = [o[alan] for o in lum.values()]
+        if max(x) - min(x) <= _TOL * max(1.0, abs(max(x))):
+            ayni.append(etiket)
+        else:
+            degisen.append(f"{etiket} {s(min(x) / 1e6, 2)}–{s(max(x) / 1e6, 2)} M TL")
+    g = [int(o["gec"]) for o in lum.values()]
+    print(f"  yollar arasında (Lumoda): {(', '.join(ayni[:-1]) + ' ve ' + ayni[-1]) if len(ayni) > 1 else (ayni[0] if ayni else '—')} "
+          f"her yolda aynı; değişen: {'; '.join(degisen) if degisen else '—'}; geç {s(min(g))}–{s(max(g))}")
+    su = m["sure_saat"]
+    kalem = ", ".join(f"{ad} {s(su[k], 0)} ({yd(su[k] / su['toplam'] * 100, 1)})" for k, ad in
+                      (("surus", "sürüş"), ("mola", "mola"), ("dinlenme", "dinlenme"), ("bekleme", "bekleme"),
+                       ("bosaltma", "boşaltma")))
+    print(f"  sürücü saati: kalkıştan depoya dönüşe; yayımlanan veride (yol 0) {s(su['toplam'], 0)} saat: {kalem}; "
+          f"dinlenmeli sefer {s(int(m['dinlenmeli_sefer']))} / {s(int(m['sefer']))}")
+    k = m["kural"]
+    print(f"  Lumoda'nın kuralı, manşet planında ölçülen: şehir başına sefer (SAHNE: birden çok şehre uğrayan sefer); "
+          f"duraklar mağaza numarası sırasıyla {s(int(k['sira_artan']))} / {s(int(k['sefer']))} sefer; ilk durağa planlanan "
+          f"varış hedef günün {saat(k['ilk_varis_dk'])}'ı (kalkış aşağı yuvarlanır, en çok 1 dk erken) "
+          f"{s(int(k['ilk_varis_kural']))} / {s(int(k['sefer']))}; teslim penceresine bakılmaz: planlanan çizelgede "
+          f"(bütün çarpanlar 1) penceresini kaçıran teslimat {s(int(k['plan_gec_teslimat']))} "
+          f"({s(int(k['plan_gec_sefer']))} sefer); parsiyel eşiği {s(m['parsiyel_esik_km'], 0)} km")
+    pc = m["pencere"]
+    print(f"  pencereler (magaza_teslim): {s(int(pc['magaza']))} mağaza; açılış {saat(pc['acilis_dk'][0])}–"
+          f"{saat(pc['acilis_dk'][1])}; kapanış {saat(pc['kapanis_dk'][0])}–{saat(pc['kapanis_dk'][1])}; uzunluk en kısa "
+          f"{s(pc['uzunluk_dk'][0], 0)} dk, medyan {s(pc['uzunluk_dk'][1], 0)} dk, en uzun {s(pc['uzunluk_dk'][2], 0)} dk")
+
+
 PARAMETRE_ACIKLAMA = {
     "IZGARA_GUVENLIK_DK": "güvenlik payı ızgarası (dk; kalibrasyon ve eğri)",
     "IZGARA_SURUS_PAYI": "sürüş payı ızgarası (R30: tek değer)",
@@ -476,6 +525,8 @@ def k1(v: Veri) -> None:
     print(f"  Lumoda'nın seferleri aynı, yalnız sefer içi sıra: sefer başına durak {s(med(lum, 'durak_satiri') / med(lum, 'rota'), 2)}; "
           f"sırası değişebilen (2+ duraklı) sefer {s(med(lum, 'rota_2_durak'), 0)} / {s(med(lum, 'rota'), 0)} "
           f"({yd(med(lum, 'rota_2_durak') / med(lum, 'rota') * 100, 1)}); 3+ duraklı {s(med(lum, 'rota_3_durak'), 0)}")
+    print(f"  K1'in sırası seferin gidiş-dönüş km'sini en aza indirir: en çok {sb.TAM_SAYIM_ESIGI} duraklı seferde bütün "
+          "sıralar sayılır, daha büyüğünde 2-opt; kalkış yeni ilk durağa Lumoda'nın kuralıyla")
     print(f"  km farkı (yol medyanı): {isaretli(fark_medyani(o, lum, 'km'), 0)} km ({yd(fark_yuzdesi(o, lum, 'km'), 2)}); "
           f"TL farkı {mtl_fark(fark_medyani(o, lum))} ({yd(fark_yuzdesi(o, lum), 2)})")
     print(f"  pazartesi başına: {isaretli(fark_medyani(o, lum) / v.gun['manset'], 0)} TL, "
@@ -483,6 +534,50 @@ def k1(v: Veri) -> None:
     kos = kosul(o, lum)
     print(f"  geç, yol medyanı: K1 {s(med(o, 'gec'), 0)}, Lumoda {s(med(lum, 'gec'), 0)}; koşul {kos.tutan_yol}/5 yolda "
           + ("tuttu" if kos.gecti else "tuttu; aşan: " + ", ".join(f"yol {y} +{a}" for y, a in kos.asim.items())))
+
+
+def k2(v: Veri) -> None:
+    """Yazı 3 (R42; R41'in düzeltmesi): K2'nin seferleri Lumoda'nınkilerle, süre, tutturulan pay, sınırdaki şehirler."""
+    baslik("K2")
+    d = v.k["k2"]
+    print(f"  K2: her seferde kalkış ve durak sırası; kalkış, planlanan çizelgede her durağın teslimi pencere kapanışından "
+          f"en az güvenlik payı önce olan en geç saattir ({sb.KALKIS_ADIM_DK} dk adımla geçten erkene taranır); payı "
+          "bozan durak bir öne alınır")
+    print(f"  manşet planı, Lumoda'nın seferleriyle (gün, teslimat kümesi) eşlenir: aynı araç tipi {s(int(d['ayni_tip']))}, "
+          f"aynı kiralık bayrağı {s(int(d['ayni_kiralik']))}, aynı teslimat kümesi (aynı mağazalar) {s(int(d['ayni_kume']))} / "
+          f"{s(int(d['sefer']))} sefer (Lumoda {s(int(d['lumoda_sefer']))})")
+    print(f"  durak sırası değişen {s(int(d['sira_degisen']))} / {s(int(d['cok_durakli']))} (2+ duraklı)")
+    f = d["kalkis_fark_medyan_dk"]
+    print(f"  kalkış Lumoda'dan geç {s(int(d['kalkis_gec']))}, erken {s(int(d['kalkis_erken']))}, aynı "
+          f"{s(int(d['kalkis_ayni']))} sefer; kalkış farkının medyanı {isaretli(f, 0)} dk ({isaretli(f / 60, 1)} saat)")
+    L, K = d["sure_saat"]["lumoda"], d["sure_saat"]["k2"]
+    # fark basılan (yuvarlanmış) değerlerin farkıdır: okur iki sayıyı çıkarınca aynısını bulur
+    parca = [f"{ad} {s(L[a], 0)} → {s(K[a], 0)} saat ({isaretli(yuv(K[a]) - yuv(L[a]), 0)})" for a, ad in
+             (("toplam", "sürücü saati"), ("bekleme", "mağaza önünde bekleme"), ("dinlenme", "dinlenme"))]
+    print(f"  süre, yayımlanan veride (yol 0): {'; '.join(parca)}")
+    kova = d["pay_kovasi"]
+    sira = sorted((k for k in kova if k != "yok"), key=int, reverse=True)
+    metin = "; ".join(f"{k} dk: {s(int(kova[k]))} sefer" for k in sira)
+    if "yok" in kova:
+        metin += f"; hiçbir payda tutmayan (planda geç durağı olan): {s(int(kova['yok']))} sefer"
+    print(f"  güvenlik payı {d['guvenlik_dk']} dk (kalibrasyondan); planlanan çizelgede seferin bütün duraklarında "
+          f"tutturduğu en büyük ızgara payı: {metin}")
+    print(f"  penceresi güvenlik payından kısa mağaza {s(int(d['pencere_paydan_kisa']))} / {s(int(d['magaza']))}")
+    print("  sınırdaki şehirler (SAHNE (a)): geç, yol medyanı ve yol 0; fark yol başına eşleşik farkların medyanı; "
+          "en sık kalkış saati (sefer; ilk durağın şehrine göre)")
+
+    def kalkis(x, ad):
+        h = x[f"{ad}_kalkis_saat"]
+        return "—" if h is None else f"{int(h):02d}:00 ({s(int(x[f'{ad}_kalkis_saat_sefer']))})"
+
+    satir = []
+    for c, x in d["sehirler"].items():
+        lg, kg = x["lumoda_gec"], x["k2_gec"]
+        fark = statistics.median(kg[y] - lg[y] for y in lg)
+        satir.append([c, s(statistics.median(lg.values()), 0), s(statistics.median(kg.values()), 0), isaretli(fark, 0),
+                      s(int(lg["0"])), s(int(kg["0"])), kalkis(x, "lumoda"), kalkis(x, "k2")])
+    tablo(["şehir", "Lumoda geç", "K2 geç", "fark", "Lumoda geç (yol 0)", "K2 geç (yol 0)", "Lumoda en sık kalkış",
+           "K2 en sık kalkış"], satir)
 
 
 def baglayici(v: Veri) -> None:
@@ -738,7 +833,8 @@ def korunum_bolumu(v: Veri) -> None:
           "kol kodu, ölçüm kodu, koşucu kodu, kalibrasyon kodu ve katman meta.json'u bugünküyle aynı")
 
 
-BOLUMLER = (kesif, lumoda, parametreler, kalibrasyon, ana_tablo, yollar_bolumu, manset, yillar, kalemler, k1, baglayici,
+BOLUMLER = (kesif, lumoda, maliyet, parametreler, kalibrasyon, ana_tablo, yollar_bolumu, manset, yillar, kalemler, k1, k2,
+            baglayici,
             egri, uzaklik, sahne, demo, tum157, sinirlar, korunum_bolumu)
 
 

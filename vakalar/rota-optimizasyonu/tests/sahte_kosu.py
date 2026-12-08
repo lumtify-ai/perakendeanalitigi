@@ -81,6 +81,37 @@ def demo() -> dict:
             "medyan_tl": 723_934.93, "konum": copy.deepcopy(KONUM), "kollar": kollar}
 
 
+# Yazı 2 (hikaye.maliyet) ve yazı 3 (hikaye.pencere) olguları
+MALIYET = {
+    "tarife": {"kamyonet": {"palet": 4.0, "sefer_tl": 300.0, "km_tl": 8.5, "surucu_saat_tl": 240.0, "oz_arac": 8},
+               "kamyon": {"palet": 18.0, "sefer_tl": 700.0, "km_tl": 17.0, "surucu_saat_tl": 300.0, "oz_arac": 12},
+               "tir": {"palet": 33.0, "sefer_tl": 1200.0, "km_tl": 25.0, "surucu_saat_tl": 330.0, "oz_arac": 4}},
+    "kiralik_prim": 1.35, "parsiyel_esik_km": 830.0, "sefer": 2_625,
+    "sure_saat": {"surus": 35_952.4, "mola": 2_721.2, "dinlenme": 29_865.0, "bekleme": 3_283.8, "bosaltma": 4_997.9,
+                  "toplam": 76_820.3},
+    "dinlenmeli_sefer": 1_611,
+    "kural": {"sefer": 2_625, "sira_artan": 2_625, "ilk_varis_dk": 360.0, "ilk_varis_kural": 2_625,
+              "plan_gec_teslimat": 240, "plan_gec_sefer": 195},
+    "pencere": {"magaza": 84, "acilis_dk": [330.0, 540.0], "kapanis_dk": [555.0, 1110.0],
+                "uzunluk_dk": [210.0, 255.0, 600.0]},
+}
+K2 = {
+    "sefer": 2_625, "lumoda_sefer": 2_625, "ayni_kume": 2_625, "ayni_tip": 2_625, "ayni_kiralik": 2_625,
+    "cok_durakli": 1_644, "sira_degisen": 939, "kalkis_gec": 2_255, "kalkis_erken": 370, "kalkis_ayni": 0,
+    "kalkis_fark_medyan_dk": 60.18,
+    "sure_saat": {"lumoda": dict(MALIYET["sure_saat"]),
+                  "k2": {"surus": 35_027.0, "mola": 2_773.0, "dinlenme": 28_248.0, "bekleme": 571.4, "bosaltma": 5_000.0,
+                         "toplam": 71_618.8}},
+    "guvenlik_dk": 60, "pay_kovasi": {"60": 2_000, "30": 600, "yok": 25}, "pencere_paydan_kisa": 47, "magaza": 84,
+    "sehirler": {"Antalya": {"lumoda_gec": {str(y): 120 + y for y in YOLLAR}, "k2_gec": {str(y): 130 + 2 * y for y in YOLLAR},
+                             "lumoda_kalkis_saat": 9, "lumoda_kalkis_saat_sefer": 121, "k2_kalkis_saat": 9,
+                             "k2_kalkis_saat_sefer": 119},
+                 "Konya": {"lumoda_gec": {str(y): 30 for y in YOLLAR}, "k2_gec": {str(y): 18 for y in YOLLAR},
+                           "lumoda_kalkis_saat": 21, "lumoda_kalkis_saat_sefer": 278, "k2_kalkis_saat": None,
+                           "k2_kalkis_saat_sefer": 0}},
+}
+
+
 def kosu(**degisiklik) -> dict:
     gunler = {"kal": [f"2023{i:04d}" for i in range(GUN_KAL)], "manset": [f"2024{i:04d}" for i in range(GUN_MANSET)],
               "tum": [f"x{i}" for i in range(GUN_KAL + GUN_MANSET)]}
@@ -126,6 +157,8 @@ def kosu(**degisiklik) -> dict:
                   "gun_sayisi": GUN_MANSET, "uzak_sehir": "Erzurum", "uzak_parsiyel_tl": 3_150_000.0,
                   "uzak_parsiyel_tl_pazartesi": 30_000.0, "uzak_parsiyel_teslimat": 315,
                   "uzak_parsiyel_palet": 900.0, "parsiyel_tl": 26_000_000.0},
+        "maliyet": MALIYET,
+        "k2": copy.deepcopy(K2),
         "demo": demo(),
         "korunum": {"k0_yol0_yayimlanan": True, "k0_gec_yayimlanan": 1180, "k0_gec_olculen": 1180},
         "plan_dosyasi": 6000,
