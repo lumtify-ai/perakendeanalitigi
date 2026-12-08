@@ -5,7 +5,199 @@ sira: 4
 ozet: >-
   Yakın şehirlerin malını aynı kamyona koymak seferleri ve kilometreyi nasıl değiştirir, geç teslimata ne yapar?
 yazar: Sabri Suyunu
-durum: hazirlaniyor
+durum: yayinda
 ---
 
-Bu yazı hazırlanıyor.
+import T from '../../../../components/T.astro'
+
+Lumoda her şehre ayrı araç gönderiyor; iki şehrin malı hiçbir zaman aynı
+kamyona binmiyor. Yakın iki şehrin malını tek kamyona koysak kaç sefer kalır,
+fatura ne kadar düşer, mağazalar malını yine penceresinde alır mı? Üçüncü
+yazıda kamyonlara dokunmadan durakların sırasını ve kalkış saatini
+değiştirmiştik. Bu yazıda kamyonların kendisini değiştiriyoruz: hangi
+mağazanın malının hangi kamyona bineceğini baştan kuruyoruz. Ölçü aynı: aynı
+pazartesiler, beş dünya, medyan ve Pars'ın koşulu.
+
+## İki gidiş yerine bir tur
+
+Levent birinci yazıdaki haritayı yeniden açıyor. Pazartesi ayrılan mal ertesi
+gün Gebze'den çıkıyor. Antalya'nın kamyonu ile Kemer'in aracı aynı yoldan
+ayrı ayrı iniyor.
+
+— Kemer'i Antalya'nın kamyonuna koysak ne kazanırız? diyor.
+
+Pars kâğıda üç mesafe yazıyor. Yayımlanan mesafelerde, mağazaların
+medyanıyla, Gebze ile Antalya arası 593 km, Gebze ile Kemer arası 634 km,
+Antalya ile Kemer arası 50 km.
+
+— Bugün bir kamyon Antalya'dan Gebze'ye dönüyor, başka bir araç Gebze'den
+Kemer'e iniyor, diyor Pars. Tek turda kamyon Antalya'dan dönmez, Kemer'e
+geçer. İki uzun yol düşer, yerine kısa bir yol gelir. Kısalan yol
+1.177 km.
+
+Bu hesaba tasarruf denir. Yöntemin adı da oradan geliyor: tasarruf yöntemi,
+literatürdeki adıyla Clarke-Wright. Hesabın kendisi tek satır:
+
+```python
+# rota_opt/birlestirme.py, tasarruflar (sadeleştirildi)
+def tasarruf(a, b):
+    # a'da biten seferle b'de başlayan seferi uç uca ekleyince kısalan yol
+    return km(DEPO, a) + km(b, DEPO) - km(a, b)
+```
+
+Formülün okunuşu basit. İki mağaza depodan ne kadar uzaksa ve birbirine ne
+kadar yakınsa, onları aynı kamyona koymak o kadar yol kazandırır. Depoya
+yakın iki mağazayı birleştirmek az kazandırır; zaten ikisine de kısa yoldan
+gidiliyor. Antalya ile Kemer tersine: depodan çok uzak, birbirine çok yakın.
+
+Yöntem her teslimatı önce kendi seferiyle başlatır: her mağazaya ayrı bir
+araç. Lumoda'nın parsiyele verdiği mal parsiyelde kalır. Bir kamyona
+sığmayan teslimat önce Lumoda'nın kuralıyla bölünür; dolu kamyonlar kendi
+başına gider, yalnız artan kısım birleşmeye girer. Sonra yöntem bütün mağaza
+çiftlerinin tasarrufunu hesaplar ve çiftleri büyükten küçüğe dizer. Listeyi
+bir kez baştan sona tarar. Bir seferin son durağı a, başka bir seferin ilk
+durağı b ise iki seferi uç uca ekler; tabii koşullar izin verirse.
+
+## Birleşmenin koşulları
+
+Tasarruf yalnız kilometreye bakar. Birleşmeye izin veren dört koşul var.
+
+**Yük sığmalı.** Kamyonun üç sınırı var: palet yeri, hacim ve ağırlık.
+Birleşen seferin yükü, mağazaların kabul ettiği araçlardan yükü taşıyabilen
+en küçüğüne sığmalı. Lumoda'nın seferlerinde olduğu gibi burada da her
+seferde önce palet yerleri biter.
+
+**Pencere bozulmamalı.** Birleşen seferin kalkışını pencere yöntemi seçer,
+güvenlik payıyla. Birleşik sefer, planda iki parçasının toplamından daha çok
+geç durak bırakmamalı. Koşul sıfır geç istemiyor, çünkü tek başına da planda
+geç kalan seferler var; istediği, birleşmenin planı daha riskli yapmaması.
+Pay bu yöntem için de önceki yılın pazartesilerinde seçildi: 60 dakika.
+
+**Sürüş sınırı aşılmamalı.** Seferin planlanan sürüşü şoförün haftalık
+sürüş sınırını geçmemeli. Günlük sınırı ikinci yazıda görmüştük:
+dokuz saat sürüşten sonra şoför yolda dinlenir, saat işlemeye devam eder.
+
+**Plan ucuzlamalı.** Birleşik seferin planlanan faturası iki seferinkinin
+toplamından düşük olmalı. Burada kilometrenin yanında şoför saati ve sefer
+bedeli de tartılır. Uzun bir tur kilometre kazandırıp şoförü bir gece daha
+yolda tutabilir; bu koşul onu yakalar.
+
+Birleştirme bitince her seferin durak sırasını ve kalkışını pencere yöntemi
+bir kez daha seçer.
+
+## Ne değişiyor
+
+Beş dünyanın medyanında, ölçtüğümüz pazartesilerde:
+
+| | Lumoda | Birleştirme |
+|---|---:|---:|
+| Sefer | 2.625 | 1.913 |
+| Sefer başına durak | 2,27 | 3,12 |
+| Birden çok şehre uğrayan sefer | yok | 605 |
+| Kiralık sefer | 523 | 78 |
+| Palet doluluğu | %61,4 | %80,3 |
+| Geç teslimat | 560 | 652 |
+
+Bir sefer artık ortalama üçten fazla mağazaya uğruyor ve yaklaşık her üç
+seferden biri birden çok şehre gidiyor. Lumoda'nın kuralının hiç yapmadığı
+şey, birleştirmenin sıradan işi oluyor.
+
+Levent'in birinci yazıdaki iki derdi birlikte hafifliyor: kamyonlar daha dolu
+gidiyor ve kiralık araç ihtiyacı neredeyse bitiyor. Bunun için kamyon almak
+gerekmedi. Kiralık araç, kendi filo o gün dolunca tutuluyor; sefer azalınca
+kendi kamyonları çoğu gün yetiyor.
+
+Fatura 6,29 milyon TL düşüyor: %7,99. Pencere yönteminin kazancından çok
+büyük. Kazancın büyüğü yolda: 2,77 milyon TL kilometreden, 3,09 milyon TL
+şoför saatinden. Daha az sefer, daha az yol, daha az şoför saati.
+
+## Geç teslimat
+
+Ama tablonun son satırı ters yöne gidiyor. Geç teslimat 560'tan 652'ye
+çıkıyor. Birleştirme beş dünyanın hiçbirinde Pars'ın koşulunu geçemiyor;
+Lumoda'yı her dünyada en az 69, en çok 108 teslimatla aşıyor.
+
+Payı seçtiğimiz yılda durum başkaydı. O pazartesilerde birleştirme koşulu
+kıl payı geçiyordu: Lumoda'dan altı teslimat az geç bırakıyordu. Aynı pay
+ölçtüğümüz pazartesilerde tutmadı. Buna son yazıda döneceğiz.
+
+— Bu kadar ucuzluğu bırakacak mıyız? diyor Levent.
+
+— Koşulu biz koyduk, diyor Pars. Ucuzlayan ama daha çok geç kalan plan
+kazanmış sayılmaz. Önce geçlerin nerede biriktiğine bakalım.
+
+Geçler nerede birikiyor? Teslimatların %37,9'u birden çok şehre uğrayan
+seferlerde. Geç teslimatların ise %57,2'si o seferlerde. Çok şehirli seferde
+kamyon ikinci şehre, birincide biriken gecikmeyi taşıyarak varır. Planda bu
+gecikme yok, çünkü plan planlanan sürelerle kurulur. Yolda trafik ya da
+uzayan bir boşaltma ilk şehirde başlar, ikinci şehirde pencereyi
+kaçırtabilir.
+
+## Antalya ve Kemer
+
+Pars'ın ilk gösterdiği çifte dönelim. Birleştirme Antalya ile Kemer'i
+ölçtüğümüz pazartesilerin yalnız 8'inde aynı kamyona koyuyor.
+
+— Tasarrufları büyüktü, diyor Levent. Neden birleşmiyorlar?
+
+Pars yükleri açıyor. Antalya'nın malı bir pazartesi medyanda 16 palet,
+Kemer'inki 3. İkisinin mağazalarına girebilen en büyük araç 18 paletlik
+kamyon. İki şehrin yükü 36 pazartesinde bir kamyona sığıyor, ama birleştirme
+o haftaların hiçbirinde ikisini aynı kamyona koymuyor. Koyduğu sekiz haftanın
+hepsinde ise Antalya'nın malı tek başına bir kamyonu aşıyor. Dolu kamyon
+Antalya'ya ayrı gidiyor, artan kısım Kemer'in malıyla aynı araca biniyor.
+
+— Sığdığı haftalarda neden koymuyor? diyor Levent.
+
+— Yöntem listeyi bir kez tarıyor, diyor Pars. Bir mağaza bir ortakla
+birleşince o seferin ucu değişir; sıradaki çift artık uç uca eklenemeyebilir.
+Hangi çiftin önce geleceğini tasarruf belirler, hangisinin tutacağını
+koşullar.
+
+Antalya'nın asıl ortağı başka. Birleştirme Antalya'yı en çok Fethiye'yle
+eşliyor: 57 seferde kamyon önce Antalya'nın mağazalarına, sonra Fethiye'ye
+uğruyor.
+Antalya'nın da Kemer'in de pencereleri en geç sabah onda kapanıyor. Fethiye'nin
+penceresi akşam altı buçuğa kadar açık.
+
+Sonuç karışık. Kemer'in geç teslimatı 40'tan 25'e iniyor. Antalya'nınki
+131'den 142'ye çıkıyor; pencere yöntemindekiyle aynı yere. Fethiye'ninki
+7'den 29'a çıkıyor. Fethiye artık Antalya'dan sonra gelen durak;
+Antalya'daki gecikme Fethiye'ye taşınıyor.
+
+Levent bir süre haritaya bakıyor.
+
+— Yani birleştirme faturayı şimdiye kadar en çok düşüren adım, ama
+Antalya'nın derdini Fethiye'ye taşıyor, diyor.
+
+— Ve koşulu geçemiyor, diyor Pars. Şimdilik elimizdeki en ucuz plan, aynı
+zamanda en çok geç kalan plan.
+
+Beşinci yazıda bu birleştirmenin üstüne iki karar daha ekliyoruz: hangi
+aracın gideceği ve uzak mağazanın malının
+<T k="parsiyel">parsiyel</T> firmayla mı, kendi kamyonuyla mı gideceği.
+
+## Sizin verinizde zor olan
+
+Tasarruf hesabı mesafeye dayanıyor. Sizin verinizde mağazalar arası mesafe
+çoğu zaman bir harita servisinden gelir; kamyonun girebildiği yolu, köprü ve
+saat yasaklarını bilmez. Depodan uzak, birbirine yakın iki mağaza kâğıtta
+büyük tasarruf verir; arada bir dağ yolu varsa yolda vermez.
+
+Mağazanın kabul ettiği en büyük araç bizim verimizde hazır bir sütun.
+Gerçekte o bilgi çoğu zaman şoförün aklındadır: hangi sokağa tır girmez,
+hangi rampaya kamyon yanaşmaz. Birleştirme bu sınırı bilmezse kâğıtta dolu,
+yolda dönemeyen kamyonlar planlar.
+
+Ucuzluk koşulu bir seferin neye mal olduğunu bilmeyi gerektirir. İkinci
+yazıdaki defterler bir araya gelmeden birleştirme kilometreyi tartar, şoför
+saatini ve geceyi yolda geçiren kamyonu tartamaz.
+
+Çok şehirli seferin yüklemesi de ayrı bir iş. Son uğranacak mağazanın malı
+kamyona ilk girer. Depo malı artık şehre göre değil sefere göre hazırlar;
+rampadaki düzen değişir.
+
+En zoru gecikmenin birikmesi. Tek şehirli seferde bir mağazadaki gecikme o
+şehirde kalır. Çok şehirli seferde sonraki şehre taşınır. Tek şehirli
+seferlerde yeten bir güvenlik payı çok şehirli seferde yetmeyebilir. Ne
+kadarının yettiğini ancak kamyonların gerçek varış saatlerinin kaydı söyler.

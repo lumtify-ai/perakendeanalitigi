@@ -5,7 +5,180 @@ sira: 5
 ozet: >-
   Hangi aracın gideceğini ve uzak mağazanın malının kendi kamyonuyla mı parsiyel firmayla mı gideceğini seçmek ne kazandırır?
 yazar: Sabri Suyunu
-durum: hazirlaniyor
+durum: yayinda
 ---
 
-Bu yazı hazırlanıyor.
+import T from '../../../../components/T.astro'
+
+Birleştirmeden sonra iki karar kaldı. Bir sefere hangi araç gidecek:
+kamyonet mi, kamyon mu, tır mı; kendi aracımız mı, kiralık mı? Depodan çok
+uzak mağazanın malını <T k="parsiyel">parsiyel</T> firmaya mı vereceğiz,
+kendi kamyonumuzla mı götüreceğiz? Parsiyel, Lumoda'nın faturasının %37,1'i;
+en büyük kalem. Bu yazı o kalemden pay almanın mümkün olup olmadığını
+soruyor. Yöntem dördüncü yazının birleştirmesini alıyor, üstüne bu iki
+kararı ekliyor. Ölçü yine aynı.
+
+## Önce ne dolar?
+
+Bir kamyonun üç sınırı var: kaç palet alabildiği, kasanın hacmi ve
+taşıyabildiği ağırlık. Yük artarken bunlardan biri önce dolar; kamyonu o
+sınır durdurur. Ona bağlayıcı boyut diyoruz. Hangi aracın gideceğini seçmek
+için önce bunu bilmek gerekiyor: araç büyütmek ancak bağlayan sınırı
+genişletirse işe yarar.
+
+Lumoda'nın verisinde cevap tek. Her yöntemde, her seferde önce palet yerleri
+biter. Hacim de ağırlık da hiçbir seferde bağlamıyor. Birinci yazıda Levent
+kapı kapanmadan içeri bakınca paletlerin arkasında boş yer görmüştü; o yer
+kasada hava. Kamyonu dolduran şey palet yerleri. Mal depoda kolilenip
+paletlere diziliyor; kasanın hacmi dolmadan palet yerleri bitiyor. Bu
+yüzden doluluğu konuşurken hep paleti sayıyoruz.
+
+Bu yazının yöntemiyle palet doluluğu %81,5. Lumoda'nın seferlerinde palet
+yerlerinin beşte üçü doluydu; birleştirme bunu beşte dörde çıkarmıştı, araç
+seçimi orada tutuyor.
+
+## Hangi araç?
+
+Lumoda'nın üç araç tipi var: 4 paletlik kamyonet, 18 paletlik kamyon ve 33
+paletlik tır. Büyük araç her kalemde daha pahalı. Kilometre başına kamyon
+17 TL, tır 25 TL; sefer bedeli ve şoför saati de büyüdükçe artıyor. Kendi
+filosu sınırlı. Bir günde bir tipin kendi araçları bitince o tipte araç
+kiralanıyor ve kiralık aracın sefer bedeli 1,35 katına çıkıyor.
+
+Mağaza da söz sahibi: her mağaza kabul ettiği en büyük aracı söylüyor.
+Yöntem her seferde mağazaların kabul ettiği ve yükü taşıyan her tipi
+deniyor; sırayı ve kalkışı her tip için pencere yöntemi seçiyor. Sonra gün
+başına bir hesap yapıyor: her sefer en ucuz tipiyle başlıyor, ardından bir
+seferi boşta kendi aracı olan başka bir tipe almak günün faturasını
+düşürüyorsa alıyor. Bu, bir kiralık kamyon yerine boştaki
+kendi tırımızı göndermek gibi seçenekleri tartıyor.
+
+Palet bağladığı için tip seçimi aslında palet sayısına bakmak demek. Birkaç
+paletlik bir seferi kamyonet götürür; kamyon gönderilirse kasada hava
+taşınır ve her kilometresi daha pahalıya gelir. Paletler kamyonete
+sığmıyorsa kamyon, kamyona sığmıyorsa tır.
+
+Sonuç yalın: 1.932 seferin hiçbirinde yöntem yükü taşıyan en küçük tipten
+büyük bir aracı seçmiyor. Kiralamanın farkı yalnız sefer bedelinde ve sefer
+başına bir kez ödeniyor. Büyük aracın farkı ise her kilometrede ve her
+saatte işliyor.
+
+— Demek büyük araç gönderip kasayı doldurmak işe yaramıyor, diyor Levent.
+
+— Kamyonu palet yerleri doldurur, diyor Pars. Büyük araç ancak paletler
+küçüğüne sığmıyorsa gerekir. Sığıyorsa her kilometresi fazladan para.
+
+Kiralık sefer birleştirmedeki 78'den 98'e çıkıyor. Sefer sayısı da biraz
+artıyor: uzak teslimatları taşıyan yeni seferler var. Onlara geliyoruz.
+
+## Parsiyel mi kendi kamyonu mu?
+
+Lumoda'nın kuralı 830 km'den uzak her mağazanın malını parsiyele veriyor.
+Ölçtüğümüz pazartesilerde 2.221 teslimat böyle gidiyor. Bu mağazalara kendi
+kamyonuyla gitmek uzun bir yol: Gebze'den Erzurum'a planlanan sürüş 19,9
+saat. Şoför günde dokuz saat sürebildiği için kamyon yolda iki gece
+dinlenir.
+
+Parsiyelin faturası ile kamyonun faturası ayrı mantıkla işliyor. Parsiyel
+firma palet başına ve uzaklık dilimine göre ücret alıyor. Kendi kamyonu ise
+gidiş dönüş her kilometreyi, her saati ve yolda geçen geceleri faturaya
+yazıyor.
+
+Önce en basit soru: bir uzak teslimatı tek başına, kendi kamyonuyla
+götürmek parsiyelden ucuz mu? Yöntem bunu bir kamyona sığan her uzak
+teslimat için hesaplıyor. Kendi kamyonunun planlanan faturası medyanda
+parsiyelin 3,82 katı.
+Teslimatların neredeyse hiçbirinde kendi kamyonu ucuz değil; yalnız 1
+teslimatta.
+
+Bir kural daha var. Kendi kamyonu planda bile geç kalacak bir uzak teslimat
+tek başına kendi kamyonuna binmiyor; parsiyelin saati olmadığı için onu
+kamyona alıp geç bırakmak planı riskli yapar. Bu kural veride hiçbir
+teslimatı etkilemedi.
+
+Asıl şans birleştirmede. Uzak teslimat, oraya yakın mağazalara giden bir
+kamyona eklenebilir; kamyon zaten o yoldadır. Yöntem uzak teslimatları da
+tasarruf listesine koyuyor ve dördüncü yazının koşullarıyla birleştiriyor.
+Ölçtüğümüz pazartesilerde 79 teslimat parsiyelden kendi kamyonuna geçiyor:
+Gaziantep, Malatya, Mersin ve Adana'nın malı. Bunlar 66 seferde gidiyor;
+yalnız 10 sefer sadece uzak teslimat taşıyor, gerisinde Lumoda'nın kamyonla
+gönderdiği mağazalar da var.
+
+Levent birinci yazıdaki sorusuna dönüyor.
+
+— Peki Erzurum?
+
+— Erzurum'un malı yine parsiyelde, diyor Pars. Fatura kabarık, ama
+karşılığında Erzurum'a giden bir kamyonun yolda iki gece dinlenen şoförünü
+ödemiyorsun.
+
+## Kazanç nereden?
+
+Beş dünyanın medyanında bu yöntem Lumoda'dan 6,22 milyon TL ucuz: %7,90.
+Kalem kalem ayırınca 1,85 milyon TL parsiyelden, 4,37 milyon TL kamyonla
+taşımadan geliyor. Yayımlanan veride kazancın %29,8'i parsiyelden.
+
+Ama asıl karşılaştırma dördüncü yazıyla. Birleştirme tek başına 6,29 milyon
+TL kazandırıyordu. Bu yöntemin üstüne eklediği iki karar toplamı neredeyse
+değiştirmiyor. Parsiyel faturası 1,85 milyon TL düşüyor; o malı taşıyan
+kamyonların faturası 1,92 milyon TL artıyor. Sonunda yöntem birleştirmeden
+0,07 milyon TL pahalı.
+
+Plan bunu biraz farklı görüyordu. Planlanan sürelerle bu yöntem
+birleştirmeden 0,15 milyon TL ucuzdu. Plan yolu trafiksiz kurar,
+boşaltmayı planlandığı kadar sürdürür; yol o küçük kazancı geri alıyor.
+
+Levent tabloya uzun uzun bakıyor.
+
+— Faturanın en büyük kalemi parsiyel, diyor. Ondan bir şey alamadık mı?
+
+— Aldık, diyor Pars. Ama aynı parayı kamyona geri ödedik. Parsiyel büyük,
+fiyatı adil. Firma uzak mağazaya giden malı başka şirketlerin yüküyle aynı
+araçta taşıyor; sen tek başına gidince o aracın bütün yolunu sen ödüyorsun.
+
+Bu bir yöntem hatası değil, ölçülen bir sonuç. Uzak teslimatlarda eşiği
+gevşetmek ya da birleşme koşullarını yalnız onlar için değiştirmek
+mümkündü. Bunu ölçtüğümüz pazartesilere bakarak yapmak, ölçüye göre ayar
+yapmak olurdu.
+
+## Geç teslimat
+
+Bu yöntemin güvenlik payı da önceki yılın pazartesilerinde seçildi ve
+birleştirmeninkiyle aynı çıktı. Geç teslimat 560'tan 669'a çıkıyor;
+birleştirmede 652'ydi. Yöntem beş dünyanın hiçbirinde Pars'ın koşulunu
+geçemiyor; Lumoda'yı en az 91, en çok 125 teslimatla aşıyor.
+
+Kendi kamyonuna geçen 79 teslimat da artık bu sayının içinde. Parsiyeldeyken
+saatleri yoktu, geç sayılmıyorlardı. Kamyona binince saatleri ölçülüyor;
+beş dünyanın medyanında 10'u geç kalıyor. Parsiyelin geç kalıp kalmadığını
+bilmediğimiz için bunun eskisinden kötü mü iyi mi olduğunu söyleyemiyoruz.
+
+— Yani bu yöntem de koşulu geçemiyor, diyor Levent.
+
+— Birleştirmenin geçlerini devraldı, diyor Pars. Araç seçimi ve parsiyel
+kararı geçleri de faturayı da pek değiştirmedi. Bu yazının bulgusu bu:
+birleştirmeden sonra araçta ve parsiyelde aranacak büyük bir para kalmıyor,
+en azından bu tarifeyle.
+
+Altıncı yazıda bütün yöntemleri bir araya getiriyoruz: yerel arama,
+optimuma uzaklık ve kararı kimin vereceği.
+
+## Sizin verinizde zor olan
+
+Bu yazının sonucu tarifeye bağlı. Parsiyel tarifesi pazarlıkla belirlenir;
+firmanın bölgede dönüş yükü varsa ucuzlar, yoksa pahalanır. Sizin
+tarifenizde uzak mağaza kendi kamyonunuzla ucuz çıkabilir. Kararı bir kez
+verip bırakmak yerine tarife her değiştiğinde yeniden tartmak gerekir.
+
+Bağlayıcı boyutu bilmek için yükün palet, hacim ve ağırlık kaydı gerekir.
+Çoğu zincirde bunlardan yalnız biri güvenilirdir. Üst üste konamayan
+palet, soğuk zincir ya da askılı ürün kamyonun gerçek kapasitesini kâğıttaki
+sayının altına çeker.
+
+Kiralık aracın bedeli de tek bir çarpan değildir. Kiralama çoğu zaman günlük
+ya da haftalıktır; en az kiralama süresi, boş dönüş ve bekleme ayrı yazılır.
+Kendi aracınızın bedeli ise amortismanda ve bakım defterindedir.
+
+En zoru parsiyelin saati. Firma malı teslim eder ama saatini bildirmez.
+Uzak mağazayı kendi kamyonunuza aldığınızda o mağazanın kabul saatini ilk
+kez görürsünüz. Neyi kazandığınızı bilmek için öncesini de bilmek gerekir.
