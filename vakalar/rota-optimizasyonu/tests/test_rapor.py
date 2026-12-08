@@ -138,6 +138,18 @@ def test_korunum_duserse_bos(tmp_path, capsys, bozuk):
     assert kod == 1 and out == "" and "korunum bozuldu" in err
 
 
+def test_korunum_kalibrasyon_secimi_kal_yol0(tmp_path, capsys):
+    """Son inceleme Minor 2: kalibrasyon tablosunda seçilen satırın geçi, koşunun aynı ayarla yeniden ölçtüğü
+    `kal_yol0` geçine eşit; değilse (eski ölçümle seçilmiş ayar) rapor boş."""
+    kod, out, err = _kos(tmp_path, capsys, sahte_kosu.kosu())
+    assert kod == 0, err
+    assert "kalibrasyonun seçtiği satırın geçi kal_yol0'ın geçi" in _bolum(out, "KORUNUM")
+    k = sahte_kosu.kosu()
+    k["kal_yol0"]["K3"]["gec"] += 1
+    kod, out, err = _kos(tmp_path, capsys, k)
+    assert kod == 1 and out == "" and "korunum bozuldu" in err
+
+
 def test_suruculu_satir_yalniz_ihlalsizken(tmp_path, capsys):
     """Review Minor 2: "haftalık sürüş sınırı sürücü ihlali üretmedi" yalnız hiç ihlal yokken."""
     kod, out, _ = _kos(tmp_path, capsys, sahte_kosu.kosu())

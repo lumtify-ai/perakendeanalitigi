@@ -38,8 +38,8 @@ KOLLAR = {"lumoda": "K0", "k2": "K2", "k5": "K5"}
 
 PARAMETRELER = [
     {"ad": "kol", "etiket": "Planı kuran", "degerler": list(KOLLAR),
-     "deger_etiketleri": {"lumoda": "Lumoda'nın planı", "k2": "Teslim saatine göre kalkış",
-                          "k5": "Birleşik yöntem"}},
+     "deger_etiketleri": {"lumoda": "Lumoda'nın planı", "k2": "Pencere yöntemi",
+                          "k5": "Yerel arama"}},
 ]
 
 KARTLAR = ("sefer_sayisi", "kiralik_sefer", "tasima_bin_tl", "palet_doluluk_yuzde", "parsiyel_teslimat",
@@ -82,7 +82,7 @@ def sonuclar(demo: dict) -> dict:
 # Harita açıklaması (Demo.astro haritanın altına basar). Gün verilmez: raporun DEMO gerekçesi, Lumoda'nın TL'si
 # manşet pazartesilerinin medyanı olan gün.
 SIRADAN_CUMLESI = "Kartlar ve harita sıradan bir pazartesinin seferlerini gösterir."
-K2_CUMLESI = ("Teslim saatine göre kalkış Lumoda'nın seferlerini korur: aynı araçlar aynı mağazalara gider, "
+K2_CUMLESI = ("Pencere yöntemi Lumoda'nın seferlerini korur: aynı araçlar aynı mağazalara gider, "
               "değişen kalkış saati ve sefer içindeki durak sırasıdır. Bu yüzden haritası Lumoda'nınkine çok "
               "benzer; fark kartlarda.")
 

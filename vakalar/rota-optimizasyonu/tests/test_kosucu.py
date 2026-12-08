@@ -209,6 +209,49 @@ def test_kalibrasyon_kodu_tazelik_anahtarinda(oyuncak, tmp_path, monkeypatch):
         kosucu.kalibrasyon_ayarlari(_k(oyuncak, tmp_path))
 
 
+def test_kalibrasyon_olcum_kodu_tazelik_anahtarinda(oyuncak, tmp_path, monkeypatch):
+    """Son inceleme Minor 2: g seçimi ölçüme dayanır; kalibrasyon.json ölçüm kodunun özetini taşır ve ölçüm
+    kodu değişince eski dosya reddedilir (yalnız `olc` yeniden koşulsa da)."""
+    k = _k(oyuncak, tmp_path)
+    try:
+        kosucu.blok_kalibre(k, GUNLER)
+    except kosucu.Durdur:
+        pass
+    d = json.loads((tmp_path / "kalibrasyon.json").read_text(encoding="utf-8"))
+    assert d["olcum_kod"] == kosucu.olcum_kod_ozeti()
+    kosucu.kalibrasyon_ayarlari(k)
+    kosucu.kal_json(k)
+    asil = kosucu._kaynak
+    monkeypatch.setattr(kosucu, "_kaynak", lambda m: asil(m) + (b"#" if m.__name__ == "rota_opt.olcu" else b""))
+    assert kosucu.olcum_kod_ozeti() != d["olcum_kod"]
+    for f in (kosucu.kalibrasyon_ayarlari, kosucu.kal_json):
+        with pytest.raises(ValueError, match="ölçüm"):
+            f(_k(oyuncak, tmp_path))
+
+
+def test_tam_json_kod_tazeligi(oyuncak, tmp_path, monkeypatch):
+    """Son inceleme Minor 3: tam.json'u kuran kodun (`tam`, `blok_tam`) özeti dosyada; değişince `olc` eski
+    tam.json'u reddeder. Pahalı kısımlar (örnek seçimi, CBC) sahteyle değiştirilir."""
+    monkeypatch.setattr(kosucu.tam, "ornekler", lambda *a, **kw: [])
+    bos = pd.DataFrame({"optimal": pd.Series(dtype=bool)})
+    bos.attrs["guvenlik_dk"] = 0
+    monkeypatch.setattr(kosucu.tam, "uzaklik", lambda *a, **kw: bos)
+    k = _k(oyuncak, tmp_path)
+    kosucu.blok_tam(k, GUNLER)
+    d = json.loads((tmp_path / "tam.json").read_text(encoding="utf-8"))
+    assert d["tam_kod"] == kosucu.tam_kod_ozeti() and d["anahtar"] == k.plan_anahtari
+    assert kosucu.tam_json(k) == d
+    asil = kosucu._kaynak
+    monkeypatch.setattr(kosucu, "_kaynak", lambda m: asil(m) + (b"#" if m.__name__ == "rota_opt.tam" else b""))
+    assert kosucu.tam_kod_ozeti() != d["tam_kod"]
+    with pytest.raises(ValueError, match="tam"):
+        kosucu.tam_json(k)
+    monkeypatch.setattr(kosucu, "_kaynak", asil)
+    monkeypatch.setattr(kosucu.inspect, "getsource",
+                        lambda f, _g=kosucu.inspect.getsource: _g(f) + ("#" if f is kosucu.blok_tam else ""))
+    assert kosucu.tam_kod_ozeti() != d["tam_kod"]
+
+
 def test_olcum_anahtari_kol_kodunu_kapsar(oyuncak, tmp_path, monkeypatch):
     """Review Minor 1: Lumoda'nın başvuru planı kol kodundan kurulur; kol kodu ölçüm anahtarına girer."""
     o1 = _k(oyuncak, tmp_path).olcum_anahtari

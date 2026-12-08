@@ -204,6 +204,8 @@ def kosu(**degisiklik) -> dict:
         "plan_dosyasi": 6000,
     }
     k["egri"][str(GUVENLIK["K5"])] = copy.deepcopy(k["manset"]["K5"])  # eğrinin kalibrasyon noktası
+    for ad, x in k["kalibrasyon"]["kollar"].items():  # seçilen satırın geçi = kal_yol0'ın geçi (korunum)
+        next(r for r in x["tablo"] if r["kimlik"] == x["ayar"]["kimlik"])["gec"] = k["kal_yol0"][ad]["gec"]
     k["yillar"] = yillar(k)
     for yol, deger in degisiklik.items():
         hedef = k

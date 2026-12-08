@@ -965,6 +965,9 @@ def korunum_bolumu(v: Veri) -> None:
                     k["korunum"]["k0_gec_olculen"] == k["korunum"]["k0_gec_yayimlanan"]))
     denetim.append(("kalibrasyonun lumoda_gec0'ı K0'ın yol 0 kalibrasyon ölçümü",
                     int(k["kalibrasyon"]["lumoda_gec0"]) == int(k["kal_yol0"]["K0"]["gec"])))
+    denetim.append(("kalibrasyonun seçtiği satırın geçi kal_yol0'ın geçi (aynı ayar, aynı ölçüm)",
+                    all(int(next(r["gec"] for r in x["tablo"] if r["kimlik"] == x["ayar"]["kimlik"]))
+                        == int(k["kal_yol0"][ad]["gec"]) for ad, x in k["kalibrasyon"]["kollar"].items())))
     denetim.append(("manşet ayarları kalibrasyonun ayarları",
                     all(k["ayarlar"][ad]["kimlik"] == k["kalibrasyon"]["kollar"][ad]["ayar"]["kimlik"] for ad in KOLLAR)))
     denetim.append(("eğrinin kalibrasyon noktası manşetin K5 ölçümü", v.egri.get(v.ayar["K5"]) == v.manset["K5"]))

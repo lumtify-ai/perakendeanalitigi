@@ -62,6 +62,8 @@ def test_demo_sema_ve_boyut(tmp_path):
     assert [p["ad"] for p in d["parametreler"]] == ["kol"]
     p = d["parametreler"][0]
     assert p["degerler"] == ["lumoda", "k2", "k5"] and set(p["deger_etiketleri"]) == set(p["degerler"])
+    # yazılardaki adlarla (yazı 3–6: "pencere yöntemi", "yerel arama"; son inceleme Minor 1)
+    assert p["deger_etiketleri"] == {"lumoda": "Lumoda'nın planı", "k2": "Pencere yöntemi", "k5": "Yerel arama"}
     assert list(d["sonuclar"]) == p["degerler"]
     for kol, r in d["sonuclar"].items():
         assert set(r) == {"ozet", "satirlar", "harita"} and r["satirlar"] == []

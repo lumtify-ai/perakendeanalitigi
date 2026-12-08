@@ -29,10 +29,12 @@ Tasarım belgesi `docs/superpowers/specs/2026-12-07-rota-optimizasyonu-design.md
   farkın tamamına yakını sürücü saatinden.
 - K3, K4 ve K5 hiçbir yolda geçemiyor. K5 −6,85 M TL (−%8,71) ama geç 719; Lumoda'yı yol başına 137–193
   geçle aşıyor. K3 −%7,99, K4 −%7,90: parsiyeli kendi araca almak (K4) K3'e ölçülen bir şey eklemiyor (R17).
-- Neden: 2023'te yol 0'da seçilen 60 dk'lık pay sonraki yıllara taşınmıyor (yol 0 geç, Lumoda / K5: 2023
-  318 / 315, 2024 323 / 349, 2025 221 / 365). K2 Antalya'nın kalkışını geciktirip planın payını daraltıyor;
-  K3'ün birleşik turlarında planda 0 geç varken sonraki şehirler yolda geç kalıyor. Planın payı yolun payı
-  değil (R34, R43).
+- Gözlenen: planın zamanında dediği teslimat yolda geç kalabiliyor; neden olduğunu tek bir sayıyla
+  gösteremiyoruz. 2023'te yol 0'da seçilen 60 dk'lık pay sonraki yıllarda tutmuyor (yol 0 geç, Lumoda / K3 /
+  K5: 2023 318 / 312 / 315, 2024 323 / 332 / 349, 2025 221 / 320 / 365); son yılda Lumoda'nın geçi düşüyor,
+  iki yönteminki o kadar düşmüyor. K2 bütünde geçi azaltıyor ama Antalya'da kalkışı geciktirip planın payını
+  daraltırken yolda geçi artırıyor. K3'ün planında geç yok; yolda geçler turun sonraki şehirlerinde
+  toplanıyor. Planın payı yolun payı değil (R34, R43).
 - EĞRİ (K5, manşet günlerinde, hiçbir nokta manşet seçmez): pay 180 dk'da 5/5 yolda geçiyor ve −%8,20.
 - Optimuma uzaklık (güvenlik payı 0'da, 6–12 teslimatlık 20 örnek, Akdeniz ve Ege): K5 tam modelin ortalama
   %4,1 yakınında; 20/20 örnek optimal çözüldü, K5 9'unda pahalı, en çok %21,5.
@@ -120,10 +122,10 @@ Uzun koşu ayrık bir süreçte, yaklaşık 10 işçiyle koşulmalıdır (R31; y
 | `tum157` | yeni plan yok | | 0,4 dk |
 | `egri` | 840 | 15,5 sa | 93,8 dk |
 | `tam` | 20 örnek | | 1,0 dk |
-| `olc` | | | 0,2 dk |
+| `olc` | | | 0,4 dk |
 
 Örnek gün: K5, 2023-10-09'u tek süreçte 14,1 sn'de planlar (kalkış taramasının sonucu değiştirmeyen
-hızlandırmasından önce 36,9 sn; R32). Tepe bellek: işçi 140 MB, ana süreç 258 MB.
+hızlandırmasından önce 36,9 sn; R32). Tepe bellek: işçi 140 MB, ana süreç 287 MB (son `olc`).
 
 ## Önbellek
 
@@ -135,9 +137,10 @@ hızlandırmasından önce 36,9 sn; R32). Tepe bellek: işçi 140 MB, ana süre�
   denetiminden geçer; yarım dosya kalmaz, öldürülen koşu kaldığı yerden sürer.
 - Ölçüm: `cikti/olcum/{sha}_y{yol}.json` (planın içeriği, gün kümesi, ölçüm kodu ve veri kimliği).
 - `kosu.json` ve `kalibrasyon.json` kol, ölçüm, koşucu ve kalibrasyon kodunun özetini ve katmanın `meta.json`'unu
-  taşır; `rapor.py` eskiyse çıkış 1 verir, tek satır basmaz.
+  taşır; `rapor.py` eskiyse çıkış 1 verir, tek satır basmaz. `tam.json` `tam` ve `blok_tam` kodunun özetini
+  taşır; `olc` eskisini okumaz.
 - Yalnız rapor ya da yazı değişikliği için koşu gerekmez: `rapor.py` `kosu.json`'dan saniyeler içinde basar.
-  Yazıların olgusu (`hikaye.py`) değişirse yalnız `olc` bloğu yeniden koşulur (önbellekten; koşuda 0,2 dk).
+  Yazıların olgusu (`hikaye.py`) değişirse yalnız `olc` bloğu yeniden koşulur (önbellekten; son koşuda 0,4 dk).
 
 ## Sınırlar
 

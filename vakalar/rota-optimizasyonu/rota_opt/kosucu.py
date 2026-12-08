@@ -110,6 +110,12 @@ def kal_kod_ozeti() -> str:
     return _sha(_kaynak(kalibrasyon))
 
 
+def tam_kod_ozeti() -> str:
+    """tam.json'u kuran kodun özeti: `tam` (örnek kuralı, model) ve `blok_tam` (havuz ve R29 süzgecinin
+    sayımları); tam.json'a girer, `olc` sınar."""
+    return _sha(_kaynak(tam), inspect.getsource(blok_tam))
+
+
 def kosu_kod_ozeti() -> str:
     """`kosu.json`'u yazan kodun özeti: koşucu ve hikâye (rapor tazeliği sınar)."""
     return _sha(*(_kaynak(m) for m in (sys.modules[__name__], hikaye)))
@@ -491,14 +497,17 @@ def blok_kalibre(k: Kosucu, gunler: dict) -> dict:
             dur.append(f"{ad} kalibrasyonda geçemedi: en az geç {en.gec} (g={en.guvenlik_dk}), Lumoda {ortam.lumoda_gec0}")
         k.gunluk(f"[kalibre] {ad}: g={r.ayar.guvenlik_dk}, geçti={r.gecti}, "
                  f"geç {int(r.tablo.loc[r.tablo.kimlik == r.ayar.kimlik, 'gec'].iloc[0])} / Lumoda {ortam.lumoda_gec0}")
-    _yaz_atomik_json({"anahtar": k.plan_anahtari, "kal_kod": kal_kod_ozeti(), "gunler": [gun_kimligi(d) for d in kal],
+    _yaz_atomik_json({"anahtar": k.plan_anahtari, "kal_kod": kal_kod_ozeti(), "olcum_kod": olcum_kod_ozeti(),
+                      "gunler": [gun_kimligi(d) for d in kal],
                       "lumoda_gec0": int(ortam.lumoda_gec0), "kollar": sonuc}, k.dizin / "kalibrasyon.json")
     if dur:
         raise Durdur("kalibrasyon: " + "; ".join(dur))
     return sonuc
 
 
-def kalibrasyon_ayarlari(k: Kosucu) -> dict[str, Ayar]:
+def kal_json(k: Kosucu) -> dict:
+    """Taze kalibrasyon.json: plan anahtarı, seçim kuralının kodu ve ölçüm kodu bugünküyle aynı (g seçimi
+    ölçüme dayanır; ölçüm kodu değişince `kalibre` yeniden koşulur, planlar önbellekten)."""
     y = k.dizin / "kalibrasyon.json"
     if not y.exists():
         raise FileNotFoundError(f"{y} yok: önce `kalibre` bloğu")
@@ -507,7 +516,13 @@ def kalibrasyon_ayarlari(k: Kosucu) -> dict[str, Ayar]:
         raise ValueError(f"{y} başka kodla ya da veriyle yazılmış (anahtar {d['anahtar']} ≠ {k.plan_anahtari})")
     if d.get("kal_kod") != kal_kod_ozeti():
         raise ValueError(f"{y} başka bir kalibrasyon kuralıyla yazılmış (kalibrasyon.py değişti): `kalibre` yeniden")
-    return {ad: _ayar(x["ayar"]) for ad, x in d["kollar"].items()}
+    if d.get("olcum_kod") != olcum_kod_ozeti():
+        raise ValueError(f"{y} başka bir ölçüm koduyla yazılmış (ölçüm değişti): `kalibre` yeniden")
+    return d
+
+
+def kalibrasyon_ayarlari(k: Kosucu) -> dict[str, Ayar]:
+    return {ad: _ayar(x["ayar"]) for ad, x in kal_json(k)["kollar"].items()}
 
 
 def egri_ayarlari(k5: Ayar) -> list[Ayar]:
@@ -574,7 +589,7 @@ def blok_tam(k: Kosucu, gunler: dict) -> dict:
     bas = time.time()
     u = tam.uzaklik(k.veri, secilen, a0)
     k.gunluk(f"[tam] uzaklık: {len(u)} örnek, {u.optimal.sum()} optimal ({time.time() - bas:.0f} sn)")
-    d = {"anahtar": k.plan_anahtari, "guvenlik_dk": int(u.attrs["guvenlik_dk"]),
+    d = {"anahtar": k.plan_anahtari, "tam_kod": tam_kod_ozeti(), "guvenlik_dk": int(u.attrs["guvenlik_dk"]),
          "kume": int(len(boy)), "aralikta": int(len(aralik)),
          "aralikta_bolge": {str(b): int(n) for b, n in aralik.groupby(level="bolge").size().items()},
          "kurulabilir": int(len(havuz)), "secilen": int(len(secilen)),
@@ -589,6 +604,14 @@ def _json_oku(y: Path, anahtar: str) -> dict:
     d = json.loads(y.read_text(encoding="utf-8"))
     if d.get("anahtar") != anahtar:
         raise ValueError(f"{y} başka kodla ya da veriyle yazılmış")
+    return d
+
+
+def tam_json(k: Kosucu) -> dict:
+    """Taze tam.json: plan anahtarı ve onu kuran kod (`tam_kod_ozeti`) bugünküyle aynı."""
+    d = _json_oku(k.dizin / "tam.json", k.plan_anahtari)
+    if d.get("tam_kod") != tam_kod_ozeti():
+        raise ValueError(f"{k.dizin / 'tam.json'} başka bir tam/blok_tam koduyla yazılmış: `tam` yeniden")
     return d
 
 
@@ -674,9 +697,9 @@ def yillar(k: Kosucu, gunler: dict, ayarlar: dict[str, Ayar]) -> dict:
 
 def blok_olc(k: Kosucu, gunler: dict) -> dict:
     """`kosu.json`: önbellekteki planların ölçümleri, kalibrasyon, eğri, tam, sahne, maliyet, K2–K4, demo, korunum."""
-    kal_json = _json_oku(k.dizin / "kalibrasyon.json", k.plan_anahtari)
-    tam_json = _json_oku(k.dizin / "tam.json", k.plan_anahtari)
-    ayarlar = kalibrasyon_ayarlari(k)
+    kal = kal_json(k)
+    tam_d = tam_json(k)
+    ayarlar = {ad: _ayar(x["ayar"]) for ad, x in kal["kollar"].items()}
     manset = blok_manset(k, gunler, kur=False)
     tum157 = blok_tum157(k, gunler, kur=False)
     egri = blok_egri(k, gunler, kur=False)
@@ -685,14 +708,14 @@ def blok_olc(k: Kosucu, gunler: dict) -> dict:
         "anahtarlar": anahtarlar(k.veri_kimligi),
         "parametreler": {ad: getattr(s, ad) for ad in PARAMETRELER},
         "gunler": {ad: [gun_kimligi(d) for d in g] for ad, g in gunler.items()},
-        "kalibrasyon": kal_json,
+        "kalibrasyon": kal,
         "ayarlar": {ad: _ayar_json(a) for ad, a in ayarlar.items()},
         "kal_yol0": kal0,
         "manset": manset,
         "tum157": tum157,
         "egri": egri,
         "yillar": yillar(k, gunler, ayarlar),
-        "tam": tam_json,
+        "tam": tam_d,
         "sahne": hikaye.sahne(k),
         "maliyet": hikaye.maliyet(k, gunler["manset"]),
         "k2": hikaye.pencere(k, gunler["manset"], ayarlar),

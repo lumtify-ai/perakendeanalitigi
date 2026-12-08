@@ -1,5 +1,5 @@
 {
- "surum": "1cf5ef9",
+ "surum": "56568d7",
  "parametreler": [
   {
    "ad": "kol",
@@ -11,14 +11,14 @@
    ],
    "deger_etiketleri": {
     "lumoda": "Lumoda'nın planı",
-    "k2": "Teslim saatine göre kalkış",
-    "k5": "Birleşik yöntem"
+    "k2": "Pencere yöntemi",
+    "k5": "Yerel arama"
    }
   }
  ],
  "aciklama": [
   "Kartlar ve harita sıradan bir pazartesinin seferlerini gösterir.",
-  "Teslim saatine göre kalkış Lumoda'nın seferlerini korur: aynı araçlar aynı mağazalara gider, değişen kalkış saati ve sefer içindeki durak sırasıdır. Bu yüzden haritası Lumoda'nınkine çok benzer; fark kartlarda."
+  "Pencere yöntemi Lumoda'nın seferlerini korur: aynı araçlar aynı mağazalara gider, değişen kalkış saati ve sefer içindeki durak sırasıdır. Bu yüzden haritası Lumoda'nınkine çok benzer; fark kartlarda."
  ],
  "sonuclar": {
   "lumoda": {
