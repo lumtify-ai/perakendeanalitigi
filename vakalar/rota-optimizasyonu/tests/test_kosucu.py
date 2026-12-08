@@ -321,7 +321,9 @@ class _SahteKosu:
 
 def test_sahne_elle(monkeypatch):
     """Review Minor 5: elle kurulan ölçümde sınırdaki şehir (±SAHNE_YAKIN_DK), geç sayısı (teslimatın
-    bir payı geçse geç), sefer sayısı ve uzak şehrin parsiyel aritmetiği."""
+    bir payı geçse geç), sefer sayısı ve uzak şehrin parsiyel aritmetiği. R42 (Görev 10 düzeltme turu):
+    hikâyenin dayandığı Lumoda olguları (kalkış, çok şehirli sefer, kiralık ve filo, şehir başına sefer,
+    pazartesi, araç, kalkış saati, dinlenme, varış günü, pencere; uzak şehrin sürüşü, tarife, km sınırı)."""
     from types import SimpleNamespace
 
     from rota_opt import hikaye
@@ -334,23 +336,51 @@ def test_sahne_elle(monkeypatch):
                                "tip": ["depo", "magaza", "magaza", "magaza", "magaza"],
                                "sehir": ["Kocaeli", "Aşehir", "Beşehir", "Beşehir", "Erzurum"]}),
         "mesafe": pd.DataFrame({"kaynak": ["DEPO"] * 4 + ["A1"], "hedef": ["A1", "B1", "B2", "E1", "B1"],
-                                "plan_dk": [530.0, 560.0, 600.0, 1500.0, 999.0]}),
-        "surucu_kurali": pd.DataFrame({"gunluk_surus_dk": [540]}),
+                                "plan_dk": [530.0, 560.0, 600.0, 1500.0, 999.0],
+                                "km": [400.0, 450.0, 500.0, 1400.0, 50.0]}),
+        "surucu_kurali": pd.DataFrame({"gunluk_surus_dk": [540], "gunluk_dinlenme_dk": [660]}),
+        "magaza_teslim": pd.DataFrame({"magaza_id": ["A1", "B1", "B2", "E1"],
+                                       "pencere_bas_dk": [330, 360, 390, 300], "pencere_bit_dk": [600, 570, 1035, 900]}),
+        "filo": pd.DataFrame({"arac_id": ["KMY01"], "arac_tipi": ["kamyon"], "sahiplik": ["oz"]}),
+        "parsiyel_tarife": pd.DataFrame({"km_alt": [0, 800], "km_ust": [800.0, float("inf")], "palet_tl": [1000.0, 3000.0]}),
     }
+    # rota 3 (d2) iki şehre uğrar: Aşehir'den başlar (şehir başına seferde Aşehir'in sayılır)
     durak = pd.DataFrame({
-        "tarih": [d1, d1, d1, d1, d2, d2],
-        "rota_no": [0, 0, 1, 1, 2, 2],
-        "teslimat_id": ["T1", "T2", "T3", "T4", "T4", "T5"],
-        "hedef": ["A1", "A1", "B1", "B2", "B2", "B1"],
-        "pencere_ihlali": [True, False, False, False, True, False],
-        "gun_kaymasi": [False, False, True, False, False, False],
+        "tarih": [d1, d1, d1, d1, d2, d2, d2, d2],
+        "rota_no": [0, 0, 1, 1, 2, 2, 3, 3],
+        "teslimat_id": ["T1", "T2", "T3", "T4", "T4", "T5", "T9", "T10"],
+        "hedef": ["A1", "A1", "B1", "B2", "B2", "B1", "A1", "B1"],
+        "pencere_ihlali": [True, False, False, False, True, False, False, False],
+        "gun_kaymasi": [False, False, True, False, False, False, False, False],
+        "gerceklesen_varis_dk": [3000.0, 3100.0, 3000.0, 3200.0, 4000.0, 3300.0, 1700.0, 4400.0],
     })
+    sefer = pd.DataFrame({"tarih": [d1, d1, d2, d2], "rota_no": [0, 1, 2, 3],
+                          "arac_tipi": ["kamyonet", "kamyon", "kamyon", "kamyonet"],
+                          "cikis_dk": [1980.0, 2760.0, 2760.0, 1500.0], "kiralik": [False, False, True, True],
+                          "dinlenme_dk": [0.0, 660.0, 0.0, 0.0]})
     parsiyel = pd.DataFrame({"tarih": [d1, d2, d2], "teslimat_id": ["T6", "T7", "T8"],
                              "hedef": ["E1", "E1", "A1"], "tl": [100.0, 300.0, 50.0], "palet": [2.0, 3.0, 1.0]})
-    s = hikaye.sahne(_SahteKosu(tablolar, SimpleNamespace(durak=durak, parsiyel=parsiyel)))
-    # Aşehir 530 (−10), Beşehir medyan 580 (+40) yakın; Erzurum 1500 uzak. Beşehir: T3, T4 geç / 3 teslimat
+    s = hikaye.sahne(_SahteKosu(tablolar, SimpleNamespace(durak=durak, parsiyel=parsiyel, sefer=sefer)))
+    # Aşehir 530 (−10), Beşehir medyan 580 (+40) yakın; Erzurum 1500 uzak. Beşehir: T3, T4 geç / 4 teslimat;
+    # Beşehir'e uğrayan sefer 3 (rota 1, 2, 3)
     assert set(s["yakin_sehirler"]) == {"Aşehir", "Beşehir"}
-    assert (s["sehir"], s["surus_dk"], s["gec"], s["teslimat"], s["sefer"]) == ("Beşehir", 580.0, 2, 3, 2)
-    assert s["yakin_sehirler"]["Aşehir"] == {"surus_dk": 530.0, "gec": 1, "teslimat": 2}
+    assert (s["sehir"], s["surus_dk"], s["gec"], s["teslimat"], s["sefer"]) == ("Beşehir", 580.0, 2, 4, 3)
+    assert s["yakin_sehirler"]["Aşehir"] == {
+        "surus_dk": 530.0, "gec": 1, "teslimat": 3, "sefer": 2, "pazartesi": 2, "tek_seferli_pazartesi": 2,
+        "gec_pazartesi": 1, "arac": {"kamyonet": 2}, "kalkis_saat": 1, "kalkis_saat_sefer": 1, "dinlenen_sefer": 0,
+        "varis_gunu": 2, "varis_gunu_teslimat": 2, "pencere_bas_dk": [330.0, 330.0], "pencere_bit_dk": [600.0, 600.0]}
+    b = s["yakin_sehirler"]["Beşehir"]
+    assert (b["sefer"], b["pazartesi"], b["tek_seferli_pazartesi"], b["gec_pazartesi"], b["arac"]) == (
+        2, 2, 2, 1, {"kamyon": 2})
+    assert (b["kalkis_saat"], b["kalkis_saat_sefer"], b["dinlenen_sefer"], b["varis_gunu"], b["varis_gunu_teslimat"],
+            b["pencere_bas_dk"], b["pencere_bit_dk"]) == (22, 2, 1, 2, 3, [360.0, 390.0], [570.0, 1035.0])
+    assert s["lumoda"] == {
+        "sefer": 4, "pazartesi": 2, "sefer_pazartesi": 2.0, "kalkis_dk_en_erken": 1500.0, "kalkis_dk_en_gec": 2760.0,
+        "ertesi_gun_kalkan": 4, "kalkis_dilim": {"00–06": 1, "06–12": 1, "18–24": 2}, "cok_sehirli_sefer": 1,
+        # (d2, kamyon): kiralık 1, kendi 0 < filo 1 → dolu değil; (d2, kamyonet): kendi filo 0 → dolu
+        "kiralik_sefer": 2, "kiralik_kume": 2, "kiralik_kume_filo_dolu": 1, "gunluk_dinlenme_dk": 660.0}
+    assert (s["uzak_surus_dk"], s["uzak_rotali_teslimat"], s["parsiyel_en_yakin_km"], s["rotali_en_uzak_km"]) == (
+        1500.0, 0, 400.0, 500.0)
+    assert s["parsiyel_tarife"] == [[0.0, 800.0, 1000.0], [800.0, None, 3000.0]]
     assert (s["uzak_parsiyel_tl"], s["uzak_parsiyel_tl_pazartesi"], s["uzak_parsiyel_teslimat"],
             s["uzak_parsiyel_palet"], s["parsiyel_tl"], s["sinir_dk"]) == (400.0, 200.0, 2, 5.0, 450.0, 540.0)

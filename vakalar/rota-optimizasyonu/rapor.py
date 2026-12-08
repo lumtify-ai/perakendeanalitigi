@@ -555,6 +555,16 @@ def uzaklik(v: Veri) -> None:
           f"yakınında\" (güvenlik payı 0'da; uzak bölgelerin küçük günlerinde)")
 
 
+ARAC = {"kamyonet": "kamyonet", "kamyon": "kamyon", "tir": "tır"}
+GUN_ADI = {0: "pazartesi", 1: "salı", 2: "çarşamba", 3: "perşembe", 4: "cuma"}
+
+
+def saat(dk: float) -> str:
+    """Günün dakikası → "SS:DD" (1440'ı aşan dakika ertesi günün saatidir)."""
+    d = int(round(dk)) % 1440
+    return f"{d // 60:02d}:{d % 60:02d}"
+
+
 def sahne(v: Veri) -> None:
     baslik("SAHNE")
     h = v.k["sahne"]
@@ -570,6 +580,35 @@ def sahne(v: Veri) -> None:
           f"{s(int(h['uzak_parsiyel_teslimat']))}, {s(h['uzak_parsiyel_palet'], 0)} palet; Lumoda'nın bütün parsiyel "
           f"TL'sinin {yd(h['uzak_parsiyel_tl'] / h['parsiyel_tl'] * 100, 1)}'i")
     print(f"  {h['uzak_sehir']} için geç kalma söylenmez: parsiyelin zaman modeli yok")
+    print(f"  {h['uzak_sehir']}: planlanan sürüş {s(h['uzak_surus_dk'], 0)} dk ({s(h['uzak_surus_dk'] / 60, 1)} saat; "
+          f"günlük sürüş sınırının {s(h['uzak_surus_dk'] / h['sinir_dk'], 1)} katı); Lumoda'da rotalı teslimat "
+          f"{s(int(h['uzak_rotali_teslimat']))}")
+    bant = [f"{s(a, 0)}–{s(u, 0)} km {s(tl, 0)} TL" if u is not None else f"{s(a, 0)}+ km {s(tl, 0)} TL"
+            for a, u, tl in h["parsiyel_tarife"]]
+    print(f"  parsiyel tarifesi (palet başına, DEPO'dan km dilimi): {'; '.join(bant)}")
+    print(f"  Lumoda'nın parsiyele verdiği mağazaların DEPO'ya en yakını {s(h['parsiyel_en_yakin_km'], 0)} km; "
+          f"rotalı gönderdiklerinin en uzağı {s(h['rotali_en_uzak_km'], 0)} km")
+    L = h["lumoda"]
+    print(f"  (c) Lumoda, manşet, yol 0: sefer {s(int(L['sefer']))} / {s(int(L['pazartesi']))} pazartesi = pazartesi "
+          f"başına {s(L['sefer_pazartesi'], 1)}")
+    dilim = ", ".join(f"{k} {s(int(n))}" for k, n in L["kalkis_dilim"].items())
+    print(f"  kalkış (pazartesinin 00:00'ından dakika): {s(L['kalkis_dk_en_erken'], 0)}–{s(L['kalkis_dk_en_gec'], 0)}; "
+          f"ertesi gün (salı) kalkan sefer {s(int(L['ertesi_gun_kalkan']))} / {s(int(L['sefer']))}; "
+          f"salı kalkış saati: {dilim}")
+    print(f"  birden çok şehre uğrayan sefer {s(int(L['cok_sehirli_sefer']))} / {s(int(L['sefer']))}")
+    print(f"  kiralık sefer {s(int(L['kiralik_sefer']))}; kiralık seferin çıktığı (pazartesi, araç tipi) kümesi "
+          f"{s(int(L['kiralik_kume']))}, bunlardan kendi filonun o tipteki bütün araçlarının seferde olduğu "
+          f"{s(int(L['kiralik_kume_filo_dolu']))}")
+    print(f"  sürücü kuralı: günlük sürüş {s(h['sinir_dk'], 0)} dk, günlük dinlenme {s(L['gunluk_dinlenme_dk'], 0)} dk")
+    print("  sınırdaki şehirlerin seferleri (sefer, uğradığı şehre göre; kalkış ve varış saatleri pazartesiye göre gün):")
+    tablo(["şehir", "sefer", "teslimat alan pzt", "tek seferli pzt", "geçli pzt", "araç", "en sık kalkış",
+           "dinlenmeli sefer", "en sık varış", "pencere açılış", "pencere kapanış"],
+          [[c, s(int(x["sefer"])), s(int(x["pazartesi"])), s(int(x["tek_seferli_pazartesi"])),
+            s(int(x["gec_pazartesi"])), ", ".join(f"{ARAC.get(a, a)} {s(int(n))}" for a, n in x["arac"].items()),
+            f"{x['kalkis_saat']:02d}:00 ({s(int(x['kalkis_saat_sefer']))})", s(int(x["dinlenen_sefer"])),
+            f"{GUN_ADI.get(x['varis_gunu'], x['varis_gunu'])} ({s(int(x['varis_gunu_teslimat']))})",
+            "–".join(saat(dk) for dk in x["pencere_bas_dk"]), "–".join(saat(dk) for dk in x["pencere_bit_dk"])]
+           for c, x in h["yakin_sehirler"].items()])
 
 
 def demo(v: Veri) -> None:

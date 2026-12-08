@@ -2,8 +2,8 @@
 baslik: Pazartesi Seferleri
 alan: depo-lojistik
 ozet: >-
-  Her pazartesi Gebze'deki depodan çıkan kamyonlar mağazalara mal taşır.
-  Levent aynı teslimatları daha ucuza taşımak istiyor. Dizi kamyonların
+  Her pazartesi Gebze'deki depoda mağazalara mal ayrılır; o malı taşıyan
+  kamyonlar ertesi gün yola çıkar. Levent aynı teslimatları daha ucuza taşımak istiyor. Dizi kamyonların
   durak sırasını, kalkış saatini, hangi mağazaların malının aynı kamyonla
   gideceğini ve hangi aracın gideceğini sırayla dener; her yöntemin
   kazancını geç kalan teslimatlarla birlikte ölçer.

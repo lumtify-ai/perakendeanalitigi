@@ -178,3 +178,27 @@ def test_demo_bolumu(tmp_path, capsys):
     assert " %55,8 " in satirlar["K0"][0] and " %79,4 " in satirlar["K5"][0]  # R37: palet doluluğu sütunu
     assert " 723,9 " in satirlar["K0"][0] and " 718,4 " in satirlar["K2"][0] and " 639,5 " in satirlar["K5"][0]
     assert "K2 Pencere: fark: −5.532 TL" in d and "K5 Birleşik: fark: −84.469 TL" in d
+
+
+def test_sahne_r42_olgulari(tmp_path, capsys):
+    """R42 (Görev 10 düzeltme turu): hikâyenin dayandığı Lumoda olguları SAHNE'de basılır: pazartesi başına
+    sefer, ertesi gün kalkış, çok şehirli sefer, kiralık ve filo, sürücü dinlenmesi, uzak şehrin sürüşü,
+    parsiyel tarifesi, km sınırı ve sınırdaki şehirlerin sefer tablosu (saatler SS:DD)."""
+    kod, out, err = _kos(tmp_path, capsys, sahte_kosu.kosu())
+    assert kod == 0, err
+    b = _bolum(out, "SAHNE")
+    for parca in ("sefer 2.600 / 105 pazartesi = pazartesi başına 24,8",
+                  "kalkış (pazartesinin 00:00'ından dakika): 1.582–2.846",
+                  "ertesi gün (salı) kalkan sefer 2.600 / 2.600", "18–24 1.000",
+                  "birden çok şehre uğrayan sefer 0 / 2.600",
+                  "kümesi 120, bunlardan kendi filonun o tipteki bütün araçlarının seferde olduğu 120",
+                  "günlük dinlenme 660 dk",
+                  "Erzurum: planlanan sürüş 1.000 dk (16,7 saat; günlük sürüş sınırının 1,9 katı); "
+                  "Lumoda'da rotalı teslimat 0",
+                  "0–800 km 1.000 TL; 800+ km 3.000 TL",
+                  "DEPO'ya en yakını 840 km; rotalı gönderdiklerinin en uzağı 820 km"):
+        assert parca in b, parca
+    satir = next(x for x in b.splitlines() if x.strip().startswith("Antalya") and "09:00" in x)
+    for parca in ("300", "90", "30", "kamyon 290, tır 10", "09:00 (300)", "çarşamba (400)", "05:45–06:15",
+                  "09:30–10:00"):
+        assert parca in satir, parca
