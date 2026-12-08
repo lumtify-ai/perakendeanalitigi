@@ -42,7 +42,7 @@ const ONDALIK: Record<string, number> = {
   // Koleksiyonu Daraltmak: rapor alt kategorinin katkı farkını milyon TL olarak iki ondalıkla basar
   // (DEMO tablosu; vakalar/rasyonalizasyon/senaryolar.py değerleri oradan taşır). Adet kartları tam sayıdır.
   alt_katki_farki_mtl: 2,
-  // Pazartesi Seferleri: rapor taşıma maliyetini bin TL, palet doluluğunu yüzde olarak bir
+  // Rota Optimizasyonu: rapor taşıma maliyetini bin TL, palet doluluğunu yüzde olarak bir
   // ondalıkla basar (DEMO tablosu; vakalar/rota-optimizasyonu/senaryolar.py). Adetler tam sayı.
   tasima_bin_tl: 1,
   palet_doluluk_yuzde: 1,

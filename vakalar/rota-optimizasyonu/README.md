@@ -1,7 +1,7 @@
 # Rota optimizasyonu
 
 Lumoda'nın pazartesi mağaza teslimatlarını aynı mal, aynı gün ve aynı pencerelerle daha ucuza
-taşımak ("Pazartesi Seferleri" dizisi, 6 yazı). Vaka lojistik katmanının (`perakende_veri.lojistik`)
+taşımak ("Rota Optimizasyonu" dizisi, 6 yazı). Vaka lojistik katmanının (`perakende_veri.lojistik`)
 üstünde durur, onu değiştirmez. Altı kol bir merdivendir; her basamak öncekinin üstüne bir karar ekler:
 
 - `K0` Lumoda: yayımlanan plan (`lumoda_rota`); taban çizgisi.

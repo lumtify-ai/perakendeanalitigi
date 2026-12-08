@@ -1,5 +1,5 @@
 ---
-baslik: Pazartesi Seferleri
+baslik: Rota Optimizasyonu
 alan: depo-lojistik
 ozet: >-
   Her pazartesi Gebze'deki depoda mağazalara mal ayrılır; o malı taşıyan

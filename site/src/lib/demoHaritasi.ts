@@ -1,6 +1,6 @@
 // site/src/lib/demoHaritasi.ts
 //
-// Demo haritasının (Pazartesi Seferleri) sözleşmesi, izdüşümü ve metinleri. Çizim
+// Demo haritasının (Rota Optimizasyonu) sözleşmesi, izdüşümü ve metinleri. Çizim
 // src/components/DemoHaritasi.astro'da, derleme anında; JavaScript yok. Üreteci
 // vakalar/rota-optimizasyonu/senaryolar.py.
 //

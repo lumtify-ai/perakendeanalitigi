@@ -750,7 +750,7 @@ describe('Koleksiyonu Daraltmak dizisi', () => {
   })
 })
 
-// Pazartesi Seferleri (Rota Optimizasyonu) dizisinin yazım kuralları (spec §1, plan Görev 9). Dizi çapındaki
+// Rota Optimizasyonu dizisinin yazım kuralları (spec §1, plan Görev 9). Dizi çapındaki
 // kurallar brief'te değil burada durur (Yaşam Eğrisi dersi). Ölçüm düzyazı üstündedir: frontmatter, import
 // satırları, çitli kod, MDX yorumları, JSX etiketleri (iç metni kalır) ve <Lumtify> gövdesi sayılmaz.
 const AYLAR = 'Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık'
@@ -831,7 +831,7 @@ function yazimIhlalleri(kaynak: string, { ad, tip, sira }: YaziKimligi): string[
   return hatalar
 }
 
-describe('Pazartesi Seferleri dizisi', () => {
+describe('Rota Optimizasyonu dizisi', () => {
   const KOK = 'depo-lojistik/rota-optimizasyonu/'
   const ICERIK = join(__dirname, '..', 'src', 'content')
   const YAZILAR = join(YAZI_KOKU, 'depo-lojistik', 'rota-optimizasyonu')
@@ -867,13 +867,13 @@ describe('Pazartesi Seferleri dizisi', () => {
     expect(alan).toContain(`href="/${KOK}"`)
     expect(alan).toContain('Depo ve lojistik')
     const kapak = oku(KOK + 'index.html')
-    expect(kapak).toContain('Pazartesi Seferleri')
+    expect(kapak).toContain('Rota Optimizasyonu')
     expect(kapak).toContain(`href="/${KOK}demo/"`)
   })
 
   it('dizi ve alan frontmatter kaydı harita kimliğine bağlı', () => {
     const dizi = matter(readFileSync(join(ICERIK, 'dizi', 'depo-lojistik', 'rota-optimizasyonu.md'), 'utf-8')).data
-    expect(dizi.baslik).toBe('Pazartesi Seferleri')
+    expect(dizi.baslik).toBe('Rota Optimizasyonu')
     expect(dizi.alan).toBe('depo-lojistik')
     expect(dizi.algoritmalar).toEqual(['rota'])
     expect(dizi.demo).toBe(true)
