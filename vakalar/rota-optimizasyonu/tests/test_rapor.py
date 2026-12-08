@@ -58,6 +58,10 @@ def test_k5_gecemezse_yol_asimi_yazilir(tmp_path, capsys):
     m = _bolum(out, "MANŞET")
     assert _manset_kolu(out) == "K4"
     assert "K5 geç koşulunu geçemedi: yol 1'de 7 geçle aştı (4/5 yolda tuttu)" in m
+    k["manset"]["K5"]["3"]["gec"] = sahte_kosu.LUMODA_GEC[3] + 2
+    k["egri"][str(sahte_kosu.GUVENLIK["K5"])] = k["manset"]["K5"]
+    kod, out, err = _kos(tmp_path, capsys, k)
+    assert "yol 1'de 7 geçle aştı; yol 3'te 2 geçle aştı (3/5 yolda tuttu)" in _bolum(out, "MANŞET")
 
 
 def test_gecersiz_kol_mansete_girmez(tmp_path, capsys):

@@ -129,6 +129,10 @@ def tablo(basliklar: list[str], satirlar: list[list[str]]) -> None:
         print("  " + "  ".join(c.ljust(g) for c, g in zip(r, gen)))
 
 
+# yol numarasının bulunma eki (sıfır, bir, iki, üç, dört)
+BULUNMA = {0: "da", 1: "de", 2: "de", 3: "te", 4: "te"}
+
+
 def tarih(kimlik: str) -> str:
     """`YYYYMMDD` → `YYYY-MM-DD`."""
     return f"{kimlik[:4]}-{kimlik[4:6]}-{kimlik[6:]}"
@@ -396,7 +400,7 @@ def manset(v: Veri) -> None:
         if "K5" in gecersiz:
             print("  K5 geçersiz (yukarıda), manşete girmez")
         if not k5.gecti:
-            print("  K5 geç koşulunu geçemedi: " + "; ".join(f"yol {y}'de {a} geçle aştı" for y, a in k5.asim.items())
+            print("  K5 geç koşulunu geçemedi: " + "; ".join(f"yol {y}'{BULUNMA[y]} {a} geçle aştı" for y, a in k5.asim.items())
                   + f" ({k5.tutan_yol}/5 yolda tuttu)")
     print("  geç kalmaya TL bedeli konmadı; geç koşulu ayrı tutulur")
 
