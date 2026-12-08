@@ -465,15 +465,16 @@ def manset(v: Veri) -> None:
 
 
 def yil_kollari(v: Veri) -> list[str]:
-    """YILLAR'ın kolları: Lumoda, manşet kolu ve K5 (tekrarsız)."""
+    """YILLAR'ın kolları: Lumoda, manşet kolu, K3 ve K5 (tekrarsız). K3: yazı 4 birleştirmenin payının
+    kalibrasyon yılında kıl payı tutup manşette tutmadığını söyler, yazı 6 yıl yıl gösterir."""
     ad, _ = v.manset_kolu()
-    return list(dict.fromkeys(["K0", *([ad] if ad else []), "K5"]))
+    return list(dict.fromkeys(["K0", *([ad] if ad else []), "K3", "K5"]))
 
 
 def yillar(v: Veri) -> None:
     baslik("YILLAR")
     kollar = yil_kollari(v)
-    print("  yıl başına, manşet ayarlarıyla (kalibrasyondan): Lumoda, manşet kolu ve K5. 2023 kalibrasyon "
+    print("  yıl başına, manşet ayarlarıyla (kalibrasyondan): Lumoda, manşet kolu, K3 ve K5. 2023 kalibrasyon "
           "günleridir (ayarlar 2023'te, yalnız yol 0'da seçildi; yollar 1–4 kalibrasyonda kullanılmadı); "
           "2024 ve 2025 manşet günleridir. TL M TL; geç parantezde Lumoda'ya göre; fark % yol başına eşleşik")
     for kapsam in ("yol 0 (yayımlanan veri)", "yol medyanı"):
@@ -679,6 +680,12 @@ def k3(v: Veri) -> None:
              f"(medyan {s(statistics.median(c['ortak_sehir_sefer']), 0)})" if c["ortak_sehir_sefer"] else ""))
 
 
+def _olculen_fark(o: dict[int, dict], taban: dict[int, dict]) -> str:
+    """İki kolun ölçülen farkı (toplam, rotalı, parsiyel): yol başına eşleşik farkların medyanı."""
+    return ", ".join(f"{ad} {mtl_fark(fark_medyani(o, taban, alan))}" for alan, ad in
+                     (("tl", "toplam"), ("tl_rota", "rotalı"), ("tl_parsiyel", "parsiyel")))
+
+
 def k4(v: Veri) -> None:
     """Yazı 5 (R42, R17): K4'ün yöntemi, uzak teslimatın tek başına seçeneği, kendi araca geçenler, tip, K4 − K3."""
     baslik("K4")
@@ -702,10 +709,7 @@ def k4(v: Veri) -> None:
           f"bu teslimatlarda geç (yol medyanı) {s(statistics.median(d['kendi_araca_gec'].values()), 0)}")
     print(f"  araç tipi: yükü taşıyan en küçük uygun tipten (zaman.uygun_tipler) büyük tiple giden sefer {s(int(d['tip_buyuk']))} / "
           f"{s(int(d['sefer']))}")
-    o4, o3 = v.manset["K4"], v.manset["K3"]
-    olculen = ", ".join(f"{ad} {mtl_fark(fark_medyani(o4, o3, alan))}" for alan, ad in
-                        (("tl", "toplam"), ("tl_rota", "rotalı"), ("tl_parsiyel", "parsiyel")))
-    print(f"  K4 − K3, yol başına eşleşik farkların medyanı: {olculen}")
+    print(f"  K4 − K3, yol başına eşleşik farkların medyanı: {_olculen_fark(v.manset['K4'], v.manset['K3'])}")
     p3, p4 = d["planlanan"]["K3"], d["planlanan"]["K4"]
     f = p4["toplam"] - p3["toplam"]
     print(f"  K4 − K3, planlanan (çarpanlar 1, yoldan bağımsız): toplam {mtl_fark(f)} = {isaretli(f, 0)} TL, rotalı "
@@ -727,10 +731,7 @@ def k5(v: Veri) -> None:
           f"tur başlar; en çok {s(int(a['yerel_tur']))} tur (YEREL_TUR), hamlesiz tur aramayı bitirir (yerel.k5_birlesik: "
           "yerel.gun_ara)")
     print(f"  güvenlik payı {int(a['guvenlik_dk'])} dk (kalibrasyondan)")
-    o5, o4 = v.manset["K5"], v.manset["K4"]
-    olculen = ", ".join(f"{ad} {mtl_fark(fark_medyani(o5, o4, alan))}" for alan, ad in
-                        (("tl", "toplam"), ("tl_rota", "rotalı"), ("tl_parsiyel", "parsiyel")))
-    print(f"  K5 − K4, yol başına eşleşik farkların medyanı: {olculen}")
+    print(f"  K5 − K4, yol başına eşleşik farkların medyanı: {_olculen_fark(v.manset['K5'], v.manset['K4'])}")
 
 
 def baglayici(v: Veri) -> None:

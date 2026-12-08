@@ -157,6 +157,20 @@ def test_yillar_bolumu(tmp_path, capsys):
     assert f" {rapor.s(lum['gec'])} " in f" {satir} "
 
 
+def test_yillar_k3_de_basilir(tmp_path, capsys):
+    """Yazı 4'ün sözü (yazı 6, I3): birleştirmenin (K3) payının yıl yıl tutup tutmadığı da YILLAR'da; yol 0 geçi
+    Lumoda'ya göre farkıyla, yol medyanında koşul sütunuyla."""
+    kod, out, err = _kos(tmp_path, capsys, sahte_kosu.kosu())
+    assert kod == 0, err
+    y = _bolum(out, "YILLAR")
+    assert "K3 TL" in y and "K3 geç" in y and "K3 koşul" in y
+    assert "Lumoda, manşet kolu, K3 ve K5" in y
+    k = sahte_kosu.kosu()
+    lum, k3 = k["yillar"]["2024"]["kollar"]["K0"]["0"], k["yillar"]["2024"]["kollar"]["K3"]["0"]
+    satir = [x for x in y.split("--- yol medyanı ---")[0].splitlines() if "2024 (manşet)" in x][0]
+    assert f"{rapor.s(k3['gec'])} ({rapor.isaretli(k3['gec'] - lum['gec'], 0)})" in satir
+
+
 @pytest.mark.parametrize("alan", ["tl", "gec"])
 def test_yillar_toplanmazsa_bos(tmp_path, capsys, alan):
     """Korunum: 2024 + 2025 manşete, 2023 yol 0 kalibrasyon ölçümüne toplanır; bozulursa rapor boş."""
