@@ -12,8 +12,8 @@ Bloklar (bu sırayla; her biri önbellekte olanı yeniden kurmaz, öldürülen k
 - `egri`: K5, kalibrasyon ayarının güvenlik payı `IZGARA_GUVENLIK_DK`'nın her değeriyle, manşet,
   yollar 0–4 (spec §5.3; hiçbir nokta manşet seçmez).
 - `tam`: optimuma uzaklık (Görev 7, R24: güvenlik payı 0) → `cikti/tam.json`.
-- `olc`: kol koşmaz; önbellekteki planları ölçer, sahneyi, yazı 2–3'ün olgularını (`hikaye.maliyet`,
-  `hikaye.pencere`) ve demoyu kurar → `cikti/kosu.json`.
+- `olc`: kol koşmaz; önbellekteki planları ölçer, sahneyi, yazı 2–5'in olgularını (`hikaye.maliyet`,
+  `hikaye.pencere`, `hikaye.birlestirme`, `hikaye.arac`) ve demoyu kurar → `cikti/kosu.json`.
   Önbellekte olmayan plan hata verir.
 
 Herhangi bir ölçümde kapasite ya da sürücü ihlali çıkarsa ya da kalibre edilen bir kol kalibrasyonda
@@ -673,7 +673,7 @@ def yillar(k: Kosucu, gunler: dict, ayarlar: dict[str, Ayar]) -> dict:
 
 
 def blok_olc(k: Kosucu, gunler: dict) -> dict:
-    """`kosu.json`: önbellekteki planların ölçümleri, kalibrasyon, eğri, tam, sahne, maliyet, K2, demo, korunum."""
+    """`kosu.json`: önbellekteki planların ölçümleri, kalibrasyon, eğri, tam, sahne, maliyet, K2–K4, demo, korunum."""
     kal_json = _json_oku(k.dizin / "kalibrasyon.json", k.plan_anahtari)
     tam_json = _json_oku(k.dizin / "tam.json", k.plan_anahtari)
     ayarlar = kalibrasyon_ayarlari(k)
@@ -696,6 +696,8 @@ def blok_olc(k: Kosucu, gunler: dict) -> dict:
         "sahne": hikaye.sahne(k),
         "maliyet": hikaye.maliyet(k, gunler["manset"]),
         "k2": hikaye.pencere(k, gunler["manset"], ayarlar),
+        "k3": hikaye.birlestirme(k, gunler["manset"], ayarlar),
+        "k4": hikaye.arac(k, gunler["manset"], ayarlar),
         "demo": demo(k, gunler, ayarlar),
         "korunum": korunum(k, gunler),
         "plan_dosyasi": len(list((k.dizin / "planlar" / k.plan_anahtari).glob("*.parquet"))),

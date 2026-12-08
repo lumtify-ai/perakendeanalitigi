@@ -116,6 +116,30 @@ K2 = {
                            "k2_plan_pay_medyan_dk": None, "lumoda_plan_gec": 3, "k2_plan_gec": 0}},
 }
 
+# Yazı 4 (hikaye.birlestirme) ve yazı 5 (hikaye.arac) olguları
+K3 = {
+    "sefer": 1_913, "cok_sehirli_sefer": 605, "teslimat": 5_931, "cok_sehirli_teslimat": 2_249,
+    "gec": {str(y): 650 + y for y in YOLLAR}, "gec_cok_sehirli": {str(y): 370 + y for y in YOLLAR},
+    "guvenlik_dk": 180, "haftalik_surus_dk": 3_360.0,
+    "sehirler": {"Antalya": {"lumoda_gec": {str(y): 120 + y for y in YOLLAR}, "k3_gec": {str(y): 140 + 2 * y for y in YOLLAR},
+                             "teslimat": 408, "cok_sehirli_teslimat": 230,
+                             "ortak": {"Kemer": {"sefer": 8, "once": 8}, "Fethiye": {"sefer": 56, "once": 55}}},
+                 "Konya": {"lumoda_gec": {str(y): 30 for y in YOLLAR}, "k3_gec": {str(y): 28 for y in YOLLAR},
+                           "teslimat": 411, "cok_sehirli_teslimat": 0, "ortak": {}}},
+    "cift": {"sehir": "Antalya", "komsu": "Kemer", "km_depo_sehir": 702.4, "km_komsu_depo": 741.6, "km_arasi": 44.2,
+             "mesafe_simetrik": True, "palet_sehir_medyan": 16.0, "palet_komsu_medyan": 3.0, "kapasite_palet": 18.0,
+             "ikisi_pazartesi": 105, "sigan_pazartesi": 36, "ortak_sefer": 8, "ortak_pazartesi": 8,
+             "ortak_sigan_pazartesi": 0, "ortak_sehir_asan_pazartesi": 8},
+}
+K4 = {
+    "lumoda_parsiyel": 2_221, "aday": 2_217, "oran_medyan": 3.8164, "tek_ucuz": 1, "tek_ucuz_planda_gec": 0,
+    "kendi_araca": 79, "kendi_araca_sehir": {"Gaziantep": 29, "Malatya": 27, "Mersin": 19, "Adana": 4},
+    "kendi_araca_sefer": 66, "yalniz_uzak_sefer": 10, "kendi_araca_gec": {str(y): 11 + y for y in YOLLAR},
+    "sefer": 1_932, "tip_buyuk": 0,
+    "planlanan": {"K3": {"rotali": 40_843_357.2, "parsiyel": 29_214_200.0, "toplam": 70_057_557.2},
+                  "K4": {"rotali": 42_534_030.1, "parsiyel": 27_369_200.0, "toplam": 69_903_230.1}},
+}
+
 
 def kosu(**degisiklik) -> dict:
     gunler = {"kal": [f"2023{i:04d}" for i in range(GUN_KAL)], "manset": [f"2024{i:04d}" for i in range(GUN_MANSET)],
@@ -164,6 +188,8 @@ def kosu(**degisiklik) -> dict:
                   "uzak_parsiyel_palet": 900.0, "parsiyel_tl": 26_000_000.0},
         "maliyet": MALIYET,
         "k2": copy.deepcopy(K2),
+        "k3": copy.deepcopy(K3),
+        "k4": copy.deepcopy(K4),
         "demo": demo(),
         "korunum": {"k0_yol0_yayimlanan": True, "k0_gec_yayimlanan": 1180, "k0_gec_olculen": 1180},
         "plan_dosyasi": 6000,

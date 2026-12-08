@@ -336,3 +336,199 @@ def _kiralik(sefer: pd.DataFrame, x: pd.DataFrame) -> pd.Series:
     k = sefer.set_index(["tarih", "rota_no"]).kiralik
     return pd.Series(k.reindex(pd.MultiIndex.from_arrays([x.index.get_level_values("tarih"), x.rota_no])).to_numpy(),
                      index=x.index)
+
+
+# ---------------------------------------------------------------------------
+# Yazı 4: şehirleri birleştirmek (K3)
+# ---------------------------------------------------------------------------
+
+
+def _rotali(plan: pd.DataFrame, tablolar) -> pd.DataFrame:
+    """Planın rotalı satırları, ziyaret sırasıyla, teslimatın şehriyle."""
+    sehir_of = tablolar["dugum"].set_index("dugum_id").sehir
+    hedef = tablolar["teslimat"].set_index("teslimat_id").hedef
+    r = plan[plan.arac_tipi != s.PARSIYEL].sort_values(["tarih", "rota_no", "sira"], kind="stable")
+    return r.assign(sehir=r.teslimat_id.map(hedef).map(sehir_of))
+
+
+def _gec_kimlikleri(kosu, gunler, plan: pd.DataFrame | None, yol: int) -> set:
+    """Planın `yol`'daki geç teslimatları (geç ∪ itilen, `olcu.gec_kumeleri`); `plan` None ise Lumoda'nınkiler."""
+    ly = kosu.lumoda_olcumu(gunler, yol)
+    o = ly if plan is None else olcu.olc_gec(plan, kosu.veri, yol, ly)
+    g, itilen = olcu.gec_kumeleri(o, ly)
+    return g | itilen
+
+
+def _sehre_gore(ids, tablolar) -> pd.Series:
+    sehir_of = tablolar["dugum"].set_index("dugum_id").sehir
+    hedef = tablolar["teslimat"].set_index("teslimat_id").hedef
+    return pd.Series(sorted(ids), dtype=object).map(hedef).map(sehir_of).value_counts()
+
+
+def _simetrik(m: pd.DataFrame) -> bool:
+    """Mesafe tablosunda her (a, b) km'si (b, a)'nınkine eşit mi (karşılığı olmayan çift simetrik sayılmaz)."""
+    x = m.merge(m, left_on=["kaynak", "hedef"], right_on=["hedef", "kaynak"], how="left")
+    return bool(((x.km_x - x.km_y).abs() <= s.EPS).all())
+
+
+def _cift(t, gunler, sehirler: dict, lumoda_rotali: set, k3_sefer: pd.Series) -> dict | None:
+    """Şehir çifti: Lumoda'nın yol 0'da en çok geç kaldığı (eşitlikte ad sırası) rotalı sınır şehri ve ona
+    mağazaları arasındaki km medyanıyla en yakın öbür rotalı sınır şehri (komşu)."""
+    aday = sorted((c for c in sehirler if c in lumoda_rotali), key=lambda c: (-sehirler[c]["lumoda_gec"]["0"], c))
+    if len(aday) < 2:
+        return None
+    d = t["dugum"]
+    mag = {c: set(d[(d.tip == "magaza") & (d.sehir == c)].dugum_id) for c in aday}
+    m = t["mesafe"]
+
+    def km(a, b) -> pd.Series:
+        return m[m.kaynak.isin(a) & m.hedef.isin(b)].km
+
+    sehir = aday[0]
+    yakinlik = {c: float(km(mag[sehir], mag[c]).median()) for c in aday[1:]}
+    komsu = min(yakinlik, key=lambda c: (yakinlik[c], c))
+    a, b = mag[sehir], mag[komsu]
+    depo_a, b_depo = float(km({s.DEPO}, a).median()), float(km(b, {s.DEPO}).median())
+    tes = t["teslimat"][pd.to_datetime(t["teslimat"].tarih).dt.normalize().isin(gunler)]
+    sehir_of = d.set_index("dugum_id").sehir
+    pal = tes.assign(sehir=tes.hedef.map(sehir_of)).groupby(["tarih", "sehir"]).palet.sum().unstack(fill_value=0)
+    mt = t["magaza_teslim"].set_index("magaza_id")
+    kap = t["arac_tipi"].set_index("arac_tipi").palet
+    kapasite = float(min(kap[mt.max_arac_tipi[x]] for x in a | b))
+    ikisi = pal[(pal[sehir] > 0) & (pal[komsu] > 0)]
+    ortak = k3_sefer[k3_sefer.map(lambda sl: sehir in sl and komsu in sl)]
+    ortak_gun = pal.loc[sorted(set(ortak.index.get_level_values("tarih")))]
+    return {
+        "sehir": sehir, "komsu": komsu,
+        "km_depo_sehir": depo_a, "km_komsu_depo": b_depo, "km_arasi": yakinlik[komsu],
+        "mesafe_simetrik": bool(_simetrik(m)),
+        "palet_sehir_medyan": float(pal[sehir][pal[sehir] > 0].median()),
+        "palet_komsu_medyan": float(pal[komsu][pal[komsu] > 0].median()),
+        "kapasite_palet": kapasite,
+        "ikisi_pazartesi": int(len(ikisi)),
+        "sigan_pazartesi": int(((ikisi[sehir] + ikisi[komsu]) <= kapasite).sum()),
+        "ortak_sefer": int(len(ortak)),
+        "ortak_pazartesi": int(len(ortak_gun)),
+        "ortak_sigan_pazartesi": int(((ortak_gun[sehir] + ortak_gun[komsu]) <= kapasite).sum()),
+        "ortak_sehir_asan_pazartesi": int((ortak_gun[sehir] > kapasite).sum()),
+    }
+
+
+def birlestirme(kosu, gunler, ayarlar) -> dict:
+    """Yazı 4'ün olguları (R42): K3'ün `gunler`'deki önbellekteki planı. Seferler ve çok şehirli seferler (bir
+    seferin uğradığı şehirler, ziyaret sırasıyla); çok şehirli seferde payı olan teslimat ve yol başına geç
+    (`olcu.gec_kumeleri`: geç ∪ itilen); sınırdaki şehirlerin (SAHNE (a)) Lumoda ve K3 geçi, çok şehirli
+    seferdeki teslimatı ve ortak şehirleri (aynı çok şehirli seferde; `once`: şehir ortağından önce); şehir
+    çifti (`_cift`: aynı seferde buluştukları pazartesilerde yüklerinin bir araca sığıp sığmadığı ve şehrin
+    kendi yükünün aracı aşıp aşmadığı dahil); haftalık sürüş sınırı. Kol koşmaz, plan kurulmaz."""
+    v = kosu.veri
+    t = v.tablolar
+    a3 = ayarlar["K3"]
+    p3 = kosu.plan(kollar.KOLLAR["K3"], a3, gunler, kur=False)
+    r = _rotali(p3, t)
+    sefer = r.groupby(["tarih", "rota_no"], sort=True)
+    sehirleri = sefer.sehir.agg(lambda x: list(dict.fromkeys(x)))
+    cok = sehirleri[sehirleri.map(len) > 1]
+    cok_tes = set(r.merge(cok.index.to_frame(index=False), on=["tarih", "rota_no"]).teslimat_id)
+
+    gec, gec_cok = {}, {}
+    sehir_gec = {"lumoda": {}, "k3": {}}
+    for y in s.YOLLAR:
+        lg, kg = _gec_kimlikleri(kosu, gunler, None, y), _gec_kimlikleri(kosu, gunler, p3, y)
+        gec[str(y)], gec_cok[str(y)] = len(kg), len(kg & cok_tes)
+        sehir_gec["lumoda"][str(y)], sehir_gec["k3"][str(y)] = _sehre_gore(lg, t), _sehre_gore(kg, t)
+
+    sehirler = {}
+    for c in sinirdaki_sehirler(v).query("yakin").index:
+        ids = set(r.teslimat_id[r.sehir == c])
+        ortak: dict[str, dict] = {}
+        for sl in cok:
+            if c in sl:
+                for z in sl:
+                    if z != c:
+                        x = ortak.setdefault(str(z), {"sefer": 0, "once": 0})
+                        x["sefer"] += 1
+                        x["once"] += int(sl.index(c) < sl.index(z))
+        sehirler[str(c)] = {
+            **{f"{ad}_gec": {y: int(n.get(c, 0)) for y, n in sehir_gec[ad].items()} for ad in sehir_gec},
+            "teslimat": int(len(ids)), "cok_sehirli_teslimat": int(len(ids & cok_tes)), "ortak": ortak}
+
+    p0 = kollar.k0_lumoda(girdi.kol_girdisi(v, gunler))
+    lumoda_rotali = set(_rotali(p0, t).sehir)
+    return {
+        "sefer": int(len(sehirleri)),
+        "cok_sehirli_sefer": int(len(cok)),
+        "teslimat": int(r.teslimat_id.nunique()),
+        "cok_sehirli_teslimat": int(len(cok_tes)),
+        "gec": gec,
+        "gec_cok_sehirli": gec_cok,
+        "guvenlik_dk": int(a3.guvenlik_dk),
+        "haftalik_surus_dk": float(t["surucu_kurali"].haftalik_surus_dk.iloc[0]),
+        "sehirler": sehirler,
+        "cift": _cift(t, pd.DatetimeIndex(gunler), sehirler, lumoda_rotali, sehirleri),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Yazı 5: araç ve yükleme (K4)
+# ---------------------------------------------------------------------------
+
+
+def arac(kosu, gunler, ayarlar) -> dict:
+    """Yazı 5'in olguları (R42). Lumoda'nın parsiyel teslimatlarının tek başına kendi araç seçeneği, K4'ün
+    kendi ayarıyla ve kendi kodundan (`arac.uzak_adaylar`: tek duraklı kendi araç seferi; bir araca sığmayan
+    ya da sürüş sınırını aşan aday olmaz): aday, kendi araç TL'si ÷ parsiyel TL'nin medyanı, tek başına
+    ucuz olan ve ucuzken planda geç kaldığı için (R18) kendi aracına binmeyen. K4'ün önbellekteki planında
+    Lumoda'nın parsiyelinden kendi araca geçen teslimatlar (şehir, taşıyan sefer, yalnız böyle teslimat
+    taşıyan sefer, yol başına geç); yükü taşıyan en küçük uygun tipten (`zaman.uygun_tipler`) büyük tiple
+    giden sefer; K3 ve K4'ün planlanan TL'si (ölçüm çekirdeği, çarpanlar 1). Plan kurulmaz."""
+    from . import arac as _arac
+    from . import birlestirme as _bir
+    from . import sira, zaman
+
+    v = kosu.veri
+    t = v.tablolar
+    g = girdi.kol_girdisi(v, gunler)
+    a4 = ayarlar["K4"]
+    _, par = sira.lumoda(g)
+    par0 = set(par.teslimat_id)
+    oran, ucuz, ucuz_gec = [], 0, 0
+    for gun in g.gunler:
+        u = _arac.uzak_adaylar(gun, g, a4)
+        for r in u.adaylar:
+            i = r.duraklar[0]
+            oran.append(r.tl / u.parsiyel_tl[i])
+            if r.tl < u.parsiyel_tl[i] - s.EPS:
+                ucuz += 1
+                ucuz_gec += int(i not in u.kendi_araci)
+
+    p4 = kosu.plan(kollar.KOLLAR["K4"], a4, gunler, kur=False)
+    r4 = _rotali(p4, t)
+    tasinan = set(r4.teslimat_id) & par0
+    sefer = r4.groupby(["tarih", "rota_no"], sort=True).teslimat_id.agg(set)
+    tasiyan = sefer[sefer.map(lambda x: bool(x & tasinan))]
+    b = zaman.baglam(g)
+    buyuk = 0
+    for _, x in r4.groupby(["tarih", "rota_no"], sort=True):
+        yuk = _bir.yuk(list(x.teslimat_id), [float(p) for p in x.pay], b)
+        buyuk += int(x.arac_tipi.iloc[0] != zaman.uygun_tipler(yuk, list(x.teslimat_id), g)[0])
+    planlanan = {}
+    for ad in ("K3", "K4"):
+        o = _rota.rota_olc_cekirdek(kosu.plan(kollar.KOLLAR[ad], ayarlar[ad], gunler, kur=False), t, None)
+        rotali, parsiyel = float(o.sefer.tl.sum()), float(o.parsiyel.tl.sum())
+        planlanan[ad] = {"rotali": rotali, "parsiyel": parsiyel, "toplam": rotali + parsiyel}
+    return {
+        "lumoda_parsiyel": int(len(par0)),
+        "aday": int(len(oran)),
+        "oran_medyan": float(pd.Series(oran).median()) if oran else math.nan,
+        "tek_ucuz": int(ucuz),
+        "tek_ucuz_planda_gec": int(ucuz_gec),
+        "kendi_araca": int(len(tasinan)),
+        "kendi_araca_sehir": {str(c): int(n) for c, n in _sehre_gore(tasinan, t).items()},
+        "kendi_araca_sefer": int(len(tasiyan)),
+        "yalniz_uzak_sefer": int(tasiyan.map(lambda x: x <= par0).sum()),
+        "kendi_araca_gec": {str(y): int(len(_gec_kimlikleri(kosu, gunler, p4, y) & tasinan)) for y in s.YOLLAR},
+        "sefer": int(len(sefer)),
+        "tip_buyuk": int(buyuk),
+        "planlanan": planlanan,
+    }

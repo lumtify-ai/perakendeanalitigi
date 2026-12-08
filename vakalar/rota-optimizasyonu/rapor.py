@@ -14,7 +14,7 @@ tampona yazılır; `kosu.json` yoksa, anahtarları (kol kodu, ölçüm kodu, ko�
 bugünkülerden farklıysa ya da korunum düşerse stdout'a tek satır gitmez, mesaj stderr'e, çıkış 1.
 
 Bölümler (bu sırayla): KEŞİF, LUMODA, MALİYET, PARAMETRELER, KALİBRASYON, ANA TABLO, YOLLAR, MANŞET, YILLAR,
-KALEMLER, K1, K2, BAĞLAYICI BOYUT, EĞRİ, OPTİMUMA UZAKLIK, SAHNE, DEMO, 157 GÜN, SINIRLAR, KORUNUM.
+KALEMLER, K1, K2, K3, K4, BAĞLAYICI BOYUT, EĞRİ, OPTİMUMA UZAKLIK, SAHNE, DEMO, 157 GÜN, SINIRLAR, KORUNUM.
 
 Tanımlar (Global Constraints, spec §4.2):
 - **Geç sayısı**: rotalı teslimatlarda (bir payı) `pencere_ihlali ∨ gun_kaymasi` olanlar ∪ Lumoda'nın
@@ -603,6 +603,90 @@ def k2(v: Veri) -> None:
            "Lumoda planda geç", "K2 planda geç"], satir)
 
 
+def k3(v: Veri) -> None:
+    """Yazı 4 (R42): K3'ün yöntemi, seferleri, çok şehirli seferler ve onlardaki geç, sınırdaki şehirler, şehir çifti."""
+    baslik("K3")
+    d = v.k["k3"]
+    print("  K3: gün başına her rotalı teslimat tek duraklı seferle başlar (Lumoda'nın parsiyeli parsiyel kalır; araca "
+          "sığmayan teslimat Lumoda'nın kuralıyla bölünür); tasarruf s(a, b) = km(DEPO, a) + km(b, DEPO) − λ × km(a, b) "
+          f"(λ = {s(sb.TASARRUF_LAMBDA, 1)}), büyükten küçüğe bir kez taranır; a bir seferin son, b başka bir seferin ilk "
+          "durağıysa iki sefer şu koşulların hepsi tutarsa birleşir: yük, mağazaların kabul ettiği araçlardan yükü taşıyan "
+          "en küçüğüne sığar (palet, hacim, ağırlık); kalkışı K2'nin kuralı seçer ve birleşik sefer planda (pay 0) "
+          "parçalarının toplamından çok geç durak bırakmaz; planlanan sürüş haftalık sürüş sınırını aşmaz; planlanan TL "
+          "parçalarınkinin toplamından küçüktür; sonra her sefere K2'nin sefer adımı (birlestirme.k3_birlestirme: "
+          "birlestirme.tasarruflar, birlestirme.birlestir, pencere.surus_siniri_icinde, pencere.sefer_sec)")
+    print(f"  güvenlik payı {d['guvenlik_dk']} dk (kalibrasyondan); haftalık sürüş sınırı {s(d['haftalik_surus_dk'], 0)} dk "
+          f"({s(d['haftalik_surus_dk'] / 60, 0)} saat)")
+    o3, o0 = v.manset["K3"][0], v.lum[0]
+    print(f"  seferler (planlanan, yoldan bağımsız; yol 0 ölçümü): sefer K3 {s(int(o3['rota']))}, Lumoda {s(int(o0['rota']))}; "
+          f"sefer başına durak K3 {s(o3['durak_satiri'] / o3['rota'], 2)}, Lumoda {s(o0['durak_satiri'] / o0['rota'], 2)}; "
+          f"birden çok şehre uğrayan sefer K3 {s(int(d['cok_sehirli_sefer']))} / {s(int(d['sefer']))} "
+          f"({yd(d['cok_sehirli_sefer'] / d['sefer'] * 100, 1)}), Lumoda {s(int(v.k['sahne']['lumoda']['cok_sehirli_sefer']))}")
+    print(f"  çok şehirli seferde payı olan teslimat {s(int(d['cok_sehirli_teslimat']))} / {s(int(d['teslimat']))} "
+          f"({yd(d['cok_sehirli_teslimat'] / d['teslimat'] * 100, 1)}); geç (yol medyanı) {s(statistics.median(d['gec'].values()), 0)}, "
+          f"bunun çok şehirli seferlerde olanı {s(statistics.median(d['gec_cok_sehirli'].values()), 0)}; yol başına çok "
+          f"şehirli payının medyanı {yd(statistics.median(d['gec_cok_sehirli'][y] / d['gec'][y] * 100 for y in d['gec'] if d['gec'][y]), 1)}")
+    print("  sınırdaki şehirler (SAHNE (a)): geç, yol medyanı; fark yol başına eşleşik farkların medyanı; rotalı teslimat ve "
+          "çok şehirli seferde olanı; en sık ortak şehir: aynı çok şehirli seferde (sefer; önce: şehir ortağından önce)")
+    satir = []
+    for c, x in d["sehirler"].items():
+        lg, kg = x["lumoda_gec"], x["k3_gec"]
+        ortak = sorted(x["ortak"].items(), key=lambda kv: (-kv[1]["sefer"], kv[0]))
+        en = "—" if not ortak else f"{ortak[0][0]} {s(int(ortak[0][1]['sefer']))} (önce {s(int(ortak[0][1]['once']))})"
+        satir.append([c, s(statistics.median(lg.values()), 0), s(statistics.median(kg.values()), 0),
+                      isaretli(statistics.median(kg[y] - lg[y] for y in lg), 0), s(int(x["teslimat"])),
+                      s(int(x["cok_sehirli_teslimat"])), en])
+    tablo(["şehir", "Lumoda geç", "K3 geç", "fark", "teslimat", "çok şehirli seferde", "en sık ortak şehir"], satir)
+    c = d["cift"]
+    if c is None:
+        print("  şehir çifti yok (rotalı sınır şehri ikiden az)")
+        return
+    a, b = c["sehir"], c["komsu"]
+    print(f"  şehir çifti {a} ve {b}: Lumoda'nın yol 0'da en çok geç kaldığı rotalı sınır şehri ve ona en yakın rotalı "
+          f"sınır şehri (hikaye.birlestirme); km, mağazaların medyanı: DEPO → {a} {s(c['km_depo_sehir'], 0)} km, "
+          f"{b} → DEPO {s(c['km_komsu_depo'], 0)} km, {a} ↔ {b} {s(c['km_arasi'], 0)} km; tasarruf "
+          f"{s(yuv(c['km_depo_sehir']) + yuv(c['km_komsu_depo']) - sb.TASARRUF_LAMBDA * yuv(c['km_arasi']), 0)} km "
+          f"(basılan km'lerle, λ = {s(sb.TASARRUF_LAMBDA, 1)}; mesafe tablosu "
+          + ("simetrik: a → b = b → a)" if c["mesafe_simetrik"] else "simetrik değil)"))
+    print(f"  palet, pazartesi başına medyan: {a} {s(c['palet_sehir_medyan'], 0)}, {b} {s(c['palet_komsu_medyan'], 0)}; ikisinin "
+          f"mağazalarının kabul ettiği en büyük araç {s(c['kapasite_palet'], 0)} palet; ikisinin de teslimat aldığı pazartesi "
+          f"{s(int(c['ikisi_pazartesi']))}, yükleri bir araca sığan {s(int(c['sigan_pazartesi']))}; K3'te ikisine aynı seferde "
+          f"uğrayan sefer {s(int(c['ortak_sefer']))} ({s(int(c['ortak_pazartesi']))} pazartesi); bu pazartesilerden yükleri bir "
+          f"araca sığan {s(int(c['ortak_sigan_pazartesi']))}, yalnız {a} yükü aracı aşan {s(int(c['ortak_sehir_asan_pazartesi']))}")
+
+
+def k4(v: Veri) -> None:
+    """Yazı 5 (R42, R17): K4'ün yöntemi, uzak teslimatın tek başına seçeneği, kendi araca geçenler, tip, K4 − K3."""
+    baslik("K4")
+    d = v.k["k4"]
+    print("  K4: K3'ün birleştirmesi, üstüne: Lumoda'nın parsiyel teslimatı da tek duraklı kendi araç seferiyle birleşmeye "
+          "aday olur (bir araca sığmayan ya da tek başına sürüş sınırını aşan aday olmaz); tek kalırsa, kendi aracı "
+          "parsiyelden ucuz değilse ya da planda geç kalıyorsa (R18) parsiyel kalır; Lumoda'nın rotalı teslimatı parsiyele "
+          "itilmez; her seferde her uygun araç tipi denenir, gün başına öz filo ve kiralık seçilir (kiralık: o tipteki öz "
+          f"filo doluysa, sefer bedeli × {s(v.k['maliyet']['kiralik_prim'], 2)}) (arac.k4_arac: arac.uzak_adaylar, "
+          "arac.kendi_araci_izinli, arac.tip_secenekleri, arac.filo_sec)")
+    print(f"  uzak teslimat, tek başına (hikaye.arac: arac.uzak_adaylar, K4'ün ayarıyla): Lumoda'nın parsiyel teslimatı "
+          f"{s(int(d['lumoda_parsiyel']))}; tek başına kendi araç seferine aday {s(int(d['aday']))}; kendi araç TL'si ÷ "
+          f"parsiyel TL, medyan {s(d['oran_medyan'], 2)}; tek başına parsiyelden ucuz {s(int(d['tek_ucuz']))}; ucuzken "
+          f"planda geç kaldığı için parsiyel kalan (R18) {s(int(d['tek_ucuz_planda_gec']))}")
+    sehir = ", ".join(f"{c} {s(int(n))}" for c, n in d["kendi_araca_sehir"].items())
+    print(f"  K4'te Lumoda'nın parsiyelinden kendi araca geçen teslimat {s(int(d['kendi_araca']))}"
+          + (f" ({sehir})" if sehir else "")
+          + f"; taşıyan sefer {s(int(d['kendi_araca_sefer']))}, yalnız böyle teslimat taşıyan {s(int(d['yalniz_uzak_sefer']))}; "
+          f"bu teslimatlarda geç (yol medyanı) {s(statistics.median(d['kendi_araca_gec'].values()), 0)}")
+    print(f"  araç tipi: yükü taşıyan en küçük uygun tipten (zaman.uygun_tipler) büyük tiple giden sefer {s(int(d['tip_buyuk']))} / "
+          f"{s(int(d['sefer']))}")
+    o4, o3 = v.manset["K4"], v.manset["K3"]
+    olculen = ", ".join(f"{ad} {mtl_fark(fark_medyani(o4, o3, alan))}" for alan, ad in
+                        (("tl", "toplam"), ("tl_rota", "rotalı"), ("tl_parsiyel", "parsiyel")))
+    print(f"  K4 − K3, yol başına eşleşik farkların medyanı: {olculen}")
+    p3, p4 = d["planlanan"]["K3"], d["planlanan"]["K4"]
+    f = p4["toplam"] - p3["toplam"]
+    print(f"  K4 − K3, planlanan (çarpanlar 1, yoldan bağımsız): toplam {mtl_fark(f)} = {isaretli(f, 0)} TL, rotalı "
+          f"{mtl_fark(p4['rotali'] - p3['rotali'])}, parsiyel {mtl_fark(p4['parsiyel'] - p3['parsiyel'])}; K3 {mtl(p3['toplam'])}, "
+          f"K4 {mtl(p4['toplam'])} M TL")
+
+
 def baglayici(v: Veri) -> None:
     baslik("BAĞLAYICI BOYUT")
     print("  seferin en dolu boyutu (yük ÷ tipin kapasitesi; palet, hacim, ağırlık) ve toplam yük ÷ toplam kapasite; "
@@ -868,7 +952,7 @@ def korunum_bolumu(v: Veri) -> None:
 
 
 BOLUMLER = (kesif, lumoda, maliyet, parametreler, kalibrasyon, ana_tablo, yollar_bolumu, manset, yillar, kalemler, k1, k2,
-            baglayici,
+            k3, k4, baglayici,
             egri, uzaklik, sahne, demo, tum157, sinirlar, korunum_bolumu)
 
 
