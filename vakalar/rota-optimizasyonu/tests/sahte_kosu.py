@@ -101,6 +101,7 @@ def kosu(**degisiklik) -> dict:
         "plan_dosyasi": 6000,
     }
     k["egri"][str(GUVENLIK["K5"])] = copy.deepcopy(k["manset"]["K5"])  # eğrinin kalibrasyon noktası
+    k["yillar"] = yillar(k)
     for yol, deger in degisiklik.items():
         hedef = k
         parca = yol.split("__")
@@ -108,6 +109,30 @@ def kosu(**degisiklik) -> dict:
             hedef = hedef[p]
         hedef[parca[-1]] = deger
     return copy.deepcopy(k)
+
+
+def _yari(o: dict, ilk: bool) -> dict:
+    """Ölçümün yarısı (toplanan alanlar); `ilk` değilse kalanı: iki yarı toplanınca ölçüm çıkar."""
+    d = dict(o)
+    for alan in ("tl", "gec", "teslimat"):
+        yarim = o[alan] / 2 if isinstance(o[alan], float) else o[alan] // 2
+        d[alan] = yarim if ilk else o[alan] - yarim
+    return d
+
+
+def yillar(k: dict) -> dict:
+    """R35 sahtesi: 2023 kalibrasyon (yol 0'ı `kal_yol0`), 2024 ve 2025 manşetin iki yarısı."""
+    return {
+        "2023": {"tur": "kal", "gun": GUN_KAL,
+                 "kollar": {ad: {str(y): dict(k["kal_yol0"][ad], gun=GUN_KAL) for y in YOLLAR}
+                            for ad in sabitler.KOL_SIRASI}},
+        "2024": {"tur": "manset", "gun": 53,
+                 "kollar": {ad: {y: dict(_yari(o, True), gun=53) for y, o in k["manset"][ad].items()}
+                            for ad in sabitler.KOL_SIRASI}},
+        "2025": {"tur": "manset", "gun": 52,
+                 "kollar": {ad: {y: dict(_yari(o, False), gun=52) for y, o in k["manset"][ad].items()}
+                            for ad in sabitler.KOL_SIRASI}},
+    }
 
 
 def yaz(dizin: Path, k: dict) -> Path:

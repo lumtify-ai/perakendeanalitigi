@@ -30,7 +30,7 @@ def _manset_kolu(metin: str) -> str:
 def test_sahte_kosu_tam_rapor(tmp_path, capsys):
     kod, out, err = _kos(tmp_path, capsys, sahte_kosu.kosu())
     assert kod == 0, err
-    for b in ("KEŞİF", "LUMODA", "PARAMETRELER", "KALİBRASYON", "ANA TABLO", "YOLLAR", "MANŞET", "KALEMLER", "K1",
+    for b in ("KEŞİF", "LUMODA", "PARAMETRELER", "KALİBRASYON", "ANA TABLO", "YOLLAR", "MANŞET", "YILLAR", "KALEMLER", "K1",
               "BAĞLAYICI BOYUT", "EĞRİ", "OPTİMUMA UZAKLIK", "SAHNE", "DEMO", "157 GÜN", "SINIRLAR", "KORUNUM"):
         assert f"=== {b} ===" in out
     uz = _bolum(out, "OPTİMUMA UZAKLIK")
@@ -44,6 +44,7 @@ def test_manset_gecen_en_ucuz(tmp_path, capsys):
     k = sahte_kosu.kosu()
     for y in range(5):
         k["manset"]["K1"][str(y)]["tl"] -= 5_000_000  # K1 en ucuz ama yol 2'de geç fazla
+    k["yillar"] = sahte_kosu.yillar(k)
     kod, out, _ = _kos(tmp_path, capsys, k)
     assert kod == 0 and _manset_kolu(out) == "K5"
     assert "K1 Sıra" not in _bolum(out, "MANŞET").split("koşulu geçen geçerli kollar")[1].split("\n")[0]
@@ -53,6 +54,7 @@ def test_k5_gecemezse_yol_asimi_yazilir(tmp_path, capsys):
     k = sahte_kosu.kosu()
     k["manset"]["K5"]["1"]["gec"] = sahte_kosu.LUMODA_GEC[1] + 7
     k["egri"][str(sahte_kosu.GUVENLIK["K5"])] = k["manset"]["K5"]
+    k["yillar"] = sahte_kosu.yillar(k)
     kod, out, err = _kos(tmp_path, capsys, k)
     assert kod == 0, err
     m = _bolum(out, "MANŞET")
@@ -60,6 +62,7 @@ def test_k5_gecemezse_yol_asimi_yazilir(tmp_path, capsys):
     assert "K5 geç koşulunu geçemedi: yol 1'de 7 geçle aştı (4/5 yolda tuttu)" in m
     k["manset"]["K5"]["3"]["gec"] = sahte_kosu.LUMODA_GEC[3] + 2
     k["egri"][str(sahte_kosu.GUVENLIK["K5"])] = k["manset"]["K5"]
+    k["yillar"] = sahte_kosu.yillar(k)
     kod, out, err = _kos(tmp_path, capsys, k)
     assert "yol 1'de 7 geçle aştı; yol 3'te 2 geçle aştı (3/5 yolda tuttu)" in _bolum(out, "MANŞET")
 
@@ -75,6 +78,7 @@ def test_gecersiz_kol_mansete_girmez(tmp_path, capsys):
     m = _bolum(out, "MANŞET")
     assert "GEÇERSİZ: K5 Birleşik — yol 3: kapasite ihlali 0, sürücü ihlali 1" in m
     assert _manset_kolu(out) == "K4"
+    assert "sürücü ihlali üretmedi" not in _bolum(out, "KORUNUM")  # Review Minor 2: ihlal varken söylenmez
     # geçersiz olmayan bir kolda ihlal korunumu düşürür
     k = sahte_kosu.kosu()
     k["tum157"]["K2"]["0"]["kapasite_ihlali"] = 1
@@ -93,6 +97,7 @@ def test_fark_yol_basina_eslesik(tmp_path, capsys):
         for ad in ("K1", "K2", "K3", "K4"):
             k["manset"][ad][str(y)]["tl"] = lum[y]
     k["egri"][str(sahte_kosu.GUVENLIK["K5"])] = k["manset"]["K5"]
+    k["yillar"] = sahte_kosu.yillar(k)
     kod, out, err = _kos(tmp_path, capsys, k)
     assert kod == 0, err
     m = _bolum(out, "MANŞET")
@@ -116,7 +121,7 @@ def test_turkce_bicim(tmp_path, capsys):
 def test_eski_kosu_reddedilir(tmp_path, capsys):
     """Anahtarı bugünkünden farklı (kol kodu, ölçüm kodu, koşucu kodu ya da veri) ya da olmayan koşu: stdout
     boş, çıkış 1."""
-    for ad in ("kol_kod", "olcum_kod", "kosu_kod", "veri"):
+    for ad in ("kol_kod", "olcum_kod", "kosu_kod", "kal_kod", "veri"):
         k = sahte_kosu.kosu()
         k["anahtarlar"][ad] = "eski"
         kod, out, err = _kos(tmp_path, capsys, k)
@@ -131,3 +136,31 @@ def test_korunum_duserse_bos(tmp_path, capsys, bozuk):
     k = sahte_kosu.kosu(**{bozuk: 0 if bozuk.endswith("sira") else False})
     kod, out, err = _kos(tmp_path, capsys, k)
     assert kod == 1 and out == "" and "korunum bozuldu" in err
+
+
+def test_suruculu_satir_yalniz_ihlalsizken(tmp_path, capsys):
+    """Review Minor 2: "haftalık sürüş sınırı sürücü ihlali üretmedi" yalnız hiç ihlal yokken."""
+    kod, out, _ = _kos(tmp_path, capsys, sahte_kosu.kosu())
+    assert kod == 0 and "haftalık sürüş sınırı sürücü ihlali üretmedi" in _bolum(out, "KORUNUM")
+
+
+def test_yillar_bolumu(tmp_path, capsys):
+    """R35: yıl başına Lumoda, manşet kolu ve K5; yol 0 ve yol medyanı; 2023 kalibrasyon günü diye etiketli."""
+    kod, out, err = _kos(tmp_path, capsys, sahte_kosu.kosu())
+    assert kod == 0, err
+    y = _bolum(out, "YILLAR")
+    assert "2023 (kalibrasyon)" in y and "2024 (manşet)" in y and "2025 (manşet)" in y
+    assert "Lumoda" in y and "K5" in y and "yol 0" in y and "yol medyanı" in y
+    k = sahte_kosu.kosu()
+    lum = k["yillar"]["2024"]["kollar"]["K0"]["0"]
+    satir = [x for x in y.splitlines() if "2024 (manşet)" in x][0]
+    assert f" {rapor.s(lum['gec'])} " in f" {satir} "
+
+
+@pytest.mark.parametrize("alan", ["tl", "gec"])
+def test_yillar_toplanmazsa_bos(tmp_path, capsys, alan):
+    """Korunum: 2024 + 2025 manşete, 2023 yol 0 kalibrasyon ölçümüne toplanır; bozulursa rapor boş."""
+    k = sahte_kosu.kosu()
+    k["yillar"]["2024"]["kollar"]["K5"]["3"][alan] += 1
+    kod, out, err = _kos(tmp_path, capsys, k)
+    assert kod == 1 and out == "" and "korunum bozuldu" in err and "yıllar" in err

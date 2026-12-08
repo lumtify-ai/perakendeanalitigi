@@ -103,6 +103,12 @@ def olcum_kod_ozeti() -> str:
     return _sha(*(_kaynak(m) for m in (olcu, _olc, _rota, _gizli, _lsabitler)), inspect.getsource(olcum_ozeti))
 
 
+def kal_kod_ozeti() -> str:
+    """Kalibrasyonun seçim kuralının (`kalibrasyon.py`) kaynak özeti: kalibrasyon.json'a ve koşunun
+    anahtarlarına girer, plan anahtarına girmez (planlar seçim kuralına bağlı değil)."""
+    return _sha(_kaynak(kalibrasyon))
+
+
 def kosu_kod_ozeti() -> str:
     """`kosu.json`'u yazan kodun özeti: koşucu ve hikâye (rapor tazeliği sınar)."""
     return _sha(*(_kaynak(m) for m in (sys.modules[__name__], hikaye)))
@@ -115,7 +121,8 @@ def meta_sha(dizin: Path = CIKTI_DIZINI) -> str:
 def anahtarlar(veri_kimligi: str | None = None) -> dict:
     """Koşunun tazelik anahtarları (rapor bugünkü değerleriyle karşılaştırır)."""
     v = veri_kimligi if veri_kimligi is not None else meta_sha()
-    return {"kol_kod": kol_kod_ozeti(), "olcum_kod": olcum_kod_ozeti(), "kosu_kod": kosu_kod_ozeti(), "veri": v}
+    return {"kol_kod": kol_kod_ozeti(), "olcum_kod": olcum_kod_ozeti(), "kosu_kod": kosu_kod_ozeti(),
+            "kal_kod": kal_kod_ozeti(), "veri": v}
 
 
 def gun_kimligi(gun) -> str:
@@ -315,7 +322,8 @@ class Kosucu:
         self.isci = isci
         self.gunluk = gunluk or _sessiz
         self.plan_anahtari = _sha(kol_kod_ozeti(), self.veri_kimligi)[:16]
-        self.olcum_anahtari = _sha(olcum_kod_ozeti(), self.veri_kimligi)[:16]
+        # Lumoda'nın başvuru planı (`k0_lumoda`, `kol_girdisi`) kol kodundan kurulur: o da anahtarda
+        self.olcum_anahtari = _sha(olcum_kod_ozeti(), kol_kod_ozeti(), self.veri_kimligi)[:16]
         self._lumoda: dict = {}
         self._planlar: dict = {}
         self.tepe_mb = 0.0
@@ -411,7 +419,7 @@ class Kosucu:
         if y.exists():
             return json.loads(y.read_text(encoding="utf-8"))
         o = olcu.olc_gec(p, self.veri, int(yol), self.lumoda_olcumu(g, yol))
-        d = olcum_ozeti(o, self.veri, len(g))
+        d = olcum_ozeti(o, self.veri, int(pd.to_datetime(p.tarih).dt.normalize().nunique()))
         _yaz_atomik_json(d, y)
         return d
 
@@ -482,7 +490,7 @@ def blok_kalibre(k: Kosucu, gunler: dict) -> dict:
             dur.append(f"{ad} kalibrasyonda geçemedi: en az geç {en.gec} (g={en.guvenlik_dk}), Lumoda {ortam.lumoda_gec0}")
         k.gunluk(f"[kalibre] {ad}: g={r.ayar.guvenlik_dk}, geçti={r.gecti}, "
                  f"geç {int(r.tablo.loc[r.tablo.kimlik == r.ayar.kimlik, 'gec'].iloc[0])} / Lumoda {ortam.lumoda_gec0}")
-    _yaz_atomik_json({"anahtar": k.plan_anahtari, "gunler": [gun_kimligi(d) for d in kal],
+    _yaz_atomik_json({"anahtar": k.plan_anahtari, "kal_kod": kal_kod_ozeti(), "gunler": [gun_kimligi(d) for d in kal],
                       "lumoda_gec0": int(ortam.lumoda_gec0), "kollar": sonuc}, k.dizin / "kalibrasyon.json")
     if dur:
         raise Durdur("kalibrasyon: " + "; ".join(dur))
@@ -496,6 +504,8 @@ def kalibrasyon_ayarlari(k: Kosucu) -> dict[str, Ayar]:
     d = json.loads(y.read_text(encoding="utf-8"))
     if d["anahtar"] != k.plan_anahtari:
         raise ValueError(f"{y} başka kodla ya da veriyle yazılmış (anahtar {d['anahtar']} ≠ {k.plan_anahtari})")
+    if d.get("kal_kod") != kal_kod_ozeti():
+        raise ValueError(f"{y} başka bir kalibrasyon kuralıyla yazılmış (kalibrasyon.py değişti): `kalibre` yeniden")
     return {ad: _ayar(x["ayar"]) for ad, x in d["kollar"].items()}
 
 
@@ -634,6 +644,24 @@ def korunum(k: Kosucu, gunler: dict) -> dict:
             "k0_gec_olculen": int(olcu.gec_sayisi(o, o))}
 
 
+def yillar(k: Kosucu, gunler: dict, ayarlar: dict[str, Ayar]) -> dict:
+    """R35: yıl başına (gün kümesinin yılları) her kolun manşet ayarıyla 5 yoldaki ölçümü, önbellekteki
+    planlardan. `tur`: yılın günleri kalibrasyon günleriyse "kal", manşet günleriyse "manset"."""
+    kal, man = set(gunler["kal"]), set(gunler["manset"])
+    tum = gunler["tum"]
+    d = {}
+    for yil in sorted(set(tum.year)):
+        g = tum[tum.year == yil]
+        tur = "kal" if set(g) <= kal else "manset" if set(g) <= man else None
+        if tur is None:
+            raise ValueError(f"{yil} hem kalibrasyon hem manşet günü taşıyor")
+        d[str(yil)] = {"tur": tur, "gun": int(len(g)),
+                       "kollar": {ad: {str(y): o for y, o in k.yollarda(kollar.KOLLAR[ad], a, g, kur=False).items()}
+                                  for ad, a in ayarlar.items()}}
+    k.gunluk(f"[yillar] ölçüldü: {len(d)} yıl × {len(ayarlar)} kol × {len(s.YOLLAR)} yol")
+    return d
+
+
 def blok_olc(k: Kosucu, gunler: dict) -> dict:
     """`kosu.json`: önbellekteki planların ölçümleri, kalibrasyon, eğri, tam, sahne, demo, korunum."""
     kal_json = _json_oku(k.dizin / "kalibrasyon.json", k.plan_anahtari)
@@ -653,6 +681,7 @@ def blok_olc(k: Kosucu, gunler: dict) -> dict:
         "manset": manset,
         "tum157": tum157,
         "egri": egri,
+        "yillar": yillar(k, gunler, ayarlar),
         "tam": tam_json,
         "sahne": hikaye.sahne(k),
         "demo": demo(k, gunler, ayarlar),

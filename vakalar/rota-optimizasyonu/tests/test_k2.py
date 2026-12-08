@@ -414,3 +414,37 @@ def test_kalkis_r32_eski_yolla_ayni(g, monkeypatch):
                                 assert (zaman.CizelgeOkuyucu(ids, x).ihlal(c, gp)
                                         == zaman.cizelge(ids, pay, tip, k, x, guvenlik_dk=gp).ihlal)
     assert min(basamak.values()) > 0, basamak
+
+
+@pytest.fixture(scope="module")
+def rota_veri():
+    """Yayımlanan katmanın koşucunun okuduğu tabloları (tam `LojistikVeri`'den hafif)."""
+    from rota_opt import kosucu
+    return kosucu.rota_verisi()
+
+
+@pytest.mark.veri
+@pytest.mark.parametrize("gun", ["2023-01-02", "2023-05-22", "2023-10-09"])
+def test_r32_uc_gunde_eski_yolla_ayni(rota_veri, gun, monkeypatch):
+    """Review Minor 4 (R32): §4'ün üç gününde K5 (g=60) planı ve TL'si R32 öncesi kalkış yoluyla birebir."""
+    import hashlib
+
+    from perakende_veri.lojistik.olc import rota_olc
+    from rota_opt import kosucu
+    a = Ayar(guvenlik_dk=60)
+    yeni = kosucu.plan_kur(kollar.KOLLAR["K5"], a, pd.Timestamp(gun), rota_veri)
+    cagri = []
+
+    def eski_kalkis(*x):
+        cagri.append(1)
+        return _kalkis_r32_oncesi(*x)
+
+    monkeypatch.setattr(pencere, "kalkis", eski_kalkis)
+    eski = kosucu.plan_kur(kollar.KOLLAR["K5"], a, pd.Timestamp(gun), rota_veri)
+    assert cagri  # eski yol gerçekten koştu
+
+    def ozet(p):
+        return hashlib.sha256(p.to_csv(index=False, float_format="%.17g").encode()).hexdigest()
+
+    assert ozet(yeni) == ozet(eski)
+    assert rota_olc(yeni, rota_veri, 0).ozet["tl"] == rota_olc(eski, rota_veri, 0).ozet["tl"]

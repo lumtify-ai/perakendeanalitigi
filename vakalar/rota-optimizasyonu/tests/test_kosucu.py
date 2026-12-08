@@ -178,3 +178,168 @@ def test_rota_verisi_yayimlananla_ayni(veri):
     assert v.tohum == veri.tohum == 2027
     for ad in kosucu.OKUNAN:
         pd.testing.assert_frame_equal(v.tablolar[ad], veri.tablolar[ad])
+
+
+# ---------------------------------------------------------------------------
+# Düzeltme turu 1: tazelik, gün sayısı, yıllar, demo, korunum, sahne
+# ---------------------------------------------------------------------------
+
+GUNLER = {"kal": PAZARTESILER[:1], "manset": PAZARTESILER[1:], "tum": PAZARTESILER}
+
+
+def test_kalibrasyon_kodu_tazelik_anahtarinda(oyuncak, tmp_path, monkeypatch):
+    """Review Important 1: seçim kuralının kodu (`kalibrasyon.py`) kalibrasyon.json'da ve koşunun
+    anahtarlarında; değişince eski kalibrasyon.json reddedilir, ama planların anahtarı değişmez."""
+    k = _k(oyuncak, tmp_path)
+    try:
+        kosucu.blok_kalibre(k, GUNLER)
+    except kosucu.Durdur:
+        pass
+    d = json.loads((tmp_path / "kalibrasyon.json").read_text(encoding="utf-8"))
+    assert d["kal_kod"] == kosucu.kal_kod_ozeti()
+    assert kosucu.anahtarlar("x")["kal_kod"] == kosucu.kal_kod_ozeti()
+    kosucu.kalibrasyon_ayarlari(k)
+    asil = kosucu._kaynak
+    monkeypatch.setattr(kosucu, "_kaynak",
+                        lambda m: asil(m) + (b"#" if m.__name__ == "rota_opt.kalibrasyon" else b""))
+    assert kosucu.kal_kod_ozeti() != d["kal_kod"]
+    assert _k(oyuncak, tmp_path).plan_anahtari == k.plan_anahtari
+    with pytest.raises(ValueError, match="kalibrasyon"):
+        kosucu.kalibrasyon_ayarlari(_k(oyuncak, tmp_path))
+
+
+def test_olcum_anahtari_kol_kodunu_kapsar(oyuncak, tmp_path, monkeypatch):
+    """Review Minor 1: Lumoda'nın başvuru planı kol kodundan kurulur; kol kodu ölçüm anahtarına girer."""
+    o1 = _k(oyuncak, tmp_path).olcum_anahtari
+    monkeypatch.setattr(kosucu, "kol_kod_ozeti", lambda: "degisti")
+    assert _k(oyuncak, tmp_path).olcum_anahtari != o1
+
+
+def test_olcum_gun_planin_gunleri(oyuncak, tmp_path, monkeypatch):
+    """Review Minor 6: ölçümün `gun`'ü planın gerçekten taşıdığı ayrı günlerin sayısı (küme boyu değil)."""
+    k = _k(oyuncak, tmp_path)
+    kol, a = kollar.KOLLAR["K1"], Ayar()
+    p = k.plan(kol, a, PAZARTESILER)
+    assert k.olc(kol, a, PAZARTESILER, 0)["gun"] == 3
+    eksik = p[pd.to_datetime(p.tarih).dt.normalize() != PAZARTESILER[1]]
+    monkeypatch.setattr(kosucu.Kosucu, "plan", lambda self, *x, **kw: eksik.copy())
+    assert _k(oyuncak, tmp_path / "b").olc(kol, a, PAZARTESILER, 0)["gun"] == 2
+
+
+def _ayarlar():
+    return {ad: (Ayar(guvenlik_dk=60) if kollar.KOLLAR[ad].kalibre_edilir else Ayar()) for ad in sabitler.KOL_SIRASI}
+
+
+def test_yillar_toplanir(oyuncak, tmp_path):
+    """R35: yıl başına ölçümler (bütün kollar, 5 yol); yılların TL'si ve geçi gün kümesinin bütünününkine
+    toplanır; 2023 kalibrasyon, sonrası manşet günleridir."""
+    k = _k(oyuncak, tmp_path)
+    ayarlar = _ayarlar()
+    tum = {(ad, yol): k.olc(kollar.KOLLAR[ad], a, PAZARTESILER, yol)  # planları da kurar
+           for ad, a in ayarlar.items() for yol in sabitler.YOLLAR}
+    y = kosucu.yillar(k, GUNLER, ayarlar)  # yalnız önbellekten
+    assert list(y) == ["2023", "2024", "2025"]
+    assert [y[x]["tur"] for x in y] == ["kal", "manset", "manset"] and [y[x]["gun"] for x in y] == [1, 1, 1]
+    for ad, a in ayarlar.items():
+        for yol in sabitler.YOLLAR:
+            tum_o = tum[(ad, yol)]
+            parca = [y[x]["kollar"][ad][str(yol)] for x in y]
+            assert sum(o["tl"] for o in parca) == pytest.approx(tum_o["tl"], rel=1e-12)
+            assert sum(o["gec"] for o in parca) == tum_o["gec"]
+            assert sum(o["teslimat"] for o in parca) == tum_o["teslimat"]
+
+
+def test_demo_oyuncakta(oyuncak, tmp_path, monkeypatch):
+    """Review Minor 5: demo günü sırası Lumoda'nın günlük TL'sinden; seferler ölçümle tutarlı."""
+    k = _k(oyuncak, tmp_path)
+    ayarlar = _ayarlar()
+    for ad in ("K0", "K5"):
+        k.plan(kollar.KOLLAR[ad], ayarlar[ad], GUNLER["manset"])
+    lum = rota_olc(kollar.k0_lumoda(girdi.kol_girdisi(oyuncak, GUNLER["manset"])), oyuncak, 0)
+    gunluk = (lum.sefer.groupby("tarih").tl.sum().add(lum.parsiyel.groupby("tarih").tl.sum(), fill_value=0))
+    ucuz, pahali = gunluk.idxmin(), gunluk.idxmax()
+    for gun, sira in ((ucuz, 1), (pahali, 2)):
+        monkeypatch.setattr(sabitler, "DEMO_PAZARTESI", f"{gun:%Y-%m-%d}")
+        d = kosucu.demo(k, GUNLER, ayarlar)
+        assert (d["gun"], d["sira"], d["medyan_sira"], d["gun_sayisi"]) == (f"{gun:%Y%m%d}", sira, 1, 2)
+        assert d["gun_tl"] == pytest.approx(gunluk[gun])
+        for ad in ("K0", "K5"):
+            x = d["kollar"][ad]
+            assert len(x["seferler"]) == x["ozet"]["rota"]
+            assert sum(sf["tl"] for sf in x["seferler"]) == pytest.approx(x["ozet"]["tl_rota"])
+            assert sum(x["parsiyel_sehir"].values()) == x["ozet"]["parsiyel_teslimat"]
+        assert d["kollar"]["K0"]["ozet"]["tl"] == pytest.approx(gunluk[gun])
+
+
+def _yayimlanan(veri, gunler):
+    """Oyuncağa yayımlanan Lumoda tablolarını kendi ölçümünden ekler (gerçek katmanın biçiminde)."""
+    o = rota_olc(kollar.k0_lumoda(girdi.kol_girdisi(veri, gunler)), veri, 0)
+    t = dict(veri.tablolar)
+    t["lumoda_rota_maliyet"] = o.sefer.copy()
+    t["lumoda_rota_durak"] = o.durak[["tarih", "teslimat_id", "zamaninda"]].copy()
+    return type(veri)(t, tohum=veri.tohum), o
+
+
+def test_korunum_oyuncakta(oyuncak, tmp_path):
+    """Review Minor 5: K0 = yayımlanan seferler ve geç; bozulan bir sefer ya da zamanında bayrağı yakalanır."""
+    v, o = _yayimlanan(oyuncak, PAZARTESILER)
+    d = kosucu.korunum(_k(v, tmp_path), GUNLER)
+    assert d["k0_yol0_yayimlanan"] and d["k0_gec_olculen"] == d["k0_gec_yayimlanan"] == olcu.gec_sayisi(o, o)
+    t = dict(v.tablolar)
+    m = t["lumoda_rota_maliyet"].copy()
+    m.loc[0, "tl"] += 1.0
+    assert not kosucu.korunum(_k(type(v)({**t, "lumoda_rota_maliyet": m}, tohum=v.tohum), tmp_path),
+                              GUNLER)["k0_yol0_yayimlanan"]
+    du = t["lumoda_rota_durak"].copy()
+    du.loc[du.zamaninda.idxmax(), "zamaninda"] = False
+    d2 = kosucu.korunum(_k(type(v)({**t, "lumoda_rota_durak": du}, tohum=v.tohum), tmp_path), GUNLER)
+    assert d2["k0_gec_yayimlanan"] == d["k0_gec_yayimlanan"] + 1
+
+
+class _SahteKosu:
+    """`hikaye.sahne`'nin gördüğü kadarı: `veri.tablolar` ve `lumoda_olcumu`."""
+
+    def __init__(self, tablolar, olcum):
+        self.veri = type("V", (), {"tablolar": tablolar})()
+        self._o = olcum
+
+    def lumoda_olcumu(self, gunler, yol):
+        assert yol == 0
+        return self._o
+
+
+def test_sahne_elle(monkeypatch):
+    """Review Minor 5: elle kurulan ölçümde sınırdaki şehir (±SAHNE_YAKIN_DK), geç sayısı (teslimatın
+    bir payı geçse geç), sefer sayısı ve uzak şehrin parsiyel aritmetiği."""
+    from types import SimpleNamespace
+
+    from rota_opt import hikaye
+    d1, d2 = pd.Timestamp("2024-01-01"), pd.Timestamp("2024-01-08")
+    monkeypatch.setattr(kosucu, "gun_kumeleri", lambda v: {"manset": pd.DatetimeIndex([d1, d2])})
+    monkeypatch.setattr(sabitler, "SAHNE_YAKIN_DK", 60)
+    monkeypatch.setattr(sabitler, "SAHNE_UZAK_SEHIR", "Erzurum")
+    tablolar = {
+        "dugum": pd.DataFrame({"dugum_id": ["DEPO", "A1", "B1", "B2", "E1"],
+                               "tip": ["depo", "magaza", "magaza", "magaza", "magaza"],
+                               "sehir": ["Kocaeli", "Aşehir", "Beşehir", "Beşehir", "Erzurum"]}),
+        "mesafe": pd.DataFrame({"kaynak": ["DEPO"] * 4 + ["A1"], "hedef": ["A1", "B1", "B2", "E1", "B1"],
+                                "plan_dk": [530.0, 560.0, 600.0, 1500.0, 999.0]}),
+        "surucu_kurali": pd.DataFrame({"gunluk_surus_dk": [540]}),
+    }
+    durak = pd.DataFrame({
+        "tarih": [d1, d1, d1, d1, d2, d2],
+        "rota_no": [0, 0, 1, 1, 2, 2],
+        "teslimat_id": ["T1", "T2", "T3", "T4", "T4", "T5"],
+        "hedef": ["A1", "A1", "B1", "B2", "B2", "B1"],
+        "pencere_ihlali": [True, False, False, False, True, False],
+        "gun_kaymasi": [False, False, True, False, False, False],
+    })
+    parsiyel = pd.DataFrame({"tarih": [d1, d2, d2], "teslimat_id": ["T6", "T7", "T8"],
+                             "hedef": ["E1", "E1", "A1"], "tl": [100.0, 300.0, 50.0], "palet": [2.0, 3.0, 1.0]})
+    s = hikaye.sahne(_SahteKosu(tablolar, SimpleNamespace(durak=durak, parsiyel=parsiyel)))
+    # Aşehir 530 (−10), Beşehir medyan 580 (+40) yakın; Erzurum 1500 uzak. Beşehir: T3, T4 geç / 3 teslimat
+    assert set(s["yakin_sehirler"]) == {"Aşehir", "Beşehir"}
+    assert (s["sehir"], s["surus_dk"], s["gec"], s["teslimat"], s["sefer"]) == ("Beşehir", 580.0, 2, 3, 2)
+    assert s["yakin_sehirler"]["Aşehir"] == {"surus_dk": 530.0, "gec": 1, "teslimat": 2}
+    assert (s["uzak_parsiyel_tl"], s["uzak_parsiyel_tl_pazartesi"], s["uzak_parsiyel_teslimat"],
+            s["uzak_parsiyel_palet"], s["parsiyel_tl"], s["sinir_dk"]) == (400.0, 200.0, 2, 5.0, 450.0, 540.0)

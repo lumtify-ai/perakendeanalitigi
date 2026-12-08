@@ -213,6 +213,8 @@ class Veri:
         self.lum = self.manset["K0"]
         self.gun = {ad: len(x) for ad, x in k["gunler"].items()}
         self.ayar = {ad: int(k["ayarlar"][ad]["guvenlik_dk"]) for ad in KOLLAR}
+        self.yil = {yil: {**x, "kollar": {ad: yollar(o) for ad, o in x["kollar"].items()}}
+                    for yil, x in sorted(k["yillar"].items())}
 
     def gecersiz(self) -> dict[str, dict[int, tuple[int, int]]]:
         return {ad: ihlaller(o) for ad, o in self.manset.items() if ihlaller(o)}
@@ -405,6 +407,49 @@ def manset(v: Veri) -> None:
     print("  geç kalmaya TL bedeli konmadı; geç koşulu ayrı tutulur")
 
 
+def yil_kollari(v: Veri) -> list[str]:
+    """YILLAR'ın kolları: Lumoda, manşet kolu ve K5 (tekrarsız)."""
+    ad, _ = v.manset_kolu()
+    return list(dict.fromkeys(["K0", *([ad] if ad else []), "K5"]))
+
+
+def yillar(v: Veri) -> None:
+    baslik("YILLAR")
+    kollar = yil_kollari(v)
+    print("  yıl başına, manşet ayarlarıyla (kalibrasyondan): Lumoda, manşet kolu ve K5. 2023 kalibrasyon "
+          "günleridir (ayarlar 2023'te, yalnız yol 0'da seçildi; yollar 1–4 kalibrasyonda kullanılmadı); "
+          "2024 ve 2025 manşet günleridir. TL M TL; geç parantezde Lumoda'ya göre; fark % yol başına eşleşik")
+    for kapsam in ("yol 0 (yayımlanan veri)", "yol medyanı"):
+        alt(kapsam)
+        bas = ["yıl", "pazartesi"]
+        for ad in kollar:
+            bas += [f"{ad} TL", f"{ad} geç"] if ad == "K0" else [f"{ad} TL", f"{ad} fark %", f"{ad} geç"]
+            if ad != "K0" and kapsam == "yol medyanı":
+                bas.append(f"{ad} koşul")
+        bas.append("payda")
+        satir = []
+        for yil, x in v.yil.items():
+            lum = x["kollar"]["K0"]
+            r = [f"{yil} ({'kalibrasyon' if x['tur'] == 'kal' else 'manşet'})", s(x["gun"])]
+            for ad in kollar:
+                o = x["kollar"][ad]
+                if kapsam.startswith("yol 0"):
+                    tl, gec, fy = o[0]["tl"], o[0]["gec"], (o[0]["tl"] - lum[0]["tl"]) / lum[0]["tl"] * 100
+                    dg = o[0]["gec"] - lum[0]["gec"]
+                else:
+                    tl, gec, fy = med(o, "tl"), med(o, "gec"), fark_yuzdesi(o, lum)
+                    dg = fark_medyani(o, lum, "gec")
+                if ad == "K0":
+                    r += [mtl(tl), s(gec, 0)]
+                else:
+                    r += [mtl(tl), yd(fy, 2), f"{s(gec, 0)} ({isaretli(dg, 0)})"]
+                    if kapsam == "yol medyanı":
+                        r.append(f"{kosul(o, lum).tutan_yol}/5")
+            r.append(s(lum[0]["teslimat"] if kapsam.startswith("yol 0") else med(lum, "teslimat"), 0))
+            satir.append(r)
+        tablo(bas, satir)
+
+
 KALEMLER_ALANLARI = (("tl_rota", "rotalı"), ("tl_parsiyel", "parsiyel"), ("tl_sefer_bedeli", "sefer bedeli"),
                      ("tl_kiralik_primi", "kiralık primi (sefer bedelinin içinde)"), ("tl_km", "km"),
                      ("tl_surucu", "sürücü saati"))
@@ -571,6 +616,30 @@ def sinirlar(v: Veri) -> None:
         print(f"  - {x}")
 
 
+_TOPLAM_TOL = 1e-9  # göreli: yılların toplamı ile bütünün ölçümü yalnız toplama sırasında ayrışır
+
+
+def _ayni_toplam(parcalar: list[float], butun: float) -> bool:
+    return abs(sum(parcalar) - butun) <= _TOPLAM_TOL * max(1.0, abs(butun))
+
+
+def yillar_toplanir(v: Veri) -> bool:
+    """Yılların ölçümleri manşetin ve kalibrasyonun ölçümlerine toplanır (her kol, her yol)."""
+    man = [y for y, x in v.yil.items() if x["tur"] == "manset"]
+    kal = [y for y, x in v.yil.items() if x["tur"] == "kal"]
+    if sum(v.yil[y]["gun"] for y in man) != v.gun["manset"] or sum(v.yil[y]["gun"] for y in kal) != v.gun["kal"]:
+        return False
+    for ad in KOLLAR:
+        for alan in ("tl", "gec", "teslimat"):
+            for yol in sb.YOLLAR:
+                if not _ayni_toplam([float(v.yil[y]["kollar"][ad][yol][alan]) for y in man],
+                                    float(v.manset[ad][yol][alan])):
+                    return False
+            if not _ayni_toplam([float(v.yil[y]["kollar"][ad][0][alan]) for y in kal], float(v.k["kal_yol0"][ad][alan])):
+                return False
+    return True
+
+
 def korunum_bolumu(v: Veri) -> None:
     baslik("KORUNUM")
     k = v.k
@@ -580,6 +649,8 @@ def korunum_bolumu(v: Veri) -> None:
     olcumler += [("manset", ad, y, o) for ad, x in v.manset.items() for y, o in x.items()]
     olcumler += [("tum157", ad, y, o) for ad, x in v.tum.items() for y, o in x.items()]
     olcumler += [("egri", "K5", y, o) for g, x in v.egri.items() for y, o in x.items()]
+    olcumler += [(f"yil{yil}", ad, y, o) for yil, x in v.yil.items() for ad, oy in x["kollar"].items()
+                 for y, o in oy.items()]
     temiz = [(b, ad, y) for b, ad, y, o in olcumler if not (o["kapasite_ihlali"] or o["surucu_ihlali"])]
     kirli = [(b, ad, y) for b, ad, y, o in olcumler if o["kapasite_ihlali"] or o["surucu_ihlali"]]
     denetim.append(("ihlalli ölçüm yalnız manşette GEÇERSİZ olan kollarda",
@@ -595,8 +666,11 @@ def korunum_bolumu(v: Veri) -> None:
     denetim.append(("eğri ızgarası IZGARA_GUVENLIK_DK", sorted(v.egri) == list(sb.IZGARA_GUVENLIK_DK)))
     denetim.append(("gün sayıları 52 / 105 / 157", (v.gun["kal"], v.gun["manset"], v.gun["tum"]) == (52, 105, 157)))
     denetim.append(("her ölçüm kendi gün kümesinin bütün günlerinde",
-                    all(o["gun"] == v.gun[{"kal": "kal", "manset": "manset", "egri": "manset", "tum157": "tum"}[b]]
+                    all(o["gun"] == (v.yil[b[3:]]["gun"] if b.startswith("yil") else
+                                     v.gun[{"kal": "kal", "manset": "manset", "egri": "manset", "tum157": "tum"}[b]])
                         for b, _, _, o in olcumler)))
+    denetim.append(("yıllar: 2024 + 2025 manşete, 2023 yol 0 kalibrasyon ölçümüne toplanır (TL, geç, payda); "
+                    "yıl günleri 52 / 105", yillar_toplanir(v)))
     denetim.append(("yollar 0–4", all(sorted(x) == list(sb.YOLLAR) for x in [*v.manset.values(), *v.tum.values(),
                                                                           *v.egri.values()])))
     denetim.append(("K0'ın farkı her yolda 0", all(abs(x) < _TOL for x in farklar(v.lum, v.lum).values())))
@@ -609,13 +683,17 @@ def korunum_bolumu(v: Veri) -> None:
                                                          for ad, x in k["parametreler"].items())))
     n = korunum(denetim)
     print(f"  {n} denetim tuttu: " + "; ".join(ad for ad, _ in denetim))
-    print(f"  {s(len(temiz))} ölçümde (blok × kol × yol) kapasite ihlali = sürücü ihlali = 0; haftalık sürüş "
-          f"sınırı sürücü ihlali üretmedi" + (f"; GEÇERSİZ: {', '.join(gecersiz)}" if gecersiz else ""))
+    if kirli:
+        print(f"  {s(len(temiz))} / {s(len(olcumler))} ölçümde (blok × kol × yol) kapasite ihlali = sürücü ihlali = 0; "
+              f"ihlalli: {s(len(kirli))}; GEÇERSİZ: {', '.join(gecersiz)}")
+    else:
+        print(f"  {s(len(temiz))} ölçümde (blok × kol × yol) kapasite ihlali = sürücü ihlali = 0; haftalık sürüş "
+              "sınırı sürücü ihlali üretmedi")
     print(f"  plan önbelleği: {s(int(k['plan_dosyasi']))} günlük plan, her biri plan denetiminden geçti; tazelik: "
-          "kol kodu, ölçüm kodu, koşucu kodu ve katman meta.json'u bugünküyle aynı")
+          "kol kodu, ölçüm kodu, koşucu kodu, kalibrasyon kodu ve katman meta.json'u bugünküyle aynı")
 
 
-BOLUMLER = (kesif, lumoda, parametreler, kalibrasyon, ana_tablo, yollar_bolumu, manset, kalemler, k1, baglayici,
+BOLUMLER = (kesif, lumoda, parametreler, kalibrasyon, ana_tablo, yollar_bolumu, manset, yillar, kalemler, k1, baglayici,
             egri, uzaklik, sahne, demo, tum157, sinirlar, korunum_bolumu)
 
 
