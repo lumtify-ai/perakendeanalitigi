@@ -31,7 +31,7 @@ def test_sahte_kosu_tam_rapor(tmp_path, capsys):
     kod, out, err = _kos(tmp_path, capsys, sahte_kosu.kosu())
     assert kod == 0, err
     for b in ("KEŞİF", "LUMODA", "MALİYET", "PARAMETRELER", "KALİBRASYON", "ANA TABLO", "YOLLAR", "MANŞET", "YILLAR", "KALEMLER", "K1", "K2",
-              "K3", "K4", "BAĞLAYICI BOYUT", "EĞRİ", "OPTİMUMA UZAKLIK", "SAHNE", "DEMO", "157 GÜN", "SINIRLAR", "KORUNUM"):
+              "K3", "K4", "K5", "BAĞLAYICI BOYUT", "EĞRİ", "OPTİMUMA UZAKLIK", "SAHNE", "DEMO", "157 GÜN", "SINIRLAR", "KORUNUM"):
         assert f"=== {b} ===" in out
     uz = _bolum(out, "OPTİMUMA UZAKLIK")
     assert "güvenlik payı 0'da" in uz and "yol 0" in uz and "6–12" in uz and "tohum" in uz
@@ -272,7 +272,7 @@ def test_yontem_satirlari_kodu_adlandirir(tmp_path, capsys):
     import importlib
     kod, out, err = _kos(tmp_path, capsys, sahte_kosu.kosu())
     assert kod == 0, err
-    adlar = set(re.findall(r"\b((?:perakende_veri\.lojistik\.)?(?:rota|olc|sira|zaman|pencere|olcu|hikaye|birlestirme|arac)"
+    adlar = set(re.findall(r"\b((?:perakende_veri\.lojistik\.)?(?:rota|olc|sira|zaman|pencere|olcu|hikaye|birlestirme|arac|yerel)"
                            r"\.[a-z_][a-z0-9_]*)\b", out))
     beklenen = {"sira.sirala", "zaman.lumoda_kalkisi", "perakende_veri.lojistik.rota.rota_olc_cekirdek",
                 "olcu.gec_kumeleri", "perakende_veri.lojistik.olc.yollarda_olc", "olcu.yollarda", "pencere.k2_pencere",
@@ -280,7 +280,7 @@ def test_yontem_satirlari_kodu_adlandirir(tmp_path, capsys):
                 "birlestirme.k3_birlestirme", "birlestirme.baslangic", "birlestirme.tasarruflar", "birlestirme.birlestir",
                 "pencere.surus_siniri_icinde", "pencere.sefer_sec", "hikaye.birlestirme", "arac.k4_arac",
                 "arac.uzak_adaylar", "arac.kendi_araci_izinli", "arac.tip_secenekleri", "arac.filo_sec",
-                "zaman.uygun_tipler", "hikaye.arac"}
+                "zaman.uygun_tipler", "hikaye.arac", "yerel.k5_birlesik", "yerel.gun_ara"}
     assert beklenen <= adlar, beklenen - adlar
     for ad in adlar:
         modul, _, nesne = ad.rpartition(".")
@@ -344,3 +344,24 @@ def test_k4_bolumu(tmp_path, capsys):
         assert parca in b, parca
     # ölçülen K4 − K3: sahte dünyada yol başına −50.000, −60.000, −20.000, −55.000, −55.000 → medyan −55.000
     assert "K4 − K3, yol başına eşleşik farkların medyanı: toplam −0,06 M TL (−0,1)" in b
+
+
+def test_k5_bolumu(tmp_path, capsys):
+    """Yazı 6 (R42, R43): K5'in yöntem satırı (yerel aramanın hamleleri, kabul koşulları, tur sınırı) ve
+    yerel aramanın K4'e eklediği (ölçülen K5 − K4, yol başına eşleşik)."""
+    kod, out, err = _kos(tmp_path, capsys, sahte_kosu.kosu())
+    assert kod == 0, err
+    assert out.index("=== K4 ===") < out.index("=== K5 ===") < out.index("=== BAĞLAYICI BOYUT ===")
+    b = _bolum(out, "K5")
+    for parca in ("K5: K4'ün günü üstünde gün başına yerel arama",
+                  "taşı", "değiştir", "sefer içi 2-opt", "yeni sefer açılmaz",
+                  "Lumoda'nın parsiyel teslimatı parsiyele de, parsiyelden bir sefere de taşınabilir",
+                  "Lumoda'nın rotalı teslimatı parsiyele itilmez",
+                  "günün planlanan TL'sini düşüren ilk hamle uygulanır ve yeni tur başlar",
+                  "en çok 20 tur (YEREL_TUR)",
+                  "güvenlik payı 120 dk (kalibrasyondan)"):
+        assert parca in b, parca
+    # sahte dünyada K5 − K4 yol başına −350.000, −270.000, −320.000, −370.000, −335.000 → medyan −335.000;
+    # rotalı payı 0,67, parsiyel 0,33
+    assert ("K5 − K4, yol başına eşleşik farkların medyanı: toplam −0,34 M TL (−0,3), rotalı −0,22 M TL (−0,2), "
+            "parsiyel −0,11 M TL (−0,1)") in b

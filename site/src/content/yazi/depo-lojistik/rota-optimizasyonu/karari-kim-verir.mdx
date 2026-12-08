@@ -5,7 +5,202 @@ sira: 6
 ozet: >-
   Yöntemler birlikte ne kazandırır, ucuzlamanın ne kadarı geç kalmayı kabul etmekten gelir ve bu kararı kim vermeli?
 yazar: Sabri Suyunu
-durum: hazirlaniyor
+durum: yayinda
 ---
 
-Bu yazı hazırlanıyor.
+import Lumtify from '../../../../components/Lumtify.astro'
+import T from '../../../../components/T.astro'
+
+Levent dizinin başında iki kamyon daha istiyordu. Beş yazı boyunca kamyon
+almadık; aynı pazartesileri yöntemleri birer birer ekleyerek yeniden
+planladık ve hepsini Pars'ın koşuluyla ölçtük: Lumoda'dan daha çok geç
+teslimat yok. Bu yazıda son yöntemi ekleyip hepsini yan yana koyuyoruz.
+Koşulu tutarak ne kazanılıyor? Koşulu biraz gevşetmek faturayı ne kadar
+düşürür ve o kararı kim vermeli?
+
+## Son yöntem: yerel arama
+
+Beşinci yazının yöntemi bir planla bitiyor: şehirler birleşmiş, araçlar
+seçilmiş. Ama birleştirme listeyi bir kez tarıyor ve verdiği kararı geri
+almıyor. Son yöntem, yerel arama, o planı alıp küçük değişikliklerle
+iyileştirmeye çalışıyor. Üç tür hamle deniyor: bir mağazayı bir seferden
+alıp başka bir seferin herhangi bir yerine koymak, iki seferin birer
+mağazasını yer değiştirmek, bir seferin içinde birkaç durağın sırasını ters
+çevirmek. Uzak bir mağazanın malını <T k="parsiyel">parsiyelden</T> bir
+sefere almak ya da parsiyele geri vermek de bir hamle.
+
+Her hamle birleştirmenin koşullarından geçiyor: yük araca sığmalı, plan
+daha riskli olmamalı, şoförün sürüş sınırı aşılmamalı. Günün faturasını
+düşüren ilk hamle alınıyor ve arama baştan başlıyor; en çok yirmi tur.
+
+Yerel arama faturayı beşinci yazının yöntemine göre 0,63 milyon TL daha
+düşürüyor. Merdivenin en ucuz planı bu. Ama geç teslimat da artıyor.
+
+## Manşet
+
+Altı satırı yan yana koyunca tablo ikiye bölünüyor. Kamyonlara dokunmayan
+iki yöntem, sıra ve pencere, Pars'ın koşulunu beş dünyanın her birinde
+geçiyor. Kamyonları yeniden kuran üç yöntem, birleştirme, araç seçimi ve
+yerel arama, bir dünyada bile geçemiyor.
+
+Koşulu geçenlerin en ucuzu pencere yöntemi. Ölçtüğümüz iki yılın
+pazartesilerinde, beş dünyanın medyanında Lumoda'dan 1,27 milyon TL ucuz: %1,61, pazartesi
+başına 12.048 TL. Aynı kamyonlar aynı mağazalara gidiyor; değişen yalnız
+kalkış saati ve durak sırası. Geç teslimat da 560'tan 358'e iniyor. Dizinin
+manşeti bu: hiçbir dünyada Lumoda'dan daha çok teslimatı geç bırakmadan
+kazanılan para.
+
+Yerel aramanın kazancı çok daha büyük: Lumoda'dan %8,71 ucuz. Ama her dünyada Lumoda'dan en az 137 teslimat daha çok geç bırakıyor.
+
+— Büyük kazancı bırakıp küçüğüyle mi yetineceğiz? diyor Levent.
+
+— Önce neden geçemediğine bakalım, diyor Pars. Payını seçtiğimiz yılda
+geçiyordu.
+
+## Planın payı yolun payı değil
+
+Dizi boyunca aynı şeyi üç kez gördük.
+
+Pencere yöntemi Antalya'nın kamyonunu yaklaşık yarım saat geç çıkarıyordu.
+Planda bu iyi görünüyordu: Lumoda'nın planında bazı Antalya teslimatları
+trafik hiç olmasa bile pencereyi kaçırıyordu, pencere yönteminin planında
+hiçbiri. Ama teslimatların pencereye kalan boşluğu medyanda 163 dakikadan
+122 dakikaya daraldı. Yolda Antalya'nın geç teslimatı azalmadı, 131'den
+142'ye çıktı.
+
+Birleştirmenin planında penceresini kaçıran tek teslimat yoktu. Yolda
+gecikme seferin sonuna doğru birikti. Tek şehirli seferlerde teslimatların
+%7,6'sı geç kaldı; çok şehirli seferin ikinci şehrinde %24,6'sı, üçüncü ve
+sonraki şehirlerinde %49,2'si. Kemer'den Denizli'ye, oradan Fethiye'ye
+giden turda Fethiye üçüncü şehirdi ve oraya giden 26 teslimatın hepsi geç
+kaldı.
+
+Yerel aramanın güvenlik payı bir saat. Payı ölçtüğümüz pazartesilerden
+önceki yılda, yalnız yayımlanan dünyada seçmiştik. O yıl yayımlanan
+dünyada Lumoda 318, yerel arama 315 teslimatı geç bırakıyordu: kıl payı.
+Aynı dünyada sonraki yıl Lumoda 323, yerel arama 349; ondan sonraki yıl
+Lumoda 221, yerel arama 365. Beş dünyanın medyanına bakınca pay, seçildiği yılda bile
+dünyaların birinde tutmuyordu.
+
+Üç durumda da planın gördüğü ile yolun yaşattığı ayrılıyor. Plan yolu
+trafiksiz kurar,
+boşaltmayı planlandığı kadar sürdürür. Güvenlik payı plan ile yol
+arasındaki farkı karşılamak için var. Ama o farkın büyüklüğü plana göre
+değişiyor: kamyon geç çıkınca, tur uzayınca, kamyon üçüncü şehre varınca
+büyüyor. Bir planda yeten pay başka bir planda yetmiyor; bir yılda yeten
+pay sonraki yılda yetmiyor. Dizinin tek dersi bu: planın payı yolun payı
+değil.
+
+## Geç kalmayı kabul etmek ne kadar ucuzlatır?
+
+Yerel aramayı ölçtüğümüz pazartesilerde başka paylarla da koştuk. Bu tablo
+bir öneri değil. Payı ölçtüğümüz haftalara bakarak seçmek, ölçüye göre ayar
+yapmak olurdu. Tablo başka bir soruyu cevaplıyor: geç kalmayı biraz kabul
+etmek faturayı ne kadar düşürür?
+
+| Güvenlik payı (dk) | Lumoda'dan ucuz | Geç teslimat | Koşul |
+|---:|---:|---:|---|
+| 0 | %8,99 | 1.666 | geçmiyor |
+| 60, seçilen | %8,71 | 719 | geçmiyor |
+| 120 | %8,35 | 589 | geçmiyor |
+| 180 | %8,20 | 522 | geçiyor |
+
+Lumoda 560 teslimatı geç bırakıyor. Pay büyüdükçe fatura az, geç teslimat
+çok değişiyor. Pay sıfırken yerel arama en ucuz planı kuruyor, ama geç
+teslimat Lumoda'nınkinin çok üstünde. Pay üç saate çıkınca koşul her
+dünyada tutuyor ve yöntem hâlâ Lumoda'dan çok ucuz.
+
+— O zaman payı üç saat yapalım, diyor Levent.
+
+— Bu tabloyu ölçtüğümüz haftalardan okuyoruz, diyor Pars. Bir saati de
+önceki yıla bakarak seçmiştik ve o yıl tutuyordu. Üç saatin gelecek yıl
+tutacağını bu tablo söylemez.
+
+Peki kararı kim verir? Tablonun her satırı bir fiyat: kaç teslimatın geç
+kalmasına razı olunursa fatura ne kadar düşer. Hangi satırın seçileceği
+yöntemin işi değil. Yöntem faturayı hesaplıyor; geç teslimatın bedelini
+hesaplamıyor, çünkü ona bir TL biçmedik. O bedeli mağaza ödüyor: rampada
+bekleyen personel, rafa geç çıkan mal. Levent onu tek başına da biçemez;
+mağazalarla birlikte konuşulur. Dizinin manşeti bu yüzden koşulu tutan
+yöntemden geliyor. Daha büyük kazanç masada duruyor; onu almak bir yönetim
+kararı.
+
+## Optimumdan ne kadar uzak?
+
+Bir soru daha kaldı: yerel aramanın planı en iyi plana ne kadar yakın? En
+iyi planı tam bir matematiksel modelle yalnız küçük parçalarda aradık: tek
+bir pazartesinin tek bir bölgesinde, kendi araçla altı ile on iki arası
+teslimat taşınan yirmi örnekte. Örneklerin hepsi uzak bölgelerden, Akdeniz
+ve Ege'den. Model yirmisinde de en iyi planı buldu. Karşılaştırma planlanan
+faturayla ve güvenlik payı sıfırken yapıldı.
+
+Yerel arama bu küçük örneklerde en iyinin ortalama %4,1 yakınında.
+Örneklerin 9'unda en iyiden pahalı, kalanında en iyinin kendisi. Fark en
+çok Akdeniz'deki bir örnekte, %21,5. Bu bir bütün pazartesi için verilmiş
+bir söz değil; büyük günlerde ve yakın bölgelerde aradaki farkı ölçmedik.
+
+Sıradan bir pazartesiyi Lumoda'nın planıyla, pencere yöntemiyle ve yerel
+aramayla [demo sayfasında](/depo-lojistik/rota-optimizasyonu/demo/) yan
+yana görebilirsiniz. Pencere yönteminin seferleri Lumoda'nınkilerle aynı
+mağazalara gidiyor; yerel aramada sefer azalıyor, kamyonlar doluyor.
+
+## Sizin verinizde zor olan
+
+Bu dizinin dersi plan ile yol arasındaki farktaydı. Lumoda'da o fark bir
+çekilişti: trafiğin ve boşaltmanın şansını beş kez çektik, aynı planı beş
+dünyada ölçtük. Sizin tek bir yolunuz var. Planın payının yola yetip
+yetmediğini görmek için kamyonun mağaza kapısına kaçta vardığının,
+boşaltmanın kaçta başlayıp kaçta bittiğinin kaydı gerekir. Trafik
+mevsimle, bayramla, yol çalışmasıyla değişir. Payı kayıtlı varışlardan
+seçip sonraki aylarda sınamak gerekir.
+
+Teslim penceresi bizim verimizde katı bir saat: kapanıştan bir dakika sonra
+başlayan boşaltma geç. Sahada pencere çoğu zaman esnektir. Bir müdür biraz
+geç gelen kamyonu karşılar, bir başkası rampayı başka bir araca vermiştir.
+Hangi mağazanın penceresinin ne kadar esnediği çoğu zaman hiçbir yerde
+yazmaz; şoförün ve müdürün aklındadır. Geç kalmanın bedelini konuşmadan önce
+o esnekliği kayda geçirmek gerekir.
+
+Parsiyelin teslim süresi de çoğu zaman bilinmez. Parsiyel firma malı kaç
+günde ve kaçta teslim ettiğini bildirmez; biz de onu ölçemedik. Uzak
+mağazayı sefere almanın ya da parsiyele vermenin mağazaya ne getirdiğini
+söylemek için parsiyelin varışlarının da kaydı gerekir.
+
+En zoru karar. Geç teslimata bir bedel biçmek lojistiğin tek başına
+yapabileceği bir iş değil. Mağazaların ve lojistiğin aynı masaya oturması
+gerekir. Yukarıdaki tablo o masaya götürülecek fiyat listesidir.
+
+## Baştaki soru
+
+Levent iki kamyon daha istiyordu. Kamyon almadan, aynı kamyonlarla fatura
+düşüyor ve mağazalar mallarını daha çok penceresinde alıyor. Kamyonları yeniden kurmak bunun çok üstünde bir kazanç
+gösteriyor, ama yolda daha çok geç kalıyor. O kazancın geç teslimatlara
+değip değmeyeceğini tablo söylemiyor; onu Levent mağazalarla birlikte
+söyleyecek.
+
+Bu konuyu sevmemin nedenini ilk yazıda söylemiştim: taşıma faturası her
+hafta gelir ve kimse şaşırmaz. Bu dizide beni şaşırtan fatura olmadı, plan
+oldu. Her mağazaya vaktinde varan bir plan, yolda yine geç kalabiliyor.
+Antalya'ya giden kamyonu hatırlıyor musunuz? Hâlâ yolda. 🙂
+
+<Lumtify>
+
+Bu dizinin hesabı yayımlanabilir olması için sadeleştirildi. Lumoda sentetik
+bir zincir olduğu için aynı pazartesiyi beş ayrı yolda yaşatabildik:
+trafiğin ve boşaltmanın şansını yeniden çektik, planın payının yolda ne
+kadar tuttuğunu ölçtük. Gerçek bir zincirde yol bir kez yaşanır, kamyonun
+kapıya kaçta vardığı çoğu zaman nakliyecinin defterinde kalır ve teslim
+penceresinin ne kadar esnediği hiçbir tabloda yazmaz.
+
+<Fragment slot="son">
+
+Kamyonlarınızın gerçek varış kayıtlarından planla yol arasındaki farkı
+ölçer, güvenlik payını o kayıtlardan seçip sonraki haftalarda sınar ve
+sefer, sıra ve kalkış kararlarını kendi tarifeniz, filonuz ve
+pencerelerinizle kurar. Geç kalmayı kabul etmenin kaça mal olduğunu bir
+fiyat listesi olarak masanıza koyar; hangi satırın seçileceğine
+mağazalarınızla birlikte siz karar verirsiniz.
+
+</Fragment>
+
+</Lumtify>

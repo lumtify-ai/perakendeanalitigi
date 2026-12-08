@@ -1053,6 +1053,16 @@ describe('Pazartesi Seferleri dizisi', () => {
     expect(yerler.every((yer) => yer > -1)).toBe(true)
     expect([...yerler].sort((a, b) => a - b)).toEqual(yerler)
   })
+
+  it('dizi kapandı: altı yazının hepsi yayında, köprü son yazıda (R39)', () => {
+    // Yazım kuralları yalnız yayındaki yazılara uygulanır (R39); kapanışta hiçbir yazı denetimin dışında kalmaz.
+    const y = yazilar()
+    expect(y.length).toBe(6)
+    expect(y.map((x) => x.sira)).toEqual([1, 2, 3, 4, 5, 6])
+    expect(y.filter((x) => x.durum !== 'yayinda').map((x) => x.ad)).toEqual([])
+    expect(y[5].tip).toBe('sonuc')
+    expect(oku(`${KOK}${y[5].slug}/index.html`)).toContain('lumtify-koprusu')
+  })
 })
 
 describe('dizi sayfası', () => {
@@ -1562,6 +1572,7 @@ describe('site geneli vaatler', () => {
       'range-plan/yasam-egrisi/basari-nasil-olculur/index.html',
       'is-zekasi/algoritma-basari/hakem-yokken/index.html',
       'koleksiyon/sku-rasyonalizasyonu/basari-nasil-olculur/index.html',
+      'depo-lojistik/rota-optimizasyonu/karari-kim-verir/index.html',
     ]
 
     const gecenler = tumSayfalar().filter(({ html }) => html.includes('lumtify-koprusu'))

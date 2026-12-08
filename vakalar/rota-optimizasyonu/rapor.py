@@ -14,7 +14,7 @@ tampona yazılır; `kosu.json` yoksa, anahtarları (kol kodu, ölçüm kodu, ko�
 bugünkülerden farklıysa ya da korunum düşerse stdout'a tek satır gitmez, mesaj stderr'e, çıkış 1.
 
 Bölümler (bu sırayla): KEŞİF, LUMODA, MALİYET, PARAMETRELER, KALİBRASYON, ANA TABLO, YOLLAR, MANŞET, YILLAR,
-KALEMLER, K1, K2, K3, K4, BAĞLAYICI BOYUT, EĞRİ, OPTİMUMA UZAKLIK, SAHNE, DEMO, 157 GÜN, SINIRLAR, KORUNUM.
+KALEMLER, K1, K2, K3, K4, K5, BAĞLAYICI BOYUT, EĞRİ, OPTİMUMA UZAKLIK, SAHNE, DEMO, 157 GÜN, SINIRLAR, KORUNUM.
 
 Tanımlar (Global Constraints, spec §4.2):
 - **Geç sayısı**: rotalı teslimatlarda (bir payı) `pencere_ihlali ∨ gun_kaymasi` olanlar ∪ Lumoda'nın
@@ -713,6 +713,26 @@ def k4(v: Veri) -> None:
           f"K4 {mtl(p4['toplam'])} M TL")
 
 
+def k5(v: Veri) -> None:
+    """Yazı 6 (R42, R43): K5'in yöntemi (yerel arama) ve K4'e eklediği (ölçülen K5 − K4, eşleşik)."""
+    baslik("K5")
+    a = v.k["ayarlar"]["K5"]
+    print("  K5: K4'ün günü üstünde gün başına yerel arama; her turda üç hamle bu sırayla denenir: taşı (bir seferin bir "
+          "durağı başka bir seferin herhangi bir konumuna), değiştir (iki seferin birer durağı yer değiştirir), sefer içi "
+          "2-opt (bir seferin durakları arasındaki bir parça ters çevrilir); yeni sefer açılmaz, boşalan sefer silinir; "
+          "Lumoda'nın parsiyel teslimatı parsiyele de, parsiyelden bir sefere de taşınabilir; Lumoda'nın rotalı teslimatı "
+          "parsiyele itilmez; hamlenin seferleri K3'ün koşullarını tutar (bir araca sığar; planda pay 0'da yerini aldığı "
+          "seferlerden çok geç durak bırakmaz; planlanan sürüş sürüş sınırını aşmaz) ve günün planda geç durağı artmaz; "
+          "araç tipleri K4'ün filo adımıyla yeniden seçilir; günün planlanan TL'sini düşüren ilk hamle uygulanır ve yeni "
+          f"tur başlar; en çok {s(int(a['yerel_tur']))} tur (YEREL_TUR), hamlesiz tur aramayı bitirir (yerel.k5_birlesik: "
+          "yerel.gun_ara)")
+    print(f"  güvenlik payı {int(a['guvenlik_dk'])} dk (kalibrasyondan)")
+    o5, o4 = v.manset["K5"], v.manset["K4"]
+    olculen = ", ".join(f"{ad} {mtl_fark(fark_medyani(o5, o4, alan))}" for alan, ad in
+                        (("tl", "toplam"), ("tl_rota", "rotalı"), ("tl_parsiyel", "parsiyel")))
+    print(f"  K5 − K4, yol başına eşleşik farkların medyanı: {olculen}")
+
+
 def baglayici(v: Veri) -> None:
     baslik("BAĞLAYICI BOYUT")
     print("  seferin en dolu boyutu (yük ÷ tipin kapasitesi; palet, hacim, ağırlık) ve toplam yük ÷ toplam kapasite; "
@@ -978,7 +998,7 @@ def korunum_bolumu(v: Veri) -> None:
 
 
 BOLUMLER = (kesif, lumoda, maliyet, parametreler, kalibrasyon, ana_tablo, yollar_bolumu, manset, yillar, kalemler, k1, k2,
-            k3, k4, baglayici,
+            k3, k4, k5, baglayici,
             egri, uzaklik, sahne, demo, tum157, sinirlar, korunum_bolumu)
 
 
