@@ -59,6 +59,10 @@
       "en": "/business-intelligence/"
     },
     {
+      "tr": "/depo-lojistik/",
+      "en": "/warehousing/"
+    },
+    {
       "tr": "/temeller/",
       "en": "/foundations/"
     },
@@ -77,6 +81,14 @@
     {
       "tr": "/assortment/beden-koli/demo/",
       "en": "/assortment/size-and-pack/demo/"
+    },
+    {
+      "tr": "/depo-lojistik/rota-optimizasyonu/",
+      "en": "/warehousing/route-optimisation/"
+    },
+    {
+      "tr": "/depo-lojistik/rota-optimizasyonu/demo/",
+      "en": "/warehousing/route-optimisation/demo/"
     },
     {
       "tr": "/indirim/indirim-takvimi/",
@@ -453,6 +465,30 @@
     {
       "tr": "/koleksiyon/sku-rasyonalizasyonu/basari-nasil-olculur/",
       "en": "/collection/sku-rationalisation/how-success-is-measured/"
+    },
+    {
+      "tr": "/depo-lojistik/rota-optimizasyonu/leventin-pazartesisi/",
+      "en": "/warehousing/route-optimisation/levents-monday/"
+    },
+    {
+      "tr": "/depo-lojistik/rota-optimizasyonu/bir-seferin-maliyeti/",
+      "en": "/warehousing/route-optimisation/what-a-trip-costs/"
+    },
+    {
+      "tr": "/depo-lojistik/rota-optimizasyonu/sira-ve-pencere/",
+      "en": "/warehousing/route-optimisation/sequence-and-window/"
+    },
+    {
+      "tr": "/depo-lojistik/rota-optimizasyonu/sehirleri-birlestirmek/",
+      "en": "/warehousing/route-optimisation/combining-cities/"
+    },
+    {
+      "tr": "/depo-lojistik/rota-optimizasyonu/arac-ve-yukleme/",
+      "en": "/warehousing/route-optimisation/vehicle-and-load/"
+    },
+    {
+      "tr": "/depo-lojistik/rota-optimizasyonu/karari-kim-verir/",
+      "en": "/warehousing/route-optimisation/who-makes-the-decision/"
     },
     {
       "tr": "/sozluk/asorti/",
