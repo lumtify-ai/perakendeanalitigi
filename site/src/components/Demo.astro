@@ -12,6 +12,8 @@
 // yazılamaz — burada, aşağıda, sonuç anahtarlarından üretilir.
 
 import { demoDegeri } from '../lib/demoBicim'
+import { HARITA_ACIKLAMASI, HARITA_STILI, type Harita } from '../lib/demoHaritasi'
+import DemoHaritasi from './DemoHaritasi.astro'
 
 interface Props {
   dizi: string
@@ -27,7 +29,10 @@ type SenaryoDosyasi = {
     degerler: (number | string)[]
     deger_etiketleri?: Record<string, string>
   }[]
-  sonuclar: Record<string, { ozet: Record<string, number>; satirlar: object[] }>
+  // İsteğe bağlı: haritanın altına basılan cümleler (Pazartesi Seferleri).
+  aciklama?: string[]
+  // İsteğe bağlı harita: src/lib/demoHaritasi.ts.
+  sonuclar: Record<string, { ozet: Record<string, number>; satirlar: object[]; harita?: Harita }>
 }
 
 const veriler = import.meta.glob<{ default: SenaryoDosyasi }>('../data/senaryolar/*.json', {
@@ -40,7 +45,7 @@ if (!dosya) {
   throw new Error(`"${dizi}" dizisi için senaryo dosyası yok: src/data/senaryolar/${dizi}.json`)
 }
 
-const { parametreler, sonuclar } = dosya.default
+const { parametreler, sonuclar, aciklama = [] } = dosya.default
 const kombinasyonlar = Object.keys(sonuclar)
 const ilkAnahtar = kombinasyonlar[0]
 const olcutler = Object.keys(sonuclar[ilkAnahtar].ozet)
@@ -97,6 +102,12 @@ const ETIKETLER: Record<string, string> = {
   komsuya_gecen_adet: "Komşu option'a geçen talep (adet)",
   kaybolan_talep_adet: 'Kaybolan talep (adet)',
   alt_katki_farki_mtl: "Alt kategorinin katkı farkı, Lumoda'ya göre (milyon TL)",
+  sefer_sayisi: 'Sefer',
+  kiralik_sefer: 'Kiralık araçla sefer',
+  tasima_bin_tl: 'Taşıma maliyeti (bin TL)',
+  palet_doluluk_yuzde: 'Kamyonların palet doluluğu (%)',
+  parsiyel_teslimat: 'Parsiyel firmayla giden teslimat',
+  gec_teslimat: 'Geç teslimat',
 }
 
 /**
@@ -126,6 +137,10 @@ function haslarZinciri(anahtar: string): string {
     .join('')
 }
 
+const haritaVar = kombinasyonlar.some((anahtar) => sonuclar[anahtar].harita)
+
+// Harita stili yalnız harita taşıyan demoya eklenir: öteki demoların HTML'i bayt bayt aynı kalır.
+
 const demoStil = [
   // hidden özniteliği kullanılmıyor: [hidden] { display: none } tarayıcı
   // stilini ezmeyi gerektirir, kırılgandır. Gizleme tamamen CSS iledir;
@@ -140,6 +155,7 @@ const demoStil = [
   '@supports not selector(:has(*)) {',
   '  .demo-sonuclar > .demo-sonuc:first-of-type { display: block }',
   '}',
+  ...(haritaVar ? HARITA_STILI : []),
 ].join('\n')
 ---
 
@@ -180,10 +196,17 @@ const demoStil = [
               </div>
             ))}
           </dl>
+          <DemoHaritasi harita={sonuclar[anahtar].harita} />
         </div>
       ))
     }
   </div>
+
+  {
+    haritaVar && (
+      <p class="harita-acik">{[HARITA_ACIKLAMASI, ...aciklama].join(' ')}</p>
+    )
+  }
 
   <p class="demo-not">Bütün kombinasyonlar sayfayla birlikte geldi; sunucuya hiç gidilmiyor.</p>
 </div>

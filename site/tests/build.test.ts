@@ -7,6 +7,7 @@ import matter from 'gray-matter'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { algoritmaBul, asamaBul, HARITA } from '../src/data/harita'
 import { INGILIZCE_SITE, ingilizceCiftleri, ingilizceYolu } from '../src/lib/ingilizce'
+import { kelimeSay } from '../src/lib/sozlukSayfasi'
 import {
   aktifAlgoritmalar,
   asamalar,
@@ -749,6 +750,322 @@ describe('Koleksiyonu Daraltmak dizisi', () => {
   })
 })
 
+// Pazartesi Seferleri (Rota Optimizasyonu) dizisinin yazım kuralları (spec §1, plan Görev 9). Dizi çapındaki
+// kurallar brief'te değil burada durur (Yaşam Eğrisi dersi). Ölçüm düzyazı üstündedir: frontmatter, import
+// satırları, çitli kod, MDX yorumları, JSX etiketleri (iç metni kalır) ve <Lumtify> gövdesi sayılmaz.
+const AYLAR = 'Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık'
+const YIL = /\b(?:19|20)\d{2}\b/
+const TAKVIM_TARIHI = new RegExp(`\\b\\d{1,2}[./-]\\d{1,2}[./-]\\d{2,4}\\b|\\b\\d{1,2}\\s+(?:${AYLAR})`)
+const SEZON_KODU = /\b(?:AW|SS|FW)\d{2}\b/
+
+/** Sayfada görünen metinde yıl, takvim tarihi ya da sezon kodu: bulunanların listesi (boş = temiz). */
+function tarihIzleri(metin: string): string[] {
+  const iz: string[] = []
+  for (const [ad, desen] of [
+    ['yıl', YIL],
+    ['takvim tarihi', TAKVIM_TARIHI],
+    ['sezon kodu', SEZON_KODU],
+  ] as [string, RegExp][]) {
+    const m = metin.match(desen)
+    if (m) iz.push(`${ad}: ${m[0]}`)
+  }
+  return iz
+}
+
+/** Bir MDX yazısının ölçülen düzyazısı (bkz. yukarı). */
+function duzyazi(kaynak: string): string {
+  return matter(kaynak)
+    // import'lar çok satırlı da olabilir: `import {\n  A,\n  B,\n} from '...'`
+    .content.replace(/^import\s[^;]*?\bfrom\s*['"][^'"\n]*['"];?[ \t]*$/gm, '')
+    .replace(/^(?:import|export)\s.*$/gm, '')
+    .replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1\s*$/gm, '')
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+    .replace(/<Lumtify\b[^>]*\/>/g, '')
+    .replace(/<Lumtify\b[\s\S]*?<\/Lumtify>/g, '')
+    .replace(/<\/?[A-Za-z][^>]*>/g, ' ')
+}
+
+/** Rakam grupları: 723.935, %11,67, 25 her biri bir sayı. Bağlantı adresleri sayılmaz. */
+function sayiSay(metin: string): number {
+  return (metin.replace(/\]\([^)]*\)/g, ']').match(/\d+(?:[.,]\d+)*/g) ?? []).length
+}
+
+/** Boş satırla ayrılan bloklar, kırpılmış. */
+function bloklar(metin: string): string[] {
+  return metin
+    .split(/\n\s*\n/)
+    .map((b) => b.trim())
+    .filter((b) => b.length > 0)
+}
+
+type YaziKimligi = { ad: string; tip: string; sira: number }
+
+/** Bir yazının yazım kuralı ihlalleri (`ad: kural`); boş dizi = kurallara uyuyor. */
+function yazimIhlalleri(kaynak: string, { ad, tip, sira }: YaziKimligi): string[] {
+  const hatalar: string[] = []
+  const hikaye = tip === 'hikaye'
+  const ham = matter(kaynak).content
+  const govde = duzyazi(kaynak)
+  const kelime = kelimeSay(govde)
+  const [enAz, enCok] = hikaye ? [900, 1100] : [1100, 1500]
+  if (kelime < enAz || kelime > enCok) hatalar.push(`${ad}: ${kelime} kelime (${enAz}–${enCok})`)
+  const sayi = sayiSay(govde)
+  const sayiSiniri = hikaye ? 14 : 40
+  if (sayi > sayiSiniri) hatalar.push(`${ad}: ${sayi} sayı (en çok ${sayiSiniri})`)
+  if (sira >= 2) {
+    const tablolar = (ham.match(/^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/gm) ?? []).length
+    if (tablolar > 1) hatalar.push(`${ad}: ${tablolar} tablo (en çok 1)`)
+    const kodlar = (ham.match(/^(```|~~~)[^\n]*\n[\s\S]*?^\1\s*$/gm) ?? []).length
+    if (kodlar > 1) hatalar.push(`${ad}: ${kodlar} çitli kod (en çok 1)`)
+    const ilk = bloklar(govde).find((b) => !/^(?:#|\||-\s|\d+\.\s|>)/.test(b))
+    if (!ilk?.includes('?')) hatalar.push(`${ad}: ilk düzyazı paragrafında soru yok`)
+    if (!/^## Sizin verinizde zor olan\s*$/m.test(ham)) hatalar.push(`${ad}: "## Sizin verinizde zor olan" yok`)
+  }
+  for (const b of bloklar(govde)) {
+    if (b.startsWith('—') && (b.match(/—/g) ?? []).length > 1) {
+      hatalar.push(`${ad}: — ile açılan paragrafta ikinci — var: ${b.slice(0, 40)}…`)
+    }
+  }
+  // Frontmatter'ın özeti ve başlığı da sayfada görünür: tarih denetimi import dışındaki bütün dosyada.
+  for (const iz of tarihIzleri(kaynak.replace(/^(?:import|export)\s.*$/gm, ''))) hatalar.push(`${ad}: ${iz}`)
+  return hatalar
+}
+
+describe('Pazartesi Seferleri dizisi', () => {
+  const KOK = 'depo-lojistik/rota-optimizasyonu/'
+  const ICERIK = join(__dirname, '..', 'src', 'content')
+  const YAZILAR = join(YAZI_KOKU, 'depo-lojistik', 'rota-optimizasyonu')
+  const SAYFA_MDLERI = [
+    join('alan', 'depo-lojistik.md'),
+    join('dizi', 'depo-lojistik', 'rota-optimizasyonu.md'),
+    join('kadro', 'deniz.md'),
+    join('kadro', 'levent.md'),
+  ]
+
+  /** Dizinin yazıları (dosya adı, frontmatter); klasör yoksa boş. */
+  function yazilar(): { ad: string; slug: string; kaynak: string; tip: string; sira: number; durum: string }[] {
+    if (!existsSync(YAZILAR)) return []
+    return readdirSync(YAZILAR)
+      .filter((ad) => ad.endsWith('.mdx'))
+      .map((ad) => {
+        const kaynak = readFileSync(join(YAZILAR, ad), 'utf-8')
+        const { data } = matter(kaynak)
+        return {
+          ad,
+          slug: ad.replace(/\.mdx$/, ''),
+          kaynak,
+          tip: String(data.tip),
+          sira: Number(data.sira),
+          durum: String(data.durum ?? 'yayinda'),
+        }
+      })
+      .sort((a, b) => a.sira - b.sira)
+  }
+
+  it('alan ve dizi kapağı üretilir, alan kapağı diziyi listeler, kapak demoya bağlanır', () => {
+    const alan = oku('depo-lojistik/index.html')
+    expect(alan).toContain(`href="/${KOK}"`)
+    expect(alan).toContain('Depo ve lojistik')
+    const kapak = oku(KOK + 'index.html')
+    expect(kapak).toContain('Pazartesi Seferleri')
+    expect(kapak).toContain(`href="/${KOK}demo/"`)
+  })
+
+  it('dizi ve alan frontmatter kaydı harita kimliğine bağlı', () => {
+    const dizi = matter(readFileSync(join(ICERIK, 'dizi', 'depo-lojistik', 'rota-optimizasyonu.md'), 'utf-8')).data
+    expect(dizi.baslik).toBe('Pazartesi Seferleri')
+    expect(dizi.alan).toBe('depo-lojistik')
+    expect(dizi.algoritmalar).toEqual(['rota'])
+    expect(dizi.demo).toBe(true)
+    expect(algoritmaBul('rota')?.asama.slug).toBe('depo-lojistik')
+    const alan = matter(readFileSync(join(ICERIK, 'alan', 'depo-lojistik.md'), 'utf-8')).data
+    expect(String(alan.aramaBasligi ?? '')).not.toBe('')
+    expect(String(alan.tanim).length).toBeGreaterThanOrEqual(40)
+    expect(oku('depo-lojistik/index.html')).toContain(`<title>${alan.aramaBasligi}`)
+  })
+
+  it('kadro sayfası Deniz ve Levent’i rolleriyle tanıtır', () => {
+    const html = oku('kadro/index.html')
+    expect(html).toContain('id="deniz"')
+    expect(html).toContain('Deniz · Depo müdürü')
+    expect(html).toContain('id="levent"')
+    expect(html).toContain('Levent · Lojistik sorumlusu')
+  })
+
+  it('kadro sayfasının başlığı ve girişi kişileri saymaz, ad listesi vermez (R38)', () => {
+    // Kadro büyüdükçe "üç kişi" ya da "Ali, Veli, Pelin" eskir; sayfa bütün kadroyu kapsar.
+    const html = oku('kadro/index.html')
+    const baslik = html.match(/<title>([^<]*)<\/title>/)![1]
+    const giris = html.slice(html.indexOf('<h1'), html.indexOf('<section'))
+    for (const metin of [baslik, giris]) {
+      expect(metin).not.toMatch(/\b(?:\d+|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on)\s+kişi/i)
+      expect(metin).not.toMatch(/Ali, Veli/)
+    }
+    for (const kisi of readdirSync(join(ICERIK, 'kadro')).filter((ad) => ad.endsWith('.md'))) {
+      expect(html, kisi).toContain(`id="${kisi.replace(/\.md$/, '')}"`)
+    }
+  })
+
+  it('dizi sayfası ve demo parsiyel firmayı ilk geçtiği yerde düz Türkçeyle tanımlar', () => {
+    const tanim = 'başka şirketlerin yüküyle aynı araçta taşıyan'
+    const dizi = matter(readFileSync(join(ICERIK, 'dizi', 'depo-lojistik', 'rota-optimizasyonu.md'), 'utf-8')).content
+    expect(dizi).toContain(tanim)
+    const ilk = dizi.indexOf('parsiyel')
+    expect(dizi.slice(ilk, ilk + 120)).toContain(tanim)
+    const demo = oku(KOK + 'demo/index.html').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'")
+    expect(demo).toContain(`Parsiyel firma, malı ${tanim} nakliyecidir.`)
+  })
+
+  it('alan, dizi ve kadro sayfalarının metninde yıl, takvim tarihi ve sezon kodu yok', () => {
+    const izler = SAYFA_MDLERI.flatMap((yol) =>
+      tarihIzleri(readFileSync(join(ICERIK, yol), 'utf-8')).map((iz) => `${yol}: ${iz}`),
+    )
+    expect(izler).toEqual([])
+  })
+
+  it('demo: senaryo dosyası var, bütün bileşimler, kartların etiketi var, ham anahtar ve gün yok', async () => {
+    const { default: veri } = await import('../src/data/senaryolar/rota-optimizasyonu.json')
+    expect(veri.parametreler.map((p: { ad: string }) => p.ad)).toEqual(['kol'])
+    expect(Object.keys(veri.sonuclar)).toEqual(['lumoda', 'k2', 'k5'])
+    const html = oku(KOK + 'demo/index.html')
+    for (const anahtar of Object.keys(veri.sonuclar)) expect(html).toContain(`data-anahtar="${anahtar}"`)
+    for (const etiket of [
+      'Sefer',
+      'Kiralık araçla sefer',
+      'Taşıma maliyeti (bin TL)',
+      'Kamyonların palet doluluğu (%)',
+      'Parsiyel firmayla giden teslimat',
+      'Geç teslimat',
+    ]) {
+      expect(html, etiket).toContain(`<dt>${etiket}</dt>`)
+    }
+    for (const olcut of Object.keys(veri.sonuclar.lumoda.ozet)) expect(html, olcut).not.toContain(`<dt>${olcut}</dt>`)
+    for (const etiket of Object.values(veri.parametreler[0].deger_etiketleri)) {
+      expect(html, etiket).toContain(`<span>${String(etiket).replace("'", '&#39;')}</span>`)
+    }
+    // Kartlar raporun bastığı haneyle: taşıma ve doluluk bir ondalık. Doluluk kartı palettir (R37): hacim
+    // her seferde palet bağlarken kamyonları olduğundan boş gösterirdi.
+    const ondalik = (x: number) => x.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    expect(html).toContain(`<dt>Taşıma maliyeti (bin TL)</dt><dd>${ondalik(veri.sonuclar.lumoda.ozet.tasima_bin_tl)}</dd>`)
+    expect(html).toContain(`<dt>Kamyonların palet doluluğu (%)</dt><dd>${ondalik(veri.sonuclar.lumoda.ozet.palet_doluluk_yuzde)}</dd>`)
+    expect(Object.keys(veri.sonuclar.lumoda.ozet)).not.toContain('hacim_doluluk_yuzde')
+    // Harita açıklaması: tarihsiz "sıradan bir pazartesi" ve senaryo dosyasının cümleleri.
+    const aciklama = html.slice(html.indexOf('<p class="harita-acik">'), html.indexOf('</p>', html.indexOf('<p class="harita-acik">')))
+    expect(aciklama).toContain('sıradan bir pazartesi')
+    for (const cumle of veri.aciklama) expect(aciklama).toContain(cumle.replace(/'/g, '&#39;'))
+    expect(html).not.toMatch(SCRIPT_DESENI)
+    expect(tarihIzleri(html.replace(/<[^>]+>/g, ' '))).toEqual([])
+  })
+
+  it('harita: sonuç başına bir SVG, sefer başına bir polyline, kiralık kesikli, erişilebilir başlık', async () => {
+    const { default: veri } = await import('../src/data/senaryolar/rota-optimizasyonu.json')
+    const html = oku(KOK + 'demo/index.html')
+    const anahtarlar = Object.keys(veri.sonuclar) as (keyof typeof veri.sonuclar)[]
+    for (const anahtar of anahtarlar) {
+      const bas = html.indexOf(`<div class="demo-sonuc" data-anahtar="${anahtar}"`)
+      expect(bas, anahtar).toBeGreaterThan(-1)
+      const sonraki = html.indexOf('<div class="demo-sonuc"', bas + 1)
+      const parca = html.slice(bas, sonraki > -1 ? sonraki : html.indexOf('<p class="demo-not"', bas))
+      const { ozet, harita } = veri.sonuclar[anahtar]
+      expect((parca.match(/<svg\b/g) ?? []).length, anahtar).toBe(1)
+      expect(parca, anahtar).toMatch(/<svg[^>]*role="img"/)
+      expect(parca, anahtar).toMatch(/<svg[^>]*>\s*<title>[^<]+<\/title>/)
+      // Başlık sayfadaki açıklamayla aynı sözcüğü kullanır ("sefer"); kiralık yoksa "kiralık araç yok".
+      const baslik = parca.match(/<title>([^<]+)<\/title>/)![1]
+      expect(baslik, anahtar).toContain(`Haritada ${ozet.sefer_sayisi} sefer, `)
+      expect(baslik, anahtar).toContain('gezen bir sefer')
+      if (ozet.kiralik_sefer === 0) expect(baslik, anahtar).toContain('kiralık araç yok')
+      else expect(baslik, anahtar).toContain(`${ozet.kiralik_sefer} tanesi kiralık araçla`)
+      expect(baslik, anahtar).not.toContain('0 tanesi')
+      expect((parca.match(/<polyline\b/g) ?? []).length, anahtar).toBe(ozet.sefer_sayisi)
+      expect((parca.match(/<polyline\b[^>]*class="harita-sefer kiralik"/g) ?? []).length, anahtar).toBe(ozet.kiralik_sefer)
+      expect((parca.match(/class="harita-magaza"/g) ?? []).length, anahtar).toBe(harita.magazalar.length)
+      expect((parca.match(/class="harita-parsiyel"/g) ?? []).length, anahtar).toBe(harita.parsiyel.length)
+    }
+    expect(html).toContain('stroke-dasharray')
+  })
+
+  it('harita yalnız harita taşıyan demoda: başka demo sayfasında SVG yok', () => {
+    const baska = tumSayfalar().filter(
+      ({ yol, html }) => yol.endsWith('/demo/index.html') && !yol.startsWith(KOK) && /<svg\b|<polyline\b/.test(html),
+    )
+    expect(baska.map(({ yol }) => yol)).toEqual([])
+  })
+
+  it('yazım denetimi kötü bir yazıyı yakalar, kurallara uyanı geçirir', () => {
+    // Yazılar gelmeden kuralların boş geçmediğinin kanıtı: aynı fonksiyon elle kurulan iki yazıda.
+    const cumle = 'Levent sabah tabloya bakar ve kamyonların nereye gittiğini sayar. '
+    const iyiHikaye = `---\nbaslik: X\ntip: hikaye\nsira: 1\n---\n\nimport Kadro from 'x'\n\n<Kadro />\n\n${cumle.repeat(100)}\n\n## Sahne\n\n— Kamyon yine geç kaldı.\n\nGebze'de 25 sefer var.\n`
+    expect(yazimIhlalleri(iyiHikaye, { ad: 'iyi', tip: 'hikaye', sira: 1 })).toEqual([])
+    const kotuHikaye = `---\nbaslik: X\nozet: SS25 sezonu\n---\n\n${cumle.repeat(40)}\n\n— Bir — iki.\n\n${'12 '.repeat(15)}\n\n2024 yılında, 1 Temmuz günü.\n`
+    const k = yazimIhlalleri(kotuHikaye, { ad: 'kotu', tip: 'hikaye', sira: 1 }).join('\n')
+    for (const beklenen of ['kelime', 'sayı', 'ikinci —', 'yıl: 2024', 'takvim tarihi: 1 Temmuz', 'sezon kodu: SS25']) {
+      expect(k, beklenen).toContain(beklenen)
+    }
+    const teknik = (govde: string) => `---\nbaslik: X\ntip: teknik\nsira: 3\n---\n\n${govde}`
+    const tablo = '| a | b |\n|---|---|\n| x | y |\n'
+    const kod = '```python\nx = 1\n```\n'
+    const iyiTeknik = teknik(`Bu yazının sorusu ne?\n\n${cumle.repeat(130)}\n\n${tablo}\n${kod}\n## Sizin verinizde zor olan\n\nÇok şey.\n`)
+    expect(yazimIhlalleri(iyiTeknik, { ad: 'iyi', tip: 'teknik', sira: 3 })).toEqual([])
+    const kotuTeknik = teknik(`Bu yazı bir şey anlatır.\n\n${cumle.repeat(130)}\n\n${tablo}\n${tablo}\n${kod}\n${kod}\n## Sonuç\n`)
+    const t = yazimIhlalleri(kotuTeknik, { ad: 'kotu', tip: 'teknik', sira: 3 }).join('\n')
+    for (const beklenen of ['2 tablo', '2 çitli kod', 'soru yok', 'Sizin verinizde zor olan']) {
+      expect(t, beklenen).toContain(beklenen)
+    }
+    // Çok satırlı import sayılmaz, JSX etiketinin iç metni sayılır.
+    const importlu = `---\nbaslik: X\n---\n\nimport {\n  Alfa,\n  Beta,\n  Gama,\n} from '../x'\nimport Kadro from 'y'\n\n<Kadro />\n\nBir <T k="sefer">sefer</T> var.\n`
+    expect(kelimeSay(duzyazi(importlu))).toBe(3)
+    expect(duzyazi(importlu)).not.toMatch(/Alfa|Beta|Gama|from/)
+    // Lumtify gövdesi ve çitli kod sayılmaz.
+    const lumtify = teknik(`Soru?\n\n<Lumtify>\n${'123 '.repeat(50)}\n</Lumtify>\n\n${cumle.repeat(130)}\n\n## Sizin verinizde zor olan\n\nx\n`)
+    expect(yazimIhlalleri(lumtify, { ad: 'l', tip: 'teknik', sira: 6 })).toEqual([])
+  })
+
+  it('yazılar: yayındaki her yazı dizinin yazım kurallarına uyar (dosyalar geldikçe etkin)', () => {
+    const hatalar = yazilar()
+      .filter((y) => y.durum === 'yayinda')
+      .flatMap((y) => yazimIhlalleri(y.kaynak, y))
+    // hazırlanan iskelet de sayfada görünür: tarih kuralı ona da uygulanır
+    const iskelet = yazilar()
+      .filter((y) => y.durum !== 'yayinda')
+      .flatMap((y) => tarihIzleri(y.kaynak).map((iz) => `${y.ad}: ${iz}`))
+    expect([...hatalar, ...iskelet]).toEqual([])
+  })
+
+  it('yazılar: hikâye yazısı kadro kutusuyla açılır (kutu ilk <h2’den önce)', () => {
+    for (const y of yazilar().filter((x) => x.tip === 'hikaye')) {
+      const html = oku(`${KOK}${y.slug}/index.html`)
+      expect(html, y.ad).toContain('kadro-kutusu')
+      const baslik = html.indexOf('<h2')
+      if (baslik > -1) expect(html.indexOf('kadro-kutusu'), y.ad).toBeLessThan(baslik)
+    }
+  })
+
+  it('yazılar: en çok altı, sıra 1–6 tekil, hikâye birinci, kapak hepsini sırayla listeler', () => {
+    const y = yazilar()
+    expect(y.length).toBeLessThanOrEqual(6)
+    const siralar = y.map((x) => x.sira)
+    expect(new Set(siralar).size).toBe(siralar.length)
+    expect(siralar.every((s) => s >= 1 && s <= 6)).toBe(true)
+    for (const x of y) if (x.sira === 1) expect(x.tip).toBe('hikaye')
+    if (y.length === 0) return
+    const html = oku(KOK + 'index.html')
+    const yerler = y.map((x) => html.indexOf(`href="/${KOK}${x.slug}/"`))
+    expect(yerler.every((yer) => yer > -1)).toBe(true)
+    expect([...yerler].sort((a, b) => a - b)).toEqual(yerler)
+  })
+
+  it('dizi kapandı: altı yazının hepsi yayında, köprü son yazıda (R39)', () => {
+    // Yazım kuralları yalnız yayındaki yazılara uygulanır (R39); kapanışta hiçbir yazı denetimin dışında kalmaz.
+    const y = yazilar()
+    expect(y.length).toBe(6)
+    expect(y.map((x) => x.sira)).toEqual([1, 2, 3, 4, 5, 6])
+    expect(y.filter((x) => x.durum !== 'yayinda').map((x) => x.ad)).toEqual([])
+    expect(y[5].tip).toBe('sonuc')
+    expect(oku(`${KOK}${y[5].slug}/index.html`)).toContain('lumtify-koprusu')
+  })
+})
+
 describe('dizi sayfası', () => {
   it('altı yazıyı sırayla listeler', () => {
     const html = oku('transfer/blok-transfer/index.html')
@@ -1256,6 +1573,7 @@ describe('site geneli vaatler', () => {
       'range-plan/yasam-egrisi/basari-nasil-olculur/index.html',
       'is-zekasi/algoritma-basari/hakem-yokken/index.html',
       'koleksiyon/sku-rasyonalizasyonu/basari-nasil-olculur/index.html',
+      'depo-lojistik/rota-optimizasyonu/karari-kim-verir/index.html',
     ]
 
     const gecenler = tumSayfalar().filter(({ html }) => html.includes('lumtify-koprusu'))

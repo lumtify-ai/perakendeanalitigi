@@ -1,0 +1,48 @@
+---
+// site/src/components/DemoHaritasi.astro
+//
+// Bir demo sonucunun haritası: derleme anında SVG, JavaScript yok. Sonuçta harita
+// yoksa hiçbir şey basmaz; öteki demoların HTML'i değişmez. Sözleşme ve izdüşüm
+// src/lib/demoHaritasi.ts'te.
+
+import {
+  HARITA_GENISLIK,
+  HARITA_YUKSEKLIK,
+  haritaBasligi,
+  haritaNoktasi,
+  type Harita,
+} from '../lib/demoHaritasi'
+
+interface Props {
+  harita?: Harita
+}
+
+const { harita } = Astro.props
+---
+
+{
+  harita && (
+    <svg class="harita" viewBox={`0 0 ${HARITA_GENISLIK} ${HARITA_YUKSEKLIK}`} role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>{haritaBasligi(harita)}</title>
+      {harita.magazalar.map((nokta) => {
+        const [x, y] = haritaNoktasi(nokta)
+        return <circle class="harita-magaza" cx={x} cy={y} r="2.5" />
+      })}
+      {harita.seferler.map((sefer) => (
+        <polyline
+          class={sefer.kiralik ? 'harita-sefer kiralik' : 'harita-sefer'}
+          points={sefer.noktalar.map((nokta) => haritaNoktasi(nokta).join(',')).join(' ')}
+          stroke-dasharray={sefer.kiralik ? '5 3' : undefined}
+        />
+      ))}
+      {harita.parsiyel.map((nokta) => {
+        const [x, y] = haritaNoktasi(nokta, 3.5)
+        return <rect class="harita-parsiyel" x={x} y={y} width="7" height="7" />
+      })}
+      {(() => {
+        const [x, y] = haritaNoktasi(harita.depo, 5)
+        return <rect class="harita-depo" x={x} y={y} width="10" height="10" />
+      })()}
+    </svg>
+  )
+}
