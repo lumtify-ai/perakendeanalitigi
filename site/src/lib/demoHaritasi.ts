@@ -8,6 +8,8 @@
 // site CSS'i ve onu bağlayan her sayfa değişir. Bu yüzden çerçeve gölgeyle çizilir ve
 // yorumlarda öyle adlar anılmaz.
 
+import { ANADOLU, TRAKYA } from './turkiyeSiniri'
+
 /** [boylam, enlem] */
 export type Nokta = [number, number]
 
@@ -37,6 +39,13 @@ export function haritaNoktasi([boylam, enlem]: Nokta, kaydir = 0): [string, stri
   return [(x - kaydir).toFixed(1), (y - kaydir).toFixed(1)]
 }
 
+/** Haritanın zemini: Türkiye'nin dış çizgisi, iki kapalı halkalı tek SVG yolu. */
+export function ulkeYolu(): string {
+  return [ANADOLU, TRAKYA]
+    .map((halka) => 'M' + halka.map((nokta) => haritaNoktasi(nokta).join(',')).join('L') + 'Z')
+    .join('')
+}
+
 /** SVG'nin <title>'ı: sayfadaki açıklamayla aynı sözcükler ("sefer"). */
 export function haritaBasligi(harita: Harita): string {
   const kiralik = harita.seferler.filter((sefer) => sefer.kiralik).length
@@ -58,6 +67,8 @@ export const HARITA_ACIKLAMASI =
 export const HARITA_STILI = [
   '.demo .harita { display: block; width: 100%; height: auto; margin-top: 1.1rem;',
   '  background: var(--kutu-zemin); box-shadow: inset 0 0 0 1px var(--cizgi); border-radius: .4rem }',
+  '.harita-ulke { fill: var(--soluk); fill-opacity: .1; stroke: var(--soluk); stroke-opacity: .5;',
+  '  stroke-width: .8; stroke-linejoin: round }',
   '.harita-magaza { fill: var(--soluk); opacity: .55 }',
   '.harita-sefer { fill: none; stroke: var(--vurgu); stroke-width: 1.4; stroke-linejoin: round; opacity: .8 }',
   '.harita-parsiyel { fill: none; stroke: var(--koyu); stroke-width: 1.2 }',

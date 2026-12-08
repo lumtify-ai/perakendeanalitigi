@@ -10,6 +10,7 @@ import {
   HARITA_YUKSEKLIK,
   haritaBasligi,
   haritaNoktasi,
+  ulkeYolu,
   type Harita,
 } from '../lib/demoHaritasi'
 
@@ -24,6 +25,7 @@ const { harita } = Astro.props
   harita && (
     <svg class="harita" viewBox={`0 0 ${HARITA_GENISLIK} ${HARITA_YUKSEKLIK}`} role="img" xmlns="http://www.w3.org/2000/svg">
       <title>{haritaBasligi(harita)}</title>
+      <path class="harita-ulke" d={ulkeYolu()} />
       {harita.magazalar.map((nokta) => {
         const [x, y] = haritaNoktasi(nokta)
         return <circle class="harita-magaza" cx={x} cy={y} r="2.5" />

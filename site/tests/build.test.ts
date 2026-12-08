@@ -8,6 +8,8 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { algoritmaBul, asamaBul, HARITA } from '../src/data/harita'
 import { INGILIZCE_SITE, ingilizceCiftleri, ingilizceYolu } from '../src/lib/ingilizce'
 import { kelimeSay } from '../src/lib/sozlukSayfasi'
+import { ANADOLU, TRAKYA } from '../src/lib/turkiyeSiniri'
+import type { Nokta } from '../src/lib/demoHaritasi'
 import {
   aktifAlgoritmalar,
   asamalar,
@@ -981,8 +983,48 @@ describe('Rota Optimizasyonu dizisi', () => {
       expect((parca.match(/<polyline\b[^>]*class="harita-sefer kiralik"/g) ?? []).length, anahtar).toBe(ozet.kiralik_sefer)
       expect((parca.match(/class="harita-magaza"/g) ?? []).length, anahtar).toBe(harita.magazalar.length)
       expect((parca.match(/class="harita-parsiyel"/g) ?? []).length, anahtar).toBe(harita.parsiyel.length)
+      // Zemin: Türkiye'nin dış çizgisi, öteki işaretlerden önce (altta) çizilir.
+      expect((parca.match(/<path class="harita-ulke" d="M[^"]+Z[^"]*Z"/g) ?? []).length, anahtar).toBe(1)
+      expect(parca.indexOf('class="harita-ulke"'), anahtar).toBeLessThan(parca.indexOf('class="harita-magaza"'))
     }
     expect(html).toContain('stroke-dasharray')
+  })
+
+  it('harita zemini: her demo noktası karada, denizler ve komşu ülkeler dışarıda', async () => {
+    const { default: veri } = await import('../src/data/senaryolar/rota-optimizasyonu.json')
+    // Işın atma: noktadan doğuya giden ışın halkayı tek sayıda keserse nokta içeridedir.
+    const icinde = ([x, y]: Nokta, halka: Nokta[]) => {
+      let ic = false
+      for (let i = 0, j = halka.length - 1; i < halka.length; j = i++) {
+        const [x1, y1] = halka[j]
+        const [x2, y2] = halka[i]
+        if (y1 > y !== y2 > y && x < x1 + ((y - y1) * (x2 - x1)) / (y2 - y1)) ic = !ic
+      }
+      return ic
+    }
+    const karada = (nokta: Nokta) => icinde(nokta, ANADOLU) || icinde(nokta, TRAKYA)
+    const noktalar = Object.values(veri.sonuclar).flatMap(({ harita }) => [
+      harita.depo,
+      ...harita.magazalar,
+      ...harita.parsiyel,
+      ...harita.seferler.flatMap((sefer) => sefer.noktalar),
+    ]) as Nokta[]
+    expect(noktalar.length).toBeGreaterThan(100)
+    expect(noktalar.filter((nokta) => !karada(nokta))).toEqual([])
+    const disarida: Record<string, Nokta> = {
+      Karadeniz: [34, 43],
+      Marmara: [28.2, 40.7],
+      Ege: [25.8, 38.5],
+      Akdeniz: [31, 36],
+      'İzmit körfezi': [29.6, 40.73],
+      Kıbrıs: [33.4, 35.1],
+      Tiflis: [44.8, 41.7],
+      Halep: [37.15, 36.2],
+    }
+    for (const [ad, nokta] of Object.entries(disarida)) expect(karada(nokta), ad).toBe(false)
+    for (const [ad, nokta] of Object.entries({ Ankara: [32.85, 39.93], Edirne: [26.56, 41.68], Hakkari: [43.74, 37.58], Antakya: [36.16, 36.2] } as Record<string, Nokta>)) {
+      expect(karada(nokta), ad).toBe(true)
+    }
   })
 
   it('harita yalnız harita taşıyan demoda: başka demo sayfasında SVG yok', () => {
