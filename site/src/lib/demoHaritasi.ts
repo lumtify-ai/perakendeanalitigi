@@ -61,7 +61,10 @@ export function haritaBasligi(harita: Harita): string {
 export const HARITA_ACIKLAMASI =
   'Her çizgi depodan çıkıp mağazaları sırasıyla gezen bir sefer; kesikli çizgi kiralık araçla sefer. ' +
   'Gri noktalar mağazalar, dolu kare depo, içi boş kareler malı parsiyel firmayla giden mağazalar. ' +
-  'Parsiyel firma, malı başka şirketlerin yüküyle aynı araçta taşıyan nakliyecidir.'
+  'Parsiyel firma, malı başka şirketlerin yüküyle aynı araçta taşıyan nakliyecidir. ' +
+  "Karelere çizgi gitmez: o mağazalara Lumoda'nın kamyonu uğramaz, malı parsiyel firma götürür. " +
+  'Aynı şehirdeki mağazaların kareleri üst üste biner. ' +
+  'Yanında ne çizgi ne kare olan gri noktalar o gün teslimatı olmayan mağazalardır.'
 
 /** Demonun <style> bloğuna yalnız harita taşıyan demoda eklenir. */
 export const HARITA_STILI = [

@@ -916,6 +916,9 @@ describe('Rota Optimizasyonu dizisi', () => {
     expect(dizi.slice(ilk, ilk + 120)).toContain(tanim)
     const demo = oku(KOK + 'demo/index.html').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'")
     expect(demo).toContain(`Parsiyel firma, malı ${tanim} nakliyecidir.`)
+    // Karelere neden çizgi gitmediği ve tek başına gri noktalar açıklamada söylenir.
+    expect(demo).toContain("Karelere çizgi gitmez: o mağazalara Lumoda'nın kamyonu uğramaz, malı parsiyel firma götürür.")
+    expect(demo).toContain('o gün teslimatı olmayan mağazalardır.')
   })
 
   it('alan, dizi ve kadro sayfalarının metninde yıl, takvim tarihi ve sezon kodu yok', () => {
