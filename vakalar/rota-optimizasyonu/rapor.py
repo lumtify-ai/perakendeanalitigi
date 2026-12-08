@@ -330,11 +330,12 @@ def maliyet(v: Veri) -> None:
           f"({s(int(k['plan_gec_sefer']))} sefer); parsiyel eşiği {s(m['parsiyel_esik_km'], 0)} km")
     print("  zamanında (ölçüm motoru): teslim boşaltmanın başladığı andır; pencere açılmadan varan araç pencere açılana "
           "kadar bekler (bekleme geç değildir, süreye ve sürücü saatine girer); teslim pencere kapanışından sonraysa "
-          "pencere ihlali, hedef günden sonraki bir günde ise gün kayması; ikisi de geçtir")
+          "pencere ihlali, hedef günden sonraki bir günde ise gün kayması; ikisi de geçtir "
+          "(perakende_veri.lojistik.rota.rota_olc_cekirdek; olcu.gec_kumeleri)")
     print("  yollar: planlar çarpansız planlanan sürelerle kurulur (planlanan çizelge); ölçüm motoru planı gizli gerçekle "
           "(yolun trafiği, mağazada boşaltma süresi) gerçekleşen süreye çevirir; trafiğin ve boşaltmanın şansı beş kez "
           "çekilir (yol 0–4); yol 0 yayımlanan dünyadır (KORUNUM: K0'ın yol 0 seferleri yayımlanan tabloyla aynı); "
-          "manşet beş yolun medyanıdır")
+          "manşet beş yolun medyanıdır (perakende_veri.lojistik.olc.yollarda_olc; olcu.yollarda)")
     pc = m["pencere"]
     print(f"  pencereler (magaza_teslim): {s(int(pc['magaza']))} mağaza; açılış {saat(pc['acilis_dk'][0])}–"
           f"{saat(pc['acilis_dk'][1])}; kapanış {saat(pc['kapanis_dk'][0])}–{saat(pc['kapanis_dk'][1])}; uzunluk en kısa "
@@ -533,7 +534,7 @@ def k1(v: Veri) -> None:
           f"sırası değişebilen (2+ duraklı) sefer {s(med(lum, 'rota_2_durak'), 0)} / {s(med(lum, 'rota'), 0)} "
           f"({yd(med(lum, 'rota_2_durak') / med(lum, 'rota') * 100, 1)}); 3+ duraklı {s(med(lum, 'rota_3_durak'), 0)}")
     print(f"  K1'in sırası seferin gidiş-dönüş km'sini en aza indirir: en çok {sb.TAM_SAYIM_ESIGI} duraklı seferde bütün "
-          "sıralar sayılır, daha büyüğünde 2-opt; kalkış yeni ilk durağa Lumoda'nın kuralıyla")
+          "sıralar sayılır, daha büyüğünde 2-opt; kalkış yeni ilk durağa Lumoda'nın kuralıyla (sira.sirala, zaman.lumoda_kalkisi)")
     print(f"  km farkı (yol medyanı): {isaretli(fark_medyani(o, lum, 'km'), 0)} km ({yd(fark_yuzdesi(o, lum, 'km'), 2)}); "
           f"TL farkı {mtl_fark(fark_medyani(o, lum))} ({yd(fark_yuzdesi(o, lum), 2)})")
     print(f"  pazartesi başına: {isaretli(fark_medyani(o, lum) / v.gun['manset'], 0)} TL, "
@@ -550,7 +551,8 @@ def k2(v: Veri) -> None:
     print(f"  K2: her seferde kalkış ve durak sırası; kalkış, planlanan çizelgede her durağın teslimi pencere kapanışından "
           f"en az güvenlik payı önce olan en geç saattir ({sb.KALKIS_ADIM_DK} dk adımla geçten erkene taranır); payı "
           "bozan durak bir öne alınır (başlangıç K1'in sırası); pay hiçbir kalkışta tutmazsa ızgaranın daha küçük "
-          "paylarından tutanların en büyüğü, hiçbiri tutmazsa planda en az geç durak bırakan kalkış")
+          "paylarından tutanların en büyüğü, hiçbiri tutmazsa planda en az geç durak bırakan kalkış "
+          "(pencere.k2_pencere: pencere.kalkis, pencere.one_alma_dizisi; zaman.en_gec_kalkis)")
     print(f"  manşet planı, Lumoda'nın seferleriyle (gün, teslimat kümesi) eşlenir: aynı araç tipi {s(int(d['ayni_tip']))}, "
           f"aynı kiralık bayrağı {s(int(d['ayni_kiralik']))}, aynı teslimat kümesi (aynı mağazalar) {s(int(d['ayni_kume']))} / "
           f"{s(int(d['sefer']))} sefer (Lumoda {s(int(d['lumoda_sefer']))})")
@@ -572,20 +574,33 @@ def k2(v: Veri) -> None:
           f"tutturduğu en büyük ızgara payı: {metin}")
     print(f"  penceresi güvenlik payından kısa mağaza {s(int(d['pencere_paydan_kisa']))} / {s(int(d['magaza']))}")
     print("  sınırdaki şehirler (SAHNE (a)): geç, yol medyanı ve yol 0; fark yol başına eşleşik farkların medyanı; "
-          "en sık kalkış saati (sefer; ilk durağın şehrine göre)")
+          "en sık kalkış saati dilimi (SS:00–SS:59; sefer; ilk durağın şehrine göre)")
 
-    def kalkis(x, ad):
+    def dilim(x, ad):
         h = x[f"{ad}_kalkis_saat"]
-        return "—" if h is None else f"{int(h):02d}:00 ({s(int(x[f'{ad}_kalkis_saat_sefer']))})"
+        return "—" if h is None else f"{int(h):02d}:00–{int(h):02d}:59 ({s(int(x[f'{ad}_kalkis_saat_sefer']))})"
 
     satir = []
     for c, x in d["sehirler"].items():
         lg, kg = x["lumoda_gec"], x["k2_gec"]
         fark = statistics.median(kg[y] - lg[y] for y in lg)
         satir.append([c, s(statistics.median(lg.values()), 0), s(statistics.median(kg.values()), 0), isaretli(fark, 0),
-                      s(int(lg["0"])), s(int(kg["0"])), kalkis(x, "lumoda"), kalkis(x, "k2")])
-    tablo(["şehir", "Lumoda geç", "K2 geç", "fark", "Lumoda geç (yol 0)", "K2 geç (yol 0)", "Lumoda en sık kalkış",
-           "K2 en sık kalkış"], satir)
+                      s(int(lg["0"])), s(int(kg["0"])), dilim(x, "lumoda"), dilim(x, "k2")])
+    tablo(["şehir", "Lumoda geç", "K2 geç", "fark", "Lumoda geç (yol 0)", "K2 geç (yol 0)", "Lumoda en sık dilim",
+           "K2 en sık dilim"], satir)
+    print("  sınırdaki şehirlerin kalkışı ve planı: kalkışın medyanı (ilk durağın şehrine göre; gün pazartesiye göre); "
+          "kayma, eşleşik seferlerde K2 − Lumoda kalkışının medyanı; planlanan çizelgede (bütün çarpanlar 1) şehrin "
+          "teslimatlarının pencere kapanışına kalan payının medyanı ve penceresini kaçıran teslimat (hikaye.pencere)")
+
+    def dk(x):
+        return "—" if x is None else s(x, 0)
+
+    satir = [[c, gun_saat(x["lumoda_kalkis_medyan_dk"]), gun_saat(x["k2_kalkis_medyan_dk"]),
+              "—" if x["kalkis_kayma_medyan_dk"] is None else isaretli(x["kalkis_kayma_medyan_dk"], 0),
+              dk(x["lumoda_plan_pay_medyan_dk"]), dk(x["k2_plan_pay_medyan_dk"]),
+              s(int(x["lumoda_plan_gec"])), s(int(x["k2_plan_gec"]))] for c, x in d["sehirler"].items()]
+    tablo(["şehir", "Lumoda kalkış", "K2 kalkış", "kayma (dk)", "Lumoda plan payı (dk)", "K2 plan payı (dk)",
+           "Lumoda planda geç", "K2 planda geç"], satir)
 
 
 def baglayici(v: Veri) -> None:
@@ -666,6 +681,17 @@ def saat(dk: float) -> str:
     """Günün dakikası → "SS:DD" (1440'ı aşan dakika ertesi günün saatidir)."""
     d = int(round(dk)) % 1440
     return f"{d // 60:02d}:{d % 60:02d}"
+
+
+GUNLER = ("pazartesi", "salı", "çarşamba", "perşembe", "cuma", "cumartesi", "pazar")
+
+
+def gun_saat(dk: float | None) -> str:
+    """Pazartesinin 00.00'ından dakika → "salı 09:31"; None → "—"."""
+    if dk is None:
+        return "—"
+    d = int(round(dk))
+    return f"{GUNLER[d // 1440 % 7]} {saat(d)}"
 
 
 def sahne(v: Veri) -> None:

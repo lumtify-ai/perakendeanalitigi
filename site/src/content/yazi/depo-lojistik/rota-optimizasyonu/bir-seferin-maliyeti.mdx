@@ -39,7 +39,7 @@ Kendi araçları yetmeyince Lumoda araç kiralar. Kiralık araçta sefer bedeli
 Pars bunu okuyunca Levent'e dönüyor.
 
 — İki kamyon daha alırsak kira biter demiştin. Kiranın farkı yalnız sefer
-bedelinde. Bütün faturanın binde biri.
+bedelinde. Bütün faturanın binde birinden biraz fazla.
 
 Bazı mağazalara ise kamyon hiç gitmez. Lumoda o malı
 <T k="parsiyel">parsiyel</T> firmaya verir ve palet başına öder. Tarife
@@ -83,8 +83,9 @@ bekliyor; bu bekleme bütün seferlerde toplam 3.284 saat tutuyor.
 
 Her mağaza malı günün belli saatleri arasında teslim alır. Bu aralık
 mağazanın <T k="teslim-penceresi">teslim penceresi</T>. Lumoda'nın 84
-mağazasında pencereler sabah beş buçukla dokuz arasında açılıyor.
-Pencerelerin ortancası 255 dakika: dört saatten biraz fazla.
+mağazasında pencereler sabah beş buçukla dokuz arasında açılıyor. Pencereleri
+kısadan uzuna dizince ortadaki, yani medyan pencere 255 dakika: dört saatten
+biraz fazla.
 
 Kamyon pencere açılmadan varırsa bekler. Bekleme geç sayılmaz, ama şoförün
 saatine girer. Boşaltma pencere kapandıktan sonra başlarsa teslimat geç
@@ -98,8 +99,8 @@ teslimatın geç kalıp kalmadığını bilmiyoruz.
 ## Lumoda'nın kuralı
 
 Bugünkü plan birkaç basit kuraldan çıkıyor. Her şehre ayrı araç gider; iki
-şehrin malı aynı kamyona binmez. Bir şehrin mağazaları kamyona mağaza
-numarası sırasıyla yüklenir ve kamyon onlara bu sırayla uğrar. Kalkış saati
+şehrin malı aynı kamyona binmez. Kamyon bir şehrin mağazalarına mağaza
+numarası sırasıyla uğrar. Kalkış saati
 geriye doğru hesaplanır: kamyon ilk mağazaya teslim gününün sabahı altıda
 varacak saatte çıkar. Pazartesi teslimatlarında bu saat hep ertesi güne,
 salıya düşüyor.
@@ -113,8 +114,9 @@ kaçırıyor.
 Bu planın bedeli ve geç teslimat sayısı, her yöntemi karşılaştıracağımız
 çizgi. Buna taban çizgisi diyoruz. Sonraki yazılardaki her yöntem aynı
 pazartesilerin aynı malını, aynı mağazalara, aynı depodan taşıyacak. Değişen
-yalnız plan: hangi mağazanın hangi kamyona bineceği, kamyonun mağazalara
-hangi sırayla uğrayacağı ve depodan ne zaman çıkacağı. Mağazaların teslim
+yalnız plan: bir mağazanın malının kamyonla mı parsiyelle mi gideceği, hangi
+mağazanın hangi araca bineceği ve aracın tipi, kamyonun mağazalara hangi
+sırayla uğrayacağı ve depodan ne zaman çıkacağı. Mağazaların teslim
 günü ve pencereleri de yerinde kalıyor.
 
 ## Ölçü
@@ -136,13 +138,13 @@ Lumoda'nın planının faturası beş dünyada neredeyse aynı. Sefer bedeli,
 kilometre ve parsiyel her dünyada aynı; yalnız şoför saati biraz oynuyor.
 Geç teslimat ise belirgin biçimde oynuyor: 105 pazartesinde en iyi dünyada
 544, en kötüsünde 582. Tek dünyaya bakan biri, yöntemin yanında şansı da
-ölçer. Bu yüzden her sayının beş dünyadaki ortancasını, medyanını yazıyoruz:
-beş sonucu küçükten büyüğe dizip ortadakini alıyoruz. En şanslı ve en
+ölçer. Bu yüzden her sayının beş dünyadaki medyanını yazıyoruz: beş sonucu
+küçükten büyüğe dizip ortadakini alıyoruz. En şanslı ve en
 şanssız dünya sonucu kendi yanına çekemiyor. Lumoda'nın medyanı 560 geç
 teslimat, zamanında payı %90,56.
 
 Kazanç TL'de ölçülüyor. Ama birinci yazıda Pars bir koşul koymuştu: Lumoda'dan
-daha çok geç teslimat yok. Bu koşulu sıkı okuyoruz. Bir yöntem beş dünyanın
+daha çok geç teslimat yok. Bu koşulu sıkı uyguluyoruz. Bir yöntem beş dünyanın
 her birinde, o dünyadaki Lumoda'dan daha çok geç teslimat bırakmamalı. Bir
 dünyada bile aşarsa koşulu geçemez; ne kadar ucuz olursa olsun kazanan
 sayılmaz. Geç kalmaya bir TL bedeli koymuyoruz. Geç sayısı ayrı bir koşul.

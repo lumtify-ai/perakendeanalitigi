@@ -254,7 +254,31 @@ def test_k2_bolumu(tmp_path, capsys):
                   "penceresi güvenlik payından kısa mağaza 47 / 84"):
         assert parca in b, parca
     antalya = next(x for x in b.splitlines() if x.strip().startswith("Antalya"))
-    for parca in (" 122 ", " 134 ", " 120 ", " 130 ", " +12 ", "09:00 (121)", "09:00 (119)"):
+    for parca in (" 122 ", " 134 ", " 120 ", " 130 ", " +12 ", "09:00–09:59 (121)", "09:00–09:59 (119)"):
         assert parca in f"{antalya} ", parca
     konya = next(x for x in b.splitlines() if x.strip().startswith("Konya"))
     assert " −12 " in f"{konya} " and "—" in konya
+    # ikinci tablo: kalkışın medyanı (gün ve saat), eşleşik kayma, plan payı ve planda geç
+    antalya2 = [x for x in b.splitlines() if x.strip().startswith("Antalya")][1]
+    for parca in ("salı 09:02", "salı 09:31", " +30 ", " 163 ", " 122 ", " 48 ", " 0 "):
+        assert parca in f"{antalya2} ", parca
+    konya2 = [x for x in b.splitlines() if x.strip().startswith("Konya")][1]
+    assert "salı 21:34" in konya2 and " 240 " in f"{konya2} " and "—" in konya2
+
+
+def test_yontem_satirlari_kodu_adlandirir(tmp_path, capsys):
+    """Elle yazılmış yöntem satırları anlattıkları kodu adlandırır; adların her biri içe aktarılabilir
+    (kod yeniden adlandırılınca test kırılır, satır gözden geçirilir)."""
+    import importlib
+    kod, out, err = _kos(tmp_path, capsys, sahte_kosu.kosu())
+    assert kod == 0, err
+    adlar = set(re.findall(r"\b((?:perakende_veri\.lojistik\.)?(?:rota|olc|sira|zaman|pencere|olcu|hikaye)\.[a-z_][a-z0-9_]*)\b",
+                           out))
+    beklenen = {"sira.sirala", "zaman.lumoda_kalkisi", "perakende_veri.lojistik.rota.rota_olc_cekirdek",
+                "olcu.gec_kumeleri", "perakende_veri.lojistik.olc.yollarda_olc", "olcu.yollarda", "pencere.k2_pencere",
+                "pencere.kalkis", "pencere.one_alma_dizisi", "zaman.en_gec_kalkis", "hikaye.pencere"}
+    assert beklenen <= adlar, beklenen - adlar
+    for ad in adlar:
+        modul, _, nesne = ad.rpartition(".")
+        modul = modul if modul.startswith("perakende_veri") else f"rota_opt.{modul}"
+        assert callable(getattr(importlib.import_module(modul), nesne)), ad

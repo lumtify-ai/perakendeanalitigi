@@ -105,10 +105,15 @@ K2 = {
     "guvenlik_dk": 60, "pay_kovasi": {"60": 2_000, "30": 600, "yok": 25}, "pencere_paydan_kisa": 47, "magaza": 84,
     "sehirler": {"Antalya": {"lumoda_gec": {str(y): 120 + y for y in YOLLAR}, "k2_gec": {str(y): 130 + 2 * y for y in YOLLAR},
                              "lumoda_kalkis_saat": 9, "lumoda_kalkis_saat_sefer": 121, "k2_kalkis_saat": 9,
-                             "k2_kalkis_saat_sefer": 119},
+                             "k2_kalkis_saat_sefer": 119, "lumoda_kalkis_medyan_dk": 1982.0,
+                             "k2_kalkis_medyan_dk": 2011.13, "kalkis_kayma_medyan_dk": 30.13,
+                             "lumoda_plan_pay_medyan_dk": 163.3, "k2_plan_pay_medyan_dk": 122.3, "lumoda_plan_gec": 48,
+                             "k2_plan_gec": 0},
                  "Konya": {"lumoda_gec": {str(y): 30 for y in YOLLAR}, "k2_gec": {str(y): 18 for y in YOLLAR},
                            "lumoda_kalkis_saat": 21, "lumoda_kalkis_saat_sefer": 278, "k2_kalkis_saat": None,
-                           "k2_kalkis_saat_sefer": 0}},
+                           "k2_kalkis_saat_sefer": 0, "lumoda_kalkis_medyan_dk": 2734.0, "k2_kalkis_medyan_dk": None,
+                           "kalkis_kayma_medyan_dk": None, "lumoda_plan_pay_medyan_dk": 240.0,
+                           "k2_plan_pay_medyan_dk": None, "lumoda_plan_gec": 3, "k2_plan_gec": 0}},
 }
 
 

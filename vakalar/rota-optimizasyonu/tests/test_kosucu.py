@@ -2,6 +2,7 @@
 
 import json
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -497,14 +498,27 @@ def test_pencere_k2_oyuncakta(oyuncak, tmp_path, monkeypatch):
         ly = k.lumoda_olcumu(man, y)
         assert sum(x["lumoda_gec"][str(y)] for x in sehir.values()) == olcu.gec_sayisi(ly, ly)
         assert sum(x["k2_gec"][str(y)] for x in sehir.values()) == olcu.gec_sayisi(olcu.olc_gec(p2, oyuncak, y, ly), ly)
-    assert d["ayni_kiralik"] == d["ayni_kume"]  # K2 Lumoda'nın seferlerini ve sırasını korur (oyuncakta da)
+    assert d["ayni_kiralik"] == d["ayni_kume"]  # K2 Lumoda'nın seferlerini ve kiralık bayrağını korur (oyuncakta da)
     rotali = set(_sehir(oyuncak, p0[p0.arac_tipi != sabitler.PARSIYEL].teslimat_id))
+    ilk = {ad: {x: _sehir(oyuncak, pd.Series([v[1][0]])).iloc[0] for x, v in sx.items()}
+           for ad, sx in (("lumoda", s0), ("k2", s2))}
+    plan = {ad: hikaye._planlanan(p, oyuncak.tablolar) for ad, p in (("lumoda", p0), ("k2", p2))}
     for c, x in sehir.items():
         if c in rotali:
             assert x["lumoda_kalkis_saat_sefer"] >= 1 and 0 <= x["lumoda_kalkis_saat"] < 24
             assert x["k2_kalkis_saat_sefer"] >= 1 and 0 <= x["k2_kalkis_saat"] < 24
+            for ad, sx in (("lumoda", s0), ("k2", s2)):
+                cikis = [v[2] for k_, v in sx.items() if ilk[ad][k_] == c]
+                assert x[f"{ad}_kalkis_medyan_dk"] == pytest.approx(float(np.median(cikis)))
+                durak = plan[ad][_sehir(oyuncak, plan[ad].teslimat_id) == c]
+                assert x[f"{ad}_plan_pay_medyan_dk"] == pytest.approx(float(durak.kalan_dk.median()))
+                assert x[f"{ad}_plan_gec"] == int((durak.pencere_ihlali | durak.gun_kaymasi).sum())
+            kayma = [s2[k_][2] - s0[k_][2] for k_ in ortak if ilk["lumoda"][k_] == c]
+            assert x["kalkis_kayma_medyan_dk"] == pytest.approx(float(np.median(kayma)))
         else:  # yalnız parsiyel giden şehir (oyuncakta Erzurum): seferi yok
             assert (x["lumoda_kalkis_saat"], x["lumoda_kalkis_saat_sefer"]) == (None, 0)
+            assert x["lumoda_kalkis_medyan_dk"] is None and x["kalkis_kayma_medyan_dk"] is None
+            assert x["lumoda_plan_pay_medyan_dk"] is None and x["lumoda_plan_gec"] == 0
 
 
 def _sehir(v, teslimat_id):

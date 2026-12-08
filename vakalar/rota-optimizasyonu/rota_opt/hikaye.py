@@ -255,8 +255,13 @@ def _seferler(plan: pd.DataFrame) -> pd.DataFrame:
 
 
 def _en_sik_saat(cikis: pd.Series) -> tuple[int | None, int]:
-    """En sık kalkış saati ve sefer sayısı; sefer yoksa (None, 0)."""
+    """En sık kalkış saati dilimi (saatin başı: 9 → 09:00–09:59) ve sefer sayısı; sefer yoksa (None, 0)."""
     return _en_sik((cikis % 1440 // 60).astype(int)) if len(cikis) else (None, 0)
+
+
+def _medyan(x: pd.Series) -> float | None:
+    """Medyan; boşsa None (JSON'da null)."""
+    return float(x.median()) if len(x) else None
 
 
 def pencere(kosu, gunler, ayarlar) -> dict:
@@ -286,15 +291,24 @@ def pencere(kosu, gunler, ayarlar) -> dict:
     for y in s.YOLLAR:
         ly = kosu.lumoda_olcumu(gunler, y)
         for ad, o in (("lumoda", ly), ("k2", olcu.olc_gec(p2, v, y, ly))):
-            g, itilen = olcu._kumeler(o, ly)
+            g, itilen = olcu.gec_kumeleri(o, ly)
             gec[ad][str(y)] = pd.Series(sorted(g | itilen), dtype=object).map(hedef).map(sehir_of).value_counts()
     ilk_sehir = {ad: x.ilk.map(hedef).map(sehir_of) for ad, x in (("lumoda", s0), ("k2", s2))}
+    # planlanan çizelgede her teslimatın pencere kapanışına kalan payı, teslimatın şehrine göre
+    plan_durak = {ad: _planlanan(p, t).assign(sehir=lambda z: z.hedef.map(sehir_of))
+                  for ad, p in (("lumoda", p0), ("k2", p2))}
     sehir = {}
     for c in yakin:
         d = {f"{ad}_gec": {y: int(gec[ad][y].get(c, 0)) for y in gec[ad]} for ad in gec}
         for ad, x in (("lumoda", s0), ("k2", s2)):
-            saat, n = _en_sik_saat(x.cikis[ilk_sehir[ad] == c])
+            cikis = x.cikis[ilk_sehir[ad] == c]
+            saat, n = _en_sik_saat(cikis)
             d[f"{ad}_kalkis_saat"], d[f"{ad}_kalkis_saat_sefer"] = saat, n
+            d[f"{ad}_kalkis_medyan_dk"] = _medyan(cikis)  # pazartesinin 00.00'ından dakika
+            durak = plan_durak[ad][plan_durak[ad].sehir == c]
+            d[f"{ad}_plan_pay_medyan_dk"] = _medyan(durak.kalan_dk)
+            d[f"{ad}_plan_gec"] = int((durak.pencere_ihlali | durak.gun_kaymasi).sum())
+        d["kalkis_kayma_medyan_dk"] = _medyan(fark[x0.ilk.map(hedef).map(sehir_of) == c])  # eşleşik seferler
         sehir[str(c)] = d
     return {
         "sefer": int(len(s2)),

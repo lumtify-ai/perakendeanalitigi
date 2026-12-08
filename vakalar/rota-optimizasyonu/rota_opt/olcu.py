@@ -23,7 +23,8 @@ from perakende_veri.lojistik.rota import RotaOlcumu
 from .sabitler import YOLLAR
 
 
-def _kumeler(olcum: RotaOlcumu, lumoda_olcum: RotaOlcumu) -> tuple[set, set]:
+def gec_kumeleri(olcum: RotaOlcumu, lumoda_olcum: RotaOlcumu) -> tuple[set, set]:
+    """Rotalı geç teslimatlar (pencere ihlali ya da gün kayması) ve Lumoda'nın rotalısından parsiyele itilenler."""
     d = olcum.durak
     gec = set(d.teslimat_id[d.pencere_ihlali | d.gun_kaymasi])
     itilen = set(lumoda_olcum.durak.teslimat_id) & set(olcum.parsiyel.teslimat_id)
@@ -32,7 +33,7 @@ def _kumeler(olcum: RotaOlcumu, lumoda_olcum: RotaOlcumu) -> tuple[set, set]:
 
 def gec_sayisi(olcum: RotaOlcumu, lumoda_olcum: RotaOlcumu) -> int:
     """Rotalı geç teslimatlar ∪ Lumoda'nın rotalısından parsiyele itilenler; birleşim bir kez sayar."""
-    gec, itilen = _kumeler(olcum, lumoda_olcum)
+    gec, itilen = gec_kumeleri(olcum, lumoda_olcum)
     return len(gec | itilen)
 
 
@@ -40,7 +41,7 @@ def olc_gec(plan: pd.DataFrame, veri, yol: int, lumoda_olcum: RotaOlcumu) -> Rot
     """`rota_olc` ve `ozet`'e `gec` (birleşim), `gec_rotali` ve `itilen`. `lumoda_olcum` aynı
     yolda, aynı günlerde Lumoda'nın (K0) ölçümüdür."""
     o = rota_olc(plan, veri, yol)
-    gec, itilen = _kumeler(o, lumoda_olcum)
+    gec, itilen = gec_kumeleri(o, lumoda_olcum)
     o.ozet.update(gec=len(gec | itilen), gec_rotali=len(gec), itilen=len(itilen))
     return o
 
