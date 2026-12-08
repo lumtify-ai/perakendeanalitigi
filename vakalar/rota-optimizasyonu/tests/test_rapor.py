@@ -164,3 +164,16 @@ def test_yillar_toplanmazsa_bos(tmp_path, capsys, alan):
     k["yillar"]["2024"]["kollar"]["K5"]["3"][alan] += 1
     kod, out, err = _kos(tmp_path, capsys, k)
     assert kod == 1 and out == "" and "korunum bozuldu" in err and "yıllar" in err
+
+
+def test_demo_bolumu(tmp_path, capsys):
+    """R36: DEMO bölümü demonun üç kolunu (K0, K2, K5) basar; demonun taşıma kartı (bin TL, bir ondalık)
+    satırda durur; K2 ve K5 için Lumoda'ya göre fark satırı."""
+    kod, out, err = _kos(tmp_path, capsys, sahte_kosu.kosu())
+    assert kod == 0, err
+    d = _bolum(out, "DEMO")
+    satirlar = {ad: [x for x in d.splitlines() if x.strip().startswith(rapor.ADLAR[ad] + " ")] for ad in ("K0", "K2", "K5")}
+    assert all(len(x) == 1 for x in satirlar.values()), satirlar
+    assert "bin TL" in d
+    assert " 723,9 " in satirlar["K0"][0] and " 718,4 " in satirlar["K2"][0] and " 639,5 " in satirlar["K5"][0]
+    assert "K2 Pencere: fark: −5.532 TL" in d and "K5 Birleşik: fark: −84.469 TL" in d

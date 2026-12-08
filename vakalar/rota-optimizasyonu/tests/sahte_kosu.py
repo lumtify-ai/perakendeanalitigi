@@ -56,6 +56,31 @@ def _ayar(ad: str) -> dict:
     return {**{k: getattr(a, k) for k in a.__dataclass_fields__}, "kimlik": a.kimlik}
 
 
+# Demo (R36): K0, K2, K5; kol başına TL, sefer, kiralık, hacim doluluğu, parsiyel teslimat ve geç.
+DEMO = {"K0": (723_934.93, 3, 1, 0.212, 4, 6), "K2": (718_402.47, 3, 1, 0.2234, 4, 2),
+        "K5": (639_465.55, 2, 0, 0.30649, 4, 11)}
+KONUM = {"depo": [29.43, 40.8], "magazalar": {"M001": [28.98, 41.016], "M002": [32.85, 39.92],
+                                             "M003": [27.14, 38.42], "M004": [41.27, 39.9]}}
+
+
+def _sefer(no: int, magazalar: list[str], kiralik: bool) -> dict:
+    return {"rota_no": no, "arac_tipi": "tir", "kiralik": kiralik, "magazalar": magazalar,
+            "sehirler": ["x"] * len(magazalar), "km": 120.0, "tl": 4000.0, "hacim_dolulugu": 0.5, "gec": 0}
+
+
+def demo() -> dict:
+    kollar = {}
+    for ad, (tl, sefer, kiralik, hacim, parsiyel, gec) in DEMO.items():
+        rotalar = [["M001"], ["M002", "M003"], ["M003"]][:sefer]
+        kollar[ad] = {"ayar": _ayar(ad),
+                      "ozet": ozet(tl, gec, 1, rota=sefer, kiralik_rota=kiralik, hacim_dolulugu=hacim,
+                                   parsiyel_teslimat=parsiyel),
+                      "seferler": [_sefer(i, m, i < kiralik) for i, m in enumerate(rotalar)],
+                      "parsiyel_sehir": {"Erzurum": parsiyel}, "parsiyel_magazalar": ["M004"]}
+    return {"gun": "20240701", "gun_sayisi": GUN_MANSET, "sira": 53, "medyan_sira": 53, "gun_tl": 723_934.93,
+            "medyan_tl": 723_934.93, "konum": copy.deepcopy(KONUM), "kollar": kollar}
+
+
 def kosu(**degisiklik) -> dict:
     gunler = {"kal": [f"2023{i:04d}" for i in range(GUN_KAL)], "manset": [f"2024{i:04d}" for i in range(GUN_MANSET)],
               "tum": [f"x{i}" for i in range(GUN_KAL + GUN_MANSET)]}
@@ -90,13 +115,7 @@ def kosu(**degisiklik) -> dict:
                   "gun_sayisi": GUN_MANSET, "uzak_sehir": "Erzurum", "uzak_parsiyel_tl": 3_150_000.0,
                   "uzak_parsiyel_tl_pazartesi": 30_000.0, "uzak_parsiyel_teslimat": 315,
                   "uzak_parsiyel_palet": 900.0, "parsiyel_tl": 26_000_000.0},
-        "demo": {"gun": "20240701", "gun_sayisi": GUN_MANSET, "sira": 53, "medyan_sira": 53, "gun_tl": 723_934.93,
-                 "medyan_tl": 723_934.93,
-                 "kollar": {ad: {"ayar": _ayar(ad), "ozet": ozet(723_934.93 - 12_000 * (ad == "K5"), 6, 1),
-                                 "seferler": [{"rota_no": 0, "arac_tipi": "tir", "kiralik": False,
-                                               "magazalar": ["M001"], "sehirler": ["İstanbul"], "km": 120.0,
-                                               "tl": 4000.0, "hacim_dolulugu": 0.5, "gec": 0}],
-                                 "parsiyel_sehir": {"Erzurum": 3}} for ad in ("K0", "K5")}},
+        "demo": demo(),
         "korunum": {"k0_yol0_yayimlanan": True, "k0_gec_yayimlanan": 1180, "k0_gec_olculen": 1180},
         "plan_dosyasi": 6000,
     }

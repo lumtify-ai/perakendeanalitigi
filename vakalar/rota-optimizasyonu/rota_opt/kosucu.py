@@ -595,19 +595,27 @@ def _gunluk_tl(o) -> pd.Series:
     return o.sefer.groupby("tarih").tl.sum().add(o.parsiyel.groupby("tarih").tl.sum(), fill_value=0.0)
 
 
+# Demonun kolları (R36): Lumoda, manşet kolu K2 ve K5 (az ve dolu sefer, yanında geç sayısı).
+DEMO_KOLLARI = ("K0", "K2", "K5")
+
+
 def demo(k: Kosucu, gunler: dict, ayarlar: dict[str, Ayar]) -> dict:
     """Demo pazartesisi (`DEMO_PAZARTESI`, yol 0): gerekçe (Lumoda'nın yol 0 günlük TL'sinin manşet
-    medyanı mı) ve Lumoda ↔ K5 seferleri."""
+    medyanı mı), `DEMO_KOLLARI`'nın seferleri ve parsiyel mağazaları; harita için depo ve bütün mağazaların
+    konumu (`dugum`, [boylam, enlem])."""
     man = gunler["manset"]
     gun = pd.Timestamp(s.DEMO_PAZARTESI)
     tl = _gunluk_tl(k.lumoda_olcumu(man, 0)).reindex(man, fill_value=0.0)
     sirali = tl.sort_values(kind="stable")
+    dugum = k.veri.tablolar["dugum"].set_index("dugum_id")
+    magaza = dugum[dugum.tip == "magaza"]
     d = {"gun": gun_kimligi(gun), "gun_sayisi": int(len(man)), "sira": int(list(sirali.index).index(gun)) + 1,
          "medyan_sira": int((len(man) + 1) // 2), "gun_tl": float(tl[gun]), "medyan_tl": float(tl.median()),
+         "konum": {"depo": [float(dugum.boylam[s.DEPO]), float(dugum.enlem[s.DEPO])],
+                   "magazalar": {m: [float(magaza.boylam[m]), float(magaza.enlem[m])] for m in sorted(magaza.index)}},
          "kollar": {}}
-    dugum = k.veri.tablolar["dugum"].set_index("dugum_id")
     hedef = k.veri.tablolar["teslimat"].set_index("teslimat_id").hedef
-    for ad in ("K0", "K5"):
+    for ad in DEMO_KOLLARI:
         kol = kollar.KOLLAR[ad]
         p = k.plan(kol, ayarlar[ad], [gun], kur=False)
         o = olcu.olc_gec(p, k.veri, 0, k.lumoda_olcumu([gun], 0))
@@ -623,7 +631,8 @@ def demo(k: Kosucu, gunler: dict, ayarlar: dict[str, Ayar]) -> dict:
                              "gec": int((x.pencere_ihlali | x.gun_kaymasi).sum())})
         d["kollar"][ad] = {"ayar": _ayar_json(ayarlar[ad]), "ozet": olcum_ozeti(o, k.veri, 1), "seferler": seferler,
                            "parsiyel_sehir": {str(c): int(n) for c, n in o.parsiyel.hedef.map(dugum.sehir)
-                                              .value_counts().sort_index().items()}}
+                                              .value_counts().sort_index().items()},
+                           "parsiyel_magazalar": sorted(set(map(str, o.parsiyel.hedef)))}
     return d
 
 

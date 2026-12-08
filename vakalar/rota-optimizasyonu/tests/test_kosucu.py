@@ -250,10 +250,12 @@ def test_yillar_toplanir(oyuncak, tmp_path):
 
 
 def test_demo_oyuncakta(oyuncak, tmp_path, monkeypatch):
-    """Review Minor 5: demo günü sırası Lumoda'nın günlük TL'sinden; seferler ölçümle tutarlı."""
+    """Review Minor 5: demo günü sırası Lumoda'nın günlük TL'sinden; seferler ölçümle tutarlı. R36: kollar
+    K0, K2 (manşet kolu) ve K5; harita için düğüm konumları ve parsiyel mağazalar da yazılır."""
     k = _k(oyuncak, tmp_path)
     ayarlar = _ayarlar()
-    for ad in ("K0", "K5"):
+    assert kosucu.DEMO_KOLLARI == ("K0", "K2", "K5")
+    for ad in kosucu.DEMO_KOLLARI:
         k.plan(kollar.KOLLAR[ad], ayarlar[ad], GUNLER["manset"])
     lum = rota_olc(kollar.k0_lumoda(girdi.kol_girdisi(oyuncak, GUNLER["manset"])), oyuncak, 0)
     gunluk = (lum.sefer.groupby("tarih").tl.sum().add(lum.parsiyel.groupby("tarih").tl.sum(), fill_value=0))
@@ -263,11 +265,20 @@ def test_demo_oyuncakta(oyuncak, tmp_path, monkeypatch):
         d = kosucu.demo(k, GUNLER, ayarlar)
         assert (d["gun"], d["sira"], d["medyan_sira"], d["gun_sayisi"]) == (f"{gun:%Y%m%d}", sira, 1, 2)
         assert d["gun_tl"] == pytest.approx(gunluk[gun])
-        for ad in ("K0", "K5"):
+        assert list(d["kollar"]) == list(kosucu.DEMO_KOLLARI)
+        dugum = oyuncak.tablolar["dugum"].set_index("dugum_id")
+        assert d["konum"]["depo"] == [dugum.boylam[sabitler.DEPO], dugum.enlem[sabitler.DEPO]]
+        magaza = dugum[dugum.tip == "magaza"]
+        assert d["konum"]["magazalar"] == {m: [magaza.boylam[m], magaza.enlem[m]] for m in sorted(magaza.index)}
+        for ad in kosucu.DEMO_KOLLARI:
             x = d["kollar"][ad]
             assert len(x["seferler"]) == x["ozet"]["rota"]
             assert sum(sf["tl"] for sf in x["seferler"]) == pytest.approx(x["ozet"]["tl_rota"])
             assert sum(x["parsiyel_sehir"].values()) == x["ozet"]["parsiyel_teslimat"]
+            assert all(m in d["konum"]["magazalar"] for sf in x["seferler"] for m in sf["magazalar"])
+            o = olcu.olc_gec(k.plan(kollar.KOLLAR[ad], ayarlar[ad], [gun], kur=False), oyuncak, 0,
+                             k.lumoda_olcumu([gun], 0))
+            assert x["parsiyel_magazalar"] == sorted(set(o.parsiyel.hedef))
         assert d["kollar"]["K0"]["ozet"]["tl"] == pytest.approx(gunluk[gun])
 
 
