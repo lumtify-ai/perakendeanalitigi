@@ -14,7 +14,7 @@ başlar. Her adımda birleşince süreyi en çok kısaltan iki grup birleşir:
 Yürüme en kısa turdur (`yurume`), `PLAN_HIZI_M_SN` ile süreye çevrilir. Ayırma yalnız çok siparişli
 grupta satır başına `ayirma_sn`'dir: tek siparişli grup birleşince kendi satırları da ayrılır. Arama ve
 alma süresi gruplamayla değişmez, hesaba girmez. Kazanç pozitif değilse durulur. Grup en çok `en_cok`
-(`EN_COK_SIPARIS`) sipariştir ve arabaya sığar. Eşit kazançta (1e-6 sn'ye yuvarlanmış) küçük
+(verilmezse `ayar.en_cok`) sipariştir ve arabaya sığar. Eşit kazançta (1e-6 sn'ye yuvarlanmış) küçük
 `emir_id`'li çift önce gelir; grubun kimliği en küçük `emir_id`'sidir.
 
 **Budama** sonucu değiştirmez. Her çift önce bir üst sınır alır: yürüme(a ∪ b) yerine onun kapalı
@@ -326,8 +326,9 @@ def _bol(h: Havuz) -> list[np.ndarray]:
     return [np.sort(p) for p in np.array_split(np.lexsort((sag, sol)), -(-len(h) // HAVUZ_UST))]
 
 
-def grupla_hepsi(havuzlar: Sequence[Havuz], ayar: Ayar, en_cok: int = EN_COK_SIPARIS) -> list[np.ndarray]:
+def grupla_hepsi(havuzlar: Sequence[Havuz], ayar: Ayar, en_cok: int | None = None) -> list[np.ndarray]:
     """Her havuzun `grupla`'sı. Havuzlar birlikte ilerlediğinden tek tek çağırmaktan hızlıdır."""
+    en_cok = ayar.en_cok if en_cok is None else en_cok
     parca = [(k, yer) for k, h in enumerate(havuzlar) for yer in _bol(h)]
     kare = np.cumsum([len(yer) ** 2 for _, yer in parca])
     sonuc = [np.empty(len(h), np.int64) for h in havuzlar]
@@ -341,7 +342,7 @@ def grupla_hepsi(havuzlar: Sequence[Havuz], ayar: Ayar, en_cok: int = EN_COK_SIP
     return [np.unique(grup, return_inverse=True)[1] for grup in sonuc]
 
 
-def grupla(havuz: Havuz, ayar: Ayar, en_cok: int = EN_COK_SIPARIS) -> np.ndarray:
+def grupla(havuz: Havuz, ayar: Ayar, en_cok: int | None = None) -> np.ndarray:
     """Sipariş -> grup no (modül belgesi). Gruplar en küçük siparişlerinin sırasıyla 0'dan numaralıdır."""
     return grupla_hepsi([havuz], ayar, en_cok)[0]
 
@@ -368,6 +369,8 @@ def dalga_gruplari(g: KolGirdisi, serbest: np.ndarray, tek: np.ndarray, ayar: Ay
                          "is_gunu": gun[no], "serbest_dk": serbest[no].astype(np.int32)})
 
 
-def k3_yakinlik(g: KolGirdisi, ayar: Ayar) -> pd.DataFrame:
-    """K3: `ayar.dalga_dk` aralıklı dalgalar, her dalgada `ayar.ayirma_sn`'yi bilen `grupla`."""
-    return planla_gruplar(g, dalga_gruplari(g, *dalga_ani(g, takvim(g.vardiya, ayar.dalga_dk)), ayar))
+def k3_yakinlik(g: KolGirdisi, ayar: Ayar, gruplayan: Gruplayan | None = None) -> pd.DataFrame:
+    """K3: `ayar.dalga_dk` aralıklı dalgalar, her dalgada `ayar.ayirma_sn`'yi bilen `grupla`. Dalgaları
+    `gruplayan` böler; verilmezse `grupla_hepsi`."""
+    ani = dalga_ani(g, takvim(g.vardiya, ayar.dalga_dk))
+    return planla_gruplar(g, dalga_gruplari(g, *ani, ayar, gruplayan=gruplayan))

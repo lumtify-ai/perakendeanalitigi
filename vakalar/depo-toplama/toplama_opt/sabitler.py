@@ -18,6 +18,9 @@ EN_COK_SIPARIS = 20
 # Kalibrasyonda aranan güvenlik payı: iki geç sayısı da Lumoda'nınkinin en çok bu katı.
 GEC_PAYI = 0.80
 
+# Geç kalan online siparişin düştüğü an kesimden en çok bu kadar dakika önceydi (raporun aralıkları).
+GEC_DK_SINIRLARI = (1, 2, 3, 5, 10, 15, 30, 60, 120, 240)
+
 # --- Planlama varsayımları ---------------------------------------------------------
 # Gruplayan kolun yürüyüşü süreye çevirdiği hız (m/sn). Planlayanın yuvarlak varsayımıdır, ölçülen
 # hız değildir: yalnız yürüyüşün ayırma süresine karşı ağırlığını belirler.
@@ -47,6 +50,9 @@ AKSAM_IZGARA = (120, 360)              # K4: kesimden sonraki dalga aralığı (
 ERTELE_IZGARA = (False, True)          # K4: kesimden sonra düşen sipariş ertesi sabaha kalsın mı
 # Tur başına en çok sipariş sınırının etkisi (R15); ayar ve manşet seçmez.
 SINIR_IZGARA = (5, 10, 15, 20)
+# Tam çözüme uzaklığın örnekleri (`tam.ornekler`), manşet penceresinden.
+TAM_ORNEK = 200
+TAM_TOHUM = 20261223
 
 # --- Kolların gördüğü tablolar ----------------------------------------------------
 OKUNAN_TABLOLAR = ("toplama_emri", "toplama_satiri", "depo_lokasyon", "urun_fizik", "vardiya",
@@ -64,4 +70,4 @@ YASAK_ADLAR: frozenset[str] = frozenset({
 # modüller de listededir.
 KOL_MODULLERI = ("sabitler", "ayar", "girdi", "plan", "kollar", "yurume", "sira", "gruplama",
                  "yakinlik", "kesim", "yerel", "tam")
-OLCUM_MODULLERI = ("olcu", "kalibrasyon", "kosucu", "hikaye")
+OLCUM_MODULLERI = ("olcu", "parca", "kalibrasyon", "kosucu", "hikaye")

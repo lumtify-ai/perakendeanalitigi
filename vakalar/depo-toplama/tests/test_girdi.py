@@ -173,8 +173,8 @@ def test_girdi_kaynagi_degistirmez(oyuncak):
 def test_ayar():
     assert Ayar() == Ayar() and Ayar().kimlik == Ayar().kimlik and len(Ayar().kimlik) == 12
     assert Ayar().ayirma_sn == sabitler.AYIRMA_SN
-    kimlikler = {Ayar().kimlik} | {dataclasses.replace(Ayar(), **{f.name: 1 + 2 * getattr(Ayar(), f.name)}).kimlik
-                                   for f in dataclasses.fields(Ayar)}
+    baska = {f.name: 1 + 2 * getattr(Ayar(), f.name) for f in dataclasses.fields(Ayar)} | {"en_cok": 5}
+    kimlikler = {Ayar().kimlik} | {dataclasses.replace(Ayar(), **{ad: x}).kimlik for ad, x in baska.items()}
     assert len(kimlikler) == 1 + len(dataclasses.fields(Ayar))
     for esit in (10, 10.0, np.float64(10), np.int64(10)):  # eşit ayar tek kimliktir
         a = Ayar(ayirma_sn=esit)

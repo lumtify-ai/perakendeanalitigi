@@ -33,8 +33,8 @@ from .ayar import Ayar
 from .girdi import KolGirdisi
 from .kesim import k4_kesim
 from .plan import ARABA_UST
-from .sabitler import EN_COK_SIPARIS, PLAN_HIZI_M_SN
-from .yakinlik import Havuz, alt_sinir_dm, dolu_raflar, grupla_hepsi, koridor_ozeti, tur_dm
+from .sabitler import PLAN_HIZI_M_SN
+from .yakinlik import Gruplayan, Havuz, alt_sinir_dm, dolu_raflar, grupla_hepsi, koridor_ozeti, tur_dm
 
 EN_AZ_KAZANC_SN = 1e-3  # bundan az kısaltan hamle yapılmaz
 PARTI_SIPARIS = 60_000  # birlikte ilerleyen havuzların siparişi (bellek: sipariş başına ~0,6 KB)
@@ -226,8 +226,9 @@ def _dogrula(h: Havuz, grup: np.ndarray, en_cok: int) -> None:
 
 
 def iyilestir_hepsi(havuzlar: Sequence[Havuz], gruplar: Sequence[np.ndarray], ayar: Ayar,
-                    en_cok: int = EN_COK_SIPARIS) -> list[np.ndarray]:
+                    en_cok: int | None = None) -> list[np.ndarray]:
     """Her havuzun `iyilestir`'i. Havuzlar birlikte ilerlediğinden tek tek çağırmaktan hızlıdır."""
+    en_cok = ayar.en_cok if en_cok is None else en_cok
     for h, grup in zip(havuzlar, gruplar, strict=True):
         _dogrula(h, grup, en_cok)
     if ayar.yerel_tur < 1 or not len(havuzlar):
@@ -243,17 +244,17 @@ def iyilestir_hepsi(havuzlar: Sequence[Havuz], gruplar: Sequence[np.ndarray], ay
     return sonuc
 
 
-def iyilestir(havuz: Havuz, grup: np.ndarray, ayar: Ayar, en_cok: int = EN_COK_SIPARIS) -> np.ndarray:
+def iyilestir(havuz: Havuz, grup: np.ndarray, ayar: Ayar, en_cok: int | None = None) -> np.ndarray:
     """Sipariş -> grup no: `grup`'un (0'dan boşluksuz) en çok `ayar.yerel_tur` tur aramayla iyileşmiş hali
     (modül belgesi). 0 turda `grup` aynen döner."""
     return iyilestir_hepsi([havuz], [grup], ayar, en_cok)[0]
 
 
-def grupla_ve_iyilestir(havuzlar: Sequence[Havuz], ayar: Ayar, en_cok: int = EN_COK_SIPARIS) -> list[np.ndarray]:
+def grupla_ve_iyilestir(havuzlar: Sequence[Havuz], ayar: Ayar, en_cok: int | None = None) -> list[np.ndarray]:
     """K5'in gruplaması: K3'ün grupları, yerel aramayla."""
     return iyilestir_hepsi(havuzlar, grupla_hepsi(havuzlar, ayar, en_cok), ayar, en_cok)
 
 
-def k5_birlesik(g: KolGirdisi, ayar: Ayar) -> pd.DataFrame:
-    """K5: K4, grupları `ayar.yerel_tur` tur yerel aramayla iyileşmiş."""
-    return k4_kesim(g, ayar, grupla_ve_iyilestir)
+def k5_birlesik(g: KolGirdisi, ayar: Ayar, gruplayan: Gruplayan | None = None) -> pd.DataFrame:
+    """K5: K4, grupları `ayar.yerel_tur` tur yerel aramayla iyileşmiş (ya da `gruplayan`'ın)."""
+    return k4_kesim(g, ayar, gruplayan or grupla_ve_iyilestir)

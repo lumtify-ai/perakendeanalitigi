@@ -143,11 +143,16 @@ def gune_kes(g: KolGirdisi, gunler: Iterable) -> KolGirdisi:
     k = pd.DatetimeIndex(sorted(set(pd.DatetimeIndex(list(gunler)).normalize())), name="tarih")
     if not len(k) or len(k.difference(g.gunler)):
         raise ValueError(f"boş ya da pencerede olmayan gün: {[str(d.date()) for d in k.difference(g.gunler)[:5]]}")
-    ic = g.emir.is_gunu.isin(k).to_numpy()
+    return emir_sec(g, g.emir.is_gunu.isin(k).to_numpy(), k)
+
+
+def emir_sec(g: KolGirdisi, ic: np.ndarray, gunler: pd.DatetimeIndex) -> KolGirdisi:
+    """Yalnız `ic` (emir başına) emirlerin girdisi, günleri `gunler` olan pencereyle; numaralar yeniden
+    verilir."""
     e = g.emir[ic].reset_index(drop=True)
     st = g.satir[ic[g.satir.emir_no.to_numpy()]].reset_index(drop=True)
     no = (np.cumsum(ic, dtype=np.int32) - 1)[st.emir_no.to_numpy()]
     st["emir_no"] = no
     st["emir_id"] = pd.Categorical.from_codes(no, categories=pd.Index(e.emir_id))
-    return KolGirdisi(gunler=k, emir=e, satir=st, lokasyon=g.lokasyon, vardiya=g.vardiya,
+    return KolGirdisi(gunler=gunler, emir=e, satir=st, lokasyon=g.lokasyon, vardiya=g.vardiya,
                       toplayici=g.toplayici)

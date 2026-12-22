@@ -11,9 +11,6 @@ değiştirmez. Kollar bir merdivendir; her basamak öncekinin üstüne bir karar
 - `K4` Kesim: dalga takvimi ve kuyruk önceliği kargo kesimine göre.
 - `K5` Birleşik: K4'ün üstünde yerel arama.
 
-Şu an kurulu olan: girdi, K0–K5, küçük havuzlarda tam çözüm ve ölçü. Kalibrasyon ve rapor sonraki adımlarda
-eklenir.
-
 ## Ölçü
 
 - **Saat:** `toplayici_saat`, bütün turların süresi. Birden çok siparişin toplandığı turda satır başına 10 sn
@@ -39,7 +36,12 @@ Tasarım belgesi `docs/superpowers/specs/2026-12-22-depo-toplama-design.md`'dir 
 8. `yerel.py`: grupların yerel araması (sipariş taşı, değiştir) ve K5.
 9. `tam.py`: en çok 10 siparişlik havuzda tam çözüm (PuLP/CBC), K3 ve K5'in ona uzaklığı.
 10. `kollar.py`: kol kaydı ve K0.
-11. `olcu.py`: pencereyi okuma, ölçüm ve geç koşulu.
+11. `olcu.py`: pencereyi okuma, ölçüm, ölçümün toplanabilir kırılımı, geç koşulu ve manşet kuralı.
+12. `parca.py`: pencereyi yarım aylık parçalarda planlayıp ölçmek; sonuç bütün pencereninkiyle aynıdır.
+13. `kalibrasyon.py`: ayar seçme kuralı.
+14. `kosucu.py`: blokları süreç havuzunda koşar, sonuçları saklar.
+15. `hikaye.py`: hikâyenin sahnesi ve demo dosyası.
+16. `rapor.py`, `sayi_denetimi.py`: yazılardaki bütün sayılar ve denetimleri.
 
 Kol modülleri gizli gerçeği ve ölçümü görmez: `tests/test_sizinti.py` içe aktarmaları ve yasak adları (docstring
 dahil) kilitler; `perakende_veri`'den yalnız `perakende_veri.lojistik.sabitler` alınır.
@@ -59,6 +61,17 @@ python -m venv .venv
 `pulp==3.3.2` `pyproject.toml`'dadır. Katman `veri/cikti/v4_lojistik/` altındadır
 (`python -m perakende_veri.lojistik.uret`).
 `python -c "import perakende_veri.lojistik as l; print(l.__file__)"` bu depoyu göstermelidir.
+
+## Koşu
+
+```
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m toplama_opt.kosucu kalibre manset duyarlilik sinir ucyil tam olc
+PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py > cikti/rapor.txt
+PYTHONIOENCODING=utf-8 .venv/Scripts/python sayi_denetimi.py
+```
+
+Günlük `cikti/kosu.log`'dadır. Yarıda kalan koşu aynı komutla kaldığı yerden sürer; `--isci` süreç sayısıdır
+(varsayılan 6). Kol ya da ölçüm kodu değişince önbellek kendiliğinden eskir.
 
 ## Testler
 

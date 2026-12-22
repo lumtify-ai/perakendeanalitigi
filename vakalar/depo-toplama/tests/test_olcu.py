@@ -191,3 +191,67 @@ def test_k0_yayimlananla_ayni(iki_hafta):
     y = pd.read_parquet(ls.CIKTI_DIZINI / "parquet" / "toplama_gerceklesen.parquet",
                         filters=[("tarih", ">=", pd.Timestamp(IKI_HAFTA[0])), ("tarih", "<=", pd.Timestamp(IKI_HAFTA[1]))])
     assert o["tur"] == len(y) and o["toplayici_saat"] == pytest.approx((y.bit_dk - y.bas_dk).sum() / 60)
+
+
+# --- Kırılım ----------------------------------------------------------------------------
+def test_kirilim(oyuncak, k0):
+    """Parçalar toplama tutar, parça tutarları bağımsız hesaplanır (arama ve hız gizli gerçekten)."""
+    ikili = _ikili_plan(k0).sort_values(["tarih", "tur_no", "sira"], ignore_index=True)
+    pv = olcu.pencere_verisi(oyuncak, *PENCERE, 25.0)
+    a = olcu.ayrintili(ikili, pv, 2)
+    k, o = a.kirilim, olcu.olc(ikili, pv, 2)
+    for ad in ("tur", "satir", "toplayici_saat", "kesimi_kacan_magaza", "kesimi_kacan_online", "bekleme_saat", "sikisiksiz_saat"):
+        assert k[ad] == pytest.approx(o[ad], rel=1e-12), ad
+    assert k["yurume_saat"] + k["arama_alma_saat"] + k["ayirma_saat"] == pytest.approx(o["sikisiksiz_saat"], rel=1e-9)
+    assert k["ayirma_saat"] > 0 and olcu.ayrintili(k0, pv, 2).kirilim["ayirma_saat"] == 0
+    assert k["aktif_toplam"] / k["tur"] == pytest.approx(o["ortalama_aktif"])
+    assert k["saat_magaza"] + k["saat_online"] == pytest.approx(o["toplayici_saat"])
+    for ad, toplam in (("hafta_gun", 4), ("hafta_saat", k["toplayici_saat"]), ("hafta_tur", k["tur"]),
+                       ("hafta_online", k["emir_online"]), ("hafta_magaza", k["emir_magaza"]),
+                       ("saat_online_siparis", k["emir_online"]), ("gec_kalan_dk", k["kesimi_kacan_online"])):
+        assert sum(k[ad]) == pytest.approx(toplam), ad
+    e = pv.tablolar["toplama_emri"]
+    say = pv.tablolar["toplama_satiri"].groupby("emir_id").size()
+    on = e[e.tip == "online"]
+    assert k["tek_satir_online"] == (on.emir_id.map(say) == 1).sum() and k["emir_online"] == len(on)
+    t = a.tur
+    assert k["saat_1_5"] == pytest.approx((t.bit_dk - t.bas_dk)[t.satir <= 5].sum() / 60)
+    gece = t.bas_dk >= 1320
+    assert k["mesai_sonrasi_tur"] == gece.sum() and k["mesai_sonrasi_saat"] == pytest.approx((t.bit_dk - t.bas_dk)[gece].sum() / 60)
+
+
+def test_yapisal_gec(oyuncak):
+    """Yapısal geç: tek başına, düştüğü dakikada başlayıp yine de geç kalan online sipariş. 15:59'da düşen
+    sipariş boş depoda hemen başlar ve geç kalır; aynı sipariş 5 dk bekletilirse geç kalır ama yapısal
+    değildir; iki siparişlik turda da değildir."""
+    e = oyuncak.tablolar["toplama_emri"]
+    gun = pd.Timestamp("2023-03-07")
+    e = e[(e.tarih == gun) & (e.tip == "online") & (e.dusme_dk == 959)]
+    iki = pd.concat([e, e.assign(emir_id="O-EK")], ignore_index=True)
+    st = oyuncak.tablolar["toplama_satiri"]
+    st = st[st.emir_id == e.emir_id.iloc[0]]
+    v = olcu.LojistikVeri({**oyuncak.tablolar, "toplama_emri": iki,
+                           "toplama_satiri": pd.concat([st, st.assign(emir_id="O-EK")], ignore_index=True)}, oyuncak.tohum)
+    k0 = kollar.k0_lumoda(girdi.kol_girdisi(v, gun, gun)).astype({"emir_id": object, "zincir": object})
+    pv = olcu.pencere_verisi(v, gun, gun, 10.0)
+
+    def say(plan):
+        k = olcu.ayrintili(plan, pv, 0).kirilim
+        assert k["gec_kalan_dk"][0] == k["kesimi_kacan_online"] == 2  # ikisi de kesimden 1 dk önce düştü
+        return k["yapisal_gec"]
+
+    assert say(k0) == 2
+    assert say(k0.assign(serbest_dk=np.where(k0.tur_no == 0, 964, 959))) == 1
+    birlikte = k0.assign(tur_no=0, zincir="z", sira=np.arange(1, len(k0) + 1))
+    assert say(birlikte) == 0
+
+
+def test_manset_kolu():
+    """Koşulu geçenlerden medyan saati en az olan; fark yol başına eşleşir. Geçen yoksa `None`."""
+    def oz(saat, magaza=1, online=5):
+        return {y: {"toplayici_saat": x, "kesimi_kacan_magaza": magaza, "kesimi_kacan_online": online} for y, x in enumerate(saat)}
+
+    d = {"K0": oz([100, 110, 120, 130, 140]), "K1": oz([90] * 5), "K2": oz([10] * 5, online=6), "K3": oz([80, 85, 95, 99, 70])}
+    assert olcu.manset_kolu(d) == ("K3", ["K3", "K1"])
+    d["K1"], d["K3"] = oz([90] * 5, magaza=2), oz([1] * 5, online=6)
+    assert olcu.manset_kolu(d) == (None, [])

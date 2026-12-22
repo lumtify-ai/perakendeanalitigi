@@ -103,11 +103,12 @@ def planla_gruplar(g: KolGirdisi, gruplar: pd.DataFrame) -> pd.DataFrame:
     return plan_kur(g, en_kisa_dizilis(g, dizilis, yeni_tur), yeni_tur, gun, birim, **ekler)
 
 
-def k2_gruplama(g: KolGirdisi, ayar: Ayar) -> pd.DataFrame:
-    """K2: online siparişler geliş sırasıyla `ayar.n`'li gruplar (modül belgesi)."""
+def _gelis_gruplari(g: KolGirdisi, ayar: Ayar) -> tuple[np.ndarray, np.ndarray, list[int], np.ndarray]:
+    """Arabaya sığan online siparişler (`emir_no`), grupları, grup başına kapanışını getiren emir ve
+    sığmayan siparişler. Son grup açık kaldıysa numarası kapatan listesinin uzunluğudur."""
     if not 1 <= ayar.n <= EN_COK_SIPARIS:
         raise ValueError(f"n 1..{EN_COK_SIPARIS} olmalı: {ayar.n}")
-    hacim = emir_hacmi(g)
+    n, hacim = min(ayar.n, ayar.en_cok), emir_hacmi(g)
     # emir_no geliş sırasıdır: iş günü ve o güne göre dakika, düşme anıyla birlikte artar
     online, sigar = g.emir.online.to_numpy(), hacim <= ARABA_UST
     no, buyuk = np.flatnonzero(online & sigar), np.flatnonzero(online & ~sigar)
@@ -120,12 +121,25 @@ def k2_gruplama(g: KolGirdisi, ayar: Ayar) -> pd.DataFrame:
             sayi, dolu = 0, 0.0
         grup[i] = len(kapatan)
         sayi, dolu = sayi + 1, dolu + v
-        if sayi == ayar.n:
+        if sayi == n:
             kapatan.append(emir)
             sayi, dolu = 0, 0.0
+    return no, grup, kapatan, buyuk
+
+
+def k2_acik(g: KolGirdisi, ayar: Ayar) -> np.ndarray:
+    """Girdinin sonunda açık kalan grubun siparişleri (`emir_no`, geliş sırasında). Sonraki günlerin
+    girdisine bu siparişler eklenirse K2 kaldığı yerden sürer."""
+    no, grup, kapatan, _ = _gelis_gruplari(g, ayar)
+    return no[grup == len(kapatan)]
+
+
+def k2_gruplama(g: KolGirdisi, ayar: Ayar) -> pd.DataFrame:
+    """K2: online siparişler geliş sırasıyla `ayar.n`'li gruplar (modül belgesi)."""
+    no, grup, kapatan, buyuk = _gelis_gruplari(g, ayar)
     is_gunu, etkin = g.emir.is_gunu.to_numpy(), g.emir.etkin_dk.to_numpy()
     gun, dk = is_gunu[kapatan], etkin[kapatan]
-    if sayi:
+    if len(grup) and grup[-1] == len(kapatan):  # açık grup
         son = g.gunler[-1]
         gun = np.append(gun, son.to_datetime64())
         dk = np.append(dk, np.int32(son_vardiya_bitisi(g.vardiya)[son.dayofweek] - 1))

@@ -31,7 +31,7 @@ from .sabitler import (
     YEREL_TUR,
 )
 from .sira import k1_sira
-from .yakinlik import k3_yakinlik
+from .yakinlik import Gruplayan, k3_yakinlik
 from .yerel import k5_birlesik
 
 
@@ -41,21 +41,22 @@ class Kol(Protocol):
 
     def izgara(self) -> list[Ayar]: ...
 
-    def planla(self, g: KolGirdisi, ayar: Ayar) -> pd.DataFrame: ...
+    def planla(self, g: KolGirdisi, ayar: Ayar, gruplayan: Gruplayan | None = None) -> pd.DataFrame: ...
 
 
 @dataclass(frozen=True)
 class FonksiyonKol:
     """Bir plan fonksiyonunu ve ayar ızgarasını `Kol` olarak saran kayıt."""
     ad: str
-    fonksiyon: Callable[[KolGirdisi, Ayar], pd.DataFrame]
+    fonksiyon: Callable[..., pd.DataFrame]
     ayarlar: tuple[Ayar, ...] = field(default=(Ayar(),))
 
     def izgara(self) -> list[Ayar]:
         return list(self.ayarlar)
 
-    def planla(self, g: KolGirdisi, ayar: Ayar) -> pd.DataFrame:
-        return self.fonksiyon(g, ayar)
+    def planla(self, g: KolGirdisi, ayar: Ayar, gruplayan: Gruplayan | None = None) -> pd.DataFrame:
+        """`gruplayan` yalnız K3–K5'te: dalgaları bölen fonksiyonun yerine geçer (koşucunun önbelleği)."""
+        return self.fonksiyon(g, ayar) if gruplayan is None else self.fonksiyon(g, ayar, gruplayan)
 
 
 def k0_lumoda(g: KolGirdisi, ayar: Ayar | None = None) -> pd.DataFrame:

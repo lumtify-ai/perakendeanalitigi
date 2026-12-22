@@ -1,0 +1,133 @@
+"""Sahte `kosu.json` ve `demo.json`: raporun okuduğu bütün alanlar, tutarlı ama uydurma sayılarla.
+
+Bir kolun yoldaki saati, yolun Lumoda saati eksi kolun kazancıdır; sayılar elle değiştirilip rapor sınanır.
+"""
+
+import copy
+import dataclasses
+import json
+
+from toplama_opt import hikaye, kosucu, olcu
+from toplama_opt import sabitler as s
+from toplama_opt.ayar import Ayar
+
+GUN = {"kal": 364, "2024": 366, "2025": 363}
+ONLINE_GUN, MAGAZA_GUN = 1000, 10
+KAZANC = {"K0": 0.0, "K1": 0.02, "K2": 0.10, "K3": 0.15, "K4": 0.18, "K5": 0.20}  # Lumoda saatinin payı
+GEC = {"K0": (20, 100), "K1": (20, 100), "K2": (10, 130), "K3": (20, 160), "K4": (12, 80), "K5": (12, 80)}  # yıl başına
+K4 = Ayar(dalga_dk=30, son_dk=30, aksam_dalga_dk=120)
+AYARLAR = {"K0": Ayar(), "K1": Ayar(), "K2": Ayar(n=10), "K3": Ayar(dalga_dk=30), "K4": K4,
+           "K5": dataclasses.replace(K4, yerel_tur=10)}
+
+
+def kirilim(ad: str, gun: int, yol: int, sn: float = 10.0) -> dict:
+    """Yolun Lumoda saati günde 200 + 2 × yol. Kazancın yarısı yürüme, yarısı sıkışıklıktır; ayırma saniyesi
+    başına günde 0,8 saat eklenir (K0, K1'de ayırma yok)."""
+    lumoda = gun * (200.0 + 2 * yol)
+    ayirma = 0.0 if ad in ("K0", "K1") else gun * 0.8 * sn
+    kazanc = KAZANC[ad] * lumoda + (0.0 if ad in ("K0", "K1") else gun * 8.0)
+    yurume, arama = 0.4 * lumoda - kazanc / 2, 0.3 * lumoda
+    sikisiksiz = yurume + arama + ayirma
+    saat = sikisiksiz + 0.3 * lumoda - kazanc / 2
+    magaza, online = (GEC[ad][0] * gun // 363, (GEC[ad][1] + yol) * gun // 363)
+    tur_online = gun * (ONLINE_GUN if ad in ("K0", "K1") else 100)
+    hafta = [gun // 7 + (i < gun % 7) for i in range(7)]
+    kalan = [0] * (len(s.GEC_DK_SINIRLARI) + 1)
+    kalan[3] = online
+    saatlik = [0] * 24
+    saatlik[10], saatlik[20] = gun * 600, gun * 400
+    return {
+        "gun": gun, "tur": tur_online + gun * 80, "tur_online": tur_online, "tur_magaza": gun * 80,
+        "satir": gun * 5500, "satir_online": gun * 1500, "adet": gun * 9000,
+        "emir": gun * (ONLINE_GUN + MAGAZA_GUN), "emir_online": gun * ONLINE_GUN, "emir_magaza": gun * MAGAZA_GUN,
+        "tek_satir_online": gun * 700, "tek_siparisli_tur": tur_online if ad in ("K0", "K1") else gun * 5,
+        "toplayici_saat": saat, "saat_magaza": 0.4 * saat, "saat_online": 0.6 * saat, "saat_1_5": 0.55 * saat,
+        "sikisiksiz_saat": sikisiksiz, "yurume_saat": yurume, "arama_alma_saat": arama, "ayirma_saat": ayirma,
+        "yurume_m": yurume * 3600, "yurume_m_online": yurume * 1800, "bekleme_saat": gun * 90.0,
+        "aktif_toplam": 12 * tur_online, "kesimi_kacan_magaza": magaza, "kesimi_kacan_online": online,
+        "yapisal_gec": online // 2, "mesai_disi_tur": gun * 3, "mesai_sonrasi_tur": gun, "mesai_sonrasi_saat": gun * 0.25,
+        "gec_kalan_dk": kalan, "saat_online_siparis": saatlik, "hafta_gun": hafta,
+        "hafta_saat": [saat * h / gun for h in hafta], "hafta_tur": [h * 1080 for h in hafta],
+        "hafta_online": [h * ONLINE_GUN for h in hafta], "hafta_magaza": [h * MAGAZA_GUN for h in hafta]}
+
+
+def _yollar(ad, gun, sn=10.0) -> dict:
+    return {y: kirilim(ad, gun, y, sn) for y in s.YOLLAR}
+
+
+def _kalibrasyon() -> dict:
+    kollar = {}
+    for ad in ("K2", "K3", "K4", "K5"):
+        a = AYARLAR[ad]
+        o = kirilim(ad, GUN["kal"], 0)
+        satir = {**dataclasses.asdict(a), "kimlik": a.kimlik, "saat": o["toplayici_saat"], "gec_magaza": o["kesimi_kacan_magaza"],
+                 "gec_online": o["kesimi_kacan_online"], "oran_magaza": .5, "oran_online": .8}
+        kollar[ad] = {"ayar": {**dataclasses.asdict(a), "kimlik": a.kimlik}, "konum": 1, "pay_tuttu": ad != "K3",
+                      "tablo": [satir | {"kimlik": "x", "saat": satir["saat"] + 5000, "oran_magaza": None}, satir]}
+    return {"anahtar": "x", "lumoda": kirilim("K0", GUN["kal"], 0), "kollar": kollar}
+
+
+def _gun_ozeti(k: float) -> dict:
+    return {"tur": 1100, "tur_online": 1000, "tur_magaza": 100, "saat": 310.5 * k, "saat_magaza": 140.25, "saat_online": 170.25,
+            "metre": 210000.0, "gec_magaza": 0, "gec_online": 1, "siparis_tur": 1.0, "acilista_magaza": 34, "acilista_online": 0,
+            "ilk_online_bas": 421.5, "ilk_magaza_bas": 360.0, "son_magaza_bit": 455.25, "gece_son_bas": 480.0,
+            "gunduz_bekleme_medyan_dk": 2.5, "gunduz_bekleme_en_uzun_dk": 88.0}
+
+
+def _sahne(kol: str) -> dict:
+    sip = [{"emir": f"O-{i}", "urun": f"U{i}", "goz": f"T05-1{i}-1-1", "raf": 10 + i, "adet": 1, "dusme_dk": 605 + 7 * i,
+            "bas_dk": 606.0 + 7 * i, "sure_dk": 3.25, "metre": 71.5 + i} for i in range(4)]
+    return {"gun": "20240506", "pazartesi": 104, "online": 1234, "medyan_online": 1233.5, "kol": kol, "vardiya_bas": 360,
+            "kadro_ilk": 34, "kadro": [{"vardiya": "sabah", "bas_dk": 360, "bit_dk": 840, "kisi": 34}], "magaza_emri": 50,
+            "gece_bekleyen": 210, "kollar": {"K0": _gun_ozeti(1), kol: _gun_ozeti(.8)}, "ornek_kume": 17,
+            "ornek": {"saat": 10, "koridor": 5, "siparisler": sip, "ayri_metre": 292.0, "ayri_dk": 13.0, "birlikte_metre": 74.5,
+                      "birlikte_yurume_sn": 74.5, "birlikte_ayirma_sn": 40.0,
+                      "manset": [{"bas_dk": 630.0, "sure_dk": 15.5, "metre": 160.0, "siparis": 14, "satir": 18, "ornekten": 4}]}}
+
+
+def yeniden(k: dict) -> dict:
+    """Manşet (`yillar`) elle değişince ona bağlı alanları (toplam, manşet kolu, duyarlılık, sınır, sahne) kurar."""
+    y = k["yillar"]
+    k["manset"] = {ad: {yol: olcu.topla([y[yil][ad][yol] for yil in y]) for yol in s.YOLLAR} for ad in s.KOL_SIRASI}
+    kol, k["gecen"] = olcu.manset_kolu(k["manset"])
+    k["manset_kolu"] = kol
+    d = {ad: {float(x): {yol: olcu.topla([kirilim(ad, GUN[yil], yol, x) for yil in y]) for yol in s.YOLLAR}
+              for x in s.AYIRMA_IZGARA} for ad in dict.fromkeys(x for x in (kol, "K5", "K2") if x)}
+    for ad in d:
+        d[ad][10.0] = k["manset"][ad]
+    k["duyarlilik"] = d
+    sinir = kol or "K5"
+    k["sinir"] = {"kol": sinir, "olcum": {n: k["manset"][sinir if n == 20 else "K2"] for n in s.SINIR_IZGARA}}
+    k["sahne"] = _sahne(sinir)
+    return k
+
+
+def kosu() -> dict:
+    pencere = {ad: {"gun": g, "emir": g * (ONLINE_GUN + MAGAZA_GUN), "online": g * ONLINE_GUN, "satir": g * 5500}
+               for ad, g in (("kal", GUN["kal"]), ("manset", GUN["2024"] + GUN["2025"]))}
+    k = {"anahtarlar": kosucu.anahtarlar(), "parametreler": {ad: getattr(s, ad) for ad in kosucu.PARAMETRELER},
+         "pencere": pencere, "kalibrasyon": _kalibrasyon(), "ayarlar": {ad: dataclasses.asdict(a) for ad, a in AYARLAR.items()},
+         "yillar": {yil: {ad: _yollar(ad, GUN[yil]) for ad in s.KOL_SIRASI} for yil in ("2024", "2025")},
+         "ikibinuc": {ad: _yollar(ad, GUN["kal"]) for ad in s.KOL_SIRASI},
+         "tam": {"ornek": [{"siparis": 6 + i % 5, "tam_sn": 300.0, "optimal": i > 0, "K3": 1.5, "K5": 0.25} for i in range(20)],
+                 "ortalama": {"K3": 1.5, "K5": 0.25}, "en_kotu": {"K3": 9.75, "K5": 2.5}}}
+    yeniden(k)
+    demo = demo_json()
+    k["demo"] = {"gun": "20240509", "hafta_ici_gun": 521, "online": 1100, "medyan_online": 1099.0, "saat": 11, "saatteki_siparis": 80,
+                 "saat_medyani": 79.5, "kollar": {ad: hikaye.demo_toplam(x["turlar"]) | {"gec": 0} for ad, x in demo["kollar"].items()}}
+    k["yayimlanan"] = {ad: {a: o[a] for a in ("tur", "toplayici_saat", "yurume_m", "kesimi_kacan_magaza", "kesimi_kacan_online")}
+                       for ad, o in (("kal", k["ikibinuc"]["K0"][0]), ("manset", k["manset"]["K0"][0]))}
+    return k
+
+
+def demo_json() -> dict:
+    tur = {"g": [3, 29], "m": 120.5, "dk": 6.25, "n": 1, "b": 661.0}
+    return {"saat": 11, "depo": {}, "kollar": {"K0": {"turlar": [tur] * 80}, "K2": {"turlar": [tur | {"n": 10}] * 8},
+                                             "K5": {"turlar": [tur | {"n": 16}] * 5}}}
+
+
+def yaz(dizin, k: dict, demo: dict | None = None):
+    y = dizin / "kosu.json"
+    y.write_text(json.dumps(copy.deepcopy(k)), encoding="utf-8")
+    (dizin / "demo.json").write_text(json.dumps(demo or demo_json()), encoding="utf-8")
+    return y
