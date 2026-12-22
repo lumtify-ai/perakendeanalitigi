@@ -1,6 +1,7 @@
 """Kol girdisi, doğal toplama günü ve K0 (Lumoda'nın kuralının vaka içindeki yazımı)."""
 
 import dataclasses
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -9,7 +10,9 @@ from conftest import IKI_HAFTA
 from oyuncak import BUYUK, PAZARTESI, PENCERE
 
 from perakende_veri.lojistik import sabitler as ls
-from perakende_veri.lojistik.toplama import PLAN_SUTUNLARI, TABLO_ADLARI, lumoda_toplama_plani
+from perakende_veri.lojistik.depo import depo_lokasyon_uret
+from perakende_veri.lojistik.toplama import (PLAN_SUTUNLARI, TABLO_ADLARI, lumoda_toplama_plani,
+                                             toplayici_tablosu, vardiya_tablosu)
 from toplama_opt import girdi, kollar, sabitler
 from toplama_opt.ayar import Ayar
 from toplama_opt.olcu import pencere_verisi
@@ -49,6 +52,21 @@ def test_dogal_gun_vardiya_tablosundan(oyuncak):
     emir = pd.DataFrame({"tip": "online", "tarih": pd.to_datetime(["2023-03-04", "2023-03-04", "2023-03-06"]),
                          "dusme_dk": [839, 840, 840]})
     assert list(girdi.is_gunu(emir, v).dt.day) == [4, 5, 6]
+
+
+def test_yil_siniri():
+    """31 Aralık 2023 21:59 kalibrasyonun, 22:00 manşetin işidir; hiçbir emir ikisinde birden değildir."""
+    v = vardiya_tablosu()
+    emir = pd.DataFrame({"emir_id": ["O-F1", "O-F2"], "tip": "online", "hedef": "ONL",
+                         "tarih": pd.Timestamp("2023-12-31"), "dusme_dk": [1319, 1320], "kesim_dk": 2400})
+    satir = pd.DataFrame({"emir_id": emir.emir_id, "urun_id": "U", "adet": 1, "lokasyon_id": "T01-01-1-1"})
+    veri = SimpleNamespace(tablolar={
+        "toplama_emri": emir, "toplama_satiri": satir, "depo_lokasyon": depo_lokasyon_uret(), "vardiya": v,
+        "urun_fizik": pd.DataFrame({"urun_id": ["U"], "hacim_dm3": [1.0]}), "toplayici": toplayici_tablosu(v)})
+    kal, manset = (girdi.kol_girdisi(veri, *p) for p in (sabitler.KAL, sabitler.MANSET))
+    assert kal.emir.emir_id.tolist() == ["O-F1"] and kal.satir.emir_id.tolist() == ["O-F1"]
+    assert manset.emir.emir_id.tolist() == ["O-F2"] and manset.satir.emir_id.tolist() == ["O-F2"]
+    assert manset.emir.is_gunu.tolist() == [pd.Timestamp("2024-01-01")] and manset.emir.etkin_dk.tolist() == [-120]
 
 
 # --- Kol girdisi --------------------------------------------------------------------
@@ -158,6 +176,9 @@ def test_ayar():
     kimlikler = {Ayar().kimlik} | {dataclasses.replace(Ayar(), **{f.name: 1 + 2 * getattr(Ayar(), f.name)}).kimlik
                                    for f in dataclasses.fields(Ayar)}
     assert len(kimlikler) == 1 + len(dataclasses.fields(Ayar))
+    for esit in (10, 10.0, np.float64(10), np.int64(10)):  # eşit ayar tek kimliktir
+        a = Ayar(ayirma_sn=esit)
+        assert type(a.ayirma_sn) is float and a == Ayar(ayirma_sn=10.0) and a.kimlik == Ayar(ayirma_sn=10.0).kimlik
     with pytest.raises(dataclasses.FrozenInstanceError):
         Ayar().n = 3
 

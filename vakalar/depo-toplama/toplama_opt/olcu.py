@@ -18,6 +18,7 @@ kadarının daha az sıkışıklık olduğu bunlarla ayrılır:
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -31,7 +32,7 @@ from perakende_veri.lojistik.tablolar import KATMAN_SURUMU
 from perakende_veri.lojistik.toplama import vardiya_kadrosu
 
 from .girdi import GUN, gun_dizini, pencere_kes
-from .sabitler import OKUNAN_TABLOLAR
+from .sabitler import OKUNAN_TABLOLAR, YOLLAR
 
 
 @dataclass
@@ -125,12 +126,16 @@ class Kosul:
     asim_online: dict[int, int]   # aşan yol -> kaç geç online emirle
 
 
-def kosul(kol: pd.DataFrame, lumoda: pd.DataFrame) -> Kosul:
+def kosul(kol: pd.DataFrame, lumoda: pd.DataFrame, yollar: Sequence[int] = YOLLAR) -> Kosul:
     """Geç koşulu. `kol` ve `lumoda` yol başına `olc` özetidir (indeks yol; `kesimi_kacan_magaza`,
     `kesimi_kacan_online`). Mağaza ve online ayrı sınanır: birinin fazlası öbürünün azıyla kapanmaz.
-    Yol kümeleri aynı ve dolu olmalıdır."""
-    if len(kol) == 0 or not kol.index.is_unique or set(kol.index) != set(lumoda.index) or len(kol) != len(lumoda):
-        raise ValueError(f"yollar farklı, tekrarlı ya da boş: kol {list(kol.index)}, Lumoda {list(lumoda.index)}")
+    İki özetin de yolları tam `yollar` olmalı, geç sayısı eksik (NaN) olmamalıdır (`ValueError`)."""
+    beklenen = sorted(yollar)
+    for ad, d in (("kol", kol), ("Lumoda", lumoda)):
+        if not beklenen or sorted(d.index) != beklenen:
+            raise ValueError(f"{ad} yolları {list(d.index)}, beklenen {beklenen}")
+        if d[["kesimi_kacan_magaza", "kesimi_kacan_online"]].isna().any(axis=None):
+            raise ValueError(f"eksik geç sayısı: {ad}")
 
     def asim(sutun: str) -> dict[int, int]:
         fark = (kol[sutun] - lumoda[sutun].reindex(kol.index)).sort_index()

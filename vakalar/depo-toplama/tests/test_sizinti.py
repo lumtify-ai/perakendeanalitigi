@@ -9,6 +9,8 @@ Kol modülleri (`sabitler.KOL_MODULLERI`) şunları yapmaz:
 - bu modüllere nokta zinciriyle uzanmak: çalışma anında koşucu `olc`, `toplama` ve `gizli`'yi
   yüklemiştir, `perakende_veri.lojistik.gizli.GizliGercek` izinli bir içe aktarmadan da çözülür.
   Her en dış zincir, kök adın içe aktarma takma adı çözülerek tam adıyla sınanır;
+- dinamik içe aktarmak: `importlib`, `import_module` ve `__import__` hangi biçimde olursa olsun
+  (içe aktarma, takma ad, öznitelik, metin) yasaktır. Hedefin sabit dizge olup olmadığına bakılmaz;
 - `sabitler.YASAK_ADLAR`'ı ad, öznitelik, argüman, anahtar sözcük ya da metin olarak kullanmak.
   Metin taraması dizgedeki her sözcüğe bakar: `df["mesai_disi"]` de, belgedeki tek sözcük de
   yakalanır. Tek istisna `sabitler.py`'deki `YASAK_ADLAR = ...` atamasının kendisidir.
@@ -20,8 +22,8 @@ grafiği: kol modülü yüklenince yasak motor modülü `sys.modules`'da yoktur 
 `__init__` her kol modülüyle yüklenir: kol kurallarıyla taranır, iki listenin dışındadır. Paketteki
 her öbür modül iki listeden tam birindedir; listede olup henüz yazılmamış modül hata değildir.
 
-Tarayıcının yakalamadıkları (kod incelemesine kalır): sabit olmayan dizgeyle `getattr` ya da
-`import_module`, `exec` / `eval`, birleştirilerek kurulan dizgeler (`"mesai_" + "disi"`),
+Tarayıcının yakalamadıkları (kod incelemesine kalır): sabit olmayan dizgeyle `getattr`, `exec` /
+`eval`, birleştirilerek kurulan dizgeler (`"mesai_" + "disi"`),
 `sys.modules[...]` üstünden modül almak, içe aktarılmamış bir nesnenin özniteliği olarak motoru
 taşımak (örneğin argümanla gelen bir modül nesnesi).
 """
@@ -44,6 +46,7 @@ YASAK_MODULLER = YASAK_MOTOR + tuple(f"{PAKET_ADI}.{m}" for m in sabitler.OLCUM_
 # perakende_veri'den kol modülüne açık tek modül: yayımlanan kural sabitleri
 SERBEST_MOTOR = "perakende_veri.lojistik.sabitler"
 ISTISNA_ATAMA = ("sabitler", "YASAK_ADLAR")
+DINAMIK_ADLAR = frozenset({"importlib", "import_module", "__import__"})
 
 
 def _var(m: str) -> bool:
@@ -60,7 +63,7 @@ TARANAN = ("__init__",) + tuple(m for m in sabitler.KOL_MODULLERI if _var(m))
 
 def _ice_aktarimlar(agac: ast.Module) -> set[str]:
     """Yazılı bütün içe aktarma adları: `from m import a` hem `m`'yi hem `m.a`'yı verir; göreli
-    adlar paket altına çözülür; sabit dizgeli `import_module("x")` / `__import__("x")` de sayılır."""
+    adlar paket altına çözülür. Dinamik içe aktarma ayrıca, bütünüyle yasaktır (`_dinamik`)."""
     adlar: set[str] = set()
     for d in ast.walk(agac):
         if isinstance(d, ast.Import):
@@ -70,12 +73,6 @@ def _ice_aktarimlar(agac: ast.Module) -> set[str]:
                      else d.module or "")
             adlar.add(taban)
             adlar |= {f"{taban}.{a.name}" for a in d.names}
-        elif isinstance(d, ast.Call):
-            f = d.func
-            dinamik = (isinstance(f, ast.Attribute) and f.attr == "import_module") or (
-                isinstance(f, ast.Name) and f.id in ("__import__", "import_module"))
-            if dinamik and d.args and isinstance(d.args[0], ast.Constant) and isinstance(d.args[0].value, str):
-                adlar.add(d.args[0].value)
     return adlar
 
 
@@ -116,6 +113,13 @@ def _okunan_adlar(agac: ast.Module, modul: str = "") -> set[str]:
         elif isinstance(d, ast.Constant) and isinstance(d.value, str):
             adlar |= set(re.findall(r"\w+", d.value))        # df["bitis_dk"], belgedeki sözcük
     return adlar
+
+
+def _dinamik(agac: ast.Module, modul: str = "") -> set[str]:
+    """Kullanılan dinamik içe aktarma adları: okunan adlar ve içe aktarma yollarının her parçası
+    (takma adla alınan `importlib`, `importlib.util` da görünür)."""
+    parca = {p for ad in _ice_aktarimlar(agac) for p in ad.split(".")}
+    return (_okunan_adlar(agac, modul) | parca) & DINAMIK_ADLAR
 
 
 def _agac(m: str) -> ast.Module:
@@ -208,8 +212,9 @@ def _ihlaller(agac: ast.Module, modul: str = "") -> list[str]:
     if any(isinstance(d, ast.ImportFrom) and d.level > 1 for d in ast.walk(agac)):
         ice.add("içe aktarma göreli üst paket (..)")
     zincir = {f"zincir {z}" for z in _zincirler(agac) if _izinsiz(z)}
+    dinamik = {f"dinamik {a}" for a in _dinamik(agac, modul)}
     ad = {f"ad {a}" for a in _okunan_adlar(agac, modul) & sabitler.YASAK_ADLAR}
-    return sorted(ice) + sorted(zincir) + sorted(ad)
+    return sorted(ice) + sorted(zincir) + sorted(dinamik) + sorted(ad)
 
 
 # ---------------------------------------------------------------------------
@@ -242,7 +247,7 @@ def test_kilit_yasagi_gercekten_yakalar():
         "import perakende_veri.lojistik.toplama as t\n"
         "from . import kalibrasyon\n"
         "import importlib\n"
-        "o = importlib.import_module('toplama_opt.olcu')\n"
+        "o = importlib.import_module(ad)\n"
         "YASAK_ADLAR = frozenset({'mesai_disi'})\n"
         "def f(d, kesimi_kacirdi=0):\n"
         "    '''Emrin bitis_dk değeri.'''\n"
@@ -251,7 +256,7 @@ def test_kilit_yasagi_gercekten_yakalar():
     ihlal = _ihlaller(kotu, "kollar")
     for beklenen in ("içe aktarma perakende_veri.lojistik.olc", "içe aktarma perakende_veri.lojistik.gizli",
                      "içe aktarma perakende_veri.lojistik.toplama", "içe aktarma toplama_opt.kalibrasyon",
-                     "içe aktarma toplama_opt.olcu", "ad mesai_disi", "ad kesimi_kacirdi", "ad bitis_dk",
+                     "dinamik import_module", "dinamik importlib", "ad mesai_disi", "ad kesimi_kacirdi", "ad bitis_dk",
                      "ad toplama_gerceklesen", "ad yurume_m", "ad aktif_toplayici", "ad toplayici_saat"):
         assert beklenen in ihlal, (beklenen, ihlal)
     istisna = ast.parse("YASAK_ADLAR = frozenset({'mesai_disi', 'bitis_dk'})\n")
@@ -301,6 +306,22 @@ def test_kilit_nokta_zincirini_yakalar():
                   "from perakende_veri.lojistik.sabitler import ARABA_HACMI_DM3\n",
                   "from . import girdi\nimport pandas as pd\nx = girdi.KolGirdisi\ny = pd.DataFrame.toplama\n"):
         assert ihlal(temiz) == [], temiz
+
+
+@pytest.mark.parametrize("kod, beklenen", [
+    ("import importlib\nm = importlib.import_module('perakende_veri.lojistik')\n", {"importlib", "import_module"}),
+    ("m = import_module('perakende_veri.lojistik.tablolar')\n", {"import_module"}),
+    ("from importlib import import_module as im\nm = im('perakende_veri.' + 'lojistik.olc')\n",
+     {"importlib", "import_module"}),
+    ("import importlib as il\nm = getattr(il, ad)\n", {"importlib"}),
+    ("import importlib.util\n", {"importlib"}),
+    ("m = __import__('perakende_veri.lojistik.gizli')\n", {"__import__"}),
+    ("m = getattr(b, '__import__')('numpy')\n", {"__import__"}),
+])
+def test_dinamik_ice_aktarma_yasak(kod, beklenen):
+    """Dinamik içe aktarma hedefi ne olursa olsun yasaktır; takma ad onu gizlemez."""
+    assert {i for i in _ihlaller(ast.parse(kod), "kollar") if i.startswith("dinamik ")} == {
+        f"dinamik {a}" for a in beklenen}
 
 
 def test_kapanis_gecislidir(tmp_path, monkeypatch):

@@ -140,22 +140,43 @@ def _ozet(magaza, online):
 def test_kosul_iki_tur_ayri():
     """Online fazlası mağaza azıyla kapanmaz (ve tersi); eşitlik geçer; her yol ayrı sınanır."""
     lumoda = _ozet([10, 10, 10], [50, 50, 50])
-    k = olcu.kosul(_ozet([10, 0, 9], [50, 50, 49]), lumoda)
+    yollar = (0, 1, 2)
+    k = olcu.kosul(_ozet([10, 0, 9], [50, 50, 49]), lumoda, yollar)
     assert k == olcu.Kosul(gecti=True, tutan_yol=3, asim_magaza={}, asim_online={})
-    k = olcu.kosul(_ozet([0, 0, 0], [50, 51, 50]), lumoda)
+    k = olcu.kosul(_ozet([0, 0, 0], [50, 51, 50]), lumoda, yollar)
     assert not k.gecti and k.tutan_yol == 2 and k.asim_online == {1: 1} and k.asim_magaza == {}
-    k = olcu.kosul(_ozet([12, 0, 13], [0, 60, 55]), lumoda)
+    k = olcu.kosul(_ozet([12, 0, 13], [0, 60, 55]), lumoda, yollar)
     assert not k.gecti and k.tutan_yol == 0
     assert k.asim_magaza == {0: 2, 2: 3} and k.asim_online == {1: 10, 2: 5}
 
 
 def test_kosul_yollar_ayni_olmali():
     with pytest.raises(ValueError, match="yol"):
-        olcu.kosul(_ozet([1], [1]), _ozet([1, 1], [1, 1]))
+        olcu.kosul(_ozet([1], [1]), _ozet([1, 1], [1, 1]), (0, 1))
     with pytest.raises(ValueError, match="yol"):
-        olcu.kosul(_ozet([], []), _ozet([], []))
+        olcu.kosul(_ozet([], []), _ozet([], []), ())
     ters = _ozet([10, 20], [5, 5]).iloc[::-1]
-    assert olcu.kosul(ters, _ozet([10, 20], [5, 5])).gecti  # yola göre eşlenir, satır sırasına göre değil
+    assert olcu.kosul(ters, _ozet([10, 20], [5, 5]), (0, 1)).gecti  # yola göre eşlenir, satır sırasına göre değil
+
+
+def test_kosul_beklenen_yollar():
+    """Varsayılan beş yoldur: iki tarafta da aynı yol eksikse koşul geçmiş sayılmaz."""
+    bes, dort = _ozet([1] * 5, [1] * 5), _ozet([1] * 4, [1] * 4)
+    assert olcu.kosul(bes, bes).tutan_yol == 5
+    for kol, lumoda in ((dort, dort), (dort, bes), (bes, dort), (pd.concat([bes, bes]), bes)):
+        with pytest.raises(ValueError, match="yol"):
+            olcu.kosul(kol, lumoda)
+
+
+@pytest.mark.parametrize("taraf", ["kol", "lumoda"])
+@pytest.mark.parametrize("sutun", ["kesimi_kacan_magaza", "kesimi_kacan_online"])
+def test_kosul_eksik_gec_sayisi(taraf, sutun):
+    """Eksik geç sayısı `f > 0`'dan sessizce geçerdi; hata verir."""
+    d = {"kol": _ozet([1] * 5, [1] * 5), "lumoda": _ozet([1] * 5, [1] * 5)}
+    d[taraf] = d[taraf].astype(float)
+    d[taraf].loc[3, sutun] = np.nan
+    with pytest.raises(ValueError, match="eksik geç"):
+        olcu.kosul(**d)
 
 
 # --- TAM ------------------------------------------------------------------------------

@@ -23,6 +23,9 @@ class Ayar:
     yerel_tur: int = 0              # K5: yerel aramanın en çok tur sayısı
     ayirma_sn: float = s.AYIRMA_SN  # planlayanın bildiği ayırma süresi (sn/satır)
 
+    def __post_init__(self):
+        object.__setattr__(self, "ayirma_sn", float(self.ayirma_sn))  # 10 ve 10.0 aynı kimlik
+
     @property
     def kimlik(self) -> str:
         """Alan adıyla sıralı `alan=değer` metninin sha256'sının ilk 12 karakteri."""
