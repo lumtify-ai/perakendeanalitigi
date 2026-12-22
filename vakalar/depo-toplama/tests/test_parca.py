@@ -93,7 +93,8 @@ def test_araba_kapatan_acik_grup(oyuncak):
 
 @pytest.mark.veri
 @pytest.mark.parametrize("ad, ayar", [("K0", Ayar()), ("K2", Ayar(n=20)), ("K3", Ayar(dalga_dk=120)),
-                                      ("K4", Ayar(son_dk=30, aksam_dalga_dk=120, aksam_ertele=True))])
+                                      ("K4", Ayar(son_dk=30, aksam_dalga_dk=120, aksam_ertele=True)), ("K1", Ayar()),
+                                      ("K5", Ayar(son_dk=30, aksam_dalga_dk=120, aksam_ertele=True, yerel_tur=10))])
 def test_parcali_butunle_ayni_tam(ad, ayar):
     """TAM, 2023: art arda iki parça, birlikte ölçümle birebir aynı."""
     _ayni(olcu.pencere_oku, ("2023-05-13", "2023-05-16"), ("2023-05-15",), ad, ayar, yol=0)

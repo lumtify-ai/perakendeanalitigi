@@ -57,6 +57,25 @@ def test_manset_en_az_saatli_gecen(tmp_path, capsys):
     assert "manşet kolu: K5" in m and "koşulu geçen kollar (az saatliden): K5, K4, K1" in m
 
 
+def test_kalibrasyon_isaretleri(tmp_path, capsys):
+    """Pay ve mesai işaretleri KALİBRASYON'da ve ANA TABLO'da kolun yanında; mesai dışı saat her ayarda basılır."""
+    k = sahte_kosu.kosu()
+    for ad in ("K3", "K4"):
+        d = k["kalibrasyon"]["kollar"][ad]
+        d["mesai_asiyor"] = d["tablo"][1]["mesai_asiyor"] = True
+        d["tablo"][1]["mesai_saat"] = k["ikibinuc"][ad][0]["mesai_sonrasi_saat"] = 777.0
+        d["tablo"][0]["mesai_saat"] = 888.0
+    kod, out, err = _kos(tmp_path, capsys, k)
+    assert kod == 0, err
+    kal = _bolum(out, "KALİBRASYON").split("\n--- ")
+    k3, k4, k5 = kal[2:5]
+    assert "pay tutmadı; mesai Lumoda'yı aşıyor" in k3 and "pay tuttu; mesai Lumoda'yı aşıyor" in k4
+    assert "pay tuttu; mesai Lumoda'yı aşmıyor" in k5 and "888" in k4 and "777" in k4
+    ana = {x.split()[0]: x for x in _bolum(out, "ANA TABLO").splitlines() if re.match(r"  K\d", x)}
+    assert ana["K3"].endswith("pay tutmadı; mesai Lumoda'yı aşıyor") and ana["K4"].endswith("  mesai Lumoda'yı aşıyor")
+    assert ana["K5"].endswith("tamam") and ana["K1"].endswith("ayarı yok")
+
+
 def test_gecen_kol_yoksa_rapor(tmp_path, capsys):
     k = sahte_kosu.kosu()
     for ad in s.KOL_SIRASI[1:]:
@@ -153,6 +172,8 @@ def test_eski_kosu_reddedilir(tmp_path, capsys):
     lambda k: k["sinir"]["olcum"].update({20: k["manset"]["K1"]}),
     lambda k: k["demo"]["kollar"]["K2"].update(tur=9),
     lambda k: k.update(manset_kolu="K4"),
+    lambda k: k["kalibrasyon"]["kollar"]["K4"]["tablo"][1].update(mesai_saat=1.0),
+    lambda k: k["kalibrasyon"]["kollar"]["K4"].update(mesai_asiyor=True),
 ])
 def test_korunum_duserse_bos(tmp_path, capsys, boz):
     k = sahte_kosu.kosu()

@@ -61,8 +61,9 @@ def _kalibrasyon() -> dict:
         a = AYARLAR[ad]
         o = kirilim(ad, GUN["kal"], 0)
         satir = {**dataclasses.asdict(a), "kimlik": a.kimlik, "saat": o["toplayici_saat"], "gec_magaza": o["kesimi_kacan_magaza"],
-                 "gec_online": o["kesimi_kacan_online"], "oran_magaza": .5, "oran_online": .8}
-        kollar[ad] = {"ayar": {**dataclasses.asdict(a), "kimlik": a.kimlik}, "konum": 1, "pay_tuttu": ad != "K3",
+                 "gec_online": o["kesimi_kacan_online"], "oran_magaza": .5, "oran_online": .8,
+                 "mesai_saat": o["mesai_sonrasi_saat"], "mesai_asiyor": False}
+        kollar[ad] = {"ayar": {**dataclasses.asdict(a), "kimlik": a.kimlik}, "konum": 1, "pay_tuttu": ad != "K3", "mesai_asiyor": False,
                       "tablo": [satir | {"kimlik": "x", "saat": satir["saat"] + 5000, "oran_magaza": None}, satir]}
     return {"anahtar": "x", "lumoda": kirilim("K0", GUN["kal"], 0), "kollar": kollar}
 

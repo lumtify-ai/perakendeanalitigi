@@ -315,11 +315,13 @@ def blok_kalibre(k: Kosucu) -> None:
 
     def sec(ad, ayarlar):
         t = kalibrasyon.tablo([(a, k.ozet("kal", ad, a, 0)) for a in ayarlar], lumoda)
-        i, tuttu = kalibrasyon.secim(t)
+        i, tuttu, asiyor = kalibrasyon.secim(t)
         a = ayarlar[i]
         sonuc[ad] = {"ayar": {**dataclasses.asdict(a), "kimlik": a.kimlik}, "konum": i, "pay_tuttu": tuttu,
+                     "mesai_asiyor": asiyor,
                      "tablo": t.replace(np.inf, None).to_dict("records")}
-        k.gunluk(f"[kalibre] {ad}: {a}; pay {'tuttu' if tuttu else 'TUTMADI'}; {t.saat[i]:.0f} saat (Lumoda "
+        k.gunluk(f"[kalibre] {ad}: {a}; pay {'tuttu' if tuttu else 'TUTMADI'}; mesai Lumoda'yı "
+                 f"{'AŞIYOR' if asiyor else 'aşmıyor'} ({t.mesai_saat[i]:.0f} / {lumoda['mesai_sonrasi_saat']:.0f} saat); {t.saat[i]:.0f} saat (Lumoda "
                  f"{lumoda['toplayici_saat']:.0f}), geç mağaza {t.gec_magaza[i]} / {lumoda['kesimi_kacan_magaza']}, "
                  f"geç online {t.gec_online[i]} / {lumoda['kesimi_kacan_online']}")
         return a

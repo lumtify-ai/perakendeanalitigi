@@ -283,16 +283,18 @@ def ayar_metni(ad: str, a: dict) -> str:
 def kalibrasyon(v: Veri) -> None:
     baslik("KALİBRASYON")
     k, lum = v.k["kalibrasyon"]["kollar"], v.k["kalibrasyon"]["lumoda"]
-    print(f"  2023, yol 0. Kural: iki geç sayısı da Lumoda'nınkinin en çok {yd(100 * sb.GEC_PAYI, 0)}'i olan ayarlardan az saatlisi; yoksa "
+    print(f"  2023, yol 0. Kural: iki geç sayısı da Lumoda'nınkinin en çok {yd(100 * sb.GEC_PAYI, 0)}'i olan adaylardan az saatlisi; yoksa "
           "iki oranın büyüğü en az olan (pay tutmadı)")
-    print(f"  Lumoda: {s(lum[SAAT])} saat, geç mağaza {s(lum[GEC_M])}, geç online {s(lum[GEC_O])}")
+    print("  adaylar: mesai dışı saati Lumoda'nınkini aşmayan ayarlar; hiç yoksa bütün ayarlar (mesai Lumoda'yı aşıyor)")
+    print(f"  Lumoda: {s(lum[SAAT])} saat, mesai dışı {s(lum['mesai_sonrasi_saat'], 1)} saat, geç mağaza {s(lum[GEC_M])}, geç online {s(lum[GEC_O])}")
     for ad, d in k.items():
         alt(ADLAR[ad])
         sec = d["tablo"][d["konum"]]
-        print(f"  seçilen: {ayar_metni(ad, d['ayar'])}; {s(sec['saat'])} saat; pay {'tuttu' if d['pay_tuttu'] else 'tutmadı'}")
-        tablo([*AYAR_ALANLARI[ad], "saat", "geç mağaza", "oranı", "geç online", "oranı", ""],
-              [[*(_deger(r[x]) for x in AYAR_ALANLARI[ad]), s(r["saat"]), s(r["gec_magaza"]), s(r["oran_magaza"], 2), s(r["gec_online"]),
-                s(r["oran_online"], 2), "seçilen" if i == d["konum"] else ""] for i, r in enumerate(d["tablo"])])
+        print(f"  seçilen: {ayar_metni(ad, d['ayar'])}; {s(sec['saat'])} saat; pay {'tuttu' if d['pay_tuttu'] else 'tutmadı'}; "
+              f"mesai Lumoda'yı {'aşıyor' if d['mesai_asiyor'] else 'aşmıyor'}")
+        tablo([*AYAR_ALANLARI[ad], "saat", "mesai dışı saat", "geç mağaza", "oranı", "geç online", "oranı", ""],
+              [[*(_deger(r[x]) for x in AYAR_ALANLARI[ad]), s(r["saat"]), s(r["mesai_saat"], 1), s(r["gec_magaza"]), s(r["oran_magaza"], 2),
+                s(r["gec_online"]), s(r["oran_online"], 2), "seçilen" if i == d["konum"] else ""] for i, r in enumerate(d["tablo"])])
 
 
 def ana_satiri(ad: str, o: Yollar, lum: Yollar) -> list[str]:
@@ -306,11 +308,19 @@ ANA_BASLIK = ["kol", "saat", "yürüyüş km", "tur", "sipariş/tur", "bekleme s
               "fark saat", "fark", "tutan yol"]
 
 
+def isaretler(v: Veri, ad: str) -> str:
+    """Kolun ayarı seçilirken konan işaretler."""
+    d = v.k["kalibrasyon"]["kollar"].get(ad)
+    if d is None:
+        return "ayarı yok"
+    return "; ".join(x for x, var in (("pay tutmadı", not d["pay_tuttu"]), ("mesai Lumoda'yı aşıyor", d["mesai_asiyor"])) if var) or "tamam"
+
+
 def ana_tablo(v: Veri) -> None:
     baslik("ANA TABLO")
     print("  manşet penceresi, yol medyanı. mesai dışı: son vardiya bittikten sonra başlayan tur; sipariş/tur online turlarda; "
-          "bekleme toplayıcının boş beklediği süredir, saate girmez")
-    tablo(ANA_BASLIK, [ana_satiri(ADLAR[ad], o, v.lum) for ad, o in v.manset.items()])
+          "bekleme toplayıcının boş beklediği süredir, saate girmez; kalibrasyon: ayar seçilirken konan işaret (2023, yol 0)")
+    tablo([*ANA_BASLIK, "kalibrasyon"], [[*ana_satiri(ADLAR[ad], o, v.lum), isaretler(v, ad)] for ad, o in v.manset.items()])
 
 
 def yollar_bolumu(v: Veri) -> None:
@@ -518,8 +528,9 @@ def denetimler(v: Veri) -> list[tuple[str, bool]]:
         (f"en çok {sb.EN_COK_SIPARIS} siparişlik sınır ve {s(sb.AYIRMA_SN)} sn ayırma manşetin ölçümüdür",
          all(_ayni(v.sinir[sb.EN_COK_SIPARIS][y], v.manset[k["sinir"]["kol"]][y]) for y in sb.YOLLAR)
          and all(_ayni(d[sb.AYIRMA_SN][y], v.manset[ad][y]) for ad, d in v.duyarlilik.items() for y in sb.YOLLAR)),
-        ("kalibrasyonun seçtiği satır, kolun 2023 yol 0 ölçümüdür",
-         all((r := d["tablo"][d["konum"]]) and _yakin(r["saat"], v.ikibinuc[ad][0][SAAT]) and r["gec_magaza"] == v.ikibinuc[ad][0][GEC_M]
+        ("kalibrasyonun seçtiği satır, kolun 2023 yol 0 ölçümüdür; mesai işareti satırınkidir",
+         all((r := d["tablo"][d["konum"]]) and _yakin(r["saat"], v.ikibinuc[ad][0][SAAT]) and r["mesai_asiyor"] == d["mesai_asiyor"]
+             and _yakin(r["mesai_saat"], v.ikibinuc[ad][0]["mesai_sonrasi_saat"]) and r["gec_magaza"] == v.ikibinuc[ad][0][GEC_M]
              and r["gec_online"] == v.ikibinuc[ad][0][GEC_O] for ad, d in k["kalibrasyon"]["kollar"].items())),
         ("koşucunun manşet kolu, sınır ve sahne kolları raporunkidir",
          (k["manset_kolu"], k["gecen"]) == (v.kol, v.gecen) and k["sinir"]["kol"] == k["sahne"]["kol"] == v.anlatilan),
