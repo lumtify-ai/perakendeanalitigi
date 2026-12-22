@@ -36,6 +36,18 @@ HAVUZ_UST = 3000
 # bütün havuzları 9 turda bitti.
 YEREL_TUR = 10
 
+# --- Izgaralar -----------------------------------------------------------------------
+# Kalibrasyon koşusundan önce yazıldı, sonuçtan sonra değişmez. K5'in ayrı ızgarası yoktur: K4'ün seçilen
+# ayarı, `YEREL_TUR` ile.
+N_IZGARA = (2, 3, 5, 8, 10, 15, 20)    # K2: grup büyüklüğü
+DALGA_IZGARA_K3 = (15, 30, 60, 120)    # K3: dalga aralığı (dk)
+DALGA_IZGARA_K4 = (15, 30, 60)         # K4: kesimden önceki dalga aralığı (dk)
+SON_IZGARA = (15, 30, 45, 60)          # K4: kesimden önceki son dalganın kesime uzaklığı (dk)
+AKSAM_IZGARA = (120, 360)              # K4: kesimden sonraki dalga aralığı (dk)
+ERTELE_IZGARA = (False, True)          # K4: kesimden sonra düşen sipariş ertesi sabaha kalsın mı
+# Tur başına en çok sipariş sınırının etkisi (R15); ayar ve manşet seçmez.
+SINIR_IZGARA = (5, 10, 15, 20)
+
 # --- Kolların gördüğü tablolar ----------------------------------------------------
 OKUNAN_TABLOLAR = ("toplama_emri", "toplama_satiri", "depo_lokasyon", "urun_fizik", "vardiya",
                    "toplayici")

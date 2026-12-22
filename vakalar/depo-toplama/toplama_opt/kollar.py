@@ -11,16 +11,25 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from itertools import product
 from typing import Protocol, runtime_checkable
 
 import pandas as pd
 
 from .ayar import Ayar
 from .girdi import KolGirdisi
-from .gruplama import N_IZGARA, k2_gruplama
+from .gruplama import k2_gruplama
 from .kesim import k4_kesim
 from .plan import lumoda_turlari, plan_kur
-from .sabitler import YEREL_TUR
+from .sabitler import (
+    AKSAM_IZGARA,
+    DALGA_IZGARA_K3,
+    DALGA_IZGARA_K4,
+    ERTELE_IZGARA,
+    N_IZGARA,
+    SON_IZGARA,
+    YEREL_TUR,
+)
 from .sira import k1_sira
 from .yakinlik import k3_yakinlik
 from .yerel import k5_birlesik
@@ -59,7 +68,9 @@ KOLLAR: dict[str, Kol] = {
     "K0": FonksiyonKol("K0", k0_lumoda),
     "K1": FonksiyonKol("K1", k1_sira),
     "K2": FonksiyonKol("K2", k2_gruplama, tuple(Ayar(n=n) for n in N_IZGARA)),
-    "K3": FonksiyonKol("K3", k3_yakinlik),
-    "K4": FonksiyonKol("K4", k4_kesim),
+    "K3": FonksiyonKol("K3", k3_yakinlik, tuple(Ayar(dalga_dk=d) for d in DALGA_IZGARA_K3)),
+    "K4": FonksiyonKol("K4", k4_kesim, tuple(
+        Ayar(dalga_dk=d, son_dk=son, aksam_dalga_dk=a, aksam_ertele=e)
+        for d, son, a, e in product(DALGA_IZGARA_K4, SON_IZGARA, AKSAM_IZGARA, ERTELE_IZGARA))),
     "K5": FonksiyonKol("K5", k5_birlesik, (Ayar(yerel_tur=YEREL_TUR),)),
 }

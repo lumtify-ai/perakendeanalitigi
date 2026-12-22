@@ -23,8 +23,6 @@ from .plan import ARABA_UST, lumoda_turlari, plan_kur
 from .sabitler import EN_COK_SIPARIS
 from .sira import en_kisa_dizilis
 
-N_IZGARA = (2, 3, 5, 8, 10, 15, 20)
-
 
 def emir_hacmi(g: KolGirdisi) -> np.ndarray:
     """Emir başına toplam hacim (dm³), `emir_no` sırasında."""
