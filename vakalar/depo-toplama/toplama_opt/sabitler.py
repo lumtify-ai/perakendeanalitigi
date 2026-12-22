@@ -22,8 +22,10 @@ GEC_PAYI = 0.80
 # Gruplayan kolun yürüyüşü süreye çevirdiği hız (m/sn). Planlayanın yuvarlak varsayımıdır, ölçülen
 # hız değildir: yalnız yürüyüşün ayırma süresine karşı ağırlığını belirler.
 PLAN_HIZI_M_SN = 1.0
-# Bundan çok siparişi olan havuz koridor sırasıyla bölünür (süre ve bellek sınırı).
-HAVUZ_UST = 2000
+# Bundan çok siparişi olan havuz koridor sırasıyla bölünür (süre ve bellek sınırı). Hiçbir günün gece
+# havuzunu bölmeyecek kadar büyüktür: kalibrasyonunkiler 2.000'in altında, manşette birkaç günün 2.300'e
+# yakındır; sınır arada olsaydı iki dönem ayrı yöntemlerle gruplanırdı.
+HAVUZ_UST = 3000
 
 # --- Kolların gördüğü tablolar ----------------------------------------------------
 OKUNAN_TABLOLAR = ("toplama_emri", "toplama_satiri", "depo_lokasyon", "urun_fizik", "vardiya",

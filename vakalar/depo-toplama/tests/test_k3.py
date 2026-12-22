@@ -153,18 +153,39 @@ def test_grupla_budamasiz_ile_ayni(ayirma):
     assert birlesen > 100
 
 
+def test_grupla_budamasiz_sinirda():
+    """Budamasız yazımla karşılaştırma, grupların `EN_COK_SIPARIS`'e dayandığı büyük havuzda."""
+    h = _rastgele(np.random.default_rng(41), 125, hacim=(1, 5))
+    grup = yakinlik.grupla(h, Ayar(ayirma_sn=10))
+    boy = np.bincount(grup)
+    assert (boy == EN_COK_SIPARIS).sum() >= 2 and boy.min() < EN_COK_SIPARIS
+    np.testing.assert_array_equal(grup, _elle_grupla(h, 10))
+
+
 def test_alt_sinir():
-    """Budamanın dayanağı: çiftin alt sınırı birleşik en kısa turu hiç aşmaz, çoğu çiftte ona eşittir."""
+    """Budamanın dayanağı: çiftin alt sınırı birleşik en kısa turu hiç aşmaz. Tek siparişlerde çoğu çiftte
+    ona eşittir; birleşmelerden sonra kalan çok siparişli gruplarda da sınırdır."""
+    def sinir_ve_tam(h, d, i, j):
+        satir = [np.concatenate([d.satir[a], d.satir[b]]) for a, b in zip(i, j)]
+        s = np.concatenate(satir)
+        tam = yurume.en_kisa_m(np.repeat(np.arange(len(i)), [len(q) for q in satir]), h.x[s], h.y[s], len(i)) * 10
+        return np.concatenate([d._alt_sinir(a, np.array([b])) for a, b in zip(i, j)]), tam
+
     r = np.random.default_rng(1)
     for koridor in (2, 5, 16):
         h = _rastgele(r, 60, koridor)
         d = yakinlik._Havuzda(h, np.zeros(60, np.int64), 0.0, 0)
-        i, j = np.triu_indices(60, 1)
-        satir = [np.concatenate([d.satir[a], d.satir[b]]) for a, b in zip(i, j)]
-        s = np.concatenate(satir)
-        tam = yurume.en_kisa_m(np.repeat(np.arange(len(i)), [len(q) for q in satir]), h.x[s], h.y[s], len(i)) * 10
-        sinir = np.concatenate([d._alt_sinir(a, slice(a + 1, 60)) for a in range(59)])
+        sinir, tam = sinir_ve_tam(h, d, *np.triu_indices(60, 1))
         assert (sinir <= tam + 1e-6).all() and np.isclose(sinir, tam).mean() > 0.5
+        for kalan in (30, 12):  # rastgele birleşmeler: özetler grubun bütün satırlarını taşımalı
+            while d.canli.sum() > kalan:
+                a, b = np.sort(r.choice(np.flatnonzero(d.canli), 2, replace=False))
+                d._birlestir(a, b)
+            c = np.flatnonzero(d.canli)
+            i, j = np.triu_indices(kalan, 1)
+            assert d.sayi[c].max() > 2
+            sinir, tam = sinir_ve_tam(h, d, c[i], c[j])
+            assert (sinir <= tam + 1e-6).all()
 
 
 def test_plan_sn():
@@ -271,6 +292,18 @@ def test_gelecek_testi_dalgayi_yakalar(oyuncak, g):
 
     with pytest.raises(AssertionError, match="erken, t = "):
         gelecek_testi(kollar.FonksiyonKol("erken", erken), g, Ayar(dalga_dk=120), T_LISTESI[1:], oyuncak)
+
+
+def test_gelecek_testi_uyeligi_yakalar(oyuncak, g):
+    """Negatif kontrol: serbest anları doğru, ama kiminle toplanacağı penceredeki emir sayısına bağlı kol."""
+    def sizan(k, ayar):
+        return kollar.KOLLAR["K3"].planla(k, dataclasses.replace(ayar, ayirma_sn=10 * (len(k.emir) % 4)))
+
+    ayar = Ayar(dalga_dk=120)
+    an = [_metin(p).groupby("emir_id").serbest_dk.first() for p in (sizan(g, ayar), kollar.KOLLAR["K3"].planla(g, ayar))]
+    pd.testing.assert_series_equal(*an)
+    with pytest.raises(AssertionError, match="sizan, t = "):
+        gelecek_testi(kollar.FonksiyonKol("sizan", sizan), g, ayar, T_LISTESI[1:], oyuncak)
 
 
 def test_belirlenimci(oyuncak, g, monkeypatch):
