@@ -38,7 +38,8 @@ KOSU = Path(__file__).resolve().parent / "cikti" / "kosu.json"
 KOLLAR = sb.KOL_SIRASI
 ADLAR = {"K0": "K0 Lumoda", "K1": "K1 Sıra", "K2": "K2 Gruplama", "K3": "K3 Yakınlık", "K4": "K4 Kesim", "K5": "K5 Birleşik"}
 GUNLER = ("pazartesi", "salı", "çarşamba", "perşembe", "cuma", "cumartesi", "pazar")
-SAAT, IS = "toplayici_saat", "sikisiksiz_saat"
+SAAT, IS, MESAI = "toplayici_saat", "sikisiksiz_saat", "mesai_sonrasi_saat"
+MESAI_ASIYOR = "mesai Lumoda'yı aşıyor"
 GEC_M, GEC_O = "kesimi_kacan_magaza", "kesimi_kacan_online"
 PARCALAR = (("yürüme", "yurume_saat"), ("arama ve alma", "arama_alma_saat"), ("ayırma", "ayirma_saat"))
 AYAR_ALANLARI = {"K2": ("n",), "K3": ("dalga_dk",), "K4": ("dalga_dk", "son_dk", "aksam_dalga_dk", "aksam_ertele"),
@@ -283,17 +284,17 @@ def ayar_metni(ad: str, a: dict) -> str:
 def kalibrasyon(v: Veri) -> None:
     baslik("KALİBRASYON")
     k, lum = v.k["kalibrasyon"]["kollar"], v.k["kalibrasyon"]["lumoda"]
-    print(f"  2023, yol 0. Kural: iki geç sayısı da Lumoda'nınkinin en çok {yd(100 * sb.GEC_PAYI, 0)}'i olan adaylardan az saatlisi; yoksa "
+    print(f"  2023, yol 0. Kural: iki geç sayısı da Lumoda'nınkinin en çok {yd(100 * sb.GEC_PAYI, 0)}'i olan ayarlardan az bedellisi; yoksa "
           "iki oranın büyüğü en az olan (pay tutmadı)")
-    print("  adaylar: mesai dışı saati Lumoda'nınkini aşmayan ayarlar; hiç yoksa bütün ayarlar (mesai Lumoda'yı aşıyor)")
-    print(f"  Lumoda: {s(lum[SAAT])} saat, mesai dışı {s(lum['mesai_sonrasi_saat'], 1)} saat, geç mağaza {s(lum[GEC_M])}, geç online {s(lum[GEC_O])}")
+    print(f"  bedel yalnız seçimde kullanılır: saat, son vardiyadan sonra başlayan turlarda {s(sb.MESAI_KATI, 1)} kat sayılır")
+    print(f"  Lumoda: {s(lum[SAAT])} saat, mesai dışı {s(lum[MESAI], 1)} saat, geç mağaza {s(lum[GEC_M])}, geç online {s(lum[GEC_O])}")
     for ad, d in k.items():
         alt(ADLAR[ad])
         sec = d["tablo"][d["konum"]]
-        print(f"  seçilen: {ayar_metni(ad, d['ayar'])}; {s(sec['saat'])} saat; pay {'tuttu' if d['pay_tuttu'] else 'tutmadı'}; "
-              f"mesai Lumoda'yı {'aşıyor' if d['mesai_asiyor'] else 'aşmıyor'}")
-        tablo([*AYAR_ALANLARI[ad], "saat", "mesai dışı saat", "geç mağaza", "oranı", "geç online", "oranı", ""],
-              [[*(_deger(r[x]) for x in AYAR_ALANLARI[ad]), s(r["saat"]), s(r["mesai_saat"], 1), s(r["gec_magaza"]), s(r["oran_magaza"], 2),
+        print(f"  seçilen: {ayar_metni(ad, d['ayar'])}; {s(sec['saat'])} saat; pay {'tuttu' if d['pay_tuttu'] else 'tutmadı'}"
+              + (f"; {MESAI_ASIYOR}" if sec["mesai_saat"] > lum[MESAI] else ""))
+        tablo([*AYAR_ALANLARI[ad], "saat", "mesai dışı saat", "bedel", "geç mağaza", "oranı", "geç online", "oranı", ""],
+              [[*(_deger(r[x]) for x in AYAR_ALANLARI[ad]), s(r["saat"]), s(r["mesai_saat"], 1), s(r["bedel"]), s(r["gec_magaza"]), s(r["oran_magaza"], 2),
                 s(r["gec_online"]), s(r["oran_online"], 2), "seçilen" if i == d["konum"] else ""] for i, r in enumerate(d["tablo"])])
 
 
@@ -308,19 +309,17 @@ ANA_BASLIK = ["kol", "saat", "yürüyüş km", "tur", "sipariş/tur", "bekleme s
               "fark saat", "fark", "tutan yol"]
 
 
-def isaretler(v: Veri, ad: str) -> str:
-    """Kolun ayarı seçilirken konan işaretler."""
+def notlar(v: Veri, ad: str) -> str:
     d = v.k["kalibrasyon"]["kollar"].get(ad)
-    if d is None:
-        return "ayarı yok"
-    return "; ".join(x for x, var in (("pay tutmadı", not d["pay_tuttu"]), ("mesai Lumoda'yı aşıyor", d["mesai_asiyor"])) if var) or "tamam"
+    return "; ".join(x for x, var in (("2023'te pay tutmadı", d and not d["pay_tuttu"]),
+                                      (MESAI_ASIYOR, med(v.manset[ad], MESAI) > med(v.lum, MESAI))) if var)
 
 
 def ana_tablo(v: Veri) -> None:
     baslik("ANA TABLO")
     print("  manşet penceresi, yol medyanı. mesai dışı: son vardiya bittikten sonra başlayan tur; sipariş/tur online turlarda; "
-          "bekleme toplayıcının boş beklediği süredir, saate girmez; kalibrasyon: ayar seçilirken konan işaret (2023, yol 0)")
-    tablo([*ANA_BASLIK, "kalibrasyon"], [[*ana_satiri(ADLAR[ad], o, v.lum), isaretler(v, ad)] for ad, o in v.manset.items()])
+          "bekleme toplayıcının boş beklediği süredir, saate girmez")
+    tablo([*ANA_BASLIK, "not"], [[*ana_satiri(ADLAR[ad], o, v.lum), notlar(v, ad)] for ad, o in v.manset.items()])
 
 
 def yollar_bolumu(v: Veri) -> None:
@@ -348,6 +347,10 @@ def manset(v: Veri) -> None:
         o = v.manset[v.kol]
         print(f"  manşet kolu: {ADLAR[v.kol]}; {s(med(o, SAAT))} saat, Lumoda {s(med(v.lum, SAAT))}")
         fark_satirlari(v, o, v.lum)
+
+        def zamli(x):
+            return x[SAAT] + (sb.MESAI_KATI - 1) * x[MESAI]
+        print(f"  ikincil: mesai saati {s(sb.MESAI_KATI, 1)} sayılsa fark {s(medf(o, v.lum, zamli))} saat ({yuzde(medf(o, v.lum, zamli, yuzde=True))})")
         f, y = fark(o, v.lum), fark(o, v.lum, yuzde=True)
         print("  yol yol: " + "; ".join(f"yol {i} {isaretli(f[i])} saat ({yd(y[i])})" for i in f))
         print(f"  yayımlanan veride (yol 0): {s(o[0][SAAT])} saat, Lumoda {s(v.lum[0][SAAT])}")
@@ -490,6 +493,7 @@ def sinirlar(v: Veri) -> None:
               f"bir turda en çok {sb.EN_COK_SIPARIS} online sipariş varsayımdır; SINIR daha küçüklerini ölçer",
               "mağaza emirlerinin turları Lumoda'nınkidir, yalnız tur içindeki sıra değişir",
               "bekleme saate girmez: turu geciktirmek sıkışıklığı, saati de düşürür; bu yüzden fark işe ve sıkışıklığa bölünür",
+              f"ayar seçilirken mesai saatinin {s(sb.MESAI_KATI, 1)} sayılması varsayımdır (fazla mesai %50 zamlı); manşet ham saattir",
               "vardiyalar ve kadro değişmez; kazanılan saat kadrodan düşülmedi",
               "ayar yalnız 2023'te ve yol 0'da seçildi; manşet dönemi seçime girmedi"):
         print(f"  - {x}")
@@ -528,9 +532,9 @@ def denetimler(v: Veri) -> list[tuple[str, bool]]:
         (f"en çok {sb.EN_COK_SIPARIS} siparişlik sınır ve {s(sb.AYIRMA_SN)} sn ayırma manşetin ölçümüdür",
          all(_ayni(v.sinir[sb.EN_COK_SIPARIS][y], v.manset[k["sinir"]["kol"]][y]) for y in sb.YOLLAR)
          and all(_ayni(d[sb.AYIRMA_SN][y], v.manset[ad][y]) for ad, d in v.duyarlilik.items() for y in sb.YOLLAR)),
-        ("kalibrasyonun seçtiği satır, kolun 2023 yol 0 ölçümüdür; mesai işareti satırınkidir",
-         all((r := d["tablo"][d["konum"]]) and _yakin(r["saat"], v.ikibinuc[ad][0][SAAT]) and r["mesai_asiyor"] == d["mesai_asiyor"]
-             and _yakin(r["mesai_saat"], v.ikibinuc[ad][0]["mesai_sonrasi_saat"]) and r["gec_magaza"] == v.ikibinuc[ad][0][GEC_M]
+        ("kalibrasyonun seçtiği satır, kolun 2023 yol 0 ölçümüdür",
+         all((r := d["tablo"][d["konum"]]) and _yakin(r["saat"], v.ikibinuc[ad][0][SAAT])
+             and _yakin(r["mesai_saat"], v.ikibinuc[ad][0][MESAI]) and r["gec_magaza"] == v.ikibinuc[ad][0][GEC_M]
              and r["gec_online"] == v.ikibinuc[ad][0][GEC_O] for ad, d in k["kalibrasyon"]["kollar"].items())),
         ("koşucunun manşet kolu, sınır ve sahne kolları raporunkidir",
          (k["manset_kolu"], k["gecen"]) == (v.kol, v.gecen) and k["sinir"]["kol"] == k["sahne"]["kol"] == v.anlatilan),

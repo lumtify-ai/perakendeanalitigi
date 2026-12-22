@@ -17,6 +17,9 @@ AYIRMA_IZGARA = (0, 5, 10, 15, 20, 30, 40, 50, 60)
 EN_COK_SIPARIS = 20
 # Kalibrasyonda aranan güvenlik payı: iki geç sayısı da Lumoda'nınkinin en çok bu katı.
 GEC_PAYI = 0.80
+# Kalibrasyon "saati en az" ayarı seçerken son vardiya bittikten sonra başlayan turların bir saatini bu kadar
+# sayar. Varsayımdır: fazla mesai %50 zamlı ödenir. Manşetin ölçüsü ham saattir.
+MESAI_KATI = 1.5
 
 # Geç kalan online siparişin düştüğü an kesimden en çok bu kadar dakika önceydi (raporun aralıkları).
 GEC_DK_SINIRLARI = (1, 2, 3, 5, 10, 15, 30, 60, 120, 240)

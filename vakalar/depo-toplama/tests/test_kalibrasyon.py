@@ -59,43 +59,40 @@ def _tablo(satirlar, lumoda):
 def test_secim_pay():
     """İki geç sayısı da Lumoda'nınkinin en çok %80'i olanlardan saati en az olan; sınır dahil, iki sayı ayrı."""
     t = _tablo([(90, 0, 81), (95, 8, 80), (80, 9, 10), (99, 0, 0), (70, 10, 100)], (10, 100))
-    assert kalibrasyon.secim(t) == (1, True, False)
+    assert kalibrasyon.secim(t) == (1, True)
     assert t.oran_magaza.tolist() == [0, .8, .9, 0, 1] and t.oran_online.tolist() == [.81, .8, .1, 0, 1]
 
 
 def test_secim_pay_tutmazsa():
     """Pay hiçbir ayarda tutmazsa iki oranın büyüğü en az olan; eşitlikte az saatli."""
     t = _tablo([(70, 10, 95), (60, 20, 10), (75, 9, 85), (72, 2, 90), (90, 9, 70)], (10, 100))
-    assert kalibrasyon.secim(t) == (3, False, False)  # büyük oranlar 1; 2; .9; .9; .9
-    assert kalibrasyon.secim(t.iloc[:2]) == (0, False, False)
+    assert kalibrasyon.secim(t) == (3, False)  # büyük oranlar 1; 2; .9; .9; .9
+    assert kalibrasyon.secim(t.iloc[:2]) == (0, False)
 
 
 def test_secim_lumodada_gec_yoksa():
     """Lumoda'nın hiç geçi yoksa pay sıfır geç ister; sıfıra bölünmez."""
-    assert kalibrasyon.secim(_tablo([(70, 1, 5), (90, 0, 5), (80, 0, 9)], (0, 10))) == (1, True, False)
-    assert kalibrasyon.secim(_tablo([(70, 1, 5), (60, 2, 5)], (0, 10))) == (1, False, False)
+    assert kalibrasyon.secim(_tablo([(70, 1, 5), (90, 0, 5), (80, 0, 9)], (0, 10))) == (1, True)
+    assert kalibrasyon.secim(_tablo([(70, 1, 5), (60, 2, 5)], (0, 10))) == (1, False)
 
 
-def test_secim_mesai_suzgeci():
-    """Mesai dışı saati Lumoda'nınkini aşmayan ayar varsa yalnız onlar aday: daha az saatli ama taşan ayar elenir.
-    Sınır dahil."""
-    t = _tablo([(70, 0, 10, 5.1), (80, 0, 10, 5.0), (90, 0, 10, 0.0)], (10, 100, 5.0))
-    assert t.mesai_saat.tolist() == [5.1, 5.0, 0.0] and t.mesai_asiyor.tolist() == [True, False, False]
-    assert kalibrasyon.secim(t) == (1, True, False)
+def test_secim_mesai_saati_bir_bucuk_sayilir():
+    """Az bir kazanç için iş vardiya sonrasına itilmez; kazanç mesainin yarısından büyükse itilir."""
+    t = _tablo([(100, 0, 10, 20.0), (105, 0, 10, 0.0)], (10, 100))
+    assert t.mesai_saat.tolist() == [20.0, 0.0] and t.bedel.tolist() == [110.0, 105.0]
+    assert kalibrasyon.secim(t) == (1, True)
+    assert kalibrasyon.secim(_tablo([(100, 0, 10, 20.0), (111, 0, 10, 0.0)], (10, 100))) == (0, True)
 
 
-def test_secim_mesaiyi_hepsi_asarsa():
-    """Aşmayan ayar yoksa hepsi adaydır ve seçim işaretlenir; %80 kuralı aynen sürer."""
-    t = _tablo([(70, 0, 90, 9.0), (80, 0, 80, 7.0), (90, 0, 10, 6.0)], (10, 100, 5.0))
-    assert kalibrasyon.secim(t) == (1, True, True)
+def test_secim_mesai_gecin_onune_gecmez():
+    """Payı tutan ayar, mesaisi ve bedeli ne olursa olsun tutmayanı yener; düşme yolunda da önce oran gelir."""
+    assert kalibrasyon.secim(_tablo([(100, 0, 80, 90.0), (90, 0, 81, 0.0)], (10, 100, 5.0))) == (0, True)
+    assert kalibrasyon.secim(_tablo([(100, 0, 85, 90.0), (90, 0, 86, 0.0)], (10, 100, 5.0))) == (0, False)
 
 
-def test_secim_mesai_ve_pay_birlikte():
-    """Süzgeçten geçenlerde pay tutmuyorsa düşme yolu yalnız onların içinde işler: taşan ayar payı tutsa da giremez."""
-    t = _tablo([(70, 0, 50, 9.0), (80, 0, 95, 5.0), (85, 0, 90, 5.0), (75, 0, 85, 6.0)], (10, 100, 5.0))
-    assert kalibrasyon.secim(t) == (2, False, False)
-    t = _tablo([(70, 0, 95, 9.0), (80, 0, 90, 8.0)], (10, 100, 5.0))
-    assert kalibrasyon.secim(t) == (1, False, True)
+def test_secim_dusme_yolunda_esitlik_bedelle():
+    t = _tablo([(100, 0, 90, 20.0), (105, 0, 90, 0.0), (80, 0, 95, 0.0)], (10, 100))
+    assert kalibrasyon.secim(t) == (1, False)
 
 
 def test_kalibrasyon_manseti_goremez(oyuncak, tmp_path):
@@ -104,7 +101,7 @@ def test_kalibrasyon_manseti_goremez(oyuncak, tmp_path):
     agac = ast.parse(Path(kalibrasyon.__file__).read_text(encoding="utf-8"))
     adlar = {a.name for d in ast.walk(agac) if isinstance(d, (ast.Import, ast.ImportFrom)) for a in d.names}
     modul = {d.module for d in ast.walk(agac) if isinstance(d, ast.ImportFrom)}
-    assert adlar | modul <= {"annotations", "Sequence", "Mapping", "NamedTuple", "typing", "Ayar", "GEC_PAYI", "np", "numpy", "pd", "pandas", "dataclasses",
+    assert adlar | modul <= {"annotations", "Sequence", "Mapping", "Ayar", "GEC_PAYI", "MESAI_KATI", "np", "numpy", "pd", "pandas", "dataclasses",
                              "__future__", "collections.abc", "ayar", "sabitler"}
 
     istenen = []
@@ -122,8 +119,5 @@ def test_kalibrasyon_manseti_goremez(oyuncak, tmp_path):
     assert not list(tmp_path.glob("olcum/*/manset"))
     kal = k.kalibrasyon()
     assert {ad: len(x["tablo"]) for ad, x in kal["kollar"].items()} == {"K2": 7, "K3": 4, "K4": 48, "K5": 1}
-    for x in kal["kollar"].values():
-        r = x["tablo"][x["konum"]]
-        assert x["mesai_asiyor"] == r["mesai_asiyor"] == (r["mesai_saat"] > kal["lumoda"]["mesai_sonrasi_saat"])
     a = k.ayarlar()
     assert a["K5"] == dataclasses.replace(a["K4"], yerel_tur=10) and a["K0"] == a["K1"] == Ayar()
