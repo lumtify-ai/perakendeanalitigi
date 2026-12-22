@@ -13,9 +13,9 @@ başlar. Her adımda birleşince süreyi en çok kısaltan iki grup birleşir:
 
 Yürüme en kısa turdur (`yurume`), `PLAN_HIZI_M_SN` ile süreye çevrilir. Ayırma yalnız çok siparişli
 grupta satır başına `ayirma_sn`'dir: tek siparişli grup birleşince kendi satırları da ayrılır. Arama ve
-alma süresi gruplamayla değişmez, hesaba girmez. Kazanç pozitif değilse durulur. Grup en çok
-`en_cok` (`EN_COK_SIPARIS`) sipariştir ve arabaya sığar. Eşit kazançta (1e-6 sn'ye yuvarlanmış) küçük `emir_id`'li
-çift önce gelir; grubun kimliği en küçük `emir_id`'sidir.
+alma süresi gruplamayla değişmez, hesaba girmez. Kazanç pozitif değilse durulur. Grup en çok `en_cok`
+(`EN_COK_SIPARIS`) sipariştir ve arabaya sığar. Eşit kazançta (1e-6 sn'ye yuvarlanmış) küçük
+`emir_id`'li çift önce gelir; grubun kimliği en küçük `emir_id`'sidir.
 
 **Budama** sonucu değiştirmez. Her çift önce bir üst sınır alır: yürüme(a ∪ b) yerine onun kapalı
 formdaki alt sınırı (`alt_sinir_dm`). En kısa tur, yalnız sınırı o anki en iyi kazanca yetişen

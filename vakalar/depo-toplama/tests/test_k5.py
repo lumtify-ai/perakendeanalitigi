@@ -158,6 +158,12 @@ def test_iyilestir_girdiyi_dogrular():
 
 
 # --- kol ------------------------------------------------------------------------------
+def test_k5_izgarasi_yerel_arar():
+    """K5'in her ayarında yerel arama açıktır; kapalı olsaydı K4 olurdu."""
+    ayarlar = kollar.KOLLAR["K5"].izgara()
+    assert ayarlar and all(a.yerel_tur >= 1 for a in ayarlar)
+
+
 @pytest.mark.parametrize("ayar", AYARLAR)
 def test_yerel_tur_sifir_k4(g, ayar):
     ayar = dataclasses.replace(ayar, yerel_tur=0)

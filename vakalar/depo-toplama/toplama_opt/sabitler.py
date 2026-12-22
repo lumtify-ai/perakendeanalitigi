@@ -32,6 +32,9 @@ PLAN_SATIR_SN = 35
 # yakındır; sınır arada olsaydı iki dönem ayrı yöntemlerle gruplanırdı.
 # Akşamı ertesi sabaha bırakan ayarda (`aksam_ertele`) sabah havuzu yoğun günlerde bunu aşar ve bölünür.
 HAVUZ_UST = 3000
+# K5'in yerel aramasının en çok tur sayısı. Arama hamlesiz turda kendiliğinden durur; 2023'ten iki haftanın
+# bütün havuzları 9 turda bitti.
+YEREL_TUR = 10
 
 # --- Kolların gördüğü tablolar ----------------------------------------------------
 OKUNAN_TABLOLAR = ("toplama_emri", "toplama_satiri", "depo_lokasyon", "urun_fizik", "vardiya",

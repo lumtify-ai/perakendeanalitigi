@@ -1,17 +1,27 @@
 """Tam çözüm: küçük havuzda bütün uygun gruplar arasından süresi en kısa bölüşüm, ve sezgisellerin ona uzaklığı."""
 
 import dataclasses
+import subprocess
+import sys
+import tempfile
+import time
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
-import pulp
 import pytest
 from oyuncak import BUYUK, PENCERE
 from test_k3 import ARABA, _havuz, _rastgele, _sure
 
 from toplama_opt import girdi, tam, yakinlik, yerel
 from toplama_opt.ayar import Ayar
+from toplama_opt.sabitler import YEREL_TUR
 
-K5 = Ayar(yerel_tur=5)
+K5 = Ayar(yerel_tur=YEREL_TUR)
+# CBC'nin yerine geçen komutlar: tam modelin verdiği seçenekler sonlarına eklenir
+ASILAN = (sys._base_executable, "-c", "import time; time.sleep(600)")
+SONUCU_DEGISEN = ("import subprocess, sys; subprocess.run(sys.argv[2:], stdout=subprocess.DEVNULL, check=True); "
+                  "yol = sys.argv[-1]; s = open(yol).read(); assert s.startswith('Optimal'); "
+                  "open(yol, 'w').write(s.replace('Optimal', sys.argv[1], 1))")
 
 
 @pytest.fixture(scope="module")
@@ -66,18 +76,68 @@ def test_tam_sinirlar(monkeypatch):
     assert tam.tam_grupla(_havuz([[(3, 10)]]), Ayar()).grup.tolist() == [0]
     with pytest.raises(ValueError):
         tam.tam_grupla(_havuz([[(3, 10)]] * 11), Ayar())
-    asil = pulp.LpProblem.solve
-
-    def suresi_dolan(p, cozucu):
-        asil(p, cozucu)
-        p.assignStatus(pulp.LpStatusOptimal, pulp.LpSolutionIntegerFeasible)
-
-    monkeypatch.setattr(pulp.LpProblem, "solve", suresi_dolan)
-    s = tam.tam_grupla(h, Ayar(ayirma_sn=0))
-    assert not s.optimal and s.grup.tolist() == [0, 1, 1]
-    monkeypatch.setattr(pulp.LpProblem, "solve", lambda p, cozucu: p.assignStatus(pulp.LpStatusNotSolved))
-    with pytest.raises(RuntimeError):
+    komut = tam.CBC_KOMUTU
+    for ilk_satir, bulundu in (("Stopped on time", True), ("Stopped on time (no integer solution - continuous used)", False)):
+        monkeypatch.setattr(tam, "CBC_KOMUTU", (sys._base_executable, "-c", SONUCU_DEGISEN, ilk_satir, *komut))
+        if bulundu:
+            s = tam.tam_grupla(h, Ayar(ayirma_sn=0))
+            assert not s.optimal and s.grup.tolist() == [0, 1, 1]
+        else:
+            with pytest.raises(RuntimeError, match="çözüm bulamadı"):
+                tam.tam_grupla(h, Ayar(ayirma_sn=0))
+    monkeypatch.setattr(tam, "CBC_KOMUTU", (sys._base_executable, "-c", "raise SystemExit(3)"))
+    with pytest.raises(RuntimeError, match="çıkış kodu 3"):
         tam.tam_grupla(h, Ayar(ayirma_sn=0))
+
+
+def _kilitleyen_havuz():
+    """CBC'nin çok iş parçacıklı kipinde (`-threads 1`) hiç bitmeyen havuz (rastgele 317 havuzda ilk)."""
+    return _rastgele(np.random.default_rng(316), 10)
+
+
+def test_cbc_kilitlenmez():
+    """O havuz seri kipte hemen çözülür; bir havuz işçisinde de."""
+    h = _kilitleyen_havuz()
+    s = tam.tam_grupla(h, Ayar(), sure_sn=20)
+    assert s.optimal and s.sure_sn == pytest.approx(820.8)
+    with ProcessPoolExecutor(1) as havuz:
+        b = havuz.submit(tam.tam_grupla, h, Ayar(), 4, 20).result(timeout=90)
+    assert b.optimal and b.grup.tolist() == s.grup.tolist()
+
+
+def _asilan_cbc():
+    """Asılan CBC ile bir çözüm: (hata metni, geçen süre, başlatılan süreçlerin çıkış kodları). İşçide de koşar."""
+    surecler, asil = [], subprocess.Popen
+
+    class Popen(asil):
+        def __init__(self, *a, **k):
+            super().__init__(*a, **k)
+            surecler.append(self)
+
+    eski = tam.CBC_KOMUTU, tam.KESME_PAYI_SN
+    subprocess.Popen, tam.CBC_KOMUTU, tam.KESME_PAYI_SN = Popen, ASILAN, 1
+    t = time.monotonic()
+    try:
+        tam.tam_grupla(_havuz([[(3, 10)]] * 3), Ayar(), sure_sn=1)
+    except TimeoutError as h:
+        return str(h), time.monotonic() - t, [p.returncode for p in surecler]
+    finally:
+        subprocess.Popen, (tam.CBC_KOMUTU, tam.KESME_PAYI_SN) = asil, eski
+
+
+def _gecici_dizin(yol):
+    tempfile.tempdir = yol
+
+
+def test_asilan_cbc_kapatilir(tmp_path, monkeypatch):
+    """Süre sınırına uymayan CBC süreci kapatılır, hata olarak bildirilir, geçici dosya kalmaz; işçide de."""
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    with ProcessPoolExecutor(1, initializer=_gecici_dizin, initargs=(str(tmp_path),)) as havuz:
+        sonuclar = [_asilan_cbc(), havuz.submit(_asilan_cbc).result(timeout=90)]
+    for hata, sure, kodlar in sonuclar:
+        assert "CBC" in hata and 2 <= sure < 30
+        assert len(kodlar) == 1 and kodlar[0] not in (None, 0)
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_ornekler(g):

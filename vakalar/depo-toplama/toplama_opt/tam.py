@@ -3,7 +3,7 @@
 En çok `HAVUZ_SINIRI` siparişlik havuzda, en çok `en_cok` siparişli ve arabaya sığan bütün gruplar
 sayılır; tek sipariş hep uygundur. Her grup bir sütundur, bedeli grubun en kısa yürüyüşü ve ayırma
 süresidir (K3'ün amacı, `yakinlik.plan_sn`). Küme bölme modeli her siparişi tam bir gruba koyan en ucuz
-sütunları seçer (PuLP, birlikte gelen CBC; tek iş parçacığı, sabit tohum).
+sütunları seçer (PuLP, birlikte gelen CBC; seri kip, sabit tohum).
 
 `en_cok` 4'tür: 20 siparişlik sınır bu kadar küçük havuzda bağlamaz, gruplama sorusu kolaylaşırdı.
 Karşılaştırmada K3 ve K5 aynı havuzu aynı sınırla böler. Uzaklık küçük havuzların uzaklığıdır, 20 siparişlik
@@ -12,9 +12,12 @@ turların değil.
 
 from __future__ import annotations
 
+import subprocess
+import tempfile
 from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import chain, combinations
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -31,7 +34,12 @@ from .yurume import en_kisa_m
 
 HAVUZ_SINIRI = 10
 ORNEK_SIPARIS = (6, 10)  # örnek havuzun en az ve en çok siparişi
-CBC_TOHUM = 1
+CBC_KOMUTU = (pulp.PULP_CBC_CMD.pulp_cbc_path,)
+# `-threads 0` seri kiptir. 1 ve üstü CBC'nin çok iş parçacıklı kipini açar; o kip bu modellerin bazısında
+# kilitlenir, hiç bitmez ve kendi süre sınırına da uymaz.
+CBC_SECENEKLERI = ("-threads", "0", "-randomSeed", "1", "-randomCbcSeed", "1", "-ratio", "0", "-allow", "0",
+                   "-timeMode", "elapsed")
+KESME_PAYI_SN = 15  # CBC süre sınırını bu kadar aşarsa süreç kapatılır (açılış ve yazma payı)
 
 
 @dataclass(frozen=True, eq=False)
@@ -53,9 +61,31 @@ def _sutunlar(h: Havuz, ayar: Ayar, en_cok: int) -> tuple[list[tuple[int, ...]],
     return grup, metre / PLAN_HIZI_M_SN + ayar.ayirma_sn * boy * np.array([len(k) > 1 for k in grup])
 
 
+def _cbc_coz(p: pulp.LpProblem, sure_sn: float) -> None:
+    """`p`'yi CBC ile çözer, değerleri ve durumu `p`'ye yazar. PuLP'un kendi çağrısı süreci sınırsız bekler;
+    burada süreç `sure_sn` + `KESME_PAYI_SN`'de kapatılır ve `TimeoutError` verilir. Geçici dosyalar silinir."""
+    with tempfile.TemporaryDirectory(prefix="tam_") as dizin:
+        model, cozum = str(Path(dizin) / "model.mps"), str(Path(dizin) / "cozum.txt")
+        adlar = p.writeMPS(model, rename=1)[:3]
+        try:
+            # zaman aşımında `run` yalnız kendi başlattığı süreci kapatır ve bitmesini bekler
+            r = subprocess.run([*CBC_KOMUTU, model, "-sec", str(sure_sn), *CBC_SECENEKLERI, "-solve",
+                                "-printingOptions", "all", "-solution", cozum],
+                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                               timeout=sure_sn + KESME_PAYI_SN, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except subprocess.TimeoutExpired:
+            raise TimeoutError(f"CBC {sure_sn} sn sınırına uymadı, {sure_sn + KESME_PAYI_SN} sn'de kapatıldı") from None
+        if r.returncode or not Path(cozum).exists():
+            raise RuntimeError(f"CBC çözüm yazmadı (çıkış kodu {r.returncode})")
+        durum, degerler, *_, cozum_durumu = pulp.COIN_CMD(path=CBC_KOMUTU[0]).readsol_MPS(cozum, p, *adlar)
+    p.assignVarsVals(degerler)
+    p.assignStatus(durum, cozum_durumu)
+
+
 def tam_grupla(havuz: Havuz, ayar: Ayar, en_cok: int = 4, sure_sn: float = 60) -> TamSonuc:
     """Havuzun en kısa süreli gruplaması. `sure_sn` çözücünün süre sınırıdır: dolarsa eldeki en iyi çözüm
-    `optimal=False` ile döner, hiç çözüm yoksa `RuntimeError`."""
+    `optimal=False` ile döner, hiç çözüm yoksa `RuntimeError`. Sınıra uymayan çözücü kapatılır
+    (`TimeoutError`)."""
     if not 1 <= len(havuz) <= HAVUZ_SINIRI:
         raise ValueError(f"tam çözüm 1..{HAVUZ_SINIRI} sipariş içindir: {len(havuz)}")
     gruplar, bedel = _sutunlar(havuz, ayar, en_cok)
@@ -64,10 +94,9 @@ def tam_grupla(havuz: Havuz, ayar: Ayar, en_cok: int = 4, sure_sn: float = 60) -
     p += pulp.lpSum(c * v for c, v in zip(bedel.tolist(), sec))
     for i in range(len(havuz)):
         p += pulp.lpSum(v for k, v in zip(gruplar, sec) if i in k) == 1, f"s{i}"
-    p.solve(pulp.PULP_CBC_CMD(msg=False, threads=1, timeLimit=sure_sn, gapRel=0, gapAbs=0,
-                              options=[f"randomSeed {CBC_TOHUM}", f"randomCbcSeed {CBC_TOHUM}"]))
+    _cbc_coz(p, sure_sn)
     if p.sol_status not in (pulp.LpSolutionOptimal, pulp.LpSolutionIntegerFeasible):
-        raise RuntimeError(f"tam model çözülemedi: {pulp.LpStatus[p.status]}")
+        raise RuntimeError(f"CBC çözüm bulamadı: {pulp.LpSolution[p.sol_status]}")
     ilk = np.full(len(havuz), -1)
     for k, v in zip(gruplar, sec):
         if v.value() > 0.5:
