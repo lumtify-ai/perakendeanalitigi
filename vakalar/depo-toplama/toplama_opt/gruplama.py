@@ -1,13 +1,13 @@
 """Online siparişleri gruplayan planlar: grupları plana çeviren ortak adım ve K2.
 
 `planla_gruplar` K2–K5'in ortak son adımıdır: kol yalnız hangi siparişlerin birlikte toplanacağına ve
-grubun ne zaman serbest kalacağına karar verir; mağaza emirleri ve gruplanmayan siparişler Lumoda'nın
-turlarıyla eklenir, bütün turların içi en kısa yürüyüşle dizilir (K1).
+grubun ne zaman serbest kalacağına karar verir ve her online siparişi listeler; mağaza emirleri
+Lumoda'nın turlarıyla eklenir, bütün turların içi en kısa yürüyüşle dizilir (K1).
 
 K2 geliş sırasıyla gruplar. Online siparişler gerçek düşme anlarıyla (eşitlikte `emir_id`) açık gruba
 girer. Grup `n`'inci siparişi düşünce, o anda kapanır. Arabada yer kalmadıysa sıradaki siparişin
-düşme anında kapanır; o sipariş yeni grubu açar. Tek başına arabaya sığmayan sipariş gruplanmaz ve
-açık grubu kapatmaz. Açık grup gece kapanmaz, ertesi günün siparişleriyle dolmaya devam eder; bu
+düşme anında kapanır; o sipariş yeni grubu açar. Tek başına arabaya sığmayan sipariş, düştüğü anda
+serbest tek siparişli gruptur ve açık grubu kapatmaz. Açık grup gece kapanmaz, ertesi günün siparişleriyle dolmaya devam eder; bu
 yüzden K2 pencereyi tek seferde planlar. Pencerenin sonunda açık kalan grup, son günün son vardiya
 bitişinden 1 dk önce kapanır. K2 ayırma süresini ve kargo kesimini bilmez.
 """
@@ -60,20 +60,27 @@ def planla_gruplar(g: KolGirdisi, gruplar: pd.DataFrame) -> pd.DataFrame:
     """Gruplardan bütün pencerenin planı (`serbest_dk` sütunuyla).
 
     `gruplar`: `emir_id, grup, is_gunu, serbest_dk` ve isteğe bağlı `oncelik`; bir satır bir emirdir,
-    `grup` dışındakiler grup içinde tektir, `serbest_dk` `is_gunu`'nün 00:00'ına göredir. Emirlerin
-    herhangi bir alt kümesi verilebilir. Çok emirli grup yalnız online siparişlerden kurulur, arabaya
-    sığar ve tek turdur; zincirinin adı ilk düşen siparişidir. Verilmeyen her emir (mağaza emirleri
-    dahil) ve tek emirli grup Lumoda'nın kuralıyla kendi turlarındadır; verilmeyen emir düştüğü anda
-    serbesttir. Kuyruk gün içinde (serbest an, mağaza önce, ilk emir) sırasındadır.
+    `grup` dışındakiler grup içinde tektir, `serbest_dk` `is_gunu`'nün 00:00'ına göredir. Her online
+    sipariş listede olmalıdır, gruplanmayan tek emirli grup olarak; kolun unuttuğu sipariş sessizce tek
+    başına toplanmaz, hata verir. Çok emirli grup yalnız online siparişlerden kurulur, arabaya sığar ve
+    tek turdur; zincirinin adı ilk düşen siparişidir. Tek emirli grup Lumoda'nın kuralıyla kendi
+    turlarındadır (arabaya sığmayan emir araba araba bölünür, zinciri tektir). Listede olmayan mağaza
+    emri de öyledir ve düştüğü anda serbesttir. Kuyruk gün içinde (serbest an, mağaza önce, ilk emir)
+    sırasındadır.
 
-    `oncelik` varsa her emir için gerekir (motor boş öncelik kabul etmez): gruplanmayan emirler ve
-    mağaza emirleri tek emirli grup olarak listelenir. Sözleşmeye uymayan grup `ValueError` verir."""
+    `oncelik` varsa mağaza emirleri de tek emirli grup olarak listelenir (motor boş öncelik kabul
+    etmez). Sözleşmeye uymayan liste `ValueError` verir."""
     e = g.emir
     no = pd.Index(e.emir_id).get_indexer(gruplar.emir_id)
     kod, _ = pd.factorize(gruplar.grup)
     _, ilk = np.unique(kod, return_index=True)
     if len(no):
         _dogrula(g, no, kod, ilk, gruplar)
+    listede = np.zeros(len(e), bool)
+    listede[no] = True
+    unutulan = e.emir_id[e.online.to_numpy() & ~listede]
+    if len(unutulan):
+        raise ValueError(f"gruplarda olmayan online sipariş ({len(unutulan)}): {unutulan.tolist()[:5]}")
     # emir başına: birimi (grubunun en küçük emir numarası), iş günü, serbest anı
     birim, gun = np.arange(len(e), dtype=np.int32), e.is_gunu.to_numpy(copy=True)
     serbest = e.etkin_dk.to_numpy(copy=True)
@@ -84,8 +91,8 @@ def planla_gruplar(g: KolGirdisi, gruplar: pd.DataFrame) -> pd.DataFrame:
     serbest[no] = gruplar.serbest_dk.to_numpy()
     ekler = {"serbest_dk": serbest}
     if "oncelik" in gruplar:
-        if len(no) < len(e):
-            raise ValueError(f"oncelik her emir için gerekir: {len(e) - len(no)} emir listede yok")
+        if not listede.all():
+            raise ValueError(f"oncelik her emir için gerekir: {(~listede).sum()} mağaza emri listede yok")
         oncelik = np.empty(len(e))
         oncelik[no] = gruplar.oncelik.to_numpy()
         ekler["oncelik"] = oncelik
@@ -104,7 +111,8 @@ def k2_gruplama(g: KolGirdisi, ayar: Ayar) -> pd.DataFrame:
         raise ValueError(f"n 1..{EN_COK_SIPARIS} olmalı: {ayar.n}")
     hacim = emir_hacmi(g)
     # emir_no geliş sırasıdır: iş günü ve o güne göre dakika, düşme anıyla birlikte artar
-    no = np.flatnonzero(g.emir.online.to_numpy() & (hacim <= ARABA_UST))
+    online, sigar = g.emir.online.to_numpy(), hacim <= ARABA_UST
+    no, buyuk = np.flatnonzero(online & sigar), np.flatnonzero(online & ~sigar)
     grup = np.empty(len(no), np.int64)
     kapatan = []  # grup -> kapanışını getiren emir
     sayi, dolu = 0, 0.0
@@ -117,11 +125,15 @@ def k2_gruplama(g: KolGirdisi, ayar: Ayar) -> pd.DataFrame:
         if sayi == ayar.n:
             kapatan.append(emir)
             sayi, dolu = 0, 0.0
-    gun = g.emir.is_gunu.to_numpy()[kapatan]
-    dk = g.emir.etkin_dk.to_numpy()[kapatan]
+    is_gunu, etkin = g.emir.is_gunu.to_numpy(), g.emir.etkin_dk.to_numpy()
+    gun, dk = is_gunu[kapatan], etkin[kapatan]
     if sayi:
         son = g.gunler[-1]
         gun = np.append(gun, son.to_datetime64())
         dk = np.append(dk, np.int32(son_vardiya_bitisi(g.vardiya)[son.dayofweek] - 1))
-    return planla_gruplar(g, pd.DataFrame({"emir_id": g.emir.emir_id.to_numpy()[no], "grup": grup,
-                                           "is_gunu": gun[grup], "serbest_dk": dk[grup]}))
+    # sığmayanlar tek emirli gruplar olarak, düştükleri anda
+    return planla_gruplar(g, pd.DataFrame({
+        "emir_id": g.emir.emir_id.to_numpy()[np.append(no, buyuk)],
+        "grup": np.append(grup, len(gun) + np.arange(len(buyuk))),
+        "is_gunu": np.append(gun[grup], is_gunu[buyuk]),
+        "serbest_dk": np.append(dk[grup], etkin[buyuk])}))

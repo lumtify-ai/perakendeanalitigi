@@ -172,20 +172,20 @@ def test_gelecegi_gormez(ad, katman, n, request):
     assert (a.groupby("tur_no").emir_id.nunique() > 1).sum() > 5
 
 
-def test_gelecek_testi_hileyi_yakalar(oyuncak, g):
-    """Negatif kontrol: sıradaki siparişi önceden bilip grubu bir sipariş erken serbest bırakan kol ve
-    günün toplam sipariş sayısını okuyan kol sınavdan geçmez."""
-    def erken(k, ayar):
-        p = gruplama.k2_gruplama(k, ayar)
-        return p.assign(serbest_dk=np.int32(-1440))
-
+def test_gelecek_testi_hileyi_yakalar(oyuncak, g, hacimli, gh):
+    """Negatif kontrol: iki hileli kol sınavdan geçmez. `sayan`, n'i penceredeki emir sayısından seçer.
+    `erken`, arabanın kapattığı grubu son üyesi düşer düşmez serbest bırakır: grubun kapandığı ancak
+    sığmayan sıradaki sipariş düşünce bilinir. Grubu çoğu kez arabanın kapattığı katmanda koşar."""
     def sayan(k, ayar):
         return gruplama.k2_gruplama(k, dataclasses.replace(ayar, n=2 + len(k.emir) % 7))
 
-    with pytest.raises(AssertionError):
+    def erken(k, ayar):
+        return gruplama.k2_gruplama(k, ayar).assign(serbest_dk=np.int32(-1440))
+
+    with pytest.raises(AssertionError, match="sayan, t = "):
         gelecek_testi(kollar.FonksiyonKol("sayan", sayan), g, Ayar(), T_LISTESI, oyuncak)
-    # serbest_dk'yi öne almak işe yaramaz: motor gibi sınav da en geç düşmeyi bekler
-    gelecek_testi(kollar.FonksiyonKol("erken", erken), g, Ayar(n=3), T_LISTESI[:3], oyuncak)
+    with pytest.raises(AssertionError, match="erken, t = "):
+        gelecek_testi(kollar.FonksiyonKol("erken", erken), gh, Ayar(n=8), T_LISTESI, hacimli)
 
 
 @pytest.mark.parametrize("ad, ayar", [("K1", Ayar()), ("K2", Ayar(n=6))])
@@ -216,20 +216,38 @@ def _grup(g, *uyeler, gun=PAZARTESI, dk=800, **ek):
                         columns=["emir_id", "grup", "is_gunu", "serbest_dk"]).assign(**ek)
 
 
-def test_planla_gruplar_kalanlari_ekler(g):
-    """Gruplarda olmayan her emir K1'deki gibi kendi turlarındadır."""
+def _teklerle(g, gruplar):
+    """`gruplar`'a, içinde olmayan her online siparişi düştüğü anda serbest tek emirli grup olarak ekler."""
+    e = g.emir[g.emir.online & ~g.emir.emir_id.isin(gruplar.emir_id)]
+    tek = pd.DataFrame({"emir_id": e.emir_id, "grup": 1000 + np.arange(len(e)), "is_gunu": e.is_gunu,
+                        "serbest_dk": e.etkin_dk})
+    return pd.concat([gruplar, tek], ignore_index=True)
+
+
+def test_planla_gruplar_magazayi_ekler(g):
+    """Listede olmayan mağaza emirleri ve tek emirli gruplar K1'deki gibi kendi turlarındadır."""
     gr = _grup(g, [4, 0, 2], [7])
-    p = _metin(gruplama.planla_gruplar(g, gr))
+    p = _metin(gruplama.planla_gruplar(g, _teklerle(g, gr)))
     k1 = _metin(kollar.KOLLAR["K1"].planla(g, Ayar()))
-    assert "oncelik" not in p and len(p) == len(k1)
+    assert "oncelik" not in p and len(p) == len(k1) and p.emir_id.str.startswith("M-").any()
     d = p[p.emir_id.isin(gr.emir_id[:3])]
     assert d.tur_no.nunique() == 1 and set(d.emir_id) == set(gr.emir_id[:3])
     assert set(d.zincir) == {gr.emir_id[1]} and set(d.serbest_dk) == {800}  # zincir: ilk düşen emir
     kalan = [q[~q.emir_id.isin(gr.emir_id)].drop(columns=["tur_no", "serbest_dk"], errors="ignore").reset_index(drop=True)
              for q in (p, k1)]
     pd.testing.assert_frame_equal(*kalan)
-    bos = gruplama.planla_gruplar(g, gr.iloc[:0])
-    pd.testing.assert_frame_equal(_metin(bos)[k1.columns], k1)
+    tekler = gruplama.planla_gruplar(g, _teklerle(g, gr.iloc[:0]))
+    pd.testing.assert_frame_equal(_metin(tekler)[k1.columns], k1)
+
+
+def test_planla_gruplar_unutulan_online(g):
+    """Listede olmayan online sipariş sessizce tek başına toplanmaz: adıyla hata verir."""
+    gr = _teklerle(g, _grup(g, [4, 0, 2], [7]))
+    for i in (0, len(gr) - 1):  # gruptan ve teklerden biri
+        with pytest.raises(ValueError, match=f"olmayan online sipariş.*{gr.emir_id[i]}"):
+            gruplama.planla_gruplar(g, gr.drop(index=i))
+    with pytest.raises(ValueError, match="olmayan online sipariş"):
+        gruplama.planla_gruplar(g, gr.iloc[:0])
 
 
 def test_planla_gruplar_oncelik(g):
@@ -241,7 +259,7 @@ def test_planla_gruplar_oncelik(g):
     pd.testing.assert_series_equal(p.oncelik, p.emir_id.map(gr.set_index("emir_id").oncelik), check_names=False)
     pd.testing.assert_frame_equal(p.drop(columns=["oncelik", "serbest_dk"]), _metin(kollar.KOLLAR["K1"].planla(g, Ayar())))
     with pytest.raises(ValueError, match="oncelik"):
-        gruplama.planla_gruplar(g, gr.iloc[1:])
+        gruplama.planla_gruplar(g, gr[gr.emir_id != e.emir_id[~e.online].iloc[0]])
 
 
 def test_planla_gruplar_hatalari(g, gh):
