@@ -58,11 +58,15 @@ def dalga_kapanislari(vardiya_bas: int, vardiya_bit: int, dalga_dk: int) -> np.n
     return np.append(np.arange(vardiya_bas, vardiya_bit - 1, dalga_dk), vardiya_bit - 1)
 
 
-def takvim(vardiya: pd.DataFrame, dalga_dk: int) -> dict[int, np.ndarray]:
-    """Hafta günü (Pzt=0) -> kapanışlar; kişisi olan ilk vardiyanın başından son vardiyanın bitişine.
-    Vardiyasız gün yoktur."""
+def gun_uclari(vardiya: pd.DataFrame) -> dict[int, tuple[int, int]]:
+    """Hafta günü (Pzt=0) -> kişisi olan ilk vardiyanın başı, son vardiyanın bitişi. Vardiyasız gün yoktur."""
     v = vardiya[vardiya.kisi > 0].groupby("haftanin_gunu").agg(bas=("bas_dk", "min"), bit=("bit_dk", "max"))
-    return {int(gun): dalga_kapanislari(int(bas), int(bit), dalga_dk) for gun, bas, bit in v.itertuples()}
+    return {int(gun): (int(bas), int(bit)) for gun, bas, bit in v.itertuples()}
+
+
+def takvim(vardiya: pd.DataFrame, dalga_dk: int) -> dict[int, np.ndarray]:
+    """Hafta günü -> kapanışlar. Vardiyasız gün yoktur."""
+    return {gun: dalga_kapanislari(bas, bit, dalga_dk) for gun, (bas, bit) in gun_uclari(vardiya).items()}
 
 
 def dalga_ani(g: KolGirdisi, kapanislar: dict[int, np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
@@ -122,12 +126,14 @@ def havuzlara_ayir(g: KolGirdisi, havuz_no: np.ndarray) -> list[Havuz]:
             for a, b, p, q in zip(kes, kes[1:], satir_kes, satir_kes[1:])]
 
 
-def dalga_havuzlari(g: KolGirdisi, serbest: np.ndarray, tek: np.ndarray) -> list[Havuz]:
-    """Aynı iş gününde aynı anda serbest kalan, `tek` olmayan online siparişlerin havuzları."""
+def dalga_havuzlari(g: KolGirdisi, serbest: np.ndarray, tek: np.ndarray, gun: np.ndarray | None = None) -> list[Havuz]:
+    """Aynı iş gününde aynı anda serbest kalan, `tek` olmayan online siparişlerin havuzları. `gun` emir
+    başına planlanan iş günüdür; verilmezse doğal gün."""
+    gun = g.emir.is_gunu.to_numpy() if gun is None else gun
     no = np.full(len(g.emir), -1)
     i = np.flatnonzero(g.emir.online.to_numpy() & ~tek)
     if len(i):
-        no[i] = pd.DataFrame({"gun": g.emir.is_gunu.to_numpy()[i], "an": serbest[i]}).groupby(["gun", "an"]).ngroup()
+        no[i] = pd.DataFrame({"gun": gun[i], "an": serbest[i]}).groupby(["gun", "an"]).ngroup()
     return havuzlara_ayir(g, no)
 
 
@@ -332,10 +338,12 @@ def grupla(havuz: Havuz, ayar: Ayar) -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 
-def dalga_gruplari(g: KolGirdisi, serbest: np.ndarray, tek: np.ndarray, ayar: Ayar) -> pd.DataFrame:
+def dalga_gruplari(g: KolGirdisi, serbest: np.ndarray, tek: np.ndarray, ayar: Ayar,
+                   gun: np.ndarray | None = None) -> pd.DataFrame:
     """`planla_gruplar`'ın istediği liste: dalga havuzlarının grupları ve `tek` siparişler. Her online
-    sipariş bir kez vardır."""
-    havuzlar = dalga_havuzlari(g, serbest, tek)
+    sipariş bir kez vardır. `gun` emir başına planlanan iş günüdür; verilmezse doğal gün."""
+    gun = g.emir.is_gunu.to_numpy() if gun is None else gun
+    havuzlar = dalga_havuzlari(g, serbest, tek, gun)
     no, grup, sayi = [np.flatnonzero(tek)], [np.arange(tek.sum())], int(tek.sum())
     for h, k in zip(havuzlar, grupla_hepsi(havuzlar, ayar)):
         no.append(h.emir_no)
@@ -343,7 +351,7 @@ def dalga_gruplari(g: KolGirdisi, serbest: np.ndarray, tek: np.ndarray, ayar: Ay
         sayi += int(k.max()) + 1
     no = np.concatenate(no)
     return pd.DataFrame({"emir_id": g.emir.emir_id.to_numpy()[no], "grup": np.concatenate(grup),
-                         "is_gunu": g.emir.is_gunu.to_numpy()[no], "serbest_dk": serbest[no].astype(np.int32)})
+                         "is_gunu": gun[no], "serbest_dk": serbest[no].astype(np.int32)})
 
 
 def k3_yakinlik(g: KolGirdisi, ayar: Ayar) -> pd.DataFrame:

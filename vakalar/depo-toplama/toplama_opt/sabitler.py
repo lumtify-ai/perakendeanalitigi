@@ -22,6 +22,11 @@ GEC_PAYI = 0.80
 # Gruplayan kolun yürüyüşü süreye çevirdiği hız (m/sn). Planlayanın yuvarlak varsayımıdır, ölçülen
 # hız değildir: yalnız yürüyüşün ayırma süresine karşı ağırlığını belirler.
 PLAN_HIZI_M_SN = 1.0
+# Turda satır başına yürüme dışı süre (sn): gözü bulma, alma ve sıkışıklığın payı. Kuyruk önceliğinin
+# tahminidir. Gizli gerçek değil, deponun kendi kaydından bildiği sayıdır: 2023'te gerçekleşen turların
+# (toplam süresi − toplam yürümesi / PLAN_HIZI_M_SN) / satır sayısı = 37,3; 5'e yuvarlanır. Kol kodu o
+# kaydı okumaz, hesabı `tests/test_k4.py` (`-m veri`) yapar.
+PLAN_SATIR_SN = 35
 # Bundan çok siparişi olan havuz koridor sırasıyla bölünür (süre ve bellek sınırı). Hiçbir günün gece
 # havuzunu bölmeyecek kadar büyüktür: kalibrasyonunkiler 2.000'in altında, manşette birkaç günün 2.300'e
 # yakındır; sınır arada olsaydı iki dönem ayrı yöntemlerle gruplanırdı.

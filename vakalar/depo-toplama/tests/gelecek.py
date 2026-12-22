@@ -62,5 +62,5 @@ def gelecek_testi(kol, g, ayar, t_listesi, veri) -> pd.DataFrame:
         yeni = kol.planla(girdi.kol_girdisi(kesik, g.gunler[0], g.gunler[-1]), ayar)
         a, b = _serbest_kalanlar(tam, dusme, t), _serbest_kalanlar(yeni, dusme, t)
         assert len(a), f"{t}'ye kadar serbest kalan tur yok"
-        pd.testing.assert_frame_equal(a, b, obj=f"{kol.ad}, t = {t}")
+        pd.testing.assert_frame_equal(a, b, check_exact=True, obj=f"{kol.ad}, t = {t}")
     return a
