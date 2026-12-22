@@ -34,7 +34,7 @@ from .girdi import GUN, KolGirdisi
 from .gruplama import emir_hacmi, planla_gruplar
 from .plan import ARABA_UST, lumoda_turlari
 from .sabitler import PLAN_HIZI_M_SN, PLAN_SATIR_SN
-from .yakinlik import dalga_gruplari, dalga_kapanislari, gun_uclari
+from .yakinlik import Gruplayan, dalga_gruplari, dalga_kapanislari, gun_uclari
 from .yurume import en_kisa_m
 
 GUN_DK = 1440
@@ -117,7 +117,8 @@ def oncelikli(g: KolGirdisi, gruplar: pd.DataFrame, d: Dalgalar, ayar: Ayar) -> 
     return liste.assign(oncelik=(kesim - zincir_sn(g, grup, ayar) / 60)[liste.grup])
 
 
-def k4_kesim(g: KolGirdisi, ayar: Ayar) -> pd.DataFrame:
-    """K4: `ayar`'ın `dalga_dk`, `son_dk`, `aksam_dalga_dk`, `aksam_ertele` ve `ayirma_sn`'siyle."""
+def k4_kesim(g: KolGirdisi, ayar: Ayar, gruplayan: Gruplayan | None = None) -> pd.DataFrame:
+    """K4: `ayar`'ın `dalga_dk`, `son_dk`, `aksam_dalga_dk`, `aksam_ertele` ve `ayirma_sn`'siyle. Dalgaları
+    `gruplayan` böler; verilmezse K3'ün `grupla_hepsi`'si."""
     d = kesim_dalgalari(g, ayar)
-    return planla_gruplar(g, oncelikli(g, dalga_gruplari(g, d.serbest, d.tek, ayar, d.gun), d, ayar))
+    return planla_gruplar(g, oncelikli(g, dalga_gruplari(g, d.serbest, d.tek, ayar, d.gun, gruplayan), d, ayar))

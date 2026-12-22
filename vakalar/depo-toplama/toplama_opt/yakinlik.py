@@ -14,11 +14,11 @@ başlar. Her adımda birleşince süreyi en çok kısaltan iki grup birleşir:
 Yürüme en kısa turdur (`yurume`), `PLAN_HIZI_M_SN` ile süreye çevrilir. Ayırma yalnız çok siparişli
 grupta satır başına `ayirma_sn`'dir: tek siparişli grup birleşince kendi satırları da ayrılır. Arama ve
 alma süresi gruplamayla değişmez, hesaba girmez. Kazanç pozitif değilse durulur. Grup en çok
-`EN_COK_SIPARIS` sipariştir ve arabaya sığar. Eşit kazançta (1e-6 sn'ye yuvarlanmış) küçük `emir_id`'li
+`en_cok` (`EN_COK_SIPARIS`) sipariştir ve arabaya sığar. Eşit kazançta (1e-6 sn'ye yuvarlanmış) küçük `emir_id`'li
 çift önce gelir; grubun kimliği en küçük `emir_id`'sidir.
 
 **Budama** sonucu değiştirmez. Her çift önce bir üst sınır alır: yürüme(a ∪ b) yerine onun kapalı
-formdaki alt sınırı (`_Havuzda._alt_sinir`). En kısa tur, yalnız sınırı o anki en iyi kazanca yetişen
+formdaki alt sınırı (`alt_sinir_dm`). En kısa tur, yalnız sınırı o anki en iyi kazanca yetişen
 çiftler için hesaplanır; en büyük değer tam hesaplanmış bir çiftinki olunca o çift birleşir.
 
 Havuzlar birbirinden bağımsızdır, birlikte ilerler: her turda bütün havuzların istediği yürüyüşler tek
@@ -28,7 +28,7 @@ koridoru, sonra `emir_id`) eşit parçalara bölünür; parçalar arasında birl
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -107,6 +107,9 @@ class Havuz:
         return Havuz(self.emir_no[yer], self.hacim[yer], yeni[self.satir_emir[s]], self.x[s], self.y[s])
 
 
+Gruplayan = Callable[[Sequence[Havuz], Ayar], list[np.ndarray]]  # havuz başına sipariş -> grup no
+
+
 def havuzlara_ayir(g: KolGirdisi, havuz_no: np.ndarray) -> list[Havuz]:
     """Emir başına havuz numarasından (0'dan boşluksuz; −1 havuza girmez) havuzlar."""
     ic = np.flatnonzero(havuz_no >= 0)
@@ -151,22 +154,57 @@ def plan_sn(havuz: Havuz, grup: np.ndarray, ayar: Ayar) -> float:
 # ---------------------------------------------------------------------------
 
 
+def dolu_raflar(h: Havuz) -> np.ndarray:
+    """Sipariş × koridor × raf: siparişin orada gözü var mı."""
+    dolu = np.zeros((len(h), len(KORIDOR_DM), len(RAF_DM)), bool)
+    dolu[h.satir_emir, np.searchsorted(KORIDOR_DM, np.rint(h.x * 10)), np.searchsorted(RAF_DM, np.rint(h.y * 10))] = True
+    return dolu
+
+
+def koridor_ozeti(dolu: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Grup × koridor `on`, `atla` ve grup başına `sol`, `sag` (dm). `on` önden girip dönmenin, `atla` en
+    büyük gözsüz aralığı atlayarak önden ve arkadan girip dönmenin uzunluğudur; gözü olmayan koridorda 0.
+    Aralıklara koridorun iki ucu da girer (yalnız önden ya da yalnız arkadan girmek). `sol` ve `sag`
+    P-SEVK ile gözlü koridorların uçlarıdır. Satır eklenince `on` ve `atla` kısalmaz: iki grubun birleşimi
+    en az ikisinin büyüğü kadardır."""
+    var = dolu.any(axis=2)
+    # koridor boyunca: buraya kadarki son göz (yoksa ön uç) ile sıradaki göz (ya da arka uç) arası
+    son = np.maximum.accumulate(np.where(dolu, RAF_DM, 0), axis=2)
+    aralik = np.maximum(BOY_DM - son[:, :, -1], RAF_DM[0] * dolu[:, :, 0])
+    aralik = np.maximum(aralik, np.where(dolu[:, :, 1:], RAF_DM[1:] - son[:, :, :-1], 0).max(axis=2))
+    x = np.where(var, KORIDOR_DM, SEVK_DM)
+    return ((2 * son[:, :, -1]).astype(np.int16), np.where(var, 2 * (BOY_DM - aralik), 0).astype(np.int16),
+            np.minimum(x.min(axis=1), SEVK_DM), np.maximum(x.max(axis=1), SEVK_DM))
+
+
+def alt_sinir_dm(on: np.ndarray, atla: np.ndarray, sol: np.ndarray, sag: np.ndarray) -> np.ndarray:
+    """Koridor özeti en az bu olan, en az bir gözlü turlar en az bu kadardır (dm).
+
+    Ara koridorlarda en uçtaki koridora kadar gidiş dönüş gerekir. Koridorlarda ya hep önden girilip
+    dönülür, ya da arka ara koridora çıkılır. Çıkılıyorsa her koridor en ucuz seçeneğinden kısa
+    olamaz ve en az iki boydan boya geçiş vardır (biri gidiş biri dönüş)."""
+    ucuz = np.minimum(atla, BOY_DM)
+    iki = np.partition(ucuz, -2, axis=1)[:, -2:].sum(axis=1)
+    return 2 * (KOL_DM + sag - sol) + np.minimum(on.sum(axis=1), ucuz.sum(axis=1) + 2 * BOY_DM - iki)
+
+
 class _Havuzda:
     """Bir havuzun birleşme durumu. Grup, en küçük siparişinin yeriyle anılır.
 
     `kazanc[i, j]` (i < j) çiftin kazancı ya da üst sınırıdır; `birlik[i, j]` tam hesaplandıysa birleşik
     turun uzunluğu (dm), değilse −1. `en`, `en_j` satırın en büyüğü ve yeridir."""
 
-    def __init__(self, h: Havuz, dm: np.ndarray, ayirma_sn: float, satir_ofset: int):
+    def __init__(self, h: Havuz, dm: np.ndarray, ayirma_sn: float, satir_ofset: int,
+                 en_cok: int = EN_COK_SIPARIS):
         n = len(h)
-        self.ayirma, self.dm = ayirma_sn, dm
+        self.dm, self.en_cok = dm, en_cok
         self.grup, self.canli = np.arange(n), np.ones(n, bool)
         self.sayi, self.hacim = np.ones(n, np.int64), h.hacim.copy()
         say = np.bincount(h.satir_emir, minlength=n)
         self.ayrilacak = ayirma_sn * say  # birleşince ayırmaya girecek satırlar (sn); çok siparişlide 0
         kes = np.append(0, np.cumsum(say)) + satir_ofset
         self.satir = [np.arange(a, b) for a, b in zip(kes, kes[1:])]
-        self._ozet(h, n)
+        self.on, self.atla, self.sol, self.sag = koridor_ozeti(dolu_raflar(h))
         self.kazanc = np.full((n, n), YOK)
         self.birlik = np.full((n, n), -1, np.int32)
         for i in range(n - 1):
@@ -174,36 +212,10 @@ class _Havuzda:
         self.en_j = self.kazanc.argmax(axis=1)
         self.en = self.kazanc[np.arange(n), self.en_j]
 
-    def _ozet(self, h: Havuz, n: int) -> None:
-        """Grup × koridor: `on` önden girip dönmenin, `atla` en büyük gözsüz aralığı atlayarak önden ve
-        arkadan girip dönmenin uzunluğu (dm); gözü olmayan koridorda 0. Aralıklara koridorun iki ucu da
-        girer (yalnız önden ya da yalnız arkadan girmek). Satır eklenince ikisi de kısalmaz."""
-        k = np.searchsorted(KORIDOR_DM, np.rint(h.x * 10))
-        r = np.searchsorted(RAF_DM, np.rint(h.y * 10))
-        dolu = np.zeros((n, len(KORIDOR_DM), len(RAF_DM)), bool)
-        dolu[h.satir_emir, k, r] = True
-        var = dolu.any(axis=2)
-        # koridor boyunca: buraya kadarki son göz (yoksa ön uç) ile sıradaki göz (ya da arka uç) arası
-        son = np.maximum.accumulate(np.where(dolu, RAF_DM, 0), axis=2)
-        aralik = np.maximum(BOY_DM - son[:, :, -1], RAF_DM[0] * dolu[:, :, 0])
-        aralik = np.maximum(aralik, np.where(dolu[:, :, 1:], RAF_DM[1:] - son[:, :, :-1], 0).max(axis=2))
-        self.on = (2 * son[:, :, -1]).astype(np.int16)
-        self.atla = np.where(var, 2 * (BOY_DM - aralik), 0).astype(np.int16)
-        x = np.where(var, KORIDOR_DM, SEVK_DM)
-        self.sol, self.sag = np.minimum(x.min(axis=1), SEVK_DM), np.maximum(x.max(axis=1), SEVK_DM)
-
     def _alt_sinir(self, i: int, j) -> np.ndarray:
-        """i ile her j'nin birleşik turu en az bu kadardır (dm).
-
-        Ara koridorlarda en uçtaki koridora kadar gidiş dönüş gerekir. Koridorlarda ya hep önden girilip
-        dönülür, ya da arka ara koridora çıkılır. Çıkılıyorsa her koridor en ucuz seçeneğinden kısa
-        olamaz ve en az iki boydan boya geçiş vardır (biri gidiş biri dönüş)."""
-        on = np.maximum(self.on[i], self.on[j])
-        ucuz = np.minimum(np.maximum(self.atla[i], self.atla[j]), BOY_DM)
-        iki = np.partition(ucuz, -2, axis=1)[:, -2:].sum(axis=1)
-        dikey = np.minimum(on.sum(axis=1), ucuz.sum(axis=1) + 2 * BOY_DM - iki)
-        yatay = np.maximum(self.sag[i], self.sag[j]) - np.minimum(self.sol[i], self.sol[j])
-        return 2 * (KOL_DM + yatay) + dikey
+        """i ile her j'nin birleşik turu en az bu kadardır (dm)."""
+        return alt_sinir_dm(np.maximum(self.on[i], self.on[j]), np.maximum(self.atla[i], self.atla[j]),
+                            np.minimum(self.sol[i], self.sol[j]), np.maximum(self.sag[i], self.sag[j]))
 
     def _sn(self, i, j, birlik) -> np.ndarray:
         """Birleşik turu `birlik` dm olan çiftlerin kazancı (sn); pozitif değilse `YOK`."""
@@ -213,7 +225,7 @@ class _Havuzda:
 
     def _ust_sinir(self, i: int, bas: int = 0) -> np.ndarray:
         """i'nin yeri `bas`'tan başlayan gruplarla kazancının üst sınırı; birleşemeyenlerle `YOK`."""
-        j = bas + np.flatnonzero(self.canli[bas:] & (self.sayi[i] + self.sayi[bas:] <= EN_COK_SIPARIS)
+        j = bas + np.flatnonzero(self.canli[bas:] & (self.sayi[i] + self.sayi[bas:] <= self.en_cok)
                                  & (self.hacim[i] + self.hacim[bas:] <= ARABA_UST))
         ust = np.full(len(self.canli) - bas, YOK)
         if len(j):
@@ -276,17 +288,18 @@ class _Havuzda:
         self._satir_en(np.unique(i))
 
 
-def _dm(havuz_satir: np.ndarray, x: np.ndarray, y: np.ndarray, n: int) -> np.ndarray:
+def tur_dm(havuz_satir: np.ndarray, x: np.ndarray, y: np.ndarray, n: int) -> np.ndarray:
+    """`en_kisa_m`, desimetre tamsayısıyla: depo ölçüleri tam desimetredir, farklar yuvarlanmaz."""
     return np.rint(en_kisa_m(havuz_satir, x, y, n) * 10).astype(np.int64)
 
 
-def _birlikte_grupla(havuzlar: list[Havuz], ayirma_sn: float) -> list[np.ndarray]:
+def _birlikte_grupla(havuzlar: list[Havuz], ayirma_sn: float, en_cok: int) -> list[np.ndarray]:
     """Havuz başına siparişin grubu, grubun en küçük siparişinin yeriyle."""
     x, y = (np.concatenate([getattr(h, a) for h in havuzlar]) for a in ("x", "y"))
     kes = np.append(0, np.cumsum([len(h) for h in havuzlar]))
-    dm = _dm(np.concatenate([h.satir_emir + a for h, a in zip(havuzlar, kes)]), x, y, int(kes[-1]))
+    dm = tur_dm(np.concatenate([h.satir_emir + a for h, a in zip(havuzlar, kes)]), x, y, int(kes[-1]))
     ofset = np.append(0, np.cumsum([len(h.x) for h in havuzlar]))
-    durum = [_Havuzda(h, dm[a:b].copy(), ayirma_sn, int(o)) for h, a, b, o in zip(havuzlar, kes, kes[1:], ofset)]
+    durum = [_Havuzda(h, dm[a:b].copy(), ayirma_sn, int(o), en_cok) for h, a, b, o in zip(havuzlar, kes, kes[1:], ofset)]
     suren = durum
     while True:
         istek = [(d, *c) for d in suren if (c := d.ilerle()) is not None]
@@ -295,7 +308,7 @@ def _birlikte_grupla(havuzlar: list[Havuz], ayirma_sn: float) -> list[np.ndarray
         satir = [d.satir[k] for d, i, j in istek for cift in zip(i.tolist(), j.tolist()) for k in cift]
         boy = np.fromiter(map(len, satir), np.int64, len(satir))
         s = np.concatenate(satir)
-        uzunluk = _dm(np.repeat(np.arange(len(satir)) // 2, boy), x[s], y[s], len(satir) // 2)
+        uzunluk = tur_dm(np.repeat(np.arange(len(satir)) // 2, boy), x[s], y[s], len(satir) // 2)
         a = 0
         for d, i, j in istek:
             d.isle(i, j, uzunluk[a:a + len(i)])
@@ -313,7 +326,7 @@ def _bol(h: Havuz) -> list[np.ndarray]:
     return [np.sort(p) for p in np.array_split(np.lexsort((sag, sol)), -(-len(h) // HAVUZ_UST))]
 
 
-def grupla_hepsi(havuzlar: Sequence[Havuz], ayar: Ayar) -> list[np.ndarray]:
+def grupla_hepsi(havuzlar: Sequence[Havuz], ayar: Ayar, en_cok: int = EN_COK_SIPARIS) -> list[np.ndarray]:
     """Her havuzun `grupla`'sı. Havuzlar birlikte ilerlediğinden tek tek çağırmaktan hızlıdır."""
     parca = [(k, yer) for k, h in enumerate(havuzlar) for yer in _bol(h)]
     kare = np.cumsum([len(yer) ** 2 for _, yer in parca])
@@ -322,15 +335,15 @@ def grupla_hepsi(havuzlar: Sequence[Havuz], ayar: Ayar) -> list[np.ndarray]:
     while a < len(parca):
         b = max(a + 1, int(np.searchsorted(kare, (kare[a - 1] if a else 0) + PARTI_CIFT, side="right")))
         for (k, yer), grup in zip(parca[a:b], _birlikte_grupla(
-                [havuzlar[k].sec(yer) for k, yer in parca[a:b]], ayar.ayirma_sn)):
+                [havuzlar[k].sec(yer) for k, yer in parca[a:b]], ayar.ayirma_sn, en_cok)):
             sonuc[k][yer] = yer[grup]
         a = b
     return [np.unique(grup, return_inverse=True)[1] for grup in sonuc]
 
 
-def grupla(havuz: Havuz, ayar: Ayar) -> np.ndarray:
+def grupla(havuz: Havuz, ayar: Ayar, en_cok: int = EN_COK_SIPARIS) -> np.ndarray:
     """Sipariş -> grup no (modül belgesi). Gruplar en küçük siparişlerinin sırasıyla 0'dan numaralıdır."""
-    return grupla_hepsi([havuz], ayar)[0]
+    return grupla_hepsi([havuz], ayar, en_cok)[0]
 
 
 # ---------------------------------------------------------------------------
@@ -339,13 +352,14 @@ def grupla(havuz: Havuz, ayar: Ayar) -> np.ndarray:
 
 
 def dalga_gruplari(g: KolGirdisi, serbest: np.ndarray, tek: np.ndarray, ayar: Ayar,
-                   gun: np.ndarray | None = None) -> pd.DataFrame:
+                   gun: np.ndarray | None = None, gruplayan: Gruplayan | None = None) -> pd.DataFrame:
     """`planla_gruplar`'ın istediği liste: dalga havuzlarının grupları ve `tek` siparişler. Her online
-    sipariş bir kez vardır. `gun` emir başına planlanan iş günüdür; verilmezse doğal gün."""
+    sipariş bir kez vardır. `gun` emir başına planlanan iş günüdür; verilmezse doğal gün. Havuzları
+    `gruplayan` böler; verilmezse `grupla_hepsi`."""
     gun = g.emir.is_gunu.to_numpy() if gun is None else gun
     havuzlar = dalga_havuzlari(g, serbest, tek, gun)
     no, grup, sayi = [np.flatnonzero(tek)], [np.arange(tek.sum())], int(tek.sum())
-    for h, k in zip(havuzlar, grupla_hepsi(havuzlar, ayar)):
+    for h, k in zip(havuzlar, (gruplayan or grupla_hepsi)(havuzlar, ayar)):
         no.append(h.emir_no)
         grup.append(sayi + k)
         sayi += int(k.max()) + 1

@@ -22,6 +22,7 @@ from .kesim import k4_kesim
 from .plan import lumoda_turlari, plan_kur
 from .sira import k1_sira
 from .yakinlik import k3_yakinlik
+from .yerel import k5_birlesik
 
 
 @runtime_checkable
@@ -59,4 +60,5 @@ KOLLAR: dict[str, Kol] = {
     "K2": FonksiyonKol("K2", k2_gruplama, tuple(Ayar(n=n) for n in N_IZGARA)),
     "K3": FonksiyonKol("K3", k3_yakinlik),
     "K4": FonksiyonKol("K4", k4_kesim),
+    "K5": FonksiyonKol("K5", k5_birlesik),
 }
