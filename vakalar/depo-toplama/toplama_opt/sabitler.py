@@ -1,0 +1,37 @@
+"""Vakanın sabitleri: kapsam, kollar, ölçü varsayımları ve sızıntı kilidi."""
+
+# --- Kapsam ---------------------------------------------------------------
+# Penceredeki her gün ölçülür (iki uç dahil). Kalibrasyon yalnız yol 0; manşet yollar 0–4.
+KAL = ("2023-01-02", "2023-12-31")
+MANSET = ("2024-01-01", "2025-12-29")
+YOLLAR = (0, 1, 2, 3, 4)
+
+KOL_SIRASI = ("K0", "K1", "K2", "K3", "K4", "K5")
+
+# --- Ölçü varsayımları ------------------------------------------------------
+# Birden çok siparişin toplandığı turda satır başına siparişe ayırma süresi (sn). Verinin değil
+# vakanın varsayımıdır; duyarlılık aynı planları ızgaranın her değeriyle yeniden ölçer.
+AYIRMA_SN = 10.0
+AYIRMA_IZGARA = (0, 5, 10, 15, 20, 30, 40, 50, 60)
+# Bir turda en çok online sipariş: daha büyük grupta satır başına sabit ayırma inandırıcı olmaz.
+EN_COK_SIPARIS = 20
+# Kalibrasyonda aranan güvenlik payı: iki geç sayısı da Lumoda'nınkinin en çok bu katı.
+GEC_PAYI = 0.80
+
+# --- Kolların gördüğü tablolar ----------------------------------------------------
+OKUNAN_TABLOLAR = ("toplama_emri", "toplama_satiri", "depo_lokasyon", "urun_fizik", "vardiya",
+                   "toplayici")
+
+# --- Sızıntı kilidi (tests/test_sizinti.py) ------------------------------------------
+# Kol modülleri bu adları ad, öznitelik ya da metin olarak kullanmaz: gerçekleşen tablolar, iade
+# tabloları, gizli gerçek ve yalnız ölçümün sonucunda olan sütunlar. Kilidin tek istisnası bu atamadır.
+YASAK_ADLAR: frozenset[str] = frozenset({
+    "toplama_gerceklesen", "iade_gelis", "iade_isleme_gerceklesen", "gizli_gercek",
+    "yurume_m", "mesai_disi", "aktif_toplayici", "bitis_dk", "kesimi_kacirdi",
+    "toplayici_saat", "kesimi_kacan_magaza", "kesimi_kacan_online",
+})
+# Plan kuran taraf (kilitli) ve ölçen taraf. Paketteki her modül tam birindedir; henüz yazılmamış
+# modüller de listededir.
+KOL_MODULLERI = ("sabitler", "ayar", "girdi", "kollar", "yurume", "sira", "gruplama", "yakinlik",
+                 "kesim", "yerel", "tam")
+OLCUM_MODULLERI = ("olcu", "kalibrasyon", "kosucu", "hikaye")
