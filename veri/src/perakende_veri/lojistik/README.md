@@ -151,6 +151,9 @@ Motorun varsayımları (planlar bunlarla yarışır):
   alır; bir mağaza emrinin turlarını tek toplayıcı arka arkaya toplar. Günler
   birbirinden bağımsızdır. Daha ağır bir planın her ölçüde daha kötü çıkacağı garanti
   değildir: sıra ve eşzamanlılık sonucu değiştirir, sonucu ölçüm söyler.
+  Beklemek `toplayici_saat`'e girmez, yalnız turların süresi toplanır. Turları
+  geciktirmek sıkışıklığı, dolayısıyla saati iş azalmadan da düşürebilir; turları
+  bekleten bir planda bekleme ve sıkışıklık ayrıca raporlanmalıdır.
 - **İade**: işleme süresi iadenin geldiği andan atanan işçinin hızıyla ölçülür, her planda
   aynıdır. Planlar koli, kapama, yerleştirme ve rafa dağıtım yürüyüşünde ayrışır.
 - **Ağ**: dönem maliyeti ISO haftası sayısıyla yıllığa çevrilir (365 / (7 × hafta)). Her

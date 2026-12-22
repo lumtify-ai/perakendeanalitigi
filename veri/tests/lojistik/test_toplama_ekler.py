@@ -285,30 +285,59 @@ def _kural_oynat(t, z, vardiya):
     assert not len(kalan)
 
 
+def test_zincir_ortasinda_beklenir(lokasyon):
+    """Zincirin sonraki turunun `serbest_dk`'si buyukse toplayici zincirin ortasinda bekler:
+    o arada baska is almaz (O-c'yi oteki toplayici alir) ve suren tur sayilmaz."""
+    t = _tur_tablosu(_dunya(lokasyon, [
+        _tur([("M-a", 360, 1)], sure=10, zincir="M-a", serbest_dk=0),
+        _tur([("M-a", 360, 1)], sure=20, zincir="M-a", serbest_dk=500),
+        _tur([("O-b", 300, 1)], sure=100, zincir="O-b", serbest_dk=0),
+        _tur([("O-c", 300, 1)], sure=5, zincir="O-c", serbest_dk=0),
+    ], ((360, 1320, 2),)))
+    assert list(t.toplayici_id) == ["P0", "P0", "P1", "P1"]
+    assert list(t.bas_dk) == pytest.approx([360, 500, 360, 460])
+    assert list(t.bit_dk) == pytest.approx([370, 520, 460, 465])
+    assert list(t.aktif_toplayici) == [2, 1, 2, 1]
+
+
 @pytest.mark.parametrize("tohum", range(3))
 def test_oncelik_her_zincir_bir_kez(lokasyon, tohum):
-    """Rastgele 200 zincir: her zincir bir kez, tek toplayicida arka arkaya; her secim
+    """Iki gun, gun basina rastgele 200 zincir; `tur_no` gun icinde karistirilir, zincirlerin
+    turlari ic ice numaralanir. Her zincir bir kez, tek toplayicida arka arkaya; her secim
     kuralin dogrusal taramayla yazilmis tanimina uyar."""
     r = np.random.default_rng(tohum)
     vardiya = ((360, 840, 3), (480, 960, 2), (840, 1320, 2))
-    turlar = []
-    for i in range(200):
+    turlar, tur_gun = [], []
+    for i in range(400):
         dusme, onc = int(r.integers(300, 1310)), float(r.integers(0, 12))
-        turlar += [_tur([(f"O-{i}", dusme, 1)], sure=float(r.uniform(4, 30)), zincir=f"Z{i}",
-                        oncelik=onc) for _ in range(int(r.integers(1, 4)))]
+        yeni = [_tur([(f"O-{i}", dusme, 1)], sure=float(r.uniform(4, 30)), zincir=f"Z{i}",
+                     oncelik=onc) for _ in range(int(r.integers(1, 4)))]
+        turlar += yeni
+        tur_gun += [i % 2] * len(yeni)
     plan, tb, g = _dunya(lokasyon, turlar, vardiya)
+    tur_gun, yeni_no = np.array(tur_gun), np.empty(len(turlar), np.int64)
+    for k in (0, 1):
+        yeni_no[tur_gun == k] = r.permutation(int((tur_gun == k).sum()))
+    plan = plan.assign(tarih=GUN + pd.to_timedelta(tur_gun[plan.tur_no], unit="D"),
+                       tur_no=yeni_no[plan.tur_no])
+    e = tb["toplama_emri"]
+    tb["toplama_emri"] = e.assign(tarih=e.emir_id.map(plan.groupby("emir_id").tarih.first()))
     o = toplama_olc_cekirdek(plan, tb, g)
-    t = o.tur.set_index("tur_no")
-    assert len(t) == len(turlar) and t.bas_dk.notna().all() and o.ozet["zincir"] == 200
-    assert not o.ozet["yedek_tur"] == 0  # mesai yedegi de oynar
-    z = plan.groupby("zincir").tur_no.agg(["min", "max"])
-    for a, b in z.itertuples(index=False):
-        assert t.toplayici_id.loc[a:b].nunique() == 1
-        np.testing.assert_allclose(t.bas_dk.loc[a + 1:b].to_numpy(), t.bit_dk.loc[a:b - 1].to_numpy())
+    assert len(o.tur) == len(turlar) and o.tur.bas_dk.notna().all() and o.ozet["zincir"] == 400
+    assert o.ozet["yedek_tur"] > 0  # mesai yedegi de oynar
     d = plan.merge(tb["toplama_emri"][["emir_id", "dusme_dk"]], on="emir_id")
-    z = d.groupby("zincir").agg(no=("tur_no", "min"), son=("tur_no", "max"),
-                                serbest=("dusme_dk", "max"), oncelik=("oncelik", "first"))
-    _kural_oynat(t, z.set_index("no", drop=False).rename_axis(None), vardiya)
+    ic_ice = 0
+    for gun, p in d.groupby("tarih"):
+        t = o.tur[o.tur.tarih == gun].set_index("tur_no")
+        for _, nolar in p.groupby("zincir").tur_no:
+            n = np.sort(nolar.to_numpy())
+            ic_ice += n[-1] - n[0] >= len(n)
+            assert t.toplayici_id[n].nunique() == 1
+            np.testing.assert_allclose(t.bas_dk[n[1:]].to_numpy(), t.bit_dk[n[:-1]].to_numpy())
+        z = p.groupby("zincir").agg(no=("tur_no", "min"), son=("tur_no", "max"),
+                                    serbest=("dusme_dk", "max"), oncelik=("oncelik", "first"))
+        _kural_oynat(t, z.set_index("no", drop=False).rename_axis(None), vardiya)
+    assert ic_ice > 100
 
 
 def test_oncelik_kuyruk_sirasiysa_sabit_kuyrukla_ayni(lokasyon):

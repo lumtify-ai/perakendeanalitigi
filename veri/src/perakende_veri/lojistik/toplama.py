@@ -101,6 +101,11 @@ Yurutme modeli (gun basina olay sirali simulasyon, dakika, is gununun 00:00'ina 
   7. Kesim: emrin bitisi (son turunun bitisi, emrin kendi tarihine gore dakika)
      `kesim_dk`'yi asarsa `kesimi_kacirdi`. Magaza emrinde kesim DEPO_HAZIR_DK.
 
+Bekleme ve sikisiklik: toplayicinin bekledigi sure `toplayici_saat`'e girmez (yalniz tur
+sureleri toplanir). Turlari geciktirmek eszamanli turu, dolayisiyla sikisikligi azaltip
+`toplayici_saat`'i is azalmadan da dusurebilir. Turlari bekleten bir plan karsilastirilirken
+bekleme ve sikisiklik ayrica raporlanmalidir.
+
 Ortak rastgele sayi: bir satirin arama cekilisi (gun, goz) ve bir toplayicinin hizi
 (gun, toplayici, dakika) plandaki baska hicbir seye bagli degildir; gunler birbirinden
 bagimsiz olculur.
