@@ -10,9 +10,9 @@ sonra kapanan bir dalgada değildir. `son_dk` 0 iken de öyledir: 0, 1 sayılır
 dalga kesimden 1 dk önce kapanır. Vardiya başından önce kapanış olmaz.
 
 **Kesimden sonra** (`kesim_sonrasi`). İlk dalga kesimden `aksam_dalga_dk` sonra kapanır, sonra her
-`aksam_dalga_dk`'de bir, sonuncusu son vardiya bitişinden 1 dk önce. `aksam_ertele` ise bu siparişler akşam toplanmaz: ertesi iş gününün gece
-siparişleri gibi sayılır, ilk dalgasına girer. Ertesi gün girdide yoksa (pencerenin son günü) ya da
-vardiyasızsa ertelenmez.
+`aksam_dalga_dk`'de bir, sonuncusu son vardiya bitişinden 1 dk önce. `aksam_ertele` ise bu siparişler
+akşam toplanmaz: ertesi iş gününün gece siparişleri gibi sayılır, ilk dalgasına girer. Ertesi gün
+girdide yoksa (pencerenin son günü) ya da vardiyasızsa ertelenmez.
 
 Arabaya sığmayan sipariş K3'teki gibi dalga beklemez.
 

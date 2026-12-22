@@ -9,7 +9,7 @@ from gelecek import DK, T_LISTESI, gelecek_testi
 from oyuncak import BUYUK, PENCERE
 
 from perakende_veri.lojistik import sabitler as ls
-from toplama_opt import girdi, kesim, kollar, olcu
+from toplama_opt import girdi, kesim, kollar, olcu, yurume
 from toplama_opt.ayar import Ayar
 from toplama_opt.sabitler import AYIRMA_SN, KAL, PLAN_HIZI_M_SN, PLAN_SATIR_SN
 
@@ -152,6 +152,24 @@ def test_ertesi_gun_yoksa_ertelenmez(g):
         assert len(d) > 5 and (d.tarih == d.is_gunu + GUN).all()
 
 
+def test_ertelenen_buyuk_siparis(oyuncak):
+    """Akşam düşen, arabaya sığmayan sipariş ertesi güne tek başına kalır: dalga beklemez (serbest anı düşme
+    anıdır, ertesi güne göre eksi), önceliği ertesi günün kesiminedir. Motor planı kabul eder."""
+    e = oyuncak.tablolar["toplama_emri"].copy()
+    e.loc[e.emir_id == BUYUK, ["dusme_dk", "kesim_dk"]] = 1000, 2400
+    v = dataclasses.replace(oyuncak, tablolar={**oyuncak.tablolar, "toplama_emri": e})
+    k = girdi.kol_girdisi(v, *PENCERE)
+    st = k.satir[k.satir.emir_id == BUYUK]
+    metre = yurume.en_kisa_m(np.zeros(1, int), st.x.to_numpy(), st.y.to_numpy(), 1)[0]
+    for ertele, gun, serbest, kesim_dk in ((True, "2023-03-06", 1000 - 1440, 960), (False, "2023-03-05", 1000, 2400)):
+        plan = kollar.KOLLAR["K4"].planla(k, Ayar(son_dk=15, aksam_dalga_dk=120, aksam_ertele=ertele))
+        r = _siparisler(k, _metin(plan)).loc[BUYUK]
+        assert (r.tarih, r.serbest_dk, r.boy) == (pd.Timestamp(gun), serbest, 1)
+        assert r.oncelik == pytest.approx(kesim_dk - (metre / PLAN_HIZI_M_SN + PLAN_SATIR_SN) / 60)
+        o = olcu.olc(plan, olcu.pencere_verisi(v, *PENCERE, AYIRMA_SN), 0)
+        assert o["olculmeyen_satir"] == 0 and o["emir"] == len(k.emir)
+
+
 # --- öncelik --------------------------------------------------------------------------
 def _elle_veri(oyuncak):
     """Cumartesi ve pazar, elle seçilmiş gözlerde altı emir. P-SEVK (24, −7); koridor k'nin x'i 1,5 + 3k,
@@ -231,14 +249,15 @@ def test_gelecegi_gormez(ayar, oyuncak, g):
     assert "oncelik" in a and (a.groupby("tur_no").emir_id.nunique() > 1).sum() > 5
 
 
-def test_gelecek_testi_onceligi_yakalar(oyuncak, g):
+@pytest.mark.parametrize("ayar", AYARLAR[:2], ids=["ertelemesiz", "ertelemeli"])
+def test_gelecek_testi_onceligi_yakalar(ayar, oyuncak, g):
     """Negatif kontrol: turları doğru, önceliği penceredeki emir sayısından azıcık etkilenen kol."""
     def sizan(k, ayar):
         p = kollar.KOLLAR["K4"].planla(k, ayar)
         return p.assign(oncelik=p.oncelik + 1e-6 * len(k.emir))
 
     with pytest.raises(AssertionError, match='sizan, t = .*\n*.*"oncelik"'):
-        gelecek_testi(kollar.FonksiyonKol("sizan", sizan), g, AYARLAR[0], T_LISTESI[1:], oyuncak)
+        gelecek_testi(kollar.FonksiyonKol("sizan", sizan), g, ayar, T_LISTESI[1:], oyuncak)
 
 
 def test_belirlenimci(oyuncak, g):
