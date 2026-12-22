@@ -30,6 +30,7 @@ PLAN_SATIR_SN = 35
 # Bundan çok siparişi olan havuz koridor sırasıyla bölünür (süre ve bellek sınırı). Hiçbir günün gece
 # havuzunu bölmeyecek kadar büyüktür: kalibrasyonunkiler 2.000'in altında, manşette birkaç günün 2.300'e
 # yakındır; sınır arada olsaydı iki dönem ayrı yöntemlerle gruplanırdı.
+# Akşamı ertesi sabaha bırakan ayarda (`aksam_ertele`) sabah havuzu yoğun günlerde bunu aşar ve bölünür.
 HAVUZ_UST = 3000
 
 # --- Kolların gördüğü tablolar ----------------------------------------------------
