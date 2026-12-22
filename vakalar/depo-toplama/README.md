@@ -42,6 +42,7 @@ Tasarım belgesi `docs/superpowers/specs/2026-12-22-depo-toplama-design.md`'dir 
 14. `kosucu.py`: blokları süreç havuzunda koşar, sonuçları saklar.
 15. `hikaye.py`: hikâyenin sahnesi ve demo dosyası.
 16. `rapor.py`, `sayi_denetimi.py`: yazılardaki bütün sayılar ve denetimleri.
+17. `senaryolar.py`: sitedeki demonun dosyası (`python senaryolar.py`; girdisi `cikti/demo.json`).
 
 Kol modülleri gizli gerçeği ve ölçümü görmez: `tests/test_sizinti.py` içe aktarmaları ve yasak adları (docstring
 dahil) kilitler; `perakende_veri`'den yalnız `perakende_veri.lojistik.sabitler` alınır.

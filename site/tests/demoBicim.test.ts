@@ -82,6 +82,16 @@ describe('demoDegeri', () => {
     }
   })
 
+  it('Depo Toplama kartlarını raporun hanesiyle basar', () => {
+    // Rapor DEMO tablosu: metre, dakika ve sipariş başına metre bir ondalık; tur ve sipariş tam sayı.
+    expect(demoDegeri('yurunen_metre', 4520)).toBe('4.520,0')
+    expect(demoDegeri('toplama_dakika', 118)).toBe('118,0')
+    expect(demoDegeri('siparis_basina_metre', 13.7)).toBe('13,7')
+    expect(demoDegeri('tur_sayisi', 47)).toBe('47')
+    expect(demoDegeri('toplanan_siparis', 1250)).toBe('1.250')
+    expect(demoDegeri('gec_siparis', 0)).toBe('0')
+  })
+
   it('sözlükte olmayan ölçütü eskisi gibi basar', () => {
     for (const [olcut, deger] of [
       ['en_kucuk_kume', 7],

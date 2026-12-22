@@ -1,0 +1,115 @@
+// site/src/lib/depoPlani.ts
+//
+// Demo depo planının (Depo Toplama) sözleşmesi, ölçeği ve metinleri. Çizim
+// src/components/DepoPlani.astro'da, derleme anında; JavaScript yok. Üreteci
+// vakalar/depo-toplama/senaryolar.py: çizilen her yolun boyu ölçülen metredir.
+//
+// Tailwind bu dosyayı da tarar: yeni bir yardımcı sınıf adı geçerse site CSS'i ve
+// onu bağlayan her sayfa değişir (bkz. demoHaritasi.ts).
+
+/** Depo koordinatı, metre: [x, y]. y = 0 ön ara koridor, sevk alanı onun önünde (y < 0). */
+export type Konum = number[]
+
+export type Plan = {
+  /** Yöntemin tek cümlelik anlatımı. */
+  yontem: string
+  /** Koşulu tutup tutmadığı; Lumoda'nın kendisinde yok. */
+  kosul: string | null
+  koridorlar: number[]
+  raflar: number[]
+  boy: number
+  sevk: Konum
+  turlar: { yol: Konum[]; gozler: Konum[] }[]
+  /** Öne çıkarılan turun sırası: uzunluğu ortada olan. */
+  ornek: number
+}
+
+const BIRIM = 12.5 // bir metre
+const YAN = 1.4 // raf bloğunun dışında kalan pay, metre
+const ALT = 2.2
+const YARIM_KORIDOR = 0.62 // yürünen boşluğun yarısı, metre
+
+/** Raf bloğunun eni, metre: ilk koridorun solundaki pay sağda da vardır. */
+function planEni({ koridorlar }: Plan): number {
+  return koridorlar[koridorlar.length - 1] + koridorlar[0]
+}
+
+export function planOlcusu(plan: Plan): { genislik: number; yukseklik: number } {
+  return {
+    genislik: Math.round((planEni(plan) + 2 * YAN) * BIRIM),
+    yukseklik: Math.round((plan.boy - plan.sevk[1] + YAN + ALT) * BIRIM),
+  }
+}
+
+/** Konumun SVG koordinatları, bir ondalıkla: sevk alanı altta, arka ara koridor üstte. */
+export function planNoktasi(plan: Plan, [x, y]: Konum): [string, string] {
+  return [((x + YAN) * BIRIM).toFixed(1), ((plan.boy + YAN - y) * BIRIM).toFixed(1)]
+}
+
+/** Koridorların arasındaki raf blokları, tek yol. */
+export function rafYolu(plan: Plan): string {
+  const { koridorlar, raflar, boy } = plan
+  const sol = [0, ...koridorlar.map((x) => x + YARIM_KORIDOR)]
+  const sag = [...koridorlar.map((x) => x - YARIM_KORIDOR), planEni(plan)]
+  const alt = raflar[0]
+  return sol
+    .map((x, i) => {
+      const [x0, y0] = planNoktasi(plan, [x, boy - alt])
+      const [x1, y1] = planNoktasi(plan, [sag[i], alt])
+      return `M${x0} ${y0}H${x1}V${y1}H${x0}Z`
+    })
+    .join('')
+}
+
+/** Rafları gözlere ayıran ince çizgiler, tek yol. */
+export function gozYolu(plan: Plan): string {
+  const [x0] = planNoktasi(plan, [0, 0])
+  const [x1] = planNoktasi(plan, [planEni(plan), 0])
+  return plan.raflar
+    .slice(1, -1)
+    .map((y) => `M${x0} ${planNoktasi(plan, [0, y])[1]}H${x1}`)
+    .join('')
+}
+
+export function yolNoktalari(plan: Plan, yol: Konum[]): string {
+  return yol.map((nokta) => planNoktasi(plan, nokta).join(',')).join(' ')
+}
+
+const sayi = (x: number) => x.toLocaleString('tr-TR')
+
+/** SVG'nin <title>'ı. */
+export function planBasligi(plan: Plan, siparis: number): string {
+  return (
+    `Depo planında ${sayi(plan.turlar.length)} tur, ${sayi(siparis)} sipariş. ` +
+    'Geniş soluk çizgiler bütün turların yürüdüğü yol, noktalar malın alındığı gözler, ince keskin çizgi örnek bir tur.'
+  )
+}
+
+/** Planın altındaki açıklama; senaryo dosyasının cümleleri buna eklenir. */
+export function planAciklamasi(plan: Plan): string {
+  return (
+    `Plan, depoya üstten bakıştır: ${plan.koridorlar.length} koridor ve aralarındaki raflar. Her geniş soluk çizgi bir tur: ` +
+    'toplayıcı sevk alanından çıkar, noktalardaki gözlerden malı alır ve aynı yere döner. ' +
+    'Aynı yerden ne kadar çok tur geçerse çizgi o kadar belirginleşir. ' +
+    'İnce keskin çizgi örnek bir turdur; uzunluğu öbür turların ortasındadır. ' +
+    'Süre yürümeyi, gözü bulmayı, malı almayı ve gruptaki siparişleri ayırmayı kapsar. ' +
+    'Geç kalan sipariş kesim saatini, yani o gün yola çıkmak için toplanmış olması gereken son saati kaçırandır.'
+  )
+}
+
+/** Demonun <style> bloğuna yalnız plan taşıyan demoda eklenir. */
+export const PLAN_STILI = [
+  '.demo .plan { display: block; width: 100%; max-width: 38rem; height: auto; margin: 1.1rem auto 0;',
+  '  background: var(--bg); box-shadow: inset 0 0 0 1px var(--cizgi); border-radius: .4rem }',
+  '.plan-raf { fill: var(--soluk); fill-opacity: .16 }',
+  '.plan-bolme { fill: none; stroke: var(--bg); stroke-width: 1 }',
+  '.plan-tur { fill: none; stroke: var(--vurgu); stroke-width: 8; stroke-linejoin: round; opacity: .16 }',
+  '.plan-goz { fill: var(--bg); stroke: var(--koyu); stroke-width: 1.3 }',
+  '.plan-ornek { fill: none; stroke: var(--koyu); stroke-width: 2.5; stroke-linejoin: round }',
+  '.plan-ornek-goz { fill: var(--koyu) }',
+  '.plan-sevk { fill: var(--koyu) }',
+  '.plan-yazi { fill: var(--koyu); font-family: var(--arayuz); font-size: 22px }',
+  '.demo .plan-yontem, .demo .plan-kosul { font-size: .875rem; line-height: 1.55; margin: 1rem 0 0 }',
+  '.demo .plan-kosul { margin-top: .5rem; padding-left: .75rem; border-left: 3px solid var(--vurgu-cizgi) }',
+  '.plan-acik { color: var(--soluk); font-size: .75rem; margin: .8rem 0 0 }',
+]

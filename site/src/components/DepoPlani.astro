@@ -1,0 +1,47 @@
+---
+// site/src/components/DepoPlani.astro
+//
+// Bir demo sonucunun depo planı: derleme anında SVG, JavaScript yok. Sonuçta plan
+// yoksa hiçbir şey basmaz; öteki demoların HTML'i değişmez. Sözleşme, ölçek ve
+// metinler src/lib/depoPlani.ts'te.
+
+import { gozYolu, planBasligi, planNoktasi, planOlcusu, rafYolu, yolNoktalari, type Plan } from '../lib/depoPlani'
+
+interface Props {
+  plan?: Plan
+  siparis: number
+}
+
+const { plan, siparis } = Astro.props
+const olcu = plan && planOlcusu(plan)
+const ornek = plan?.turlar[plan.ornek]
+const [sevkX, sevkY] = plan ? planNoktasi(plan, plan.sevk).map(Number) : [0, 0]
+---
+
+{
+  plan && olcu && ornek && (
+    <>
+      <p class="plan-yontem">{plan.yontem}</p>
+      {plan.kosul && <p class="plan-kosul">{plan.kosul}</p>}
+      <svg class="plan" viewBox={`0 0 ${olcu.genislik} ${olcu.yukseklik}`} role="img" xmlns="http://www.w3.org/2000/svg">
+        <title>{planBasligi(plan, siparis)}</title>
+        <path class="plan-raf" d={rafYolu(plan)} />
+        <path class="plan-bolme" d={gozYolu(plan)} />
+        {plan.turlar.map((tur) => (
+          <polyline class="plan-tur" points={yolNoktalari(plan, tur.yol)} />
+        ))}
+        {plan.turlar.flatMap((tur) => tur.gozler).map((goz) => {
+          const [x, y] = planNoktasi(plan, goz)
+          return <circle class="plan-goz" cx={x} cy={y} r="3" />
+        })}
+        <polyline class="plan-ornek" points={yolNoktalari(plan, ornek.yol)} />
+        {ornek.gozler.map((goz) => {
+          const [x, y] = planNoktasi(plan, goz)
+          return <circle class="plan-ornek-goz" cx={x} cy={y} r="5" />
+        })}
+        <rect class="plan-sevk" x={sevkX - 9} y={sevkY - 9} width="18" height="18" />
+        <text class="plan-yazi" x={sevkX + 20} y={sevkY + 8}>Sevk alanı</text>
+      </svg>
+    </>
+  )
+}
