@@ -32,6 +32,6 @@ YASAK_ADLAR: frozenset[str] = frozenset({
 })
 # Plan kuran taraf (kilitli) ve ölçen taraf. Paketteki her modül tam birindedir; henüz yazılmamış
 # modüller de listededir.
-KOL_MODULLERI = ("sabitler", "ayar", "girdi", "kollar", "yurume", "sira", "gruplama", "yakinlik",
-                 "kesim", "yerel", "tam")
+KOL_MODULLERI = ("sabitler", "ayar", "girdi", "plan", "kollar", "yurume", "sira", "gruplama",
+                 "yakinlik", "kesim", "yerel", "tam")
 OLCUM_MODULLERI = ("olcu", "kalibrasyon", "kosucu", "hikaye")

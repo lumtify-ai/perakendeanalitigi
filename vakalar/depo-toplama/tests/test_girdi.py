@@ -13,7 +13,7 @@ from perakende_veri.lojistik import sabitler as ls
 from perakende_veri.lojistik.depo import depo_lokasyon_uret
 from perakende_veri.lojistik.toplama import (PLAN_SUTUNLARI, TABLO_ADLARI, lumoda_toplama_plani,
                                              toplayici_tablosu, vardiya_tablosu)
-from toplama_opt import girdi, kollar, sabitler
+from toplama_opt import girdi, kollar, plan, sabitler
 from toplama_opt.ayar import Ayar
 from toplama_opt.olcu import pencere_verisi
 
@@ -185,7 +185,7 @@ def test_ayar():
 
 def test_sozlesme_motorla_ayni():
     """Kol modülü motoru içe aktaramaz; kopyalanan sözleşme motorunkiyle aynı kalmalı."""
-    assert kollar.PLAN_SUTUNLARI == PLAN_SUTUNLARI
+    assert plan.PLAN_SUTUNLARI == PLAN_SUTUNLARI
     assert set(sabitler.OKUNAN_TABLOLAR) == set(TABLO_ADLARI)
     assert kollar.KOLLAR.keys() <= set(sabitler.KOL_SIRASI)
     for ad, kol in kollar.KOLLAR.items():
