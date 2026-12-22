@@ -11,7 +11,7 @@ değiştirmez. Kollar bir merdivendir; her basamak öncekinin üstüne bir karar
 - `K4` Kesim: dalga takvimi ve kuyruk önceliği kargo kesimine göre.
 - `K5` Birleşik: K4'ün üstünde yerel arama.
 
-Şu an kurulu olan: girdi, K0–K2 ve ölçü. Öbür kollar, kalibrasyon ve rapor sonraki adımlarda eklenir.
+Şu an kurulu olan: girdi, K0–K3 ve ölçü. Öbür kollar, kalibrasyon ve rapor sonraki adımlarda eklenir.
 
 ## Ölçü
 
@@ -33,8 +33,9 @@ Tasarım belgesi `docs/superpowers/specs/2026-12-22-depo-toplama-design.md`'dir 
 3. `plan.py`: Lumoda'nın turları ve satır dizilişinden plan tablosu.
 4. `yurume.py`, `sira.py`: en kısa tur (Ratliff–Rosenthal, turlar üstünde topluca) ve K1.
 5. `gruplama.py`: grupları plana çeviren ortak adım ve K2.
-6. `kollar.py`: kol kaydı ve K0.
-7. `olcu.py`: pencereyi okuma, ölçüm ve geç koşulu.
+6. `yakinlik.py`: dalga takvimi, havuzlar, tasarruf yöntemi ve K3.
+7. `kollar.py`: kol kaydı ve K0.
+8. `olcu.py`: pencereyi okuma, ölçüm ve geç koşulu.
 
 Kol modülleri gizli gerçeği ve ölçümü görmez: `tests/test_sizinti.py` içe aktarmaları ve yasak adları (docstring
 dahil) kilitler; `perakende_veri`'den yalnız `perakende_veri.lojistik.sabitler` alınır.

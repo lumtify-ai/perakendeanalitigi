@@ -5,7 +5,7 @@ import dataclasses
 import numpy as np
 import pandas as pd
 import pytest
-from gelecek import DK, gelecek_testi
+from gelecek import DK, T_LISTESI, gelecek_testi
 from oyuncak import BUYUK, PAZARTESI, PENCERE
 
 from toplama_opt import girdi, gruplama, kollar, olcu
@@ -156,11 +156,6 @@ def test_tur_no_sirasi(g):
         serbest=("serbest_dk", "first"), online=("online", "first"), no=("no", "min")).reset_index()
     pd.testing.assert_frame_equal(t, t.sort_values(["tarih", "serbest", "online", "no", "tur_no"], ignore_index=True))
     np.testing.assert_array_equal(t.tur_no, t.groupby("tarih").cumcount())
-
-
-T_LISTESI = [pd.Timestamp(x) for x in (
-    "2023-03-04 05:59", "2023-03-04 13:20", "2023-03-04 21:59", "2023-03-04 22:00", "2023-03-05 03:00",
-    "2023-03-05 10:00", "2023-03-05 23:30", "2023-03-06 06:00", "2023-03-06 15:59", "2023-03-07 16:00")]
 
 
 @pytest.mark.parametrize("ad", ["K2"])

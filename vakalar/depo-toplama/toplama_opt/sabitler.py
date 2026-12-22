@@ -18,6 +18,13 @@ EN_COK_SIPARIS = 20
 # Kalibrasyonda aranan güvenlik payı: iki geç sayısı da Lumoda'nınkinin en çok bu katı.
 GEC_PAYI = 0.80
 
+# --- Planlama varsayımları ---------------------------------------------------------
+# Gruplayan kolun yürüyüşü süreye çevirdiği hız (m/sn). Planlayanın yuvarlak varsayımıdır, ölçülen
+# hız değildir: yalnız yürüyüşün ayırma süresine karşı ağırlığını belirler.
+PLAN_HIZI_M_SN = 1.0
+# Bundan çok siparişi olan havuz koridor sırasıyla bölünür (süre ve bellek sınırı).
+HAVUZ_UST = 2000
+
 # --- Kolların gördüğü tablolar ----------------------------------------------------
 OKUNAN_TABLOLAR = ("toplama_emri", "toplama_satiri", "depo_lokasyon", "urun_fizik", "vardiya",
                    "toplayici")

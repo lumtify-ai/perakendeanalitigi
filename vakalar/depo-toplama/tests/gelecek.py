@@ -18,6 +18,10 @@ from toplama_opt import girdi
 DK = np.timedelta64(1, "m")
 SON_PAY_DK = 2  # K2 pencere sonunda son vardiya bitişinden 1 dk önce kapanır
 KIMLIK = ["emir_id", "urun_id", "lokasyon_id", "zincir"]
+# oyuncak katmanın penceresindeki sınav anları: gece, vardiya uçları, kesim ve gün içi
+T_LISTESI = [pd.Timestamp(x) for x in (
+    "2023-03-04 05:59", "2023-03-04 13:20", "2023-03-04 21:59", "2023-03-04 22:00", "2023-03-05 03:00",
+    "2023-03-05 10:00", "2023-03-05 23:30", "2023-03-06 06:00", "2023-03-06 15:59", "2023-03-07 16:00")]
 
 
 def _dusme_ani(emir: pd.DataFrame) -> np.ndarray:
