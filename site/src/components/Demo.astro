@@ -12,8 +12,10 @@
 // yazılamaz — burada, aşağıda, sonuç anahtarlarından üretilir.
 
 import { demoDegeri } from '../lib/demoBicim'
+import { PLAN_STILI, planAciklamasi, type Plan } from '../lib/depoPlani'
 import { HARITA_ACIKLAMASI, HARITA_STILI, type Harita } from '../lib/demoHaritasi'
 import DemoHaritasi from './DemoHaritasi.astro'
+import DepoPlani from './DepoPlani.astro'
 
 interface Props {
   dizi: string
@@ -29,10 +31,10 @@ type SenaryoDosyasi = {
     degerler: (number | string)[]
     deger_etiketleri?: Record<string, string>
   }[]
-  // İsteğe bağlı: haritanın altına basılan cümleler (Rota Optimizasyonu).
+  // İsteğe bağlı: haritanın ya da depo planının altına basılan cümleler.
   aciklama?: string[]
-  // İsteğe bağlı harita: src/lib/demoHaritasi.ts.
-  sonuclar: Record<string, { ozet: Record<string, number>; satirlar: object[]; harita?: Harita }>
+  // İsteğe bağlı harita (src/lib/demoHaritasi.ts) ve depo planı (src/lib/depoPlani.ts).
+  sonuclar: Record<string, { ozet: Record<string, number>; satirlar: object[]; harita?: Harita; plan?: Plan }>
 }
 
 const veriler = import.meta.glob<{ default: SenaryoDosyasi }>('../data/senaryolar/*.json', {
@@ -108,6 +110,13 @@ const ETIKETLER: Record<string, string> = {
   palet_doluluk_yuzde: 'Kamyonların palet doluluğu (%)',
   parsiyel_teslimat: 'Parsiyel firmayla giden teslimat',
   gec_teslimat: 'Geç teslimat',
+  tur_sayisi: 'Tur',
+  toplanan_siparis: 'Toplanan sipariş',
+  yurunen_metre: 'Yürünen yol (m)',
+  toplama_dakika: 'Toplama süresi (dk)',
+  siparis_basina_metre: 'Sipariş başına yürüyüş (m)',
+  siparis_basina_dakika: 'Sipariş başına süre (dk)',
+  gec_siparis: 'Geç kalan sipariş',
 }
 
 /**
@@ -138,8 +147,9 @@ function haslarZinciri(anahtar: string): string {
 }
 
 const haritaVar = kombinasyonlar.some((anahtar) => sonuclar[anahtar].harita)
+const plan = sonuclar[ilkAnahtar].plan
 
-// Harita stili yalnız harita taşıyan demoya eklenir: öteki demoların HTML'i bayt bayt aynı kalır.
+// Harita ve plan stili yalnız onları taşıyan demoya eklenir: öteki demoların HTML'i bayt bayt aynı kalır.
 
 const demoStil = [
   // hidden özniteliği kullanılmıyor: [hidden] { display: none } tarayıcı
@@ -156,6 +166,7 @@ const demoStil = [
   '  .demo-sonuclar > .demo-sonuc:first-of-type { display: block }',
   '}',
   ...(haritaVar ? HARITA_STILI : []),
+  ...(plan ? PLAN_STILI : []),
 ].join('\n')
 ---
 
@@ -197,6 +208,7 @@ const demoStil = [
             ))}
           </dl>
           <DemoHaritasi harita={sonuclar[anahtar].harita} />
+          <DepoPlani plan={sonuclar[anahtar].plan} siparis={sonuclar[anahtar].ozet.toplanan_siparis} />
         </div>
       ))
     }
@@ -205,6 +217,12 @@ const demoStil = [
   {
     haritaVar && (
       <p class="harita-acik">{[HARITA_ACIKLAMASI, ...aciklama].join(' ')}</p>
+    )
+  }
+
+  {
+    plan && (
+      <p class="plan-acik">{[...aciklama, planAciklamasi(plan)].join(' ')}</p>
     )
   }
 

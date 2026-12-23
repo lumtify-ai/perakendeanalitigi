@@ -151,12 +151,34 @@ Motorun varsayımları (planlar bunlarla yarışır):
   alır; bir mağaza emrinin turlarını tek toplayıcı arka arkaya toplar. Günler
   birbirinden bağımsızdır. Daha ağır bir planın her ölçüde daha kötü çıkacağı garanti
   değildir: sıra ve eşzamanlılık sonucu değiştirir, sonucu ölçüm söyler.
+  Beklemek `toplayici_saat`'e girmez, yalnız turların süresi toplanır. Turları
+  geciktirmek sıkışıklığı, dolayısıyla saati iş azalmadan da düşürebilir; turları
+  bekleten bir planda bekleme ve sıkışıklık ayrıca raporlanmalıdır.
 - **İade**: işleme süresi iadenin geldiği andan atanan işçinin hızıyla ölçülür, her planda
   aynıdır. Planlar koli, kapama, yerleştirme ve rafa dağıtım yürüyüşünde ayrışır.
 - **Ağ**: dönem maliyeti ISO haftası sayısıyla yıllığa çevrilir (365 / (7 × hafta)). Her
   tesisin kendi filosu vardır; yayımlanan filo Gebze'nindir, aday tesisin araçları
   kiralıktır. Atama verilmeyen mağaza önce en erken teslim gününe, sonra en kısa yola göre
   bir tesise gider.
+
+Toplama ölçümünün isteğe bağlı üç eki vardır. Verilmeyen ekin hiçbir etkisi yoktur;
+hiçbiri verilmezse sonuç bit bit aynıdır ve yayımlanan `toplama_gerceklesen`'i verir (test).
+`ozet`'e ve tur tablosuna yeni alan eklenmez. Kurala uymayan değer `ValueError` verir.
+
+| Ek | Nerede | Ne yapar |
+|---|---|---|
+| `ayirma_sn` | `tablolar["toplama_ayar"]`, tek satır, sonlu ve ≥ 0 | Birden çok `emir_id` taşıyan turda satır başına siparişe ayırma süresi (sn). Toplayıcı hızına ve sıkışıklığa bölünür; tek emirli tur ayırma yapmaz. |
+| `serbest_dk` | plan sütunu, tur içinde tek değer | Tur bu dakikadan önce başlayamaz (iş gününün 00:00'ına göre). Turu yalnız geciktirir: serbest an, emirlerin en geç düşmesi ile bunun büyüğüdür. |
+| `oncelik` | plan sütunu, zincir içinde tek değer | Kuyruk sabit liste olmaktan çıkar: boşalan toplayıcı o anda hazır zincirlerden önceliği en küçük olanı alır (eşitlikte küçük `tur_no`); hazır iş yoksa vardiyası bitmeden en erken serbest kalacak olanı bekler. Başlayan zincir bölünmez. |
+
+Ayırma süresi planda değil ölçümdedir; bir plan kendi bedelini seçemez. Asıl `veri`
+değiştirilmez, ayar ayrı bir kopyayla verilir:
+
+```python
+ayar = pd.DataFrame({"ayirma_sn": [10.0]})
+v10 = LojistikVeri({**veri.tablolar, "toplama_ayar": ayar}, veri.tohum)
+t = toplama_olc(benim_planim, v10, yol=0)     # planda serbest_dk ve oncelik olabilir
+```
 
 `lumoda_planlari` planları her zaman tam pencerede kurar, sonra keser. İade planında
 rezerv gözü sırası ilk günden başlar; dilimden kurulan plan başka gözler seçerdi.

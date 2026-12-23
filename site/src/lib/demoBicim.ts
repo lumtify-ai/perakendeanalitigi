@@ -46,6 +46,12 @@ const ONDALIK: Record<string, number> = {
   // ondalıkla basar (DEMO tablosu; vakalar/rota-optimizasyonu/senaryolar.py). Adetler tam sayı.
   tasima_bin_tl: 1,
   palet_doluluk_yuzde: 1,
+  // Depo Toplama: rapor metreyi ve dakikayı bir, sipariş başına dakikayı iki ondalıkla basar (DEMO tablosu;
+  // vakalar/depo-toplama/senaryolar.py). Tur ve sipariş tam sayı.
+  yurunen_metre: 1,
+  toplama_dakika: 1,
+  siparis_basina_metre: 1,
+  siparis_basina_dakika: 2,
 }
 
 /** Bir demo ölçütünün değerini Türkçe sayı biçimiyle basar. */

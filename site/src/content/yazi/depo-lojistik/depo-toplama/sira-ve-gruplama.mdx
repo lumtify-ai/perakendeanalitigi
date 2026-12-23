@@ -1,0 +1,190 @@
+---
+baslik: Sıra ve Gruplama
+tip: teknik
+sira: 3
+ozet: >-
+  Turun gözlerini en kısa yoldan gezmek ve online siparişleri geliş sırasıyla
+  üçerli toplamak kaç saat kazandırır, bekletmek kaç siparişi geciktirir?
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+Toplayıcı aynı siparişler için daha az yürüyebilir mi? Bu yazı Lumoda'nın
+düzenine ilk iki yöntemi ekliyor. Birincisi turlara dokunmuyor, yalnız her
+turun içinde gözlerin gezilme sırasını değiştiriyor. İkincisi online
+siparişleri geldikleri sırayla küçük gruplara ayırıyor ve her grubu tek turda
+topluyor. Ölçü ikinci yazıdaki ölçü: aynı iki yıl, beş dünya, medyan. Koşul da
+aynı: Lumoda'dan daha çok geç iş yok.
+
+## Sıra
+
+Lumoda'nın toplayıcısı koridorları bir uçtan öbür uca sırayla gezer. İlk
+koridora önden girer, sonrakinde arkadan öne döner, böylece yılan gibi ilerler.
+Kuralı öğrenmek kolaydır, ama her zaman en kısa yolu vermez. Bir koridorun
+gözlerini öbür yönden almak bazen yolu kısaltır.
+
+İlk yöntem her turun en kısa yürüyüşünü buluyor. Genel bir haritada bu zor bir
+sorudur; durak sayısı arttıkça denenecek sıralar hızla çoğalır. Deponun düzeni
+işi kolaylaştırıyor. Koridorlar birbirine paralel ve yalnız iki uçlarından
+bağlı. Böyle bir depoda en kısa tur tahminle değil, kesin olarak
+hesaplanabiliyor. Yani bu yöntemin sonucu, yalnız sırayı değiştirerek
+kazanılabilecek yürüyüşün tamamı.
+
+O kazanç çok küçük. Yürüyüş %1,24, toplayıcı saati %0,94 azalıyor. Nedeni
+online turların kısalığı: bir online turda ortalama 1,78 satır var.
+Siparişlerin yarısına yakını tek satırlı; tek gözlü turda seçilecek sıra yok.
+İki gözlü turda da sırayı çevirmek yolu değiştirmiyor, aynı yol tersten
+yürünüyor. Sıranın işe yaraması için turda daha çok göz olmalı.
+
+Sıra yöntemi kimseyi bekletmiyor, bu yüzden bir bedeli de yok. Geç online
+sipariş 19.443'ten 17.873'e iniyor ve koşul beş dünyada da tutuyor. Yöntem
+bundan sonra hep açık kalacak: aşağıdaki turlar da en kısa yoldan geziliyor.
+
+## Gruplama
+
+Turda az göz varsa çözüm belli: daha çok sipariş koymak. En basit kural gelen
+siparişleri sıraya dizmek ve her üç siparişte bir arabayı yola çıkarmak.
+Birinci sipariş gelir, bekler. İkincisi gelir, bekler. Üçüncüsü gelince grup
+kapanır; sırası gelince bir toplayıcı üçünü birden toplar. Araba üçüncü
+siparişten önce dolarsa grup erken kapanır. Ölçtüğümüz iki yılda bu hiç olmadı;
+online siparişler küçük, üçü arabaya hep sığdı. Kural yine de kodda duruyor:
+
+```python
+# toplama_opt/gruplama.py, _gelis_gruplari (sadeleştirildi)
+def gelis_gruplari(siparisler, n, araba_dm3):
+    gruplar, acik, dolu = [], [], 0.0
+    for s in siparisler:                      # geliş sırasıyla
+        if s.hacim > araba_dm3:
+            gruplar.append([s])               # tek başına sığmaz: ayrı, beklemeden
+            continue
+        if acik and dolu + s.hacim > araba_dm3:
+            gruplar.append(acik)              # sığmadı: grup kapanır, s yenisini açar
+            acik, dolu = [], 0.0
+        acik.append(s)
+        dolu += s.hacim
+        if len(acik) == n:
+            gruplar.append(acik)              # n'inci sipariş geldi: araba çıkabilir
+            acik, dolu = [], 0.0
+    return gruplar, acik                      # açık kalan, sonraki siparişi bekler
+```
+
+Kural bilerek basit. Siparişlerin hangi koridorda olduğuna bakmıyor, kesim
+saatini de bilmiyor. Mağaza emirlerine dokunmuyor; onların turları Lumoda'daki
+gibi.
+
+Sonuç bu kez büyük. Tur sayısı 2.591.222'den 926.165'e, toplayıcı saati
+136.365'ten 116.186'ya iniyor. Azalma %14,8.
+
+Kazanç yürümeden geliyor. Toplayıcı üç sipariş için sevk alanından üç kez değil
+bir kez çıkıyor; yürünen mesafe beşte iki kadar kısalıyor. Saat olarak yürüme
+26.477 azalıyor. Karşılığında yeni bir iş doğuyor: üç siparişin ürünlerini
+birbirinden ayırmak. Satır başına on saniye varsayımıyla bu 12.498 saat tutuyor
+ve yürümeden kazanılanın yarısına yakınını geri alıyor. Ayırma daha uzun
+sürerse kazanç küçülür; bunun sınırını son yazıda arayacağız.
+
+Sıkışıklık da azalıyor. Deniz bunu ilk bakışta koridorlardaki kişi sayısına
+bağlıyor.
+
+— Turlar azaldı, diyor. Koridorlar boşalmıştır.
+
+— Biraz boşaldı, diyor Pars. Gece gündüz bütün saatlerin ortalamasında turda
+olan kişi 7,8'den 6,6'ya inmiş. Ama kazancın kaynağı o değil. Bir saatlik işin
+üstüne binen sıkışıklık toplamda aynı kalmış. Azalan, işin kendisi. Daha az
+saat iş olunca üstüne binen toplam sıkışıklık da azalıyor.
+
+Kazancın %69,8'i doğrudan daha az işten geliyor. Kalanı da o azalan işin
+sıkışıklık payı. Yani bu yöntemde kazanç, siparişleri bekletip koridorları
+seyrekleştirmenin sonucu değil.
+
+Toplayıcıların iki tur arasında boş beklediği süre ise artıyor. Kadro aynı
+kaldığı için, turlardan kazanılan saatin bir kısmı boş beklemeye dönüşüyor.
+İkinci yazıda söylediğimiz gibi bu süre toplayıcı saatine girmiyor.
+
+## Neden üç?
+
+Üç yerine beş ya da yirmi de olabilirdi. Grup büyüdükçe tur azalır, ama ilk
+gelen sipariş son geleni daha uzun bekler. Öğleden sonra üç ile dört arasında,
+yani kesimden önceki son saatte, günde ortalama 108,6 sipariş düşüyor. O saatte
+üçlü bir grubun ilk siparişi bir dakika kadar bekler, yirmili bir grubunki on
+dakikayı bulur. Gün ortasında siparişler seyrek, bekleme daha uzun.
+
+Grup büyüklüğünü ayar yılında seçtik, yani ölçtüğümüz iki yıldan önceki yılda
+ve yalnız yayımlanan dünyada. Yedi büyüklük denedik; beşi tabloda:
+
+| Gruptaki sipariş | Ayar yılında saat | Geç online sipariş |
+|---|---:|---:|
+| Lumoda, tek tek | 60.754 | 5.886 |
+| 2 | 57.086 | 5.768 |
+| 3 | 51.670 | 5.514 |
+| 5 | 46.267 | 5.952 |
+| 10 | 40.809 | 9.232 |
+| 20 | 36.656 | 15.772 |
+
+Bekletmenin bedeli bu tabloda. Grup büyüdükçe saat her adımda düşüyor. Geç
+online sipariş ise üçe kadar azalıyor, sonra artıyor. Yirmili grup en az saati
+harcıyor ve Lumoda'nın iki katından fazla siparişi geç bırakıyor.
+
+Seçim kuralını sonuçları görmeden yazmıştık. Başka yıllarda şans farklı
+olabileceği için bir pay istemiştik: ayar yılında hem geç mağaza emri hem geç
+online sipariş Lumoda'nınkinin en çok yüzde 80'i olsun, bunu sağlayanlar
+arasından en az saat tutan seçilsin. Saat hesabında son vardiya bittikten sonra
+başlayan turları bir buçuk kat saydık. Hiçbir büyüklük payı tutturamadı. Üçlü
+grupta bile geç online sipariş Lumoda'nınkinden ancak biraz az. Kural bu durum
+için de bir yol söylüyordu: Lumoda'ya göre geç sayısını en çok düşüren
+büyüklüğü al. Mağaza emirlerinde her büyüklük Lumoda'dan iyi; belirleyici olan
+online siparişler. Kural orada en düşük sayıyı seçiyor, o da üçlü grubun.
+
+Deniz tabloda beşli grubu gösteriyor.
+
+— Bunun saati çok daha az. Geç sayısı da Lumoda'nınkine yakın.
+
+— Yakın ama üstünde, diyor Pars. Koşulu sonucu görünce gevşetirsek koşul
+olmaktan çıkar.
+
+Yöntem ölçtüğümüz iki yıla üçlü grupla girdi ve ayar bir daha değişmedi.
+
+## Bekletmek neyi geciktiriyor
+
+Ölçtüğümüz iki yılda üçlü grup koşulu beş dünyanın her birinde sağlıyor. Geç
+online sipariş 19.443'ten 14.024'e, geç mağaza emri 561'den 410'a iniyor.
+Siparişi bekleten bir yöntemin daha az sipariş geciktirmesi ilk bakışta tuhaf.
+
+Geç siparişleri kesime ne kadar kala düştüklerine göre ayırınca iki ayrı etki
+görünüyor. Kesime on dakika ya da daha az kala düşenlerde geç sayısı artıyor.
+Bu siparişlerin zaten az vakti var; grubun dolmasını beklemek o vaktin bir
+kısmını götürüyor. Daha erken düşenlerde ise geç sayısı azalıyor. Onları
+geciktiren, büyük olasılıkla önlerindeki kuyruktu. Toplam iş azalınca kuyruk
+daha çabuk eriyor. Vardiya bittikten sonra başlayan turların saati de yarıdan
+fazla azalıyor.
+
+Üçlü grupta ikinci etki ağır basıyor. Ayar yılının tablosu, grup büyüdükçe
+beklemenin öne geçtiğini gösteriyor. Kural kesime beş dakika kala gelen
+siparişi de akşam sekizde geleni de aynı biçimde bekletiyor. Bunu düzeltmek
+beşinci yazının işi.
+
+Önce başka bir eksiğe bakalım. Geliş sırası koridora bakmıyor. Arka arkaya
+gelen üç siparişin ürünleri deponun üç ayrı köşesinde olabilir; toplayıcı yine
+hepsine yürür. Birinci yazıda bir akşam, aynı saat içinde dördüncü koridorun
+birkaç rafından toplanan tek ürünlü 22 siparişi görmüştük. Bu kuralla onların
+her biri yine ayrı arabaya düşüyor, çünkü aralarına başka koridorların
+siparişleri giriyor. Dördüncü yazıda birbirine yakın gözleri aynı arabaya
+koymayı deniyoruz.
+
+## Sizin verinizde zor olan
+
+En kısa yolu hesaplamak için gözlerin haritası gerekir: hangi göz hangi
+koridorda, koridorun neresinde. Birçok depoda gözün bir kodu vardır ama yeri
+yoktur. Kod sırası ile yürüyüş sırası da çoğu zaman aynı değildir.
+
+Siparişin düştüğü an ikinci zorluk. Bekletmenin bedelini ölçmek için siparişin
+depoya hangi dakikada ulaştığını bilmek gerekir. Siparişler sisteme saat başı
+topluca iniyorsa, geliş sırası kayıtta kaybolur.
+
+Grup büyüklüğünü bir dönemde seçip başka bir dönemde sınamak gerekir. Bizim
+payımız ayar yılında tutmadı, koşul sonraki iki yılda yine de tuttu. Sizde
+tersi de olabilir. Seçimi yaptığınız haftalarda ölçerseniz bunu hiç
+göremezsiniz.
+
+Son zorluk arabanın kendisi. Üç siparişi aynı arabada karıştırmadan taşımak
+için bölmeli bir araba ya da sipariş başına bir kutu gerekir. Bunlar yoksa
+ayırma bizim varsaydığımızdan uzun sürebilir ve kazancın bir kısmını geri alır.

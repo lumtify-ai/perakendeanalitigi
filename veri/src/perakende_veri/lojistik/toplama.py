@@ -33,6 +33,19 @@ satirlari ayni zincirdedir. Sutun yoksa her tur kendi zinciridir (gruplama ve da
 yontemleri zincirlerini kendileri secer). Lumoda'nin planinda zincir = emir_id: "her
 magaza emrini bir toplayici bastan sona toplar" (spec §5).
 
+Istege bagli ekler
+------------------
+Uc ek vardir; verilmeyen ekin hicbir etkisi yoktur (hicbiri verilmezse sonuc bit bit
+aynidir). Hicbiri `ozet`'e anahtar, tabloya sutun eklemez.
+- `tablolar["toplama_ayar"]` (tek satir, `ayirma_sn` >= 0 ve sonlu; yoksa 0): birden cok
+  `emir_id` tasiyan turda satir basina siparise ayirma suresi. Tek emirli tur ayirma
+  yapmaz. Bedel planda degil olcumdedir: plan kendi ayirma suresini secemez.
+- plan sutunu `serbest_dk` (tur icinde tek deger, sonlu; is gununun 00:00'ina gore dakika):
+  tur bundan once baslayamaz. Serbest kalis = max(en gec etkin dusme, `serbest_dk`);
+  sutun turu yalniz geciktirebilir. Dalga kapaninca kurulan grup kapanis anini yazar.
+- plan sutunu `oncelik` (zincir icinde tek deger, sonlu; kucuk once): kuyruk sabit liste
+  olmaktan cikar, bosalan toplayici hazir isler arasindan secer (adim 1).
+
 Olcum (`toplama_olc_cekirdek`)
 ------------------------------
 Motor sabittir, plan degisir. Yayimlanan tablolari `tablolar` sozlugunden (gelecekteki
@@ -45,30 +58,36 @@ Yurutme modeli (gun basina olay sirali simulasyon, dakika, is gununun 00:00'ina 
      ilk zinciri butunuyle alir; ayni anda bosalanlarda kucuk `toplayici_no` once
      secer. Zincirin turlari o toplayicida arka arkaya kosar; her tur kendi emirlerinin
      en gec etkin `dusme_dk`'sini bekler (toplayici o arada bos bekler, mesgul
-     sayilmaz). Etkin dusme = `dusme_dk - 1440 x (is gunu - emir tarihi)`. Zincirler bir
-     toplayicida ic ice gecmez.
+     sayilmaz). Etkin dusme = `dusme_dk - 1440 x (is gunu - emir tarihi)`; `serbest_dk`
+     varsa serbest kalis ikisinin buyugudur. Zincirler bir toplayicida ic ice gecmez.
+     `oncelik` varsa: t aninda bosalan toplayici, ilk turu t'ye kadar serbest kalmis
+     zincirlerden (`oncelik`, ilk `tur_no`) en kucugunu alir; hazir zincir yoksa ilk turu
+     vardiya bitisinden once serbest kalacaklardan en erken serbest kalani (esitlikte
+     `oncelik`, `tur_no`) alir ve bekler. Alinan zincir birakilmaz, baslayan bolunmez.
   2. Toplayici vardiya bitisinden sonra yeni zincir baslatmaz. Zincirin ilk turu
      vardiyada baslar; sonraki turlari vardiya sonunu asabilir (fazla mesai,
      toplayici-saate girer). Vardiyasinda kimsenin baslatamadigi zincirleri (birikme)
      yalniz gunun EN GEC BITEN vardiyasinin ekibi alir: vardiya sonrasi bosalan uyesi
      kuyruktaki ilk zinciri, bosaldigi anda baslatir (mesai yedegi; hata degil, cunku
      gizli hiz planin bilemeyecegi bir seydir). Yedek erken vardiyanin bos kisisine
-     birikmeyi vermez (R8; monoton olan yalniz bu kuraldir). Butun olcum icin "daha agir
-     plan hicbir turu daha erken bitiremez" garantisi yoktur: baslangicta fiyatlama
-     (adim 5) yerel olarak monoton degildir (biten tur sikisikligi azaltir, atama hizli
-     toplayiciya kayabilir; R10).
+     birikmeyi vermez (R8; monoton olan yalniz bu kuraldir). `oncelik` varsa yedek de
+     zincirini adim 1'deki gibi secer. Butun olcum icin "daha agir plan hicbir turu daha
+     erken bitiremez" garantisi yoktur: baslangicta fiyatlama (adim 5) yerel olarak
+     monoton degildir (biten tur sikisikligi azaltir, atama hizli toplayiciya kayabilir;
+     R10).
      Baslangici kendi toplayicisinin vardiya bitisinde ya da sonra olan tur `mesai_disi`
      sayilir.
-  3. Turun serbest kalisi (en gec etkin dusme) gunun son vardiya bitisinden sonraysa
-     plan hatalidir (`ValueError`): o tur baska gune konmalidir.
+  3. Turun serbest kalisi (adim 1) gunun son vardiya bitisinde ya da sonraysa plan
+     hatalidir (`ValueError`): o tur baska gune konmalidir.
   4. Gunler bagimsizdir: her gun kadro bastan baslar; gece yarisini asan fazla mesai
      ertesi gunun toplayicilarini geciktirmez (olcumun basitlestirmesi).
-  5. Tur suresi (sn) = [yurume / (YURUME_HIZI x hiz) + Σ arama + adet x ADET_ALMA_SN / hiz]
-     / sikisiklik. `sikisiklik_carpani` bir HIZ carpanidir (<= 1); brief'teki "x
-     sikisiklik" sure icin 1 / carpan demektir.
+  5. Tur suresi (sn) = [yurume / (YURUME_HIZI x hiz) + Σ arama + (adet x ADET_ALMA_SN
+     + ayirma) / hiz] / sikisiklik. `sikisiklik_carpani` bir HIZ carpanidir (<= 1);
+     brief'teki "x sikisiklik" sure icin 1 / carpan demektir.
        - yurume: P-SEVK'ten `sira` sirasiyla gozler ve P-SEVK'e donus (`yurume_m`).
        - arama: satir basina `arama_sn(seviye, gun, lokasyon_no)`; anahtar (gun, goz),
          plandan bagimsiz.
+       - ayirma: birden cok emirli turda satir x `ayirma_sn`, tek emirlide 0 (ekler).
        - hiz: `toplayici_hizi(gun, toplayici_no, vardiya_ici_dk)`; vardiya_ici_dk =
          asagi yuvarli (turun baslangici - vardiya basi). Anahtar (gun, toplayici).
        - sikisiklik: `aktif_toplayici` = turun baslangic aninda (t) suren tur sayisi,
@@ -81,6 +100,11 @@ Yurutme modeli (gun basina olay sirali simulasyon, dakika, is gununun 00:00'ina 
      tek satir arabayi tek basina asabilir. Gruplama arabayi asiri yukleyerek kazanamaz.
   7. Kesim: emrin bitisi (son turunun bitisi, emrin kendi tarihine gore dakika)
      `kesim_dk`'yi asarsa `kesimi_kacirdi`. Magaza emrinde kesim DEPO_HAZIR_DK.
+
+Bekleme ve sikisiklik: toplayicinin bekledigi sure `toplayici_saat`'e girmez (yalniz tur
+sureleri toplanir). Turlari geciktirmek eszamanli turu, dolayisiyla sikisikligi azaltip
+`toplayici_saat`'i is azalmadan da dusurebilir. Turlari bekleten bir plan karsilastirilirken
+bekleme ve sikisiklik ayrica raporlanmalidir.
 
 Ortak rastgele sayi: bir satirin arama cekilisi (gun, goz) ve bir toplayicinin hizi
 (gun, toplayici, dakika) plandaki baska hicbir seye bagli degildir; gunler birbirinden
@@ -111,6 +135,7 @@ from .gizli import MAX_TOPLAYICI, GizliGercek
 
 MAGAZA, ONLINE = "magaza", "online"
 PLAN_SUTUNLARI = ("tarih", "tur_no", "sira", "emir_id", "urun_id", "adet", "lokasyon_id")
+EK_SUTUNLAR = ("serbest_dk", "oncelik")  # istege bagli, sayisal (modul belgesi)
 TABLO_ADLARI = ("toplama_emri", "toplama_satiri", "depo_lokasyon", "urun_fizik", "toplayici",
                 "vardiya")
 # kayan satir istisnasinin sinirlari (sabit, yayimlanan; `_goz_dogrula`)
@@ -131,6 +156,17 @@ class ToplamaOlcumu:
 def _ornek(x) -> str:
     x = sorted(set(map(str, x)))
     return f"{len(x)} adet: {x[:10]}{' ...' if len(x) > 10 else ''}"
+
+
+def _sayisal(x: pd.Series, ad: str) -> np.ndarray:
+    """Sonlu float dizi; degilse ValueError."""
+    try:
+        f = x.to_numpy(dtype=float, na_value=np.nan)
+    except (TypeError, ValueError):
+        f = np.array([np.nan])
+    if not np.isfinite(f).all():
+        raise ValueError(f"{ad} sonlu sayi olmali")
+    return f
 
 
 # ---------------------------------------------------------------------------
@@ -393,6 +429,20 @@ class _Baglam:
     hacim: np.ndarray  # urun kodu -> dm3 (bilinmeyen NaN)
     kadro: dict  # hafta gunu -> (toplayici_no, toplayici_id, bas, bit)
     son_bit: np.ndarray  # hafta gunu -> son vardiya bitisi
+    ayirma_sn: float  # cok emirli turda satir basina ayirma (yoksa 0)
+
+
+def _ayirma_sn(tablolar: Mapping[str, pd.DataFrame]) -> float:
+    """Istege bagli `toplama_ayar` tablosundan `ayirma_sn`; tablo yoksa 0."""
+    if "toplama_ayar" not in tablolar:
+        return 0.0
+    a = tablolar["toplama_ayar"]
+    if "ayirma_sn" not in a.columns or len(a) != 1:
+        raise ValueError("toplama_ayar tek satir ve `ayirma_sn` sutunu tasimali")
+    sn = _sayisal(a.ayirma_sn, "toplama_ayar.ayirma_sn")[0]
+    if sn < 0:
+        raise ValueError(f"toplama_ayar.ayirma_sn eksi olamaz: {sn}")
+    return float(sn)
 
 
 def _baglam(tablolar: Mapping[str, pd.DataFrame]) -> _Baglam:
@@ -434,7 +484,7 @@ def _baglam(tablolar: Mapping[str, pd.DataFrame]) -> _Baglam:
         lokasyon=lok, lok_idx=pd.Index(lok.lokasyon_id), l_ids=lok.lokasyon_id.to_numpy(object),
         l_seviye=lok.seviye.to_numpy(np.int64), l_no=lok.lokasyon_no.to_numpy(np.int64),
         hacim=fizik.reindex(urun_idx).to_numpy(float),
-        kadro=kadro, son_bit=_son_bitis(v),
+        kadro=kadro, son_bit=_son_bitis(v), ayirma_sn=_ayirma_sn(tablolar),
     )
 
 
@@ -454,6 +504,7 @@ class _Olculen:
     kayma: np.ndarray  # is gunu - emir tarihi (gun)
     zincir: np.ndarray  # zincir kodu (zincir yoksa -1: her tur kendi zinciri)
     emir_tam: np.ndarray  # emir kodlari: butun satirlari olculen gunlerde
+    ek: dict[str, np.ndarray]  # plandaki EK_SUTUNLAR, satir basina
 
 
 def _cift(a: pd.Series, b: pd.Series) -> pd.Series:
@@ -500,7 +551,8 @@ def _dogrula(plan: pd.DataFrame, b: _Baglam, gunler) -> _Olculen:
     if eksik_sutun:
         raise ValueError(f"planda eksik sutun: {eksik_sutun}")
     zincirli = "zincir" in plan.columns
-    sutunlar = [*PLAN_SUTUNLARI, *(["zincir"] if zincirli else [])]
+    ekler = [c for c in EK_SUTUNLAR if c in plan.columns]
+    sutunlar = [*PLAN_SUTUNLARI, *(["zincir"] if zincirli else []), *ekler]
     p = plan.loc[:, sutunlar].reset_index(drop=True)
     bos = p.isna().any()
     if bos.any():
@@ -514,6 +566,7 @@ def _dogrula(plan: pd.DataFrame, b: _Baglam, gunler) -> _Olculen:
             if (xf != np.round(xf)).any():
                 raise ValueError(f"{c} tamsayi olmali")
         tam[c] = x.astype(np.int64)
+    ek = {c: _sayisal(p[c], c) for c in ekler}
 
     pe = b.emir_idx.get_indexer(p.emir_id)
     if (pe < 0).any():
@@ -605,10 +658,20 @@ def _dogrula(plan: pd.DataFrame, b: _Baglam, gunler) -> _Olculen:
     karisik = ayni_tur & (z[1:] != z[:-1])
     if karisik.any():
         raise ValueError(f"bir turda birden cok zincir: tur_no {tn[1:][karisik][:5].tolist()}")
+    ek = {c: v[i] for c, v in ek.items()}
+    for c, v in ek.items():
+        farkli = ayni_tur & (v[1:] != v[:-1])
+        if farkli.any():
+            raise ValueError(f"bir turda birden cok {c}: tur_no {tn[1:][farkli][:5].tolist()}")
+    if zincirli and "oncelik" in ek:
+        o = np.argsort(z, kind="stable")
+        farkli = (z[o][1:] == z[o][:-1]) & (ek["oncelik"][o][1:] != ek["oncelik"][o][:-1])
+        if farkli.any():
+            raise ValueError(f"bir zincirde birden cok oncelik {_ornek(zad[z[o][1:][farkli]])}")
     olculen_say = np.bincount(pe[i], minlength=len(b.e_tarih))
     emir_tam = np.flatnonzero((olculen_say == b.satir_say) & (olculen_say > 0))
     return _Olculen(tarih=t, tur_no=tn, e=pe[i], u=pu[i], l=pl[i], adet=tam["adet"][i],
-                    kayma=kayma[i], zincir=z.astype(np.int64), emir_tam=emir_tam)
+                    kayma=kayma[i], zincir=z.astype(np.int64), emir_tam=emir_tam, ek=ek)
 
 
 # ---------------------------------------------------------------------------
@@ -633,12 +696,43 @@ def _tur_yurume(r: _Olculen, bas: np.ndarray, b: _Baglam) -> np.ndarray:
     return np.bincount(tur, weights=d, minlength=T)
 
 
-def _gun_simule(gun: int, rel, yurume, arama, adet, zbas, kadro, gizli: GizliGercek, sik: list):
+def _oncelikli_kuyruk(R0: list, O0: list):
+    """`oncelik` varken zincir secimi (modul belgesi, adim 1). `R0`: zincirin ilk turunun
+    serbest kalisi, `O0`: onceligi; zincirler ilk `tur_no` sirasinda. Dondurur
+    `sec(t, E)`: t aninda bosalan, bitisi E olan toplayicinin aldigi zincir; yoksa len(R0).
+
+    `sec` artan t ile cagrilir. Bekleyenler serbest kalis sirasinda bir imlecle, hazirlar
+    yiginda durur: gun basina O(C log C). Hazir zincir (R0 <= t < E) vardiya sinirini
+    kendiliginden saglar; mesai yedeginde E = inf."""
+    C = len(R0)
+    bekleyen = sorted(range(C), key=lambda c: (R0[c], O0[c], c))
+    hazir: list[tuple[float, int]] = []
+    p = 0
+
+    def sec(t, E):
+        nonlocal p
+        while p < C and R0[bekleyen[p]] <= t:
+            c = bekleyen[p]
+            heapq.heappush(hazir, (O0[c], c))
+            p += 1
+        if hazir:
+            return heapq.heappop(hazir)[1]
+        if p < C and R0[bekleyen[p]] < E:
+            p += 1
+            return bekleyen[p - 1]
+        return C
+
+    return sec
+
+
+def _gun_simule(gun: int, rel, yurume, arama, elle, zbas, kadro, gizli: GizliGercek, sik: list,
+                oncelik=None):
     """Bir gunu olay sirali simule eder (modul belgesi, adim 1-5).
 
     Girdiler kuyruk sirasinda (zincir ilk tur_no'su, zincir icinde tur_no): tur basina
-    `rel` (en gec etkin dusme), `yurume`, `arama`, `adet`; `zbas` zincir baslangic
-    indeksleri. Dondurur (ayni sirada): bas_dk, bit_dk, kadro indeksi, mesai_disi
+    `rel` (serbest kalis), `yurume` (m), `arama` (sn), `elle` (adet alma + ayirma, hiz 1'de
+    sn) ve varsa `oncelik` (yoksa kuyruk sabittir); `zbas` zincir baslangic indeksleri.
+    Dondurur (ayni sirada): bas_dk, bit_dk, kadro indeksi, mesai_disi
     (baslangic >= toplayicinin vardiya bitisi), yedek (zincir mesai yedegiyle alindi),
     aktif_toplayici.
 
@@ -660,7 +754,7 @@ def _gun_simule(gun: int, rel, yurume, arama, adet, zbas, kadro, gizli: GizliGer
     vb, ve = vbas.tolist(), vbit.tolist()
     son_ve = max(ve)  # mesai yedegi: bu bitisli vardiyalarin ekibi (adim 2)
     R, WY = rel.tolist(), (yurume / s.YURUME_HIZI).tolist()
-    S, AA = arama.tolist(), (adet * s.ADET_ALMA_SN).tolist()
+    S, AA = arama.tolist(), elle.tolist()
     zsin = list(zbas) + [m]
     C = len(zsin) - 1
     R0 = [R[zsin[c]] for c in range(C)]
@@ -670,12 +764,15 @@ def _gun_simule(gun: int, rel, yurume, arama, adet, zbas, kadro, gizli: GizliGer
     # alinamaz kalir (kuyruk sabit), imlec yalniz ilerler. inf: mesai yedegi.
     imlec = dict.fromkeys([*set(ve), np.inf], 0)
 
-    def sonraki(E):
+    def sonraki(t, E):
         p = imlec[E]
         while p < C and (alindi[p] or R0[p] >= E):
             p += 1
         imlec[E] = p
         return p
+
+    if oncelik is not None:
+        sonraki = _oncelikli_kuyruk(R0, oncelik[zbas].tolist())
 
     n_sik = len(sik)
     o_bas, o_bit = [0.0] * m, [0.0] * m
@@ -701,14 +798,14 @@ def _gun_simule(gun: int, rel, yurume, arama, adet, zbas, kadro, gizli: GizliGer
                 continue
             if t < ve[i]:
                 yedek = False
-                c = sonraki(ve[i])
+                c = sonraki(t, ve[i])
             elif ve[i] == son_ve and kalan:
                 yedek = True  # vardiyasinda kimsenin almadigi zincir
-                c = sonraki(np.inf)
+                c = sonraki(t, np.inf)
             else:
                 continue  # vardiyasi bitti
             if c >= C:
-                continue  # alabilecegi zincir kalmadi (kuyruk sabit)
+                continue  # vardiyasinda alabilecegi zincir kalmadi (kalanlar bitisten sonra serbest)
             alindi[c] = True
             kalan -= 1
             k = zsin[c]
@@ -768,10 +865,13 @@ def toplama_olc_cekirdek(
     hg = pd.DatetimeIndex(t_tarih).dayofweek.to_numpy()
     etkin = (b.e_dusme[r.e] - 1440 * r.kayma).astype(float)
     rel = np.maximum.reduceat(etkin, bas)
+    if "serbest_dk" in r.ek:
+        rel = np.maximum(rel, r.ek["serbest_dk"][bas])
+    t_oncelik = r.ek["oncelik"][bas] if "oncelik" in r.ek else None
     gec = rel >= b.son_bit[hg]
     if gec.any():
-        raise ValueError(f"vardiya disi tur: {int(gec.sum())} turun emirleri gunun son vardiya "
-                         f"bitisinden sonra serbest kaliyor (plan baska gune koymali); ilk "
+        raise ValueError(f"vardiya disi tur: {int(gec.sum())} tur gunun son vardiya "
+                         f"bitisinde ya da sonra serbest kaliyor (plan baska gune koymali); ilk "
                          f"{list(zip(pd.DatetimeIndex(t_tarih[gec][:3]).date, r.tur_no[bas][gec][:3]))}")
     t_satir = np.diff(np.append(bas, n))
     t_adet = np.add.reduceat(r.adet, bas)
@@ -786,6 +886,10 @@ def toplama_olc_cekirdek(
     yurume = _tur_yurume(r, bas, b)
     ara = gizli.arama_sn(b.l_seviye[r.l], gun[ti], b.l_no[r.l])
     t_ara = np.bincount(ti, weights=ara, minlength=T)
+    t_elle = t_adet * s.ADET_ALMA_SN
+    if b.ayirma_sn > 0:
+        cok_emirli = np.minimum.reduceat(r.e, bas) != np.maximum.reduceat(r.e, bas)
+        t_elle = t_elle + t_satir * b.ayirma_sn * cok_emirli
 
     # zincirler: (gun, zincir) ilk gorunus sirasi = ilk tur_no sirasi (turlar sirali)
     tz = r.zincir[bas]
@@ -808,8 +912,8 @@ def toplama_olc_cekirdek(
         kadro = b.kadro[int(hg[j[0]])]
         zb = zbas_g[(zbas_g >= a) & (zbas_g < z)] - a
         o_bas, o_bit, o_top, o_mesai, o_yedek, o_aktif = _gun_simule(
-            int(gs[a]), rel[j], yurume[j], t_ara[j], t_adet[j].astype(float), zb.tolist(),
-            kadro, gizli, sik)
+            int(gs[a]), rel[j], yurume[j], t_ara[j], t_elle[j], zb.tolist(),
+            kadro, gizli, sik, None if t_oncelik is None else t_oncelik[j])
         t_bas[j], t_bit[j], t_mesai[j], t_yedek[j] = o_bas, o_bit, o_mesai, o_yedek
         t_aktif[j] = o_aktif
         t_top[j] = kadro[1][o_top]
