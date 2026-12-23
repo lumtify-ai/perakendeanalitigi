@@ -395,6 +395,7 @@ def blok_olc(k: Kosucu) -> None:
         "pencere": {ad: {"gun": sum(len(p["gun"]) for p in d), **{x: sum(p[x] for p in d) for x in ("emir", "online", "satir")}}
                     for ad, d in defter.items()},
         "kalibrasyon": k.kalibrasyon(),
+        "dalgalar": [{"dalga_dk": a.dalga_dk, "olcum": k.ozet("kal", "K3", a, 0)} for a in kollar.KOLLAR["K3"].izgara()],
         "ayarlar": {ad: dataclasses.asdict(a) for ad, a in k.ayarlar().items()},
         "manset_kolu": kol, "gecen": gecen,
         "manset": man,

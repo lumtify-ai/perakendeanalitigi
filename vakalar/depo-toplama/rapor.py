@@ -325,6 +325,7 @@ def parametreler(v: Veri) -> None:
           + f"; alma süresi, adet başına {s(ls.ADET_ALMA_SN, 1)} sn")
     print(f"  kesim saatleri: online sipariş {saat(ls.ONLINE_KESIM_DK)} (bu saatten önce düşen aynı gün, sonra düşen ertesi gün); mağaza emri "
           f"{saat(ls.DEPO_HAZIR_DK)} ({saat(ls.MAGAZA_EMIR_DUSME_DK)}'da düşer)")
+    print(f"  kargo aracı online siparişleri günde bir kez, kesim saatinde ({saat(ls.ONLINE_KESIM_DK)}) alır: kesimden önce toplanan sipariş o saate kadar bekler")
 
 
 def ayar_metni(ad: str, a: dict) -> str:
@@ -346,6 +347,14 @@ def kalibrasyon(v: Veri) -> None:
         tablo([*AYAR_ALANLARI[ad], "saat", "mesai dışı saat", "bedel", "geç mağaza", "oranı", "geç online", "oranı", ""],
               [[*(_deger(r[x]) for x in AYAR_ALANLARI[ad]), s(r["saat"]), s(r["mesai_saat"], 1), s(r["bedel"]), s(r["gec_magaza"]), s(r["oran_magaza"], 2),
                 s(r["gec_online"]), s(r["oran_online"], 2), "seçilen" if i == d["konum"] else ""] for i, r in enumerate(d["tablo"])])
+        if ad == "K3":
+            alt("K3: dalga uzayınca saatin parçaları")
+            tablo(["dalga_dk", "online tur", "yürüme saat", "saatteki payı", "sıkışıksız iş", "sıkışıklık", "saat"],
+                  [[s(x["dalga_dk"]), s(o["tur_online"]), s(o["yurume_saat"]), yd(100 * o["yurume_saat"] / o[SAAT], 1), s(o[IS]), s(sikisiklik(o)), s(o[SAAT])]
+                   for x in v.k["dalgalar"] for o in (x["olcum"],)])
+            a, b = (v.k["dalgalar"][i]["olcum"] for i in (0, -1))
+            print(f"  en kısadan en uzuna: yürüme {isaretli(b['yurume_saat'] - a['yurume_saat'])} ({yd(100 * (b['yurume_saat'] / a['yurume_saat'] - 1), 1)}), sıkışıksız iş "
+                  f"{isaretli(b[IS] - a[IS])}, sıkışıklık {isaretli(sikisiklik(b) - sikisiklik(a))}, saat {isaretli(b[SAAT] - a[SAAT])} ({yd(100 * (b[SAAT] / a[SAAT] - 1), 1)})")
 
 
 def ana_satiri(ad: str, o: Yollar, lum: Yollar) -> list[str]:
@@ -424,6 +433,13 @@ def yillar(v: Veri) -> None:
         tablo(ANA_BASLIK, [ana_satiri(ADLAR[ad], d[ad], d["K0"]) for ad in kollar])
         for ad in kollar[1:]:
             print(f"  {ADLAR[ad]}: {kosul_metni(olcu.kosul_yollar(d[ad], d['K0']))}")
+            print(f"  {ADLAR[ad]}, mesai dışı saat Lumoda'ya göre: " + "; ".join(
+                f"yol {y} {isaretli(o[MESAI] - d['K0'][y][MESAI])}" for y, o in d[ad].items()))
+        gunler = [i for i, g in enumerate(v.gun_adlari) if g.startswith(str(yil))]
+        x = v.gecler[v.anlatilan]["durum"]
+        mesai, son = (sum(x[a][i] or 0 for i in gunler) for a in ("mesai_saat", "mesai_son_dalga"))
+        print(f"  {ADLAR[v.anlatilan]}, mesai dışı saat (yol 0): {s(mesai)}; bunun {s(son)} saati ({yd(100 * son / mesai if mesai else None, 1)}) vardiya bitiminden bir "
+              "dakika önceki son kapanışta serbest kalan turların")
 
 
 DURUM_BASLIK = ["gün", "", "kol", "geç online", "geç mağaza", "gece havuzu", "geç kalanı", "havuz saat", "mağaza saat", "kadro saat", "havuzun ilki",
@@ -525,16 +541,18 @@ def kol_bolumu(v: Veri, ad: str) -> None:
               f"geç mağaza {isaretli(medf(o, t, GEC_M))}, geç online {isaretli(medf(o, t, GEC_O))}")
     alt(f"{ad}: geç online siparişler")
     for a in ("K0", ad):
-        gec_dagilimi(v.manset[a], ADLAR[a])
+        gec_dagilimi(v.manset[a], ADLAR[a], v.k["doluluk"]["dusme"])
 
 
-def gec_dagilimi(o: Yollar, ad: str) -> None:
+def gec_dagilimi(o: Yollar, ad: str, dusen: list[int]) -> None:
     print(f"  {ad}: {s(med(o, GEC_O))} geç; düştüğü dakika tek başına toplanmaya başlayıp yine geç kalan {s(med(o, 'yapisal_gec'))}")
     sinir = sb.GEC_DK_SINIRLARI
     etiket = [f"en çok {sinir[0]} dk", *(f"{b} dk" if b == a + 1 else f"{a + 1}–{b} dk" for a, b in zip(sinir, sinir[1:])),
               f"{sinir[-1]} dk'dan çok"]
     n = [med(o, lambda x, i=i: x["gec_kalan_dk"][i]) for i in range(len(etiket))]
     print("    düşme ile kesim arası: " + "; ".join(f"{e} {s(x)}" for e, x in zip(etiket, n)))
+    print("    o aralıkta düşen siparişten geç kalan pay: " + "; ".join(f"{e} {yd(100 * x / y if y else None, 1)} ({s(y)} siparişte)"
+                                                                         for e, x, y in zip(etiket, n, dusen)))
 
 
 def duyarlilik(v: Veri) -> None:
@@ -556,6 +574,8 @@ def doluluk(v: Veri) -> None:
     baslik("ARABANIN DOLULUĞU")
     print(f"  online turlar, taşıdıkları sipariş sayısına göre; yola bağlı değil (bir turda en çok {sb.EN_COK_SIPARIS})")
     for ad, n in v.k["doluluk"].items():
+        if ad == "dusme":
+            continue
         tur, ust = sum(n), min(v.k["ayarlar"][ad]["n"], sb.EN_COK_SIPARIS) if ad == "K2" else sb.EN_COK_SIPARIS
         siparis = sum(i * x for i, x in enumerate(n))
         print(f"  {ADLAR[ad]}: {s(tur)} online tur; tam {ust} siparişle {s(n[ust])} (turların {yuzde(100 * n[ust] / tur)}, siparişlerin "
@@ -620,7 +640,7 @@ def sahne(v: Veri) -> None:
     print(f"  tek turun yolu: {s(o['birlikte_metre'], 1)} m en kısa yürüyüş ({s(o['birlikte_yurume_sn'])} sn, 1 m/sn'yle), ayırma "
           f"{s(o['birlikte_ayirma_sn'])} sn; arama ve alma iki durumda da aynı, burada yok")
     print(f"  kümenin {s(o['kume_boyu'])} siparişi kaç ayrı tura dağılıyor: "
-          + "; ".join(f"{ADLAR[ad]} {s(x['tur'])} (en çok {s(x['en_cok'])} sipariş bir arada)" for ad, x in o["dagilim"].items()))
+          + "; ".join(f"{ADLAR[ad]} {s(x['tur'])} (en çok {s(x['en_cok'])} sipariş bir arada{'' if x['an'] is None else f"; {s(x['an'])} ayrı anda serbest"})" for ad, x in o["dagilim"].items()))
     for t in o["manset"]:
         print(f"  {ADLAR[d['kol']]}: bu siparişlerden {s(t['ornekten'])}, başlangıcı {saat(t['bas_dk'])} olan turda; tur {s(t['siparis'])} sipariş, {s(t['satir'])} satır, "
               f"{s(t['metre'], 1)} m, {s(t['sure_dk'], 1)} dk")
@@ -766,6 +786,10 @@ def denetimler(v: Veri) -> list[tuple[str, bool]]:
         ("koşucunun manşet kolu, sınır ve sahne kolları raporunkidir",
          (k["manset_kolu"], k["gecen"]) == (v.kol, v.gecen) and k["sinir"]["kol"] == v.sinir_kolu
          and k["sahne"]["kol"] == v.anlatilan and list(v.gecler) == ["K0", v.anlatilan]),
+        ("dalga satırlarının saati K3'ün kalibrasyon tablosudur; günlerin mesai dışı saati yol 0'ın ölçümüne toplanır",
+         all(x["dalga_dk"] == r["dalga_dk"] and _yakin(x["olcum"][SAAT], r["saat"])
+             for x, r in zip(k["dalgalar"], k["kalibrasyon"]["kollar"]["K3"]["tablo"], strict=True))
+         and all(_yakin(sum(g["durum"]["mesai_saat"]), v.manset[ad][0][MESAI]) for ad, g in v.gecler.items())),
         ("gün gün geç siparişler her yolda manşetin geç sayısına toplanır; günlerin tur, saat, sipariş ve aktif toplayıcı toplamı yol 0'ın ölçümüdür",
          all(sum(g["gec"][y]) == x[GEC_O] and sum(g["uzun"][y]) == x["gec_kalan_dk"][-1] for ad, g in v.gecler.items() for y, x in v.manset[ad].items())
          and all(g["durum"]["gec"] == g["gec"][0] and _yakin(sum(g["durum"][a]), v.manset[ad][0][b]) for ad, g in v.gecler.items()
@@ -774,7 +798,8 @@ def denetimler(v: Veri) -> list[tuple[str, bool]]:
         ("sonradan: denenen kuralların planlarında her emir satırı bir kez; turları K5'inkilerle aynı, yalnız öncelik başka", _sonradan_planlar(v)),
         ("doluluk dağılımı online tur ve sipariş sayısına toplanır; sahnedeki küme her kolda bütündür",
          all(sum(n) == v.manset[ad][0]["tur_online"] and sum(i * x for i, x in enumerate(n)) == v.manset[ad][0]["emir_online"]
-             and n[1] == v.manset[ad][0]["tek_siparisli_tur"] for ad, n in k["doluluk"].items())
+             and n[1] == v.manset[ad][0]["tek_siparisli_tur"] for ad, n in k["doluluk"].items() if ad != "dusme")
+         and sum(k["doluluk"]["dusme"]) == v.lum[0]["emir_online"]
          and ((o := k["sahne"]["ornek"]) is None or all(x["siparis"] == o["kume_boyu"] for x in o["dagilim"].values()))),
         ("sahnedeki tek tur arabaya ve sipariş sınırına sığar",
          (o := k["sahne"]["ornek"]) is None or (o["birlikte_hacim"] <= ls.ARABA_HACMI_DM3 and len(o["siparisler"]) <= sb.EN_COK_SIPARIS)),

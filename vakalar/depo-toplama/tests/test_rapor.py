@@ -71,7 +71,7 @@ def test_mesai_satirlari(tmp_path, capsys):
                 o["mesai_sonrasi_saat"] += 1000.0
     kod, out, err = _kos(tmp_path, capsys, sahte_kosu.yeniden(k))
     assert kod == 0, err
-    k3, k4, k5 = _bolum(out, "KALİBRASYON").split("\n--- ")[2:5]
+    k3, k4, k5 = (next(x for x in _bolum(out, "KALİBRASYON").split("\n--- ") if x.startswith(f"{ad} ")) for ad in ("K3", "K4", "K5"))
     assert "pay tuttu; mesai Lumoda'yı aşıyor" in k4 and "777,0" in k4
     assert "aşıyor" not in k3 + k5 and "pay tutmadı" in k3
     ana = {x.split()[0]: x for x in _bolum(out, "ANA TABLO").splitlines() if re.match(r"  K\d", x)}
@@ -152,6 +152,22 @@ def test_gec_siparisler(tmp_path, capsys):
     assert "geceden bekleyen havuz tek başına sığar: 4/4 gün" in g and "mağaza işiyle birlikte sığar: 0/4 gün" in g
 
 
+def test_dalga_mesai_ve_dusme(tmp_path, capsys):
+    """Dalga satırlarının parçaları, mesainin son dalgadan gelen payı ve geç kalanların paydası; biri kayarsa korunum söyler."""
+    k = sahte_kosu.kosu()
+    kod, out, err = _kos(tmp_path, capsys, k)
+    assert kod == 0, err
+    b = _bolum(out, "KALİBRASYON").split("dalga uzayınca")[1]
+    assert "yürüme 0 (%0,0), sıkışıksız iş 0, sıkışıklık −5.000, saat −5.000" in b
+    y = _bolum(out, "YILLAR")
+    assert y.count("(%20,0) vardiya bitiminden") == 2 and "mesai dışı saat Lumoda'ya göre: yol 0 0; " in y
+    gec, dusen = statistics.median(x["kesimi_kacan_online"] for x in k["manset"]["K3"].values()), k["doluluk"]["dusme"][3]
+    assert f"4–5 dk {rapor.yd(100 * gec / dusen, 1)} ({rapor.s(dusen)} siparişte)" in _bolum(out, "K3")
+    k["dalgalar"][0]["olcum"]["toplayici_saat"] += 1
+    kod, out, err = _kos(tmp_path, capsys, k)
+    assert kod != 0 and "dalga satırlarının saati" in out + err
+
+
 def test_sikisiklik_payi(tmp_path, capsys):
     """Ortalama aktif toplayıcı tur başınadır; sıkışıksız saat başına sıkışıklık ayrıca basılır."""
     k = sahte_kosu.kosu()
@@ -176,7 +192,7 @@ def test_motor_sabitleri_ve_sahne(tmp_path, capsys):
     assert "araba 480 dm³" in p and "online sipariş 16:00" in p and "mağaza emri 18:00" in p and "1. seviye 4,0" in p
     b = _bolum(out, "SAHNE")
     assert "en kalabalığı 22 sipariş" in b and "ilk 4 sipariş" in b and "en erken 10:26" in b and "21 dk" in b and "12,5 dm³" in b
-    assert "K2 Gruplama 19 (en çok 4 sipariş bir arada)" in b
+    assert "K2 Gruplama 19 (en çok 4 sipariş bir arada; 19 ayrı anda serbest)" in b
     assert "son turundan sonraki" in _bolum(out, "ANA TABLO")
 
 

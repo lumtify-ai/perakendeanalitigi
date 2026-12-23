@@ -146,8 +146,10 @@ def sahne(k: Kosucu, kol: str | None) -> dict:
         ornek["dagilim"] = {}  # kümenin bütün siparişleri: kaç ayrı turda, en çok kaçı bir arada
         for ad in OBEK_KOLLARI:
             st = (a[ad] if ad in a else gun_olcumu(k, "manset", gun, ad, ayarlar[ad])).tur.attrs["satir"]
-            x = st[st.emir_id.isin(ornek["kume"])].groupby("tur_no").emir_id.nunique()
-            ornek["dagilim"][ad] = {"siparis": int(x.sum()), "tur": len(x), "en_cok": int(x.max())}
+            st = st[st.emir_id.isin(ornek["kume"])]
+            x = st.groupby("tur_no").emir_id.nunique()
+            ornek["dagilim"][ad] = {"siparis": int(x.sum()), "tur": len(x), "en_cok": int(x.max()),
+                                    "an": int(st.serbest_dk.nunique()) if "serbest_dk" in st else None}  # ayrı serbest kalma anı
     return {"gun": f"{gun:%Y%m%d}", "pazartesi": len(sayi), "online": int(sayi[gun]), "medyan_online": medyan, "kol": kol,
             "vardiya_bas": bas, "kadro_ilk": int(v.kisi[v.bas_dk == bas].sum()),
             "kadro": v[["vardiya", "bas_dk", "bit_dk", "kisi"]].to_dict("records"),
@@ -226,7 +228,12 @@ def _gun_durumu(gun: pd.Timestamp, tur: pd.DataFrame, emir: pd.DataFrame, vardiy
     def saat(t):
         return float((t.bit_dk - t.bas_dk).sum() / 60)
 
+    bitis = v.bit_dk.max() if len(v) else 0  # vardiyasız günde bütün turlar mesai dışıdır (`olcu`)
+    mesai = tur[tur.bas_dk >= bitis]
     return {
+        # son vardiya bittikten sonra başlayan turlar; `son_dalga`: bunların, vardiyanın son dakikasında ya da sonra serbest kalanları
+        "mesai_saat": saat(mesai),
+        "mesai_son_dalga": saat(mesai[mesai.serbest_dk >= bitis - 1]) if "serbest_dk" in tur else None,
         "saat": saat(tur), "sikisiksiz": float(((tur.bit_dk - tur.bas_dk) * tur.carpan).sum() / 60),
         "tur": len(tur), "aktif": int(tur.aktif_toplayici.sum()), "online": len(online), "gec": int(online.kesimi_kacirdi.sum()),
         # online kesimine kadar vardiyadaki toplayıcı saati
@@ -260,8 +267,8 @@ def gec_parcasi(p: parca.Parca, ayarlar: Mapping[str, Ayar], d: dict, grup_dosya
                 x[alan][yol] = q.groupby("gun").size().reindex(p.gunler, fill_value=0).tolist()
             if yol == 0:
                 tur = a.tur
-                if "oncelik" in plan:
-                    tur = tur.merge(plan.drop_duplicates(["tarih", "tur_no"])[["tarih", "tur_no", "oncelik"]], on=["tarih", "tur_no"])
+                if ek := [c for c in ("serbest_dk", "oncelik") if c in plan]:
+                    tur = tur.merge(plan.drop_duplicates(["tarih", "tur_no"])[["tarih", "tur_no", *ek]], on=["tarih", "tur_no"])
                 x["durum"] = pd.DataFrame([_gun_durumu(gun, tur[tur.tarih == gun], e[e.gun == gun], g.vardiya) for gun in p.gunler],
                                           dtype=object).to_dict("list")
         sonuc[ad] = x
@@ -269,7 +276,8 @@ def gec_parcasi(p: parca.Parca, ayarlar: Mapping[str, Ayar], d: dict, grup_dosya
 
 
 def doluluk_parcasi(p: parca.Parca, ayarlar: Mapping[str, Ayar], d: dict, grup_dosyasi: Path, oku: parca.Oku) -> dict[str, list[int]]:
-    """Parçada kol başına, online turların taşıdığı sipariş sayısına göre dağılımı (indeks sipariş). Ölçüm yok."""
+    """Parçada kol başına, online turların taşıdığı sipariş sayısına göre dağılımı (indeks sipariş). `dusme`: online
+    siparişler, düşme ile kesim arasına göre (`GEC_DK_SINIRLARI` aralıkları). Ölçüm yok."""
     veri, g = parca.parca_girdisi(p, oku)
     gruplar, e = parca.GrupDefteri(grup_dosyasi), veri.tablolar["toplama_emri"]
     online = e.emir_id[e.tip == ONLINE]
@@ -278,17 +286,20 @@ def doluluk_parcasi(p: parca.Parca, ayarlar: Mapping[str, Ayar], d: dict, grup_d
         plan = parca.parca_plani(KOLLAR[ad], ayar, p, g, d, gruplar.gruplayan(ad))[["tarih", "tur_no", "emir_id"]].drop_duplicates()
         n = plan[plan.emir_id.isin(online).to_numpy()].groupby(["tarih", "tur_no"]).size()
         sonuc[ad] = np.bincount(n, minlength=s.EN_COK_SIPARIS + 1).tolist()
-    return sonuc
+    o = e[(e.tip == ONLINE) & e.emir_id.isin(plan.emir_id)]
+    aralik = np.searchsorted(s.GEC_DK_SINIRLARI, (o.kesim_dk - o.dusme_dk).to_numpy())
+    return sonuc | {"dusme": np.bincount(aralik, minlength=len(s.GEC_DK_SINIRLARI) + 1).tolist()}
 
 
 def doluluk(k: Kosucu, kol: str | None) -> dict[str, list[int]]:
-    """K2'nin, dalgayla gruplayan K3'ün ve manşet kolunun (yoksa K5) manşet penceresindeki online turları, sipariş sayısına göre."""
+    """K2'nin, dalgayla gruplayan K3'ün ve manşet kolunun (yoksa K5) manşet penceresindeki online turları, sipariş sayısına
+    göre; `dusme`: pencerenin online siparişleri, kesime kala düştükleri aralığa göre."""
     ayarlar = {ad: k.ayarlar()[ad] for ad in dict.fromkeys(("K2", "K3", kol or "K5"))}
     d = k.defter("manset")["parcalar"]
     sonuc = k._kos("doluluk", [(p.ad, d[p.ad]["online"], (doluluk_parcasi, p, ayarlar, {"parcalar": {p.ad: d[p.ad]}},
                                                           k.dizin / "gruplar" / k.grup_anahtari / "manset" / f"{p.ad}.npz", k.oku))
                                for p in k.parcalar["manset"]])
-    return {ad: np.sum([r[ad] for r in sonuc.values()], axis=0).tolist() for ad in ayarlar}
+    return {ad: np.sum([r[ad] for r in sonuc.values()], axis=0).tolist() for ad in (*ayarlar, "dusme")}
 
 
 def gecler(k: Kosucu, kol: str | None) -> dict:

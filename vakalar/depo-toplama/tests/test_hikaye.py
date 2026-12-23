@@ -82,22 +82,25 @@ def test_sahne(k, yakin_veri):
     assert d["ornek_kume"] >= 1 and len(o["manset"]) >= 1
     assert sum(x["ornekten"] for x in o["manset"]) == 4
     # kümenin dağılımı elle: Lumoda'da her sipariş kendi turunda, öbür kollarda günün planından
-    assert set(o["kume"]) == {f"O-Y{i}" for i in range(4)} and o["dagilim"]["K0"] == {"siparis": 4, "tur": 4, "en_cok": 1}
+    assert set(o["kume"]) == {f"O-Y{i}" for i in range(4)} and o["dagilim"]["K0"] == {"siparis": 4, "tur": 4, "en_cok": 1, "an": None}
     for ad in ("K2", "K3", "K4", "K5"):
         st = hikaye.gun_olcumu(k, "manset", PZT, ad, k.ayarlar()[ad]).tur.attrs["satir"]
         tur = [st.tur_no[st.emir_id == x].iloc[0] for x in o["kume"]]
-        assert o["dagilim"][ad] == {"siparis": 4, "tur": len(set(tur)), "en_cok": max(map(tur.count, tur))}
+        an = {st.serbest_dk[st.emir_id == x].iloc[0] for x in o["kume"]}
+        assert o["dagilim"][ad] == {"siparis": 4, "tur": len(set(tur)), "en_cok": max(map(tur.count, tur)), "an": len(an)}
 
 
 def test_doluluk(k):
     """Sipariş sayısına göre online turlar, saklanan ölçümün tur ve sipariş sayılarına toplanır."""
     d = hikaye.doluluk(k, "K5")
-    assert list(d) == ["K2", "K3", "K5"] == list(hikaye.doluluk(k, None))
+    assert list(d) == ["K2", "K3", "K5", "dusme"] == list(hikaye.doluluk(k, None))
+    dusme = d.pop("dusme")
     for ad, n in d.items():
         ayar = k.ayarlar()[ad]
         k.hazirla("t", "manset", [parca.KolIsi(ad, ayar, ((0, 10.0),))])
         o = k.ozet("manset", ad, ayar, 0)
         assert (sum(n), sum(i * x for i, x in enumerate(n)), n[1]) == (o["tur_online"], o["emir_online"], o["tek_siparisli_tur"])
+        assert sum(dusme) == o["emir_online"] and all(x <= y for x, y in zip(o["gec_kalan_dk"], dusme, strict=True))
 
 
 def test_ornek_buyuk_obek_kesilir(k, monkeypatch):
@@ -126,7 +129,16 @@ def test_gecler(k, yakin_veri):
         o = k.ozet("manset", ad, ayar, 0)
         assert sum(x["durum"]["saat"]) == pytest.approx(o["toplayici_saat"]) and sum(x["durum"]["online"]) == o["emir_online"]
         assert sum(x["durum"]["aktif"]) == o["aktif_toplam"] and sum(x["durum"]["gec"]) == o["kesimi_kacan_online"]
+        assert sum(x["durum"]["mesai_saat"]) == pytest.approx(o["mesai_sonrasi_saat"])
         a = hikaye.gun_olcumu(k, "manset", PZT, ad, ayar)
+        gec_tur = a.tur[a.tur.bas_dk >= 1320]
+        assert x["durum"]["mesai_saat"][0] == pytest.approx((gec_tur.bit_dk - gec_tur.bas_dk).sum() / 60)
+        if ad == "K0":
+            assert x["durum"]["mesai_son_dalga"][0] is None
+        else:
+            an = a.tur.attrs["satir"].groupby("tur_no").serbest_dk.first()
+            son = gec_tur[gec_tur.tur_no.map(an) >= 1319]
+            assert x["durum"]["mesai_son_dalga"][0] == pytest.approx((son.bit_dk - son.bas_dk).sum() / 60)
         e = yakin_veri.tablolar["toplama_emri"]
         on = e[(e.tip == "online")]
         gece = on[((on.tarih == PZT) & (on.dusme_dk < 360)) | ((on.tarih == PZT - pd.Timedelta(days=1)) & (on.dusme_dk >= 1320))]

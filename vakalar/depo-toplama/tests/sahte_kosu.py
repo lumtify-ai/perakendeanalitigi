@@ -71,6 +71,12 @@ def _kalibrasyon() -> dict:
     return {"anahtar": "x", "lumoda": kirilim("K0", GUN["kal"], 0), "kollar": kollar}
 
 
+def _dalgalar() -> list[dict]:
+    """K3'ün kalibrasyon satırları: ilkinin saati 5.000 fazla, fark sıkışıklıkta."""
+    o = kirilim("K3", GUN["kal"], 0)
+    return [{"dalga_dk": AYARLAR["K3"].dalga_dk, "olcum": o | {"toplayici_saat": o["toplayici_saat"] + x}} for x in (5000, 0)]
+
+
 def _gun_ozeti(k: float) -> dict:
     return {"tur": 1100, "tur_online": 1000, "tur_magaza": 100, "saat": 310.5 * k, "saat_magaza": 140.25, "saat_online": 170.25,
             "metre": 210000.0, "gec_magaza": 0, "gec_online": 1, "siparis_tur": 1.0, "acilista_magaza": 34, "acilista_online": 0,
@@ -87,7 +93,7 @@ def _sahne(kol: str) -> dict:
             "ornek": {"saat": 10, "koridor": 5, "siparisler": sip, "ayri_metre": 292.0, "ayri_dk": 13.0, "birlikte_metre": 74.5,
                       "birlikte_yurume_sn": 74.5, "birlikte_ayirma_sn": 40.0, "kume_boyu": 22, "birlikte_en_erken_dk": 626,
                       "birlikte_ilk_bekler_dk": 21, "birlikte_hacim": 12.5,
-                      "dagilim": {ad: {"siparis": 22, "tur": n, "en_cok": 23 - n} for ad, n in (("K0", 22), ("K2", 19), (kol, 3))},
+                      "dagilim": {ad: {"siparis": 22, "tur": n, "en_cok": 23 - n, "an": None if ad == "K0" else n} for ad, n in (("K0", 22), ("K2", 19), (kol, 3))},
                       "manset": [{"bas_dk": 630.0, "sure_dk": 15.5, "metre": 160.0, "siparis": 14, "satir": 18, "ornekten": 4}]}}
 
 
@@ -115,6 +121,8 @@ def _gecler(man: dict, yillar: dict, kol: str) -> dict:
                  "oncelik_payi": None if ad == "K0" else 0.75}
         kollar[ad] = {"gec": {y: x.tolist() for y, x in gec.items()}, "uzun": {y: [0] * n for y in s.YOLLAR},
                       "durum": {a: [x] * n for a, x in sabit.items()} | {
+                          "mesai_saat": [o["mesai_sonrasi_saat"] / n] * n,
+                          "mesai_son_dalga": [None if ad == "K0" else 0.2 * o["mesai_sonrasi_saat"] / n] * n,
                           "saat": [o["toplayici_saat"] / n] * n, "sikisiksiz": [o["sikisiksiz_saat"] / n] * n, "gec": gec[0].tolist(),
                           "tur": [o["tur"] // n] * n, "aktif": [o["aktif_toplam"] // n] * n, "online": [ONLINE_GUN] * n}}
     return {"gun": [f"{x:%Y%m%d}" for x in gun], "kollar": kollar}
@@ -189,6 +197,9 @@ def yeniden(k: dict) -> dict:
     k["sahne"] = _sahne(sinir)
     k["gecler"] = _gecler(k["manset"], y, sinir)
     k["doluluk"] = {ad: _doluluk(GUN["2024"] + GUN["2025"]) for ad in dict.fromkeys(("K2", "K3", sinir))}
+    gun = GUN["2024"] + GUN["2025"]
+    k["doluluk"]["dusme"] = [0] * 10 + [gun * ONLINE_GUN]
+    k["doluluk"]["dusme"][3], k["doluluk"]["dusme"][10] = gun, gun * (ONLINE_GUN - 1)
     k["sonradan"] = _sonradan(k)
     return k
 
@@ -197,7 +208,7 @@ def kosu() -> dict:
     pencere = {ad: {"gun": g, "emir": g * (ONLINE_GUN + MAGAZA_GUN), "online": g * ONLINE_GUN, "satir": g * 5500}
                for ad, g in (("kal", GUN["kal"]), ("manset", GUN["2024"] + GUN["2025"]))}
     k = {"anahtarlar": kosucu.anahtarlar(), "parametreler": {ad: getattr(s, ad) for ad in kosucu.PARAMETRELER},
-         "pencere": pencere, "kalibrasyon": _kalibrasyon(), "ayarlar": {ad: dataclasses.asdict(a) for ad, a in AYARLAR.items()},
+         "pencere": pencere, "kalibrasyon": _kalibrasyon(), "dalgalar": _dalgalar(), "ayarlar": {ad: dataclasses.asdict(a) for ad, a in AYARLAR.items()},
          "yillar": {yil: {ad: _yollar(ad, GUN[yil]) for ad in s.KOL_SIRASI} for yil in ("2024", "2025")},
          "ikibinuc": {ad: _yollar(ad, GUN["kal"]) for ad in s.KOL_SIRASI},
          "tam": {"ornek": [{"siparis": 6 + i % 5, "tam_sn": 300.0, "optimal": i > 0, "K3": 1.5, "K5": 0.25} for i in range(20)],
