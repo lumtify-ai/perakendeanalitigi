@@ -379,13 +379,17 @@ def yollar_bolumu(v: Veri) -> None:
               [[str(i), s(x[SAAT]), s(x[IS]), isaretli(f[i]), yd(y[i]), s(x[GEC_M]), s(x[GEC_O])] for i, x in o.items()])
 
 
+def bolunme(o: Yollar, taban: Yollar) -> str:
+    """Saat farkının işi ve sıkışıklığı, yol başına eşleşik farkın medyanı."""
+    pay = statistics.median(100 * (o[y][IS] - taban[y][IS]) / f if (f := o[y][SAAT] - taban[y][SAAT]) else float("nan") for y in o)
+    return f"iş {isaretli(medf(o, taban, IS))} saat, sıkışıklık {isaretli(medf(o, taban, sikisiklik))} saat; işin payı {yd(pay, 1)}"
+
+
 def fark_satirlari(v: Veri, o: Yollar, taban: Yollar) -> None:
     """Saat farkı, işe ve sıkışıklığa bölünmüş; hepsi yol başına eşleşik farkın medyanı."""
     n = o[0]["gun"]
     print(f"  fark {s(medf(o, taban))} saat ({yuzde(medf(o, taban, yuzde=True))}), günde {s(medf(o, taban) / n, 1)} saat")
-    is_, sk = medf(o, taban, IS), medf(o, taban, sikisiklik)
-    pay = statistics.median(100 * (o[y][IS] - taban[y][IS]) / f if (f := o[y][SAAT] - taban[y][SAAT]) else float("nan") for y in o)
-    print(f"  farkın bölünmesi: iş {isaretli(is_)} saat, sıkışıklık {isaretli(sk)} saat; işin payı {yd(pay, 1)}")
+    print(f"  farkın bölünmesi: {bolunme(o, taban)}")
     print("  işin parçaları: " + ", ".join(f"{ad} {isaretli(medf(o, taban, alan))}" for ad, alan in PARCALAR) + " saat")
 
 
@@ -635,7 +639,8 @@ def sonradan(v: Veri) -> None:
     print("  K5'in seçilen ayarı ve aynı turları; yalnız boşalan toplayıcının sıradaki işi seçme kuralı değişir:")
     print("  - bugünkü: kesimi − planlanan süresi en erken olan önce (K5'in kendisi)")
     print("  - gece havuzu önce: ilk vardiya açıldığında bekleyen online siparişler bütün işlerin önünde, gerisi bugünkü gibi")
-    print("  - yalın kesim: kesimi en erken olan önce; aynı gün kesimi olan online iş (16:00) mağazadan (18:00) öncedir")
+    print(f"  - yalın kesim: kesimi en erken olan önce; aynı gün kesimi olan online iş ({saat(ls.ONLINE_KESIM_DK)}) mağazadan "
+          f"({saat(ls.DEPO_HAZIR_DK)}) öncedir")
     alt("2023, yol 0: kuralın seçimi")
     print(f"  KALİBRASYON'un kuralı: iki geç sayısı da Lumoda'nınkinin en çok {yd(100 * sb.GEC_PAYI, 0)}'i olanlardan az bedellisi. Lumoda: {s(lum23[SAAT])} saat, "
           f"mesai dışı {s(lum23[MESAI], 1)} saat, geç mağaza {s(lum23[GEC_M])}, geç online {s(lum23[GEC_O])}; pay {'tuttu' if d['pay_tuttu'] else 'tutmadı'}")
@@ -654,6 +659,7 @@ def sonradan(v: Veri) -> None:
             print(f"  bugünkü K5'e göre: saat {isaretli(medf(o, k5))} ({yd(medf(o, k5, yuzde=True))}), geç online {isaretli(medf(o, k5, GEC_O))} "
                   f"({yd(medf(o, k5, GEC_O, yuzde=True), 1)}), geç mağaza {isaretli(medf(o, k5, GEC_M))}, mesai dışı saat {isaretli(medf(o, k5, MESAI))}, "
                   f"mesai dışı tur {isaretli(medf(o, k5, 'mesai_sonrasi_tur'))}")
+            print(f"  farkın bölünmesi (bugünkü K5'e göre): {bolunme(o, k5)}")
     if kural != (onceki := sonradan_kural.ONCEDEN_OLCULEN):
         o = _iki_yil(v.sonradan[onceki])
         yil = "; ".join(f"{y}'te geç online {s(med(x, GEC_O))}, koşul {olcu.kosul_yollar(x, v.yillar[y]['K0']).tutan_yol}/{len(x)}"

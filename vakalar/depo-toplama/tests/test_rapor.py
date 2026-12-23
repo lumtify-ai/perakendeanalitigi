@@ -176,7 +176,7 @@ def test_motor_sabitleri_ve_sahne(tmp_path, capsys):
     assert "son turundan sonraki" in _bolum(out, "ANA TABLO")
 
 
-def test_sonradan(tmp_path, capsys):
+def test_sonradan(tmp_path, capsys, monkeypatch):
     """Üç satırlı seçim, seçilen kural manşet sütunlarıyla ve yıl yıl; seçilmeyen ama ölçülen kural tek satırda söylenir."""
     k = sahte_kosu.kosu()
     kod, out, err = _kos(tmp_path, capsys, k)
@@ -189,6 +189,14 @@ def test_sonradan(tmp_path, capsys):
     fark = statistics.median(sum(d[y][yol]["toplayici_saat"] for y in d) - k["manset"]["K5"][yol]["toplayici_saat"] for yol in s.YOLLAR)
     assert f"saat {rapor.isaretli(fark)}" in b
     assert "--- 2024" in b and "--- 2025" in b and "beş yolda da tutuyor" in b
+    # bugünkü K5'e göre farkın iş ve sıkışıklık payı üç dönemde de basılır; kesim saatleri sabitlerden okunur
+    bol = [x for x in b.splitlines() if x.startswith("  farkın bölünmesi (bugünkü K5'e göre):")]
+    is_ = statistics.median(sum(d[y][yol]["sikisiksiz_saat"] for y in d) - k["manset"]["K5"][yol]["sikisiksiz_saat"] for yol in s.YOLLAR)
+    assert len(bol) == 3 and f"iş {rapor.isaretli(is_)} saat" in bol[0] and "sıkışıklık" in bol[0]
+    assert "online iş (16:00) mağazadan (18:00)" in b
+    with monkeypatch.context() as m:
+        m.setattr(rapor.ls, "ONLINE_KESIM_DK", 15 * 60)
+        assert "online iş (15:00) mağazadan (18:00)" in _bolum(_kos(tmp_path, capsys, k)[1], "SONRADAN")
     satir, = [x for x in b.splitlines() if "gece havuzu önce" in x and "seçilmedi" in x]
     assert "bir kez ölçülmüştü" in satir and "5/5" in satir
     # manşet bölümleri sonradan denenen kuraldan etkilenmez
