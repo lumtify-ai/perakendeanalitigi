@@ -7,6 +7,9 @@ import copy
 import dataclasses
 import json
 
+import numpy as np
+import pandas as pd
+
 from toplama_opt import hikaye, kosucu, olcu
 from toplama_opt import sabitler as s
 from toplama_opt.ayar import Ayar
@@ -82,8 +85,31 @@ def _sahne(kol: str) -> dict:
             "kadro_ilk": 34, "kadro": [{"vardiya": "sabah", "bas_dk": 360, "bit_dk": 840, "kisi": 34}], "magaza_emri": 50,
             "gece_bekleyen": 210, "kollar": {"K0": _gun_ozeti(1), kol: _gun_ozeti(.8)}, "ornek_kume": 17,
             "ornek": {"saat": 10, "koridor": 5, "siparisler": sip, "ayri_metre": 292.0, "ayri_dk": 13.0, "birlikte_metre": 74.5,
-                      "birlikte_yurume_sn": 74.5, "birlikte_ayirma_sn": 40.0,
+                      "birlikte_yurume_sn": 74.5, "birlikte_ayirma_sn": 40.0, "kume_boyu": 22, "birlikte_en_erken_dk": 626,
+                      "birlikte_ilk_bekler_dk": 21, "birlikte_hacim": 12.5,
                       "manset": [{"bas_dk": 630.0, "sure_dk": 15.5, "metre": 160.0, "siparis": 14, "satir": 18, "ornekten": 4}]}}
+
+
+def _gecler(man: dict, yillar: dict, kol: str) -> dict:
+    """Her yılın geçleri ilk iki pazartesisinde (yarısından bir fazlası ilkinde), başka gün geç yok."""
+    gun = pd.date_range(*s.MANSET)
+    pzt = {yil: np.flatnonzero((gun.year == int(yil)) & (gun.dayofweek == 0))[:2] for yil in yillar}
+    kollar = {}
+    for ad in ("K0", kol):
+        gec = {yol: np.zeros(len(gun), int) for yol in s.YOLLAR}
+        for yil, d in yillar.items():
+            for yol in s.YOLLAR:
+                n = d[ad][yol]["kesimi_kacan_online"]
+                gec[yol][pzt[yil]] = min(n, n // 2 + 1), n - min(n, n // 2 + 1)
+        o, n = man[ad][0], len(gun)
+        sabit = {"kadro_saat": 424.0, "magaza_saat": 430.0, "magaza_son_bit": 1250.0, "gec_magaza": 4, "gece": 1900, "gece_saat": 55.5,
+                 "gece_ilk": 480.0, "gece_son": 1053.0, "gece_gec": 0, "once_magaza_saat": 410.0, "once_gunduz": 33,
+                 "oncelik_payi": None if ad == "K0" else 0.75}
+        kollar[ad] = {"gec": {y: x.tolist() for y, x in gec.items()}, "uzun": {y: [0] * n for y in s.YOLLAR},
+                      "durum": {a: [x] * n for a, x in sabit.items()} | {
+                          "saat": [o["toplayici_saat"] / n] * n, "sikisiksiz": [o["sikisiksiz_saat"] / n] * n, "gec": gec[0].tolist(),
+                          "tur": [o["tur"] // n] * n, "aktif": [o["aktif_toplam"] // n] * n, "online": [ONLINE_GUN] * n}}
+    return {"gun": [f"{x:%Y%m%d}" for x in gun], "kollar": kollar}
 
 
 def yeniden(k: dict) -> dict:
@@ -97,9 +123,10 @@ def yeniden(k: dict) -> dict:
     for ad in d:
         d[ad][10.0] = k["manset"][ad]
     k["duyarlilik"] = d
-    sinir = kol or "K5"
+    sinir = kol or "K5"  # testlerde manşet K1 olmaz
     k["sinir"] = {"kol": sinir, "olcum": {n: k["manset"][sinir if n == 20 else "K2"] for n in s.SINIR_IZGARA}}
     k["sahne"] = _sahne(sinir)
+    k["gecler"] = _gecler(k["manset"], y, sinir)
     return k
 
 
@@ -123,8 +150,8 @@ def kosu() -> dict:
 
 def demo_json() -> dict:
     tur = {"g": [3, 29], "m": 120.5, "dk": 6.25, "n": 1, "b": 661.0}
-    return {"saat": 11, "depo": {}, "kollar": {"K0": {"turlar": [tur] * 80}, "K2": {"turlar": [tur | {"n": 10}] * 8},
-                                             "K5": {"turlar": [tur | {"n": 16}] * 5}}}
+    return {"saat": 11, "depo": {}, "kollar": {"K0": {"turlar": [tur] * 80, "gec": 0}, "K2": {"turlar": [tur | {"n": 10}] * 8, "gec": 0},
+                                             "K5": {"turlar": [tur | {"n": 16}] * 5, "gec": 0}}}
 
 
 def yaz(dizin, k: dict, demo: dict | None = None):

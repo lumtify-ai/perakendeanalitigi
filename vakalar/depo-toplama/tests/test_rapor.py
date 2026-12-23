@@ -10,8 +10,9 @@ from perakende_analitik.sayi_denetimi import GECERLI, SAYI
 import rapor
 from toplama_opt import sabitler as s
 
-BOLUMLER = ("KEŞİF", "LUMODA", "SÜRENİN PARÇALARI", "PARAMETRELER", "KALİBRASYON", "ANA TABLO", "YOLLAR", "MANŞET", "YILLAR", "K1", "K2",
-            "K3", "K4", "K5", "DUYARLILIK", "SINIR", "TAM ÇÖZÜME UZAKLIK", "SAHNE", "DEMO", "ÜÇ YIL", "SINIRLAR", "KORUNUM")
+BOLUMLER = ("KEŞİF", "LUMODA", "SÜRENİN PARÇALARI", "PARAMETRELER", "KALİBRASYON", "ANA TABLO", "YOLLAR", "MANŞET", "YILLAR",
+            "GEÇ SİPARİŞLER", "K1", "K2", "K3", "K4", "K5", "DUYARLILIK", "SINIR", "TAM ÇÖZÜME UZAKLIK", "SAHNE", "DEMO", "ÜÇ YIL",
+            "SINIRLAR", "KORUNUM")
 
 
 def _kos(tmp_path, capsys, k, demo=None):
@@ -137,6 +138,44 @@ def test_fark_yol_basina_eslesik(tmp_path, capsys):
     assert f"{rapor.s(fark)} saat" in b and rapor.s(is_) in b and rapor.s(medyanlar) + " saat" not in b
 
 
+def test_gec_siparisler(tmp_path, capsys):
+    """Yoğunlaşma yol başına hesaplanır, medyanı basılır; yıllar ayrı; en geç günler ve o günün durumu."""
+    k = sahte_kosu.kosu()
+    kod, out, err = _kos(tmp_path, capsys, k)
+    assert kod == 0, err
+    g = _bolum(out, "GEÇ SİPARİŞLER")
+    toplam = statistics.median(o["kesimi_kacan_online"] for o in k["manset"]["K5"].values())
+    satir = [x for x in g.splitlines() if x.startswith("  K5 Birleşik") and "iki yıl" in x][0]
+    # bütün geçler dört günde: ilk 10'un payı %100, 725 gün geçsiz
+    assert rapor.s(toplam) in satir and "%100,0" in satir and "725" in satir and "2024-01-01" in satir
+    assert len([x for x in g.splitlines() if x.startswith("  K5 Birleşik") and ("2024 " in x or "2025 " in x)]) >= 2
+    assert "geceden bekleyen havuz tek başına sığar: 4/4 gün" in g and "mağaza işiyle birlikte sığar: 0/4 gün" in g
+
+
+def test_sikisiklik_payi(tmp_path, capsys):
+    """Ortalama aktif toplayıcı tur başınadır; sıkışıksız saat başına sıkışıklık ayrıca basılır."""
+    k = sahte_kosu.kosu()
+    kod, out, err = _kos(tmp_path, capsys, k)
+    assert kod == 0, err
+    o = k["manset"]["K5"]
+    aktif = statistics.median(x["aktif_toplam"] / x["tur"] for x in o.values())
+    oran = statistics.median(x["toplayici_saat"] / x["sikisiksiz_saat"] - 1 for x in o.values())
+    ana = [x for x in _bolum(out, "ANA TABLO").splitlines() if x.startswith("  K5")][0]
+    assert f"  {rapor.s(aktif, 1)}  " in ana
+    p = _bolum(out, "SÜRENİN PARÇALARI").split("Sıkışıklık neden")[1]
+    assert rapor.s(oran, 2) in [x for x in p.splitlines() if x.startswith("  K5")][0]
+
+
+def test_motor_sabitleri_ve_sahne(tmp_path, capsys):
+    kod, out, err = _kos(tmp_path, capsys, sahte_kosu.kosu())
+    assert kod == 0, err
+    p = _bolum(out, "PARAMETRELER")
+    assert "araba 480 dm³" in p and "online sipariş 16:00" in p and "mağaza emri 18:00" in p and "1. seviye 4,0" in p
+    b = _bolum(out, "SAHNE")
+    assert "en kalabalığı 22 sipariş" in b and "ilk 4 sipariş" in b and "en erken 10:26" in b and "21 dk" in b and "12,5 dm³" in b
+    assert "son turundan sonraki" in _bolum(out, "ANA TABLO")
+
+
 def test_basabas_ara_deger():
     assert rapor.basabas({0.0: -10.0, 10.0: -5.0, 20.0: 5.0, 30.0: 15.0}) == 15.0
     assert rapor.basabas({0.0: -10.0, 10.0: 0.0, 20.0: 5.0}) == 10.0
@@ -177,6 +216,8 @@ def test_eski_kosu_reddedilir(tmp_path, capsys):
     lambda k: k["yillar"]["2025"]["K0"][4].update(toplayici_saat=1.0),
     lambda k: k["sinir"]["olcum"].update({20: k["manset"]["K1"]}),
     lambda k: k["demo"]["kollar"]["K2"].update(tur=9),
+    lambda k: k["gecler"]["kollar"]["K5"]["gec"][3].__setitem__(5, 1),
+    lambda k: k["gecler"]["kollar"]["K0"]["durum"]["aktif"].__setitem__(5, 1),
     lambda k: k.update(manset_kolu="K4"),
     lambda k: k["kalibrasyon"]["kollar"]["K4"]["tablo"][1].update(mesai_saat=1.0),
 ])

@@ -9,12 +9,13 @@ Bloklar, bu sırayla:
   K4'ün seçilen ayarı, yerel aramayla.
 - `manset`: 2024–2025, altı kol kalibrasyonun ayarıyla, yollar 0–4.
 - `duyarlilik`: manşet kolu, K5 ve K2'nin aynı planları, ayırma süresinin öbür değerleriyle.
-- `sinir`: manşet kolu (yoksa K5) bir turda en çok 5, 10, 15 siparişle. Manşet seçmez.
+- `sinir`: manşet kolu (yoksa ya da gruplamayan K1 ise K5) bir turda en çok 5, 10, 15 siparişle. Manşet seçmez.
 - `ucyil`: aynı ayarlar 2023'te, yollar 1–4. Üç yıl, 2023'ün ve manşetin toplamıdır; ayrı bir koşu değildir.
   İki pencere ayrı planlanır: 2023'ün son günü ertelenmez, K2'nin o gün açık kalan grubu o gün kapanır.
 - `tam`: küçük örneklerde tam çözüme uzaklık → `cikti/tam.json`.
-- `olc`: kol ızgarası koşmaz; saklanan ölçümleri toplar, sahneyi ve demoyu kurar → `cikti/kosu.json`,
-  `cikti/demo.json`.
+- `olc`: kol ızgarası koşmaz; saklanan ölçümleri toplar, sahneyi, demoyu ve geç siparişlerin günlerini kurar →
+  `cikti/kosu.json`, `cikti/demo.json`. Günler için Lumoda ve manşet kolu saklanan gruplardan yeniden planlanıp
+  ölçülür (yaklaşık dört dakika).
 
 **İş** bir parçadır (`parca`): işçi parçanın tablolarını okur, istenen kolları ve ayarları sırayla planlar,
 hemen ölçer. Plan saklanmaz; saklanan, havuzların gruplaması ve ölçümlerin kırılımıdır. Bir parçayı aynı anda
@@ -288,7 +289,8 @@ class Kosucu:
                 for ad in self._duyarlilik_kollari()}
 
     def _sinir_ayarlari(self) -> tuple[str, dict[int, Ayar]]:
-        kol = olcu.manset_kolu(self.manset())[0] or "K5"
+        kol = olcu.manset_kolu(self.manset())[0]
+        kol = "K5" if kol in (None, "K1") else kol  # K1 gruplamaz: sipariş sınırı ona bir şey yapmaz
         return kol, {n: dataclasses.replace(self.ayarlar()[kol], en_cok=n) for n in s.SINIR_IZGARA}
 
     def sinir(self) -> tuple[str, dict[int, dict[int, dict]]]:
@@ -378,6 +380,9 @@ def blok_olc(k: Kosucu) -> None:
             k._butunluk(p, KolIsi(ad, a, ()))
     defter = {ad: k.defter(ad)["parcalar"].values() for ad in k.pencereler}
     demo_d, demo_ozeti = hikaye.demo(k, kol)
+    for ad, x in demo_d["kollar"].items():
+        x |= {"manset_gec": {"magaza": man[ad][0]["kesimi_kacan_magaza"], "online": man[ad][0]["kesimi_kacan_online"]},
+              "gecti": ad == "K0" or ad in gecen}
     parca.yaz_json(demo_d, k.dizin / "demo.json", girinti=None)
     parca.yaz_json({
         "anahtarlar": k.anahtarlar,
@@ -394,6 +399,7 @@ def blok_olc(k: Kosucu) -> None:
         "ikibinuc": k.ikibinuc(),
         "tam": tam_d,
         "sahne": hikaye.sahne(k, kol),
+        "gecler": hikaye.gecler(k, kol),
         "demo": demo_ozeti,
         "yayimlanan": {ad: olcu.topla([p["yayimlanan"] for p in d]) if k.yayim else None for ad, d in defter.items()},
     }, k.dizin / "kosu.json")

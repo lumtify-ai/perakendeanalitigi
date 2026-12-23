@@ -74,8 +74,57 @@ def test_sahne(k, yakin_veri):
     assert o["birlikte_metre"] == pytest.approx(max(metre)) and o["ayri_metre"] == pytest.approx(sum(metre))
     assert o["birlikte_ayirma_sn"] == 4 * s.AYIRMA_SN and o["birlikte_yurume_sn"] == pytest.approx(max(metre))
     assert all(x["bas_dk"] >= x["dusme_dk"] and x["sure_dk"] > 0 for x in o["siparisler"])
+    assert o["kume_boyu"] == 4 and o["birlikte_hacim"] == pytest.approx(4.0)  # her biri 1 dm³
+    assert o["birlikte_en_erken_dk"] == 645 and o["birlikte_ilk_bekler_dk"] == 40
     assert d["ornek_kume"] >= 1 and len(o["manset"]) >= 1
     assert sum(x["ornekten"] for x in o["manset"]) == 4
+
+
+def test_ornek_buyuk_obek_kesilir(k, monkeypatch):
+    """Öbek tura ya da arabaya sığmıyorsa gerçek büyüklüğü söylenir; tek tur düşme sırasıyla ilk sığanlardır."""
+    a = hikaye.gun_olcumu(k, "manset", PZT, "K0", Ayar())
+    with monkeypatch.context() as m:
+        m.setattr(s, "EN_COK_SIPARIS", 3)
+        o, _ = hikaye._ornek(a)
+    assert o["kume_boyu"] == 4 and [x["dusme_dk"] for x in o["siparisler"]] == [605, 612, 630]
+    assert o["birlikte_en_erken_dk"] == 630 and o["birlikte_ilk_bekler_dk"] == 25
+    monkeypatch.setattr(hikaye, "ARABA_UST", 2.5)
+    o, _ = hikaye._ornek(a)
+    assert o["kume_boyu"] == 4 and len(o["siparisler"]) == 2 and o["birlikte_hacim"] == pytest.approx(2.0)
+
+
+def test_gecler(k, yakin_veri):
+    """Gün gün geç sayıları her yolda pencerenin ölçümüne toplanır; günün durumu motorun turlarından."""
+    d = hikaye.gecler(k, "K5")
+    assert d["gun"] == ["20230306", "20230307"] and list(d["kollar"]) == ["K0", "K5"]
+    for ad, x in d["kollar"].items():
+        ayar = k.ayarlar()[ad]
+        k.hazirla("t", "manset", [parca.KolIsi(ad, ayar, tuple((y, 10.0) for y in s.YOLLAR))])
+        for y in s.YOLLAR:
+            o = k.ozet("manset", ad, ayar, y)
+            assert sum(x["gec"][y]) == o["kesimi_kacan_online"] and sum(x["uzun"][y]) == o["gec_kalan_dk"][-1]
+        o = k.ozet("manset", ad, ayar, 0)
+        assert sum(x["durum"]["saat"]) == pytest.approx(o["toplayici_saat"]) and sum(x["durum"]["online"]) == o["emir_online"]
+        assert sum(x["durum"]["aktif"]) == o["aktif_toplam"] and sum(x["durum"]["gec"]) == o["kesimi_kacan_online"]
+        a = hikaye.gun_olcumu(k, "manset", PZT, ad, ayar)
+        e = yakin_veri.tablolar["toplama_emri"]
+        on = e[(e.tip == "online")]
+        gece = on[((on.tarih == PZT) & (on.dusme_dk < 360)) | ((on.tarih == PZT - pd.Timedelta(days=1)) & (on.dusme_dk >= 1320))]
+        assert x["durum"]["gece"][0] == len(gece)
+        # Lumoda ve K5'te geceden bekleyenlerin turları, elle
+        st = a.tur.attrs["satir"]
+        no = st[st.emir_id.isin(gece.emir_id)].tur_no.unique()
+        t = a.tur[a.tur.tur_no.isin(no)]
+        assert x["durum"]["gece_saat"][0] == pytest.approx((t.bit_dk - t.bas_dk).sum() / 60)
+        assert x["durum"]["gece_son"][0] == t.bas_dk.max()
+        m = a.tur[a.tur.magaza]
+        assert x["durum"]["once_magaza_saat"][0] == pytest.approx((m.bit_dk - m.bas_dk)[m.bas_dk < t.bas_dk.max()].sum() / 60)
+    v = yakin_veri.tablolar["vardiya"]
+    v = v[v.haftanin_gunu == 0]
+    kadro = sum(r.kisi * max(0, min(r.bit_dk, 960) - r.bas_dk) for r in v.itertuples()) / 60
+    assert d["kollar"]["K5"]["durum"]["kadro_saat"][0] == pytest.approx(kadro)
+    assert d["kollar"]["K0"]["durum"]["oncelik_payi"][0] is None and 0 <= d["kollar"]["K5"]["durum"]["oncelik_payi"][0] <= 1
+    assert list(hikaye.gecler(k, None)["kollar"]) == ["K0", "K5"]
 
 
 def test_demo(k):
@@ -86,6 +135,7 @@ def test_demo(k):
     assert "gun" not in json_d and not any(x in json.dumps(json_d) for x in ("2023", "2024", "2025"))
     x, y = json_d["depo"]["koridor_x"], json_d["depo"]["raf_y"]
     assert len(x) == ls.TOPLAMA_KORIDOR and len(y) == ls.TOPLAMA_RAF
+    assert all(x["gec"] == ozet["kollar"][ad]["gec"] for ad, x in json_d["kollar"].items())
     a = hikaye.gun_olcumu(k, "manset", pd.Timestamp(ozet["gun"]), "K0", Ayar())
     dk = a.emir[(a.emir.tip == "online")]
     dk = dk[(dk.dusme_dk >= 60 * ozet["saat"]) & (dk.dusme_dk < 60 * ozet["saat"] + 60) & (dk.tarih == pd.Timestamp(ozet["gun"]))]

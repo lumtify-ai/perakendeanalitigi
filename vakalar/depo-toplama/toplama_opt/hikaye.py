@@ -1,4 +1,7 @@
-"""Hikâyenin sahnesi ve demo: manşet penceresinden seçilen iki sıradan gün, yayımlanan dünyada (yol 0).
+"""Hikâyenin sahnesi, demo ve geç siparişlerin günleri.
+
+Sahne ve demo manşet penceresinden seçilen iki sıradan gündür, yayımlanan dünyada (yol 0). `gecler` pencerenin
+bütün günlerini anlatır: geç online siparişler hangi günlerde birikiyor, o gün kadro ne yapıyordu.
 
 Günler sonuçlara bakmadan seçilir: sahne online sipariş sayısı pencerenin pazartesi medyanına, demo hafta içi
 medyanına en yakın gündür (eşitlikte erken olan). Bir günün ölçümü, o günün parçasının planından o günde
@@ -7,16 +10,21 @@ toplanan emirlerdir; turlar büyük koşudakilerle aynıdır. Yalnız sayı üre
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
+from perakende_veri.lojistik.sabitler import ONLINE_KESIM_DK
 
 from . import olcu, parca
 from . import sabitler as s
 from .ayar import Ayar
-from .girdi import gun_dizini
+from .girdi import ONLINE, gun_dizini
+from .gruplama import emir_hacmi
 from .kollar import KOLLAR
+from .plan import ARABA_UST
 from .yakinlik import gun_uclari
 from .yurume import BOY_DM, KOL_DM, KORIDOR_DM, RAF_DM, SEVK_DM, en_kisa_m
 
@@ -39,7 +47,8 @@ def gun_sayilari(k: Kosucu, pencere: str, alan: str) -> pd.Series:
 
 
 def gun_olcumu(k: Kosucu, pencere: str, gun: pd.Timestamp, kol: str, ayar: Ayar) -> olcu.Ayrinti:
-    """Kolun o gün toplanan turları, yol 0'da. `satir` niteliği planın o günkü satırlarıdır (`raf`, `koridor`)."""
+    """Kolun o gün toplanan turları, yol 0'da. `satir` niteliği planın o günkü satırlarıdır (`raf`, `koridor`,
+    `hacim`: siparişinin hacmi)."""
     p = next(p for p in k.parcalar[pencere] if p.bas <= gun <= p.bit)
     veri, g = parca.parca_girdisi(p, k.oku)
     grup = parca.GrupDefteri(k.dizin / "gruplar" / k.grup_anahtari / pencere / f"{p.ad}.npz")
@@ -49,6 +58,7 @@ def gun_olcumu(k: Kosucu, pencere: str, gun: pd.Timestamp, kol: str, ayar: Ayar)
     goz = g.lokasyon.iloc[olcu._yer(g.lokasyon.lokasyon_id, plan.lokasyon_id)]
     a.tur.attrs["satir"] = plan.assign(
         emir_id=plan.emir_id.astype(object), lokasyon_id=plan.lokasyon_id.astype(object), x=goz.x.to_numpy(), y=goz.y.to_numpy(),
+        hacim=emir_hacmi(g)[olcu._yer(g.emir.emir_id, plan.emir_id)],
         koridor=np.searchsorted(KORIDOR_DM, np.rint(goz.x.to_numpy() * 10)), raf=np.searchsorted(RAF_DM, np.rint(goz.y.to_numpy() * 10)))
     return a
 
@@ -61,9 +71,10 @@ def gun_olcumu(k: Kosucu, pencere: str, gun: pd.Timestamp, kol: str, ayar: Ayar)
 def _ornek(k0: olcu.Ayrinti) -> tuple[dict | None, int]:
     """Lumoda'nın gününde, aynı saat içinde düşmüş, aynı koridorda en çok `YAKIN_RAF` raf arayla duran, ayrı
     turlarda toplanan tek satırlı siparişler: en kalabalık küme (eşitlikte erken saat, soldaki koridor, öndeki raf)
-    ve en az üç siparişlik, birbiriyle kesişmeyen kümelerin sayısı."""
+    ve en az üç siparişlik, birbiriyle kesişmeyen kümelerin sayısı. `siparisler` ve tek tur, kümenin düşme sırasıyla bir
+    tura (`EN_COK_SIPARIS`) ve arabaya sığan ilk siparişleridir; `kume_boyu` kümenin kendisidir."""
     t, st = k0.tur, k0.tur.attrs["satir"]
-    tek = t[~t.magaza & (t.satir == 1)].merge(st[["tur_no", "emir_id", "urun_id", "lokasyon_id", "x", "y", "koridor", "raf"]], on="tur_no")
+    tek = t[~t.magaza & (t.satir == 1)].merge(st[["tur_no", "emir_id", "urun_id", "lokasyon_id", "x", "y", "koridor", "raf", "hacim"]], on="tur_no")
     gun = t.tarih.iloc[0]
     e = k0.emir[k0.emir.tarih == gun]
     tek = tek.merge(e[["emir_id", "dusme_dk"]], on="emir_id")
@@ -79,14 +90,16 @@ def _ornek(k0: olcu.Ayrinti) -> tuple[dict | None, int]:
                     ayrik, son = ayrik + 1, b
     if not kumeler:
         return None, 0
-    d = max(kumeler, key=len).sort_values(["dusme_dk", "emir_id"]).head(s.EN_COK_SIPARIS)  # `max` ilk en büyüğü verir
+    kume = max(kumeler, key=len).sort_values(["dusme_dk", "emir_id"])  # `max` ilk en büyüğü verir
+    d = kume[(kume.hacim.cumsum() <= ARABA_UST) & (np.arange(len(kume)) < s.EN_COK_SIPARIS)]
     birlikte = float(en_kisa_m(np.zeros(len(d), int), d.x.to_numpy(), d.y.to_numpy(), 1)[0])
-    return {"saat": int(d.saat.iloc[0]), "koridor": int(d.koridor.iloc[0]) + 1,
+    return {"kume_boyu": len(kume), "saat": int(d.saat.iloc[0]), "koridor": int(d.koridor.iloc[0]) + 1,
             "siparisler": [{"emir": r.emir_id, "urun": r.urun_id, "goz": r.lokasyon_id, "raf": int(r.raf) + 1, "adet": int(r.adet),
                             "dusme_dk": int(r.dusme_dk), "bas_dk": r.bas_dk, "sure_dk": r.bit_dk - r.bas_dk, "metre": r.yurume_m}
                            for r in d.itertuples()],
             "ayri_metre": float(d.yurume_m.sum()), "ayri_dk": float((d.bit_dk - d.bas_dk).sum()),
-            "birlikte_metre": birlikte, "birlikte_yurume_sn": birlikte / s.PLAN_HIZI_M_SN,
+            "birlikte_hacim": float(d.hacim.sum()), "birlikte_en_erken_dk": int(d.dusme_dk.max()),
+            "birlikte_ilk_bekler_dk": int(d.dusme_dk.max() - d.dusme_dk.min()), "birlikte_metre": birlikte, "birlikte_yurume_sn": birlikte / s.PLAN_HIZI_M_SN,
             "birlikte_ayirma_sn": len(d) * s.AYIRMA_SN}, ayrik
 
 
@@ -167,7 +180,8 @@ def _demo_turlari(a: olcu.Ayrinti, saat: int) -> tuple[list[dict], int]:
 def demo(k: Kosucu, kol: str | None) -> tuple[dict, dict]:
     """(demo.json, raporun özeti). Hafta içi sıradan bir günün, düşen online sipariş sayısı `DEMO_SAATLERI`'nin
     medyanına en yakın saati; Lumoda, K2 ve manşet kolu (manşet K2 ise ya da yoksa K5). Tur: `g` gözler
-    (koridor × raf sayısı + raf, 0'dan, geziliş sırasıyla), `m` metre, `dk` süre, `n` sipariş, `b` başlangıç dakikası."""
+    (koridor × raf sayısı + raf, 0'dan, geziliş sırasıyla), `m` metre, `dk` süre, `n` sipariş, `b` başlangıç dakikası.
+    `gec` o turlardaki geç sipariş; dönemin geç sayıları ve koşul koşucuda eklenir."""
     sayi = gun_sayilari(k, "manset", "gun_online")
     sayi = sayi[sayi.index.dayofweek < 5]
     gun, medyan = medyana_yakin(sayi)
@@ -180,8 +194,87 @@ def demo(k: Kosucu, kol: str | None) -> tuple[dict, dict]:
     veri, ozet = {}, {}
     for ad, x in a.items():
         turlar, gec = _demo_turlari(x, saat)
-        veri[ad], ozet[ad] = {"turlar": turlar}, demo_toplam(turlar) | {"gec": gec}
+        veri[ad], ozet[ad] = {"turlar": turlar, "gec": gec}, demo_toplam(turlar) | {"gec": gec}
     depo = {"koridor_x": (KORIDOR_DM / 10).tolist(), "raf_y": (RAF_DM / 10).tolist(), "sevk": [SEVK_DM / 10, -KOL_DM / 10], "boy": BOY_DM / 10}
     return ({"saat": int(saat), "depo": depo, "kollar": veri},
             {"gun": f"{gun:%Y%m%d}", "hafta_ici_gun": len(sayi), "online": int(sayi[gun]), "medyan_online": medyan, "saat": int(saat),
              "saatteki_siparis": int(saatlik[saat]), "saat_medyani": saat_medyan, "kollar": ozet})
+
+
+# ---------------------------------------------------------------------------
+# Geç siparişlerin günleri
+# ---------------------------------------------------------------------------
+
+
+def _gun_durumu(gun: pd.Timestamp, tur: pd.DataFrame, emir: pd.DataFrame, vardiya: pd.DataFrame) -> dict:
+    """Bir günün turları ve emirleri (`tur_no`: ilk turu); dakikalar o günün 00:00'ına göre. "Gece" siparişi ilk vardiya
+    açıldığında bekleyendir; "önce", gece siparişlerinin sonuncusu başlamadan başlamış demektir."""
+    v = vardiya[(vardiya.haftanin_gunu == gun.dayofweek) & (vardiya.kisi > 0)]
+    kayma = 1440 * (gun - emir.tarih).dt.days
+    e = emir.assign(dusme=emir.dusme_dk - kayma, bas=emir.bas_dk - kayma)
+    online, magaza = e[e.tip == ONLINE], tur[tur.magaza]
+    gece, gunduz = online[online.dusme < v.bas_dk.min()], online[online.dusme >= v.bas_dk.min()]
+    gece_tur = tur[tur.tur_no.isin(gece.tur_no)]
+    son = gece.bas.max() if len(gece) else -np.inf
+
+    def saat(t):
+        return float((t.bit_dk - t.bas_dk).sum() / 60)
+
+    return {
+        "saat": saat(tur), "sikisiksiz": float(((tur.bit_dk - tur.bas_dk) * tur.carpan).sum() / 60),
+        "tur": len(tur), "aktif": int(tur.aktif_toplayici.sum()), "online": len(online), "gec": int(online.kesimi_kacirdi.sum()),
+        # online kesimine kadar vardiyadaki toplayıcı saati
+        "kadro_saat": float((v.kisi * (v.bit_dk.clip(upper=ONLINE_KESIM_DK) - v.bas_dk).clip(lower=0)).sum() / 60),
+        "magaza_saat": saat(magaza), "magaza_son_bit": float(magaza.bit_dk.max()) if len(magaza) else None,
+        "gec_magaza": int(e.kesimi_kacirdi[e.tip != ONLINE].sum()),
+        "gece": len(gece), "gece_saat": saat(gece_tur), "gece_gec": int(gece.kesimi_kacirdi.sum()),
+        "gece_ilk": float(gece.bas.min()) if len(gece) else None, "gece_son": float(son) if len(gece) else None,
+        "once_magaza_saat": saat(magaza[magaza.bas_dk < son]), "once_gunduz": int((gunduz.bas < son).sum()),
+        # önceliği gece gruplarının hepsinden önde olan mağaza turlarının payı; öncelik vermeyen kolda yok
+        "oncelik_payi": float((magaza.oncelik < gece_tur.oncelik.min()).mean()) if "oncelik" in tur and len(magaza) and len(gece) else None}
+
+
+def gec_parcasi(p: parca.Parca, ayarlar: Mapping[str, Ayar], d: dict, grup_dosyasi: Path, oku: parca.Oku) -> dict:
+    """Parçanın günleri için kol başına: yol -> gün gün geç online sipariş (`gec`) ve kesimden `GEC_DK_SINIRLARI`'nın
+    sonuncusundan uzun süre önce düşmüş olanları (`uzun`); yol 0'da günlerin durumu."""
+    veri, g = parca.parca_girdisi(p, oku)
+    gruplar = parca.GrupDefteri(grup_dosyasi)
+    sonuc = {}
+    for ad, ayar in ayarlar.items():
+        plan = parca.parca_plani(KOLLAR[ad], ayar, p, g, d, gruplar.gruplayan(ad))
+        pv = parca.plan_verisi(veri, plan, p, s.AYIRMA_SN)
+        ilk = plan.drop_duplicates("emir_id")
+        ilk = ilk[["tarih", "tur_no"]].rename(columns={"tarih": "gun"}).set_axis(ilk.emir_id.astype(object), axis=0)
+        x = {"gec": {}, "uzun": {}}
+        for yol in s.YOLLAR:
+            a = olcu.ayrintili(plan, pv, yol)
+            e = a.emir.join(ilk, on="emir_id")
+            gec = e[(e.tip == ONLINE) & e.kesimi_kacirdi]
+            for alan, q in (("gec", gec), ("uzun", gec[gec.kesim_dk - gec.dusme_dk > s.GEC_DK_SINIRLARI[-1]])):
+                x[alan][yol] = q.groupby("gun").size().reindex(p.gunler, fill_value=0).tolist()
+            if yol == 0:
+                tur = a.tur
+                if "oncelik" in plan:
+                    tur = tur.merge(plan.drop_duplicates(["tarih", "tur_no"])[["tarih", "tur_no", "oncelik"]], on=["tarih", "tur_no"])
+                x["durum"] = pd.DataFrame([_gun_durumu(gun, tur[tur.tarih == gun], e[e.gun == gun], g.vardiya) for gun in p.gunler],
+                                          dtype=object).to_dict("list")
+        sonuc[ad] = x
+    return sonuc
+
+
+def gecler(k: Kosucu, kol: str | None) -> dict:
+    """Lumoda ve manşet kolu (yoksa K5), manşet penceresinin bütün günleri. Saklanan kırılımlar yarım aylık olduğundan
+    günler yeniden ölçülür; planlar saklanan gruplardan gelir ve toplamlar saklananlara eşittir (raporun korunumu)."""
+    ayarlar = {ad: k.ayarlar()[ad] for ad in ("K0", kol or "K5")}
+    d, isler = k.defter("manset")["parcalar"], []
+    for p in k.parcalar["manset"]:
+        grup = k.dizin / "gruplar" / k.grup_anahtari / "manset" / f"{p.ad}.npz"
+        isler.append((p.ad, d[p.ad]["online"], (gec_parcasi, p, ayarlar, {"parcalar": {p.ad: d[p.ad]}}, grup, k.oku)))
+    sonuc = k._kos("gecler", isler)
+    sirali = [sonuc[p.ad] for p in k.parcalar["manset"]]
+
+    def ekle(ad, alan):
+        return {a: [x for r in sirali for x in r[ad][alan][a]] for a in sirali[0][ad][alan]}
+
+    return {"gun": [f"{x:%Y%m%d}" for p in k.parcalar["manset"] for x in p.gunler],
+            "kollar": {ad: {alan: ekle(ad, alan) for alan in ("gec", "uzun", "durum")} for ad in ayarlar}}

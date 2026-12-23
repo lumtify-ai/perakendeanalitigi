@@ -156,6 +156,16 @@ def test_eski_kalibrasyon_reddedilir(oyuncak, tmp_path, kucuk_izgara):
         kur(oyuncak, tmp_path).kalibrasyon()
 
 
+def test_sinir_kolu(oyuncak, tmp_path, monkeypatch):
+    """Sipariş sınırı gruplayan bir kolu ister: manşet yoksa ya da gruplamayan K1 ise K5."""
+    k = kur(oyuncak, tmp_path)
+    monkeypatch.setattr(k, "manset", dict)
+    monkeypatch.setattr(k, "ayarlar", lambda: dict.fromkeys(s.KOL_SIRASI, Ayar()))
+    for manset, beklenen in ((None, "K5"), ("K1", "K5"), ("K2", "K2"), ("K5", "K5")):
+        monkeypatch.setattr(olcu, "manset_kolu", lambda o, m=manset: (m, []))
+        assert k._sinir_ayarlari()[0] == beklenen
+
+
 def test_main_hatada_durur(tmp_path, monkeypatch, capsys):
     """Motor hatası günlüğe yazılır, sonraki blok koşmaz, çıkış kodu 1."""
     kosan = []
@@ -196,6 +206,10 @@ def test_bloklar_uctan_uca(oyuncak, tmp_path, kucuk_izgara, monkeypatch, capsys)
     u = k.ikibinuc()
     assert set(u) == set(s.KOL_SIRASI) and sorted(u["K0"]) == list(s.YOLLAR)
     kosucu.blok_olc(k)
+    demo = json.loads((tmp_path / "demo.json").read_text(encoding="utf-8"))
+    assert {ad: x["gecti"] for ad, x in demo["kollar"].items()} == {ad: ad == "K0" or ad in olcu.manset_kolu(man)[1] for ad in demo["kollar"]}
+    assert all(x["manset_gec"] == {"magaza": man[ad][0]["kesimi_kacan_magaza"], "online": man[ad][0]["kesimi_kacan_online"]}
+               for ad, x in demo["kollar"].items())
     monkeypatch.setattr(rapor.kosucu, "anahtarlar", lambda: k.anahtarlar)
     kod = rapor.main(["--kosu", str(tmp_path / "kosu.json")])
     c = capsys.readouterr()
