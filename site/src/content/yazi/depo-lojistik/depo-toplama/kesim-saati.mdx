@@ -99,11 +99,12 @@ Yoğun pazartesilerde olmuyor. O günlerde mağaza malı da çok, geceden bekley
 online sipariş de. Kural uzun mağaza işlerini öne alıyor, online siparişler
 arkada bekliyor. Bir kısmının sırası geldiğinde saat dördü geçmiş oluyor.
 
-Dördüncü yazıda, vakti bol olduğu halde geç kalan siparişleri açık bırakmıştık.
-Bu düzende geç kalanların yarısından fazlası onlardan: kesimden dört saatten
-uzun süre önce gelmişler. Nedenini günlere tek tek bakınca gördük. Buradan
-sonraki sayıları, altıncı yazıda ekleyeceğimiz son küçük adım açıkken ölçtük. O
-adım arabaların içini biraz değiştiriyor, sıralama kuralına dokunmuyor.
+Dördüncü yazıda, vakti bol olduğu halde geç kalan siparişler görmüştük. Orada
+bu kural yoktu, nedenini de ölçmemiştik. Bu düzende geç kalanların yarısından
+fazlası böyle: kesimden dört saatten uzun süre önce gelmişler. Buradaki nedeni
+günlere tek tek bakınca gördük. Buradan sonraki sayıları, altıncı yazıda
+ekleyeceğimiz son küçük adım açıkken ölçtük. O adım arabaların içini biraz
+değiştiriyor, sıralama kuralına dokunmuyor.
 
 İki yılın geç online siparişlerinin beşte dördü yalnız on güne yığılmış.
 Yayımlanan dünyada bu on günün dokuzu pazartesi. Geceden bekleyen online
@@ -116,7 +117,7 @@ siparişi geç bırakıyor ve bunların 6.171'i geceden kalma.
 Ama ölçtüğümüz ilk yıla tek başına bakınca koşul beş dünyanın yalnız birinde
 tutuyor.
 
-— Sıkışık günde ters çalışmış, diyor Deniz.
+— Yoğun günde ters çalışmış, diyor Deniz.
 
 — Evet, diyor Pars. Herkes yetişecekken kimin önce gittiği önemli değil.
 Yetişmeyecekken önemli olan tek şey o.
@@ -141,11 +142,13 @@ def en_erken_kesim(is_):
 ```
 
 Kuralı yine ayar yılında, üç aday arasından seçtirdik. Üçüncü aday, geceden
-bekleyen online siparişleri her işin önüne koyuyordu. Basit kural da üçüncü
-aday da ayar yılında istediğimiz payı tutturdu; geç iş ikisinde de
-Lumoda'nınkinin çok altındaydı. Seçim kuralımız böyle bir durumda daha az saat
-tutanı alıyor, o da basit kuraldı. Üçüncü adayı bu seçimden önce, ölçtüğümüz
-iki yılda bir kez denemiştik. O da koşulu tutuyordu; sonucu raporda duruyor.
+bekleyen online siparişleri her işin önüne koyuyordu. Seçim kuralımız önce geç
+işe bakıyor: geç mağaza emri de geç online sipariş de Lumoda'nınkinin en çok
+%80'i olacak. Basit kural da üçüncü aday da bu sınırın çok altında kaldı. Böyle
+bir durumda daha az saat tutanı alıyoruz, o da basit kuraldı. Üçüncü adayı bu
+seçimden önce, ölçtüğümüz iki yılda bir kez denemiştik. O da koşulu tutuyordu;
+sonucu kodun yanındaki README'de duruyor.
+
 Seçimden sonra iki yılı aynı turlarla yeniden ölçtük. Turların içindeki
 siparişler, gözler ve yollar değişmedi; değişen yalnız hangisinin önce çıktığı.
 Son küçük adım burada da açık; bu yüzden ilk kuralın sayıları yazının
@@ -159,8 +162,9 @@ başındakilerden biraz farklı:
 | Toplayıcı saati | 136.365 | 78.742 | 76.820 |
 
 Geç online sipariş %81,3 azalıyor. Bedeli öbür iki satırda: geç mağaza emri de
-mesai dışı saat de artıyor, ama ikisi de Lumoda'nın altında kalıyor. Koşul beş
-dünyada da tutuyor ve bu kez iki yılın her birinde ayrı ayrı tutuyor.
+mesai dışı saat de artıyor, ama iki yılın toplamında ikisi de Lumoda'nın
+altında kalıyor. Yalnız ilk yıla bakınca mesai dışı saat Lumoda'dakinden fazla.
+Koşul beş dünyada da tutuyor ve bu kez iki yılın her birinde ayrı ayrı tutuyor.
 
 Son satırdaki küçük düşüşe sevinmeyin. Aynı turlar toplanıyor, yapılan iş
 azalmadı; azalan yalnız sıkışıklık.
