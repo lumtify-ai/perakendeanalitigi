@@ -5,7 +5,16 @@
 // yoksa hiçbir şey basmaz; öteki demoların HTML'i değişmez. Sözleşme, ölçek ve
 // metinler src/lib/depoPlani.ts'te.
 
-import { gozYolu, planBasligi, planNoktasi, planOlcusu, rafYolu, yolNoktalari, type Plan } from '../lib/depoPlani'
+import {
+  gozYolu,
+  planBasligi,
+  planNoktasi,
+  planOlcusu,
+  rafYolu,
+  turSaydamligi,
+  yolNoktalari,
+  type Plan,
+} from '../lib/depoPlani'
 
 interface Props {
   plan?: Plan
@@ -28,7 +37,7 @@ const [sevkX, sevkY] = plan ? planNoktasi(plan, plan.sevk).map(Number) : [0, 0]
         <path class="plan-raf" d={rafYolu(plan)} />
         <path class="plan-bolme" d={gozYolu(plan)} />
         {plan.turlar.map((tur) => (
-          <polyline class="plan-tur" points={yolNoktalari(plan, tur.yol)} />
+          <polyline class="plan-tur" points={yolNoktalari(plan, tur.yol)} opacity={turSaydamligi(plan.turlar.length)} />
         ))}
         {plan.turlar.flatMap((tur) => tur.gozler).map((goz) => {
           const [x, y] = planNoktasi(plan, goz)

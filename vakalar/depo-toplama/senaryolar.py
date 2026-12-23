@@ -37,7 +37,8 @@ METRE_PAYI = 0.051  # demo dosyasında metre bir ondalıktır
 # Kol → (düğmedeki ad, tek cümlelik anlatım). Sonuçların anahtarı sırasıyla ANAHTARLAR'dır; kol kodu sayfaya gitmez.
 ANAHTARLAR = ("tek-tek", "gelis-sirasi", "secilen")
 YONTEMLER = {
-    "K0": ("Tek tek (Lumoda)", "Lumoda'da her sipariş için bir toplayıcı yola çıkar, malı alır ve sevk alanına döner."),
+    "K0": ("Tek tek (Lumoda)", "Lumoda'da her sipariş için bir toplayıcı yola çıkar, malı raftaki yerinden, yani gözünden alır ve sevk alanına "
+           "döner."),
     "K1": ("Tek tek, en kısa yoldan", "Her sipariş yine ayrı bir turdur; toplayıcı turun gözlerini en kısa yürüyüşle gezer."),
     "K2": ("Geliş sırasıyla gruplar", "Siparişler düştükleri sırayla gruplanır; toplayıcı bir grubu tek turda toplar. "
            "Gözlerin birbirine yakın olup olmadığına bakılmaz."),
@@ -46,16 +47,17 @@ YONTEMLER = {
     "K4": ("Yakın gözler ve kesim saati", "Gözleri birbirine yakın siparişler aynı arabaya konur. Grupların ne zaman kapanacağı ve hangi "
            "işin önce toplanacağı kesim saatine göre belirlenir."),
     "K5": ("Hepsi birlikte", "Gözleri birbirine yakın siparişler aynı arabaya konur, gruplar kesim saatine göre kapanır. Sonra "
-           "siparişler gruplar arasında yer değiştirilir ve süreyi kısaltan her değişiklik tutulur."),
+           "siparişlerin grupları değiştirilir ve süreyi kısaltan her değişiklik tutulur."),
 }
 
-SAYI_FARKI = ("Gruplanan sipariş, grubu kapanınca toplanmaya hazır olur; bu yüzden üç sonucun sipariş sayısı tam aynı "
-              "değildir. Karşılaştırırken sipariş başına yürüyüşe bakın.")
+SIPARIS_NOTU = ("Gruplanan sipariş, grubu kapanınca toplanmaya hazır olur; bu yüzden üç sonuç tam aynı siparişleri göstermez. "
+                "Karşılaştırırken sipariş başına süreye bakın: gruplama yürüyüşü kısaltabilir ama siparişleri ayırma işi ekler, süre "
+                "ikisini de sayar.")
 KOSUL_TUTTU = ("Bu yöntem dizinin koşulunu tuttu: aynı günler beş kez, her seferinde biraz farklı koşullarla ölçüldü ve hiçbirinde "
                "Lumoda'dan daha çok iş geciktirmedi.")
 KOSUL_TUTMADI = ("Bu yöntem dizinin koşulunu tutmadı: aynı günler beş kez, her seferinde biraz farklı koşullarla ölçüldü ve hiçbirinde "
                  "Lumoda'dan daha çok iş geciktirmemesi gerekiyordu.")
-BASKA_DUNYADA = "Bu ölçümde aşım yok; aşım öbür dört ölçümde."
+BASKA_DUNYADA = "Bu ilk ölçümde aşım yok; aşım öbür dört ölçümün en az birinde."
 
 
 def _yuv(x: float, ondalik: int) -> float:
@@ -67,7 +69,7 @@ def ozet(kol: dict) -> dict:
     t = rapor.hikaye.demo_toplam(kol["turlar"])
     return {"tur_sayisi": t["tur"], "toplanan_siparis": t["siparis"], "yurunen_metre": _yuv(t["metre"], 1),
             "toplama_dakika": _yuv(t["dakika"], 1), "siparis_basina_metre": _yuv(t["metre"] / t["siparis"], 1),
-            "gec_siparis": int(kol["gec"])}
+            "siparis_basina_dakika": _yuv(t["dakika"] / t["siparis"], 2), "gec_siparis": int(kol["gec"])}
 
 
 def yol(depo: dict, gozler: list[list[float]]) -> list[list[float]]:
@@ -93,8 +95,9 @@ def kosul(kol: dict, lumoda: dict) -> str:
     if kol["gecti"]:
         return KOSUL_TUTTU
     a, b = kol["manset_gec"], lumoda["manset_gec"]
-    cumleler = [KOSUL_TUTMADI, f"Yayımlanan verinin ölçülen bütün günlerinde {rapor.s(a['online'])} online sipariş ve {rapor.s(a['magaza'])} "
-                f"mağaza emri geç kaldı; Lumoda'da bu sayılar {rapor.s(b['online'])} ve {rapor.s(b['magaza'])}."]
+    cumleler = [KOSUL_TUTMADI, "Geç sayıları kartlardaki saatin değil, ölçülen dönemin tamamınındır: "
+                f"beş ölçümün ilkinde {rapor.s(a['online'])} online sipariş ve {rapor.s(a['magaza'])} mağaza emri geç kaldı; "
+                f"Lumoda'da bu sayılar {rapor.s(b['online'])} ve {rapor.s(b['magaza'])}."]
     if a["online"] <= b["online"] and a["magaza"] <= b["magaza"]:
         cumleler.append(BASKA_DUNYADA)
     return " ".join(cumleler)
@@ -139,9 +142,7 @@ def uret(demo: dict, surum: str | None = None) -> dict:
         sonuclar[anahtar] = {"ozet": ozet(kol), "satirlar": [], "plan": p}
     saat = demo["saat"]
     aciklama = [f"Kartlar ve plan, sıradan bir hafta içi günde saat {saat:02d}:00 ile {saat + 1:02d}:00 arasında toplanmaya hazır olan online "
-                "siparişleri gösterir."]
-    if len({r["ozet"]["toplanan_siparis"] for r in sonuclar.values()}) > 1:
-        aciklama.append(SAYI_FARKI)
+                "siparişleri gösterir.", SIPARIS_NOTU]
     return {"surum": surum if surum is not None else _surum(),
             "parametreler": [{"ad": "yontem", "etiket": "Siparişler nasıl toplanıyor?", "degerler": list(ANAHTARLAR),
                               "deger_etiketleri": {a: YONTEMLER[ad][0] for a, ad in zip(ANAHTARLAR, kollar)}}],

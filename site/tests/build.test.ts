@@ -1176,6 +1176,7 @@ describe('Depo Toplama dizisi', () => {
     // Üçüncü yöntem koşudan gelir (K3, K4 ya da K5): test adını bilmez, yalnız basıldığına bakar.
     for (const etiket of Object.values(parametre.deger_etiketleri)) expect(html).toContain(`<span>${etiket.replace(/'/g, '&#39;')}</span>`)
     const bir = (x: number) => x.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    const iki = (x: number) => x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     const tam = (x: number) => x.toLocaleString('tr-TR')
     for (const [anahtar, { ozet, plan }] of Object.entries(veri.sonuclar)) {
       const parca = sonucHtml(html, anahtar)
@@ -1185,14 +1186,21 @@ describe('Depo Toplama dizisi', () => {
         ['Yürünen yol (m)', bir(ozet.yurunen_metre)],
         ['Toplama süresi (dk)', bir(ozet.toplama_dakika)],
         ['Sipariş başına yürüyüş (m)', bir(ozet.siparis_basina_metre)],
+        ['Sipariş başına süre (dk)', iki(ozet.siparis_basina_dakika)],
         ['Geç kalan sipariş', tam(ozet.gec_siparis)],
       ]) {
         expect(parca, `${anahtar}: ${etiket}`).toContain(`<dt>${etiket}</dt><dd>${deger}</dd>`)
       }
-      expect((parca.match(/<dt>/g) ?? []).length, anahtar).toBe(6)
+      expect((parca.match(/<dt>/g) ?? []).length, anahtar).toBe(7)
       expect(metni(parca), anahtar).toContain(plan.yontem)
-      // Koşulun tutup tutmadığı, geç sayılarıyla, kartların hemen altında yazar.
-      if (plan.kosul) expect(metni(parca), anahtar).toContain(plan.kosul)
+      // Koşulun tutup tutmadığı kartların hemen altında yazar; Lumoda ölçünün kendisidir, onda yazmaz.
+      if (anahtar === 'tek-tek') {
+        expect(plan.kosul).toBeNull()
+        expect(parca).not.toContain('plan-kosul')
+      } else {
+        expect(plan.kosul, anahtar).toMatch(/koşulunu tut(?:tu|madı)/)
+        expect(metni(parca), anahtar).toContain(plan.kosul)
+      }
     }
     const aciklama = metni(html.slice(html.indexOf('<p class="plan-acik">')))
     for (const cumle of veri.aciklama) expect(aciklama).toContain(cumle)

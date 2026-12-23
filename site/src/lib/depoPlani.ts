@@ -71,6 +71,11 @@ export function gozYolu(plan: Plan): string {
     .join('')
 }
 
+/** Tur çizgisinin saydamlığı: tur azken (en çok üç) .4, on ve üstünde .16. */
+export function turSaydamligi(tur: number): number {
+  return Math.max(0.16, Math.min(0.4, Number((1.6 / tur).toFixed(2))))
+}
+
 export function yolNoktalari(plan: Plan, yol: Konum[]): string {
   return yol.map((nokta) => planNoktasi(plan, nokta).join(',')).join(' ')
 }
@@ -88,10 +93,10 @@ export function planBasligi(plan: Plan, siparis: number): string {
 /** Planın altındaki açıklama; senaryo dosyasının cümleleri buna eklenir. */
 export function planAciklamasi(plan: Plan): string {
   return (
-    `Plan, depoya üstten bakıştır: ${plan.koridorlar.length} koridor ve aralarındaki raflar. Her geniş soluk çizgi bir tur: ` +
-    'toplayıcı sevk alanından çıkar, noktalardaki gözlerden malı alır ve aynı yere döner. ' +
-    'Aynı yerden ne kadar çok tur geçerse çizgi o kadar belirginleşir. ' +
-    'İnce keskin çizgi örnek bir turdur; uzunluğu öbür turların ortasındadır. ' +
+    `Plan, depoya üstten bakıştır: ${plan.koridorlar.length} koridor ve aralarındaki raflar. Her nokta bir malın raftaki yeri, yani gözü. ` +
+    'Her geniş soluk çizgi bir tur: toplayıcı sevk alanından çıkar, malı gözlerden alır ve aynı yere döner. ' +
+    'Aynı yerden ne kadar çok tur geçerse çizgi o kadar belirginleşir; toplam tur azsa her çizgi baştan daha belirgin çizilir. ' +
+    'İnce keskin çizgi örnek bir turdur: turlar uzunluğa göre dizilince ortada kalan (ortada iki tur varsa kısası). ' +
     'Süre yürümeyi, gözü bulmayı, malı almayı ve gruptaki siparişleri ayırmayı kapsar. ' +
     'Geç kalan sipariş kesim saatini, yani o gün yola çıkmak için toplanmış olması gereken son saati kaçırandır.'
   )
@@ -103,7 +108,7 @@ export const PLAN_STILI = [
   '  background: var(--bg); box-shadow: inset 0 0 0 1px var(--cizgi); border-radius: .4rem }',
   '.plan-raf { fill: var(--soluk); fill-opacity: .16 }',
   '.plan-bolme { fill: none; stroke: var(--bg); stroke-width: 1 }',
-  '.plan-tur { fill: none; stroke: var(--vurgu); stroke-width: 8; stroke-linejoin: round; opacity: .16 }',
+  '.plan-tur { fill: none; stroke: var(--vurgu); stroke-width: 8; stroke-linejoin: round }',
   '.plan-goz { fill: var(--bg); stroke: var(--koyu); stroke-width: 1.3 }',
   '.plan-ornek { fill: none; stroke: var(--koyu); stroke-width: 2.5; stroke-linejoin: round }',
   '.plan-ornek-goz { fill: var(--koyu) }',

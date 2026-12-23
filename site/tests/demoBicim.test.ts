@@ -87,6 +87,7 @@ describe('demoDegeri', () => {
     expect(demoDegeri('yurunen_metre', 4520)).toBe('4.520,0')
     expect(demoDegeri('toplama_dakika', 118)).toBe('118,0')
     expect(demoDegeri('siparis_basina_metre', 13.7)).toBe('13,7')
+    expect(demoDegeri('siparis_basina_dakika', 2.5)).toBe('2,50')
     expect(demoDegeri('tur_sayisi', 47)).toBe('47')
     expect(demoDegeri('toplanan_siparis', 1250)).toBe('1.250')
     expect(demoDegeri('gec_siparis', 0)).toBe('0')
