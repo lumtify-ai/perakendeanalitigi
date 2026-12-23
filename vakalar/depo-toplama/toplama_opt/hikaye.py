@@ -96,7 +96,7 @@ def _ornek(k0: olcu.Ayrinti) -> tuple[dict | None, int]:
     birlikte = float(en_kisa_m(np.zeros(len(d), int), d.x.to_numpy(), d.y.to_numpy(), 1)[0])
     return {"kume_boyu": len(kume), "kume": kume.emir_id.tolist(), "saat": int(d.saat.iloc[0]), "koridor": int(d.koridor.iloc[0]) + 1,
             "siparisler": [{"emir": r.emir_id, "urun": r.urun_id, "goz": r.lokasyon_id, "raf": int(r.raf) + 1, "adet": int(r.adet),
-                            "dusme_dk": int(r.dusme_dk), "bas_dk": r.bas_dk, "sure_dk": r.bit_dk - r.bas_dk, "metre": r.yurume_m}
+                            "toplayici": r.toplayici_id, "dusme_dk": int(r.dusme_dk), "bas_dk": r.bas_dk, "sure_dk": r.bit_dk - r.bas_dk, "metre": r.yurume_m}
                            for r in d.itertuples()],
             "ayri_metre": float(d.yurume_m.sum()), "ayri_dk": float((d.bit_dk - d.bas_dk).sum()),
             "birlikte_hacim": float(d.hacim.sum()), "birlikte_en_erken_dk": int(d.dusme_dk.max()),
@@ -282,8 +282,8 @@ def doluluk_parcasi(p: parca.Parca, ayarlar: Mapping[str, Ayar], d: dict, grup_d
 
 
 def doluluk(k: Kosucu, kol: str | None) -> dict[str, list[int]]:
-    """Dalgayla gruplayan K3'ün ve manşet kolunun (yoksa K5) manşet penceresindeki online turları, sipariş sayısına göre."""
-    ayarlar = {ad: k.ayarlar()[ad] for ad in dict.fromkeys(("K3", kol or "K5"))}
+    """K2'nin, dalgayla gruplayan K3'ün ve manşet kolunun (yoksa K5) manşet penceresindeki online turları, sipariş sayısına göre."""
+    ayarlar = {ad: k.ayarlar()[ad] for ad in dict.fromkeys(("K2", "K3", kol or "K5"))}
     d = k.defter("manset")["parcalar"]
     sonuc = k._kos("doluluk", [(p.ad, d[p.ad]["online"], (doluluk_parcasi, p, ayarlar, {"parcalar": {p.ad: d[p.ad]}},
                                                           k.dizin / "gruplar" / k.grup_anahtari / "manset" / f"{p.ad}.npz", k.oku))

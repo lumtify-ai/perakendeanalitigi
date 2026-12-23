@@ -163,7 +163,10 @@ def test_sikisiklik_payi(tmp_path, capsys):
     ana = [x for x in _bolum(out, "ANA TABLO").splitlines() if x.startswith("  K5")][0]
     assert f"  {rapor.s(aktif, 1)}  " in ana
     p = _bolum(out, "SÜRENİN PARÇALARI").split("Sıkışıklık neden")[1]
-    assert rapor.s(oran, 2) in [x for x in p.splitlines() if x.startswith("  K5")][0]
+    satir = [x for x in p.splitlines() if x.startswith("  K5")][0]
+    # zaman ortalaması tur başına değil takvim saatine bölünür: saat azalınca aynı oranda azalır
+    zaman = statistics.median(x["toplayici_saat"] / x["gun"] for x in o.values()) / 24
+    assert rapor.s(oran, 2) in satir and f"  {rapor.s(aktif, 1)}  " in satir and f"  {rapor.s(zaman, 1)}  " in satir
 
 
 def test_motor_sabitleri_ve_sahne(tmp_path, capsys):
@@ -181,7 +184,7 @@ def test_doluluk(tmp_path, capsys):
     """Dolu turların payı turlarda ve siparişlerde ayrı; sipariş toplamı tutmazsa korunum bunu söyler."""
     k = sahte_kosu.kosu()
     b = _bolum(_kos(tmp_path, capsys, k)[1], "ARABANIN DOLULUĞU")
-    assert "(turların %5,00 ≈ %5,0, siparişlerin %10,00 ≈ %10,0)" in b and b.count("online tur;") == 2
+    assert "(turların %5,00 ≈ %5,0, siparişlerin %10,00 ≈ %10,0)" in b and b.count("online tur;") == 3
     k["doluluk"]["K3"][10] -= 1
     kod, out, err = _kos(tmp_path, capsys, k)
     assert kod != 0 and "doluluk dağılımı" in out + err

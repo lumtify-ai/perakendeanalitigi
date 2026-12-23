@@ -45,14 +45,18 @@ bundan sonra hep açık kalacak: aşağıdaki turlar da en kısa yoldan geziliyo
 Turda az göz varsa çözüm belli: daha çok sipariş koymak. En basit kural gelen
 siparişleri sıraya dizmek ve her üç siparişte bir arabayı yola çıkarmak.
 Birinci sipariş gelir, bekler. İkincisi gelir, bekler. Üçüncüsü gelince grup
-kapanır; sırası gelince bir toplayıcı üçünü birden toplar. Arabaya sığmayan bir
-sipariş gelirse grup erken kapanır:
+kapanır; sırası gelince bir toplayıcı üçünü birden toplar. Araba üçüncü
+siparişten önce dolarsa grup erken kapanır. Ölçtüğümüz iki yılda bu hiç olmadı;
+online siparişler küçük, üçü arabaya hep sığdı. Kural yine de kodda duruyor:
 
 ```python
 # toplama_opt/gruplama.py, _gelis_gruplari (sadeleştirildi)
 def gelis_gruplari(siparisler, n, araba_dm3):
     gruplar, acik, dolu = [], [], 0.0
     for s in siparisler:                      # geliş sırasıyla
+        if s.hacim > araba_dm3:
+            gruplar.append([s])               # tek başına sığmaz: ayrı, beklemeden
+            continue
         if acik and dolu + s.hacim > araba_dm3:
             gruplar.append(acik)              # sığmadı: grup kapanır, s yenisini açar
             acik, dolu = [], 0.0
@@ -74,7 +78,7 @@ Sonuç bu kez büyük. Tur sayısı 2.591.222'den 926.165'e, toplayıcı saati
 Kazanç yürümeden geliyor. Toplayıcı üç sipariş için sevk alanından üç kez değil
 bir kez çıkıyor; yürünen mesafe beşte iki kadar kısalıyor. Saat olarak yürüme
 26.477 azalıyor. Karşılığında yeni bir iş doğuyor: üç siparişin ürünlerini
-birbirinden ayırmak. Satır başına 10 saniye varsayımıyla bu 12.498 saat tutuyor
+birbirinden ayırmak. Satır başına on saniye varsayımıyla bu 12.498 saat tutuyor
 ve yürümeden kazanılanın yarısına yakınını geri alıyor. Ayırma daha uzun
 sürerse kazanç küçülür; bunun sınırını son yazıda arayacağız.
 
@@ -83,10 +87,10 @@ bağlıyor.
 
 — Turlar azaldı, diyor. Koridorlar boşalmıştır.
 
-— Hayır, diyor Pars. Bir tur başlarken turda olan kişi sayısı ortalama 13,8'den
-14,4'e çıkmış. Bir saatlik işin üstüne binen sıkışıklık aynı kalmış. Azalan,
-işin kendisi. Daha az saat iş olunca üstüne binen toplam sıkışıklık da
-azalıyor.
+— Biraz boşaldı, diyor Pars. Gece gündüz bütün saatlerin ortalamasında turda
+olan kişi 7,8'den 6,6'ya inmiş. Ama kazancın kaynağı o değil. Bir saatlik işin
+üstüne binen sıkışıklık toplamda aynı kalmış. Azalan, işin kendisi. Daha az
+saat iş olunca üstüne binen toplam sıkışıklık da azalıyor.
 
 Kazancın %69,8'i doğrudan daha az işten geliyor. Kalanı da o azalan işin
 sıkışıklık payı. Yani bu yöntemde kazanç, siparişleri bekletip koridorları
@@ -127,8 +131,8 @@ arasından en az saat tutan seçilsin. Saat hesabında fazla mesaiyi bir buçuk 
 saydık. Hiçbir büyüklük payı tutturamadı. Üçlü grupta bile geç online sipariş
 Lumoda'nınkinden ancak biraz az. Kural bu durum için de bir yol söylüyordu:
 Lumoda'ya göre geç sayısını en çok düşüren büyüklüğü al. Mağaza emirlerinde her
-büyüklük Lumoda'dan iyi; belirleyici olan online siparişler. Orada en düşük
-sayı üçlü grubun.
+büyüklük Lumoda'dan iyi; belirleyici olan online siparişler. Kural orada en
+düşük sayıyı seçiyor, o da üçlü grubun.
 
 Deniz tabloda beşli grubu gösteriyor.
 
@@ -137,8 +141,7 @@ Deniz tabloda beşli grubu gösteriyor.
 — Yakın ama üstünde, diyor Pars. Koşulu sonucu görünce gevşetirsek koşul
 olmaktan çıkar.
 
-Bu yüzden beşli grubu almadık. Yöntem ölçtüğümüz iki yıla üçlü grupla girdi ve
-ayar bir daha değişmedi.
+Yöntem ölçtüğümüz iki yıla üçlü grupla girdi ve ayar bir daha değişmedi.
 
 ## Bekletmek neyi geciktiriyor
 
@@ -161,10 +164,11 @@ beşinci yazının işi.
 
 Önce daha büyük bir eksik var. Geliş sırası koridora bakmıyor. Arka arkaya
 gelen üç siparişin ürünleri deponun üç ayrı köşesinde olabilir; toplayıcı yine
-hepsine yürür. Birinci yazıda bir akşam, aynı saat içinde dördüncü koridordan
-toplanan siparişleri görmüştük. Bu kuralla onların çoğu yine ayrı arabalara
-düşer, çünkü aralarına başka koridorların siparişleri giriyor. Dördüncü yazıda
-birbirine yakın gözleri aynı arabaya koymayı deniyoruz.
+hepsine yürür. Birinci yazıda bir akşam, aynı saat içinde dördüncü koridorun
+birkaç rafından toplanan tek ürünlü 22 siparişi görmüştük. Bu kuralla onların
+her biri yine ayrı arabaya düşüyor, çünkü aralarına başka koridorların
+siparişleri giriyor. Dördüncü yazıda birbirine yakın gözleri aynı arabaya
+koymayı deniyoruz.
 
 ## Sizin verinizde zor olan
 

@@ -74,6 +74,9 @@ def test_sahne(k, yakin_veri):
     assert o["birlikte_metre"] == pytest.approx(max(metre)) and o["ayri_metre"] == pytest.approx(sum(metre))
     assert o["birlikte_ayirma_sn"] == 4 * s.AYIRMA_SN and o["birlikte_yurume_sn"] == pytest.approx(max(metre))
     assert all(x["bas_dk"] >= x["dusme_dk"] and x["sure_dk"] > 0 for x in o["siparisler"])
+    t = hikaye.gun_olcumu(k, "manset", PZT, "K0", Ayar()).tur
+    no = t.attrs["satir"].set_index("emir_id").tur_no
+    assert [x["toplayici"] for x in o["siparisler"]] == [t.set_index("tur_no").toplayici_id[no[x["emir"]]] for x in o["siparisler"]]
     assert o["kume_boyu"] == 4 and o["birlikte_hacim"] == pytest.approx(4.0)  # her biri 1 dm³
     assert o["birlikte_en_erken_dk"] == 645 and o["birlikte_ilk_bekler_dk"] == 40
     assert d["ornek_kume"] >= 1 and len(o["manset"]) >= 1
@@ -89,7 +92,7 @@ def test_sahne(k, yakin_veri):
 def test_doluluk(k):
     """Sipariş sayısına göre online turlar, saklanan ölçümün tur ve sipariş sayılarına toplanır."""
     d = hikaye.doluluk(k, "K5")
-    assert list(d) == ["K3", "K5"] == list(hikaye.doluluk(k, None))
+    assert list(d) == ["K2", "K3", "K5"] == list(hikaye.doluluk(k, None))
     for ad, n in d.items():
         ayar = k.ayarlar()[ad]
         k.hazirla("t", "manset", [parca.KolIsi(ad, ayar, ((0, 10.0),))])

@@ -278,7 +278,10 @@ def parcalar(v: Veri) -> None:
 
 def sikisiklik_nedeni(v: Veri) -> None:
     alt("Sıkışıklık neden değişiyor")
-    print("  aktif toplayıcı: tur başlarken depoda turda olan kişi, tur başına ortalama. Oran: sıkışıksız bir saatlik işe binen sıkışıklık saati")
+    print("  tur başına aktif: tur başlarken turda olan kişi, turların ortalaması. Kalabalığın ölçüsü değildir: online turlar azalınca kalabalık "
+          "pazartesinin ve mağazanın turları ortalamada ağır basar")
+    print("  zaman ort. turda: toplam tur saati / takvim saati (günde 24), yani rastgele bir anda turda olan kişi. Oran: sıkışıksız bir saatlik işe "
+          "binen sıkışıklık saati")
     print("  azalma ikiye ayrılır: Lumoda'nın oranıyla işin azalması, kalanı oranın değişmesi (yol başına, sonra medyan)")
 
     def oran(x):
@@ -286,8 +289,8 @@ def sikisiklik_nedeni(v: Veri) -> None:
 
     def iki(o):
         return {y: ((o[y][IS] - v.lum[y][IS]) * oran(v.lum[y]), (oran(o[y]) - oran(v.lum[y])) * o[y][IS]) for y in o}
-    tablo(["kol", "aktif toplayıcı", "sıkışıklık saat", "oran", "Lumoda'dan fark", "işin azalmasından", "oranın değişmesinden"],
-          [[ADLAR[ad], s(med(o, bol("aktif_toplam", "tur")), 1), s(med(o, sikisiklik)), s(med(o, oran), 2), isaretli(medf(o, v.lum, sikisiklik)),
+    tablo(["kol", "tur başına aktif", "zaman ort. turda", "sıkışıklık saat", "oran", "Lumoda'dan fark", "işin azalmasından", "oranın değişmesinden"],
+          [[ADLAR[ad], s(med(o, bol("aktif_toplam", "tur")), 1), s(med(o, bol(SAAT, "gun")) / 24, 1), s(med(o, sikisiklik)), s(med(o, oran), 2), isaretli(medf(o, v.lum, sikisiklik)),
             *(isaretli(statistics.median(x[i] for x in iki(o).values())) for i in (0, 1))] for ad, o in v.manset.items()])
     print("  pazartesiler ve öbür günler, yol 0:")
     satir = []
@@ -295,8 +298,8 @@ def sikisiklik_nedeni(v: Veri) -> None:
         d = g["durum"]
         for etiket, secim in (("pazartesi", _pazartesiler(v)), ("öbür günler", [i for i in range(len(v.gun_adlari)) if i not in set(_pazartesiler(v))])):
             tur, saat_, is_ = (sum(d[a][i] for i in secim) for a in ("tur", "saat", "sikisiksiz"))
-            satir.append([ADLAR[ad], etiket, s(sum(d["aktif"][i] for i in secim) / tur, 1), s(saat_), s(saat_ - is_), s((saat_ - is_) / is_, 2)])
-    tablo(["kol", "gün", "aktif toplayıcı", "saat", "sıkışıklık saat", "oran"], satir)
+            satir.append([ADLAR[ad], etiket, s(sum(d["aktif"][i] for i in secim) / tur, 1), s(saat_ / len(secim) / 24, 1), s(saat_), s(saat_ - is_), s((saat_ - is_) / is_, 2)])
+    tablo(["kol", "gün", "tur başına aktif", "zaman ort. turda", "saat", "sıkışıklık saat", "oran"], satir)
 
 
 def _pazartesiler(v: Veri) -> list[int]:
@@ -318,7 +321,7 @@ def parametreler(v: Veri) -> None:
             print(f"  {ad}: {_deger(x)}")
     alt("Verinin motorundan (perakende_veri)")
     print(f"  araba {s(ls.ARABA_HACMI_DM3)} dm³; yürüme {s(ls.YURUME_HIZI, 1)} m/sn")
-    print("  arama süresinin tabanı (1. seviye zemin), satır başına sn: " + ", ".join(f"{k}. seviye {s(x, 1)}" for k, x in sorted(gizli.ARAMA_SN.items()))
+    print("  arama süresinin ortancası (1. seviye zemin; her satırınki bunun çevresinde rastgele), satır başına sn: " + ", ".join(f"{k}. seviye {s(x, 1)}" for k, x in sorted(gizli.ARAMA_SN.items()))
           + f"; alma süresi, adet başına {s(ls.ADET_ALMA_SN, 1)} sn")
     print(f"  kesim saatleri: online sipariş {saat(ls.ONLINE_KESIM_DK)} (bu saatten önce düşen aynı gün, sonra düşen ertesi gün); mağaza emri "
           f"{saat(ls.DEPO_HAZIR_DK)} ({saat(ls.MAGAZA_EMIR_DUSME_DK)}'da düşer)")
@@ -366,7 +369,7 @@ def ana_tablo(v: Veri) -> None:
     baslik("ANA TABLO")
     print("  manşet penceresi, yol medyanı. mesai dışı: son vardiya bittikten sonra başlayan tur; sipariş/tur online turlarda; "
           "bekleme toplayıcının vardiya başından ya da önceki turundan sıradaki turuna kadar boş beklediği süredir, saate girmez; son turundan sonraki süre sayılmaz")
-    print("  aktif toplayıcı: tur başlarken turda olan kişi, tur başına ortalama")
+    print("  aktif toplayıcı: tur başlarken turda olan kişi, tur başına ortalama; kalabalığın ölçüsü değildir (Sıkışıklık neden değişiyor)")
     tablo([*ANA_BASLIK, "not"], [[*ana_satiri(ADLAR[ad], o, v.lum), notlar(v, ad)] for ad, o in v.manset.items()])
 
 
@@ -553,10 +556,10 @@ def doluluk(v: Veri) -> None:
     baslik("ARABANIN DOLULUĞU")
     print(f"  online turlar, taşıdıkları sipariş sayısına göre; yola bağlı değil (bir turda en çok {sb.EN_COK_SIPARIS})")
     for ad, n in v.k["doluluk"].items():
-        tur, ust = sum(n), sb.EN_COK_SIPARIS
+        tur, ust = sum(n), min(v.k["ayarlar"][ad]["n"], sb.EN_COK_SIPARIS) if ad == "K2" else sb.EN_COK_SIPARIS
         siparis = sum(i * x for i, x in enumerate(n))
         print(f"  {ADLAR[ad]}: {s(tur)} online tur; tam {ust} siparişle {s(n[ust])} (turların {yuzde(100 * n[ust] / tur)}, siparişlerin "
-              f"{yuzde(100 * ust * n[ust] / siparis)}); tek siparişli {s(n[1])}")
+              f"{yuzde(100 * ust * n[ust] / siparis)}); daha azıyla {s(tur - n[ust])}, tek siparişli {s(n[1])}")
 
 
 def sinir(v: Veri) -> None:
@@ -605,8 +608,8 @@ def sahne(v: Veri) -> None:
         return
     print(f"  aynı saatte düşen, aynı koridorda en çok {hikaye.YAKIN_RAF} raf arayla duran, tek satırlı en az üç sipariş: o gün "
           f"{s(d['ornek_kume'])} küme; en kalabalığı {s(o['kume_boyu'])} sipariş, saat {o['saat']:02d}:00–{o['saat']:02d}:59, koridor {o['koridor']}")
-    tablo(["sipariş", "göz", "raf", "adet", "düştü", "başladı", "süre dk", "yürüyüş m"],
-          [[r["emir"], r["goz"], s(r["raf"]), s(r["adet"]), saat(r["dusme_dk"]), saat(r["bas_dk"]), s(r["sure_dk"], 1), s(r["metre"], 1)]
+    tablo(["sipariş", "göz", "raf", "adet", "toplayıcı", "düştü", "başladı", "süre dk", "yürüyüş m"],
+          [[r["emir"], r["goz"], s(r["raf"]), s(r["adet"]), r["toplayici"], saat(r["dusme_dk"]), saat(r["bas_dk"]), s(r["sure_dk"], 1), s(r["metre"], 1)]
            for r in o["siparisler"]])
     n = len(o["siparisler"])
     print(f"  tabloda {'hepsi' if n == o['kume_boyu'] else f'düşme sırasıyla ilk {n} sipariş'} var; bir tura en çok {sb.EN_COK_SIPARIS} sipariş ve "

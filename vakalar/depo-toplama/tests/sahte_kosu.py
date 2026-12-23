@@ -79,7 +79,7 @@ def _gun_ozeti(k: float) -> dict:
 
 
 def _sahne(kol: str) -> dict:
-    sip = [{"emir": f"O-{i}", "urun": f"U{i}", "goz": f"T05-1{i}-1-1", "raf": 10 + i, "adet": 1, "dusme_dk": 605 + 7 * i,
+    sip = [{"emir": f"O-{i}", "urun": f"U{i}", "goz": f"T05-1{i}-1-1", "raf": 10 + i, "adet": 1, "toplayici": f"TP00{i % 2}", "dusme_dk": 605 + 7 * i,
             "bas_dk": 606.0 + 7 * i, "sure_dk": 3.25, "metre": 71.5 + i} for i in range(4)]
     return {"gun": "20240506", "pazartesi": 104, "online": 1234, "medyan_online": 1233.5, "kol": kol, "vardiya_bas": 360,
             "kadro_ilk": 34, "kadro": [{"vardiya": "sabah", "bas_dk": 360, "bit_dk": 840, "kisi": 34}], "magaza_emri": 50,
@@ -188,7 +188,7 @@ def yeniden(k: dict) -> dict:
     k["sinir"] = {"kol": sinir, "olcum": {n: k["manset"][sinir if n == 20 else "K2"] for n in s.SINIR_IZGARA}}
     k["sahne"] = _sahne(sinir)
     k["gecler"] = _gecler(k["manset"], y, sinir)
-    k["doluluk"] = {ad: _doluluk(GUN["2024"] + GUN["2025"]) for ad in dict.fromkeys(("K3", sinir))}
+    k["doluluk"] = {ad: _doluluk(GUN["2024"] + GUN["2025"]) for ad in dict.fromkeys(("K2", "K3", sinir))}
     k["sonradan"] = _sonradan(k)
     return k
 
