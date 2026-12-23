@@ -3,8 +3,8 @@ baslik: Kaç Sipariş Beklemeli
 tip: sonuc
 sira: 6
 ozet: >-
-  Yöntemler birlikte ne kazandırır, bir araba kaç siparişi beklemeli ve
-  kazanılan saat ne zaman paraya döner?
+  Yöntemler birlikte ne kazandırır, kazancın çoğu nereden gelir, bir araba kaç
+  siparişi beklemeli ve kazanılan saat ne zaman paraya döner?
 yazar: Sabri Suyunu
 durum: yayinda
 ---
@@ -33,35 +33,49 @@ kadar.
 Getirdiği az: toplayıcı saati yüzde birden biraz az düşüyor. Peki geride büyük
 bir kazanç mı kaldı? Bunu iki yüz küçük örnekte sınadık. Her birinde altı ile
 on sipariş vardı, bir arabaya en çok dördü biniyordu. Bu boyda en iyi dağılım
-kesin olarak bulunabiliyor. Bizim yöntem planlanan sürede en iyiden ortalama
-%0,8 uzun kaldı. Son adım olmadan bu fark %2,9'du. Gerçek dalgalar daha
-kalabalık; orada farkı ölçmedik.
+kesin olarak bulunabiliyor. Bizim yöntemin planlanan süresi en iyiden ortalama
+%0,8 uzun kaldı. Gerçek dalgalar daha kalabalık; orada farkı ölçmedik.
 
 ## Sonuç
 
-Son düzen dört parçadan oluşuyor: en kısa gezme sırası, yakın gözleri seçen
-dalgalar, kesim saati ve bu son adım. Üçüncü yazının üçerli grubu içinde yok;
-yakın gözleri seçmek onun yerini aldı. Bu düzen iki yılda 136.365 toplayıcı
-saatini 78.742'ye indiriyor. Azalma %42,3. Koşul beş dünyanın her birinde
-tutuyor: geç online sipariş 19.443'ten 14.189'a, geç mağaza emri 561'den 142'ye
-iniyor.
+Son düzen dört parçadan oluşuyor: en kısa gezme sırası, arabayı yirmiye kadar
+siparişle doldururken yakın gözleri seçen dalgalar, kesim saati ve bu son adım.
+Üçüncü yazının üçerli grubu içinde yok; dalgalar onun yerini aldı. Bu düzen iki
+yılda 136.365 toplayıcı saatini 78.742'ye indiriyor. Azalma %42,3. Koşul beş
+dünyanın her birinde tutuyor: geç online sipariş 19.443'ten 14.189'a, geç
+mağaza emri 561'den 142'ye iniyor.
 
-Kazancın %76,9'u doğrudan daha az iş. Toplayıcı çok daha az yürüyor;
-karşılığında siparişleri birbirinden ayırmaya zaman harcıyor. Kalan pay
-sıkışıklıktan geliyor, yani koridorları paylaşmanın eklediği süreden.
+Kazancın dörtte üçünden biraz fazlası doğrudan daha az iş. Toplayıcı çok daha
+az yürüyor; karşılığında siparişleri birbirinden ayırmaya zaman harcıyor. Kalan
+pay sıkışıklıktan geliyor, yani depoyu aynı anda paylaşmanın eklediği süreden.
 
-Yolun nerede alındığı da belli. Gözleri gezme sırası tek başına yüzde bir bile
-getirmemişti. Gelen siparişleri üçer üçer gruplamak %14,8 getirdi. Asıl sıçrama
-yakın gözleri aynı arabaya koyunca oldu, ama o haliyle yöntem çok sipariş
-geciktiriyordu. Kesim saatini öğrenince kazanç kaldı, gecikme Lumoda'nın altına
-indi.
+Sonucun bilinen bir kusuru var. İki yılın toplamında koşul tutuyor, ama ilk
+yıla tek başına bakınca beş dünyanın yalnız birinde tutuyor. Nedenini beşinci
+yazıda gördük: boşalan toplayıcının sıradaki işi seçme kuralı, işin yetişmediği
+yoğun pazartesilerde online siparişleri geride bırakıyor. Kesimi en erken olanı
+öne alan basit kural aynı turlarla geç online siparişi 2.644'e indiriyor ve
+koşulu iki yılın her birinde tutuyor. Onu iki yılın sonucunu gördükten sonra
+denediğimiz için yukarıdaki sayılara katmadık. Siz başlarken o kuralla başlayın
+ve kendi günlerinizde ölçün.
 
-Sonucun bilinen bir kusuru var. Beşinci yazıda gördük: boşalan toplayıcının
-sıradaki işi seçme kuralı, işin yetişmediği yoğun pazartesilerde online
-siparişleri geride bırakıyor. Kesimi en erken olanı öne alan basit kural aynı
-turlarla geç online siparişi 2.644'e indiriyor. Onu iki yılın sonucunu
-gördükten sonra denediğimiz için yukarıdaki sayılara katmadık. Siz başlarken o
-kuralla başlayın ve kendi günlerinizde ölçün.
+## Kazancın çoğu nereden geliyor?
+
+Son düzende hem arabalar dolu hem gözler yakın. Hangisinin ne getirdiğini
+ayırmak için bir ara ölçüm yaptık; ona ayrıca ayar seçmedik. Dalgaları, kesim
+saatini ve sıralama kuralını aynen bıraktık; yalnız arabaları gözlere bakmadan,
+geliş sırasıyla, yirmiye kadar siparişle doldurduk.
+
+Bu düzen 87.503 saat tutuyor, Lumoda'dan %35,8 az. Yani kazancın %84,8'i dolu
+arabayla kesim takviminden geliyor. Yakın gözleri seçmek ve son adım birlikte
+kalan %15,2'yi ekliyor. İki yılın toplamında koşul burada da beş dünyada
+tutuyor; ilk yıla tek başına bakınca hiçbirinde.
+
+Bunun pratik bir sonucu var. Önce arabayı doldurun ve kesim takvimini kurun;
+ikisi için de hangi gözlerin birbirine yakın olduğunu bilmek gerekmiyor.
+Yakınlığı ikinci adım olarak kurun.
+
+Bir de uyarı. Lumoda her online siparişi tek başına topluyor. Siz bugün
+siparişleri zaten gruplayarak topluyorsanız kazancınız bu kadar olmaz.
 
 ## Ayırma daha uzun sürerse
 
@@ -74,7 +88,6 @@ demiştik. Şimdi aynı turları başka sürelerle yeniden ölçüyoruz:
 | 10, varsayımımız | −%42,3 | 5 |
 | 15 | −%36,4 | 3 |
 | 20 | −%30,5 | 0 |
-| 40 | −%6,6 | 0 |
 
 Tabloyu okurken bir şeyi unutmayın. Turları on saniyeye göre kurduk ve yalnız
 ölçümü değiştirdik. Ayırmanın uzun süreceğini baştan bilsek başka turlar
@@ -83,8 +96,8 @@ kurardık.
 Saat kazancı dayanıklı. Ayırma varsaydığımızın iki katı sürse bile kazancın
 üçte ikisinden fazlası yerinde kalıyor. Farkın sıfırlanması için satır başına
 45,5 saniye gerekiyor. Üçüncü yazının üçerli grubu bu kadar dayanıklı değil;
-onun kazancı 21,4 saniyede bitiyor. İkisi de neredeyse aynı ayırma bedelini
-ödüyor, ama üçerli grup karşılığında yürüyüşü daha az kısaltıyor.
+onun kazancı bu sürenin yarısı dolmadan bitiyor. İkisi de neredeyse aynı ayırma
+bedelini ödüyor, ama üçerli grup karşılığında yürüyüşü daha az kısaltıyor.
 
 Koşul o kadar dayanıklı değil. Ayırma varsaydığımızın bir buçuk katı sürünce
 dünyaların ikisinde tutmuyor, iki katı sürünce hiçbirinde. Yani bu sonuca
@@ -109,21 +122,23 @@ azalınca toplayıcı eve erken gitmiyor, sıradaki turu bekliyor. Turlar arası
 boş geçen süre Lumoda'da 44.988 saatti, yeni düzende 82.786. Maaş ödenen saat
 değişmedikçe kazanılan sürenin büyük bölümü depoda boş beklemeye dönüşüyor.
 
-Mesai dışı saatte, yani son vardiya bittikten sonra başlayan turlarda durum
-daha iyi görünüyor. İki yılın toplamında 5.698'den 4.060'a iniyor. Ama buna
-güvenmeyin: ilk yılda mesai dışı saat Lumoda'nınkinden biraz fazla, düşüşün
-hepsi ikinci yıldan geliyor. Akşamın son dalgası vardiya bitmeden bir dakika
-önce kapanıyor ve turları mesaiye kalıyor; yayımlanan dünyada, yeni düzendeki
-mesai dışı saatin onda dokuzundan fazlası oradan geliyor. Beşinci yazının basit
-sıralama kuralıyla azalma daha da küçük. Fazla mesai faturasından ne düşeceğini
-baştan yazmamak gerekir.
+Gece çalışması da kendiliğinden azalmıyor, artıyor. Son vardiya bittikten sonra
+çalışılan saat 5.891'den 7.562'ye çıkıyor. Neredeyse hepsi akşamın son
+dalgasından: dalga vardiya bitmeden bir dakika önce kapanıyor, turları
+vardiyadan sonraya kalıyor. Basit sıralama kuralı da bunu değiştirmiyor.
 
-Gerisi bir karar istiyor. Vardiyayı yeniden kurmak, sezonda ek toplayıcı
-almamak ya da boşalan saatleri başka işe vermek gerekiyor. Bunu yaparken
-dikkatli olmak lazım: en yoğun pazartesilerde iş, bugünkü kadroyla bile saat
-dörde sığmıyor. Kişi sayısını her gün aynı oranda azaltmak o günleri daha da
-kötüleştirebilir. Hangi gün, hangi saatte kaç kişi gerektiği ayrı bir soru ve
-bu dizide onu çözmedik.
+Sabahçının öğleden sonraya sarkan işini de sayarsak, toplayıcıların kendi
+vardiyalarını aştığı süre 12.198 saatten 9.462'ye iniyor. Ama ilk yılda biraz
+artıyor, düşüşün hepsi ikinci yıldan geliyor. Fazla mesai faturasının
+azalacağını baştan yazmayın.
+
+Kazanılan saatin para olması vardiya planına bağlı. Akşam vardiyasının ve son
+dalganın kaçta biteceğine karar vermek, sezonda ek toplayıcı almamak ya da
+boşalan saatleri başka işe vermek gerekiyor. Bunu yaparken dikkatli olmak
+lazım: en yoğun pazartesilerde iş, bugünkü kadroyla bile saat dörde sığmıyor.
+Kişi sayısını her gün aynı oranda azaltmak o günleri daha da kötüleştirebilir.
+Hangi gün, hangi saatte kaç kişi gerektiği ayrı bir soru ve bu dizide onu
+çözmedik.
 
 Hesabın dışında kalanlar da var. Paketlemeyi, kamyona yüklemeyi ve iadeleri
 ölçmedik. Toplama hızlanınca siparişler paketleme masasına dalgalar halinde,
@@ -135,10 +150,11 @@ Tek bir sayı aramak yanlış başlangıçmış. Araba belli sayıda siparişi d
 belli bir saati beklemeli.
 
 Kesime bir saatten az kaldıysa hiç beklemeyin; sipariş tek başına çıksın. Vakit
-varsa siparişleri biriktirin, belli aralıklarla toplayın ve o ana kadar ne
-biriktiyse yakınlığına göre arabalara dağıtın. Bizim seçtiğimiz aralık gündüz
-bir saat, akşam iki saat. Kesimden önce ayırdığımız süre de bir saatti, ama
-ayar yılında yarım saat neredeyse aynı sonucu veriyordu.
+varsa siparişleri biriktirin, belli aralıklarla o ana kadar ne biriktiyse
+arabalara doldurun. Gözlerin haritası elinizdeyse doldururken yakın olanları
+bir araya koyun. Bizim seçtiğimiz aralık gündüz bir saat, akşam iki saat.
+Kesimden önce ayırdığımız süre de bir saatti, ama ayar yılında yarım saat
+neredeyse aynı sonucu veriyordu.
 
 — Dalga kapandığında araba yarım kaldıysa? diyor Deniz.
 
@@ -181,8 +197,10 @@ haftasını kampanya haftasıyla karşılaştırın.
 
 Deniz sabaha birkaç toplayıcı daha istiyordu. İzlediğimiz o pazartesi, aynı
 kadroyla ve yeni turlarla toplayıcı saati dörtte bire yakın azalıyor. Mağaza
-malının ilk turu sekize altı kala değil, sabah altıda çıkıyor. O gün geç kalan
-online sipariş yine bir tane.
+malının ilk turu sekize altı kala değil, sabah altıda çıkıyor. Bunun
+karşılığında geceden kalan online siparişler bekliyor: sonuncusunun turu sekize
+altı kala yerine on biri on dokuz geçe başlıyor. O gün geç kalan online sipariş
+yine bir tane.
 
 Dördüncü koridora gelince: o akşam aynı birkaç raftan istenen tek ürünlü 22
 siparişin her biri için ayrı bir tur yapılmıştı. Yeni düzende dört tur

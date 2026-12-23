@@ -3,17 +3,18 @@ baslik: Yakın Gözler
 tip: teknik
 sira: 4
 ozet: >-
-  Bekleyen siparişlerden gözleri birbirine yakın olanları aynı arabaya koymak
-  yürüyüşü ne kadar kısaltır, siparişleri ne kadar geciktirir?
+  Siparişleri gözlerinin yerine göre seçmek, arabayı geliş sırasıyla
+  doldurmaya ne ekler ve kaç siparişi geciktirir?
 yazar: Sabri Suyunu
 durum: yayinda
 ---
 
 Aynı arabaya hangi siparişler binmeli? Üçüncü yazıda arabayı geliş sırasıyla
 doldurduk: arka arkaya gelen üç online sipariş bir tur oldu. Bu yazıda
-siparişleri gözlerinin yerine göre seçiyoruz. Yürüyüş çok kısalıyor, toplayıcı
-saati de öyle. Ama yöntem dizinin koşulunu tutturamıyor: Lumoda'dan çok daha
-fazla siparişi geç bırakıyor.
+siparişleri gözlerinin yerine göre seçiyoruz ve arabaya yirmiye kadar sipariş
+koyuyoruz. Toplayıcı saati çok azalıyor, ama bunun küçük bir bölümü yakınlıktan
+geliyor; çoğu arabanın dolmasından. Üstelik yöntem dizinin koşulunu
+tutturamıyor: Lumoda'dan çok daha fazla siparişi geç bırakıyor.
 
 ## Geliş sırasının göremediği
 
@@ -50,12 +51,12 @@ while True:
 ```
 
 Dördüncü koridorda aynı rafa düşen iki sipariş alalım. Her biri tek başına 50,8
-metrelik bir tur. İkisi birlikte de 50,8 metre, çünkü toplayıcı aynı yere bir
-kez gidiyor. Bir turun yolu, yani elli saniye kadar kazanılıyor. Karşılığında
-iki ürünü ayırmak gerekiyor; satır başına 10 saniyeden 20 saniye. Geriye otuz
-saniye kadar net kazanç kalıyor ve siparişler birleşiyor. Gözler birbirinden
-uzaksa kazanılan yol kısalır. Ayırmayı karşılamıyorsa yöntem o ikisini
-birleştirmiyor.
+metrelik bir tur. İkisi birlikte de aynı uzunlukta bir tur, çünkü toplayıcı
+oraya bir kez gidiyor. Bir turun yolu, yani elli saniye kadar kazanılıyor.
+Karşılığında iki ürünü ayırmak gerekiyor; satır başına 10 saniyeden 20 saniye.
+Geriye otuz saniye kadar net kazanç kalıyor ve siparişler birleşiyor. Gözler
+birbirinden uzaksa kazanılan yol kısalır. Ayırmayı karşılamıyorsa yöntem o
+ikisini birleştirmiyor.
 
 Hep en çok kazandıran çifti almak basit bir yol, kusursuz değil. Erken birleşen
 iki sipariş bir daha ayrılmıyor; sonradan daha iyi bir eş çıksa da yerlerinde
@@ -77,12 +78,22 @@ gidiliyor.
 Lumoda'dakinin beşte birinden az. Bir online tur ortalama 16,21 sipariş
 taşıyor.
 
-Kazancın bu kadar büyümesinin nedeni ayırmada saklı. Ayırmayı satır başına
-sayıyoruz. Bir satır üç siparişlik arabada da yirmi siparişlik arabada da aynı
+Bunu yakınlığın başarısı saymadan önce bir şeye dikkat edin. Üçerli gruptan
+buraya gelirken iki şeyi birden değiştirdik: siparişleri gözlerine göre seçtik,
+arabaya da çok daha fazla sipariş koyduk. Hangisinin ne getirdiğini ayar
+yılında, yani ölçtüğümüz iki yıldan önceki yılda görebiliyoruz. Üçüncü yazının
+tablosunda, gözlere hiç bakmadan yirmişer yirmişer doldurulan arabalar vardı; o
+yıl 36.656 saat tutuyorlardı. Bu yazının yöntemi aynı yıl 35.557 saat tutuyor.
+Aradaki fark yalnız %3.
+
+Yani sıçrama arabaya çok daha fazla sipariş koymaktan geliyor. Yakınlık bunun
+üstüne birkaç puan ekliyor.
+
+Dolu arabanın bu kadar kazandırmasının nedeni ayırmada. Ayırmayı satır başına
+sayıyoruz; bir satır üç siparişlik arabada da yirmi siparişlik arabada da aynı
 süreyi istiyor. Üçerli gruba geçerken ödediğimiz ayırma bedeli burada neredeyse
-hiç değişmiyor. Yürüme ise azalmaya devam ediyor: sevk alanından koridora giden
-yol artık üç siparişe değil, çok daha fazlasına bölünüyor; koridorun içinde de
-gözler birbirine yakın.
+hiç değişmiyor. Yürüme ise azalmaya devam ediyor, çünkü sevk alanından koridora
+giden yol üç siparişe değil, çok daha fazlasına bölünüyor.
 
 Kazancın dörtte üçüne yakını doğrudan daha az işten geliyor, kalanı
 sıkışıklıktan. Mağaza tarafı da iyi görünüyor: geç mağaza emri 561'den 152'ye
@@ -134,22 +145,23 @@ orada göreceğiz.
 ## Daha uzun beklemek işe yarar mı?
 
 Akla şu geliyor: dalga uzarsa daha çok sipariş birikir, birbirine yakın olanı
-bulmak kolaylaşır, saat daha da azalır. Aralığın uzunluğunu ayar yılında, yani
-ölçtüğümüz iki yıldan önceki yılda seçtik. Dört uzunluk denedik:
+bulmak kolaylaşır, saat daha da azalır. Aralığın uzunluğunu ayar yılında seçtik
+ve dört uzunluk denedik. Üçüncü yazının yirmili grubunu da tabloya koyduk:
 
 | Dalga (dakika) | Ayar yılında saat | Geç online sipariş |
 |---|---:|---:|
 | Lumoda, dalga yok | 60.754 | 5.886 |
+| Geliş sırasıyla yirmili, dalga yok | 36.656 | 15.772 |
 | 15 | 35.557 | 17.839 |
 | 30 | 34.909 | 19.952 |
 | 60 | 34.944 | 35.509 |
 | 120 | 34.752 | 61.794 |
 
-Saat sütunu neredeyse yerinde duruyor. Dalga sekiz katına çıkıyor, saat yüzde
-üç bile azalmıyor. Geç sipariş ise her satırda artıyor ve sonunda üç katını
-geçiyor. Üçüncü yazının tablosunda bekletmenin hiç değilse bir karşılığı vardı:
-grup büyüdükçe saat düşüyordu. Burada çeyrek saatten sonrası neredeyse hiç saat
-kazandırmıyor, yalnız geciktiriyor.
+Dalga uzadıkça saat sütunu neredeyse yerinde duruyor. Dalga sekiz katına
+çıkıyor, saat yüzde üç bile azalmıyor. Geç sipariş ise her adımda artıyor ve
+sonunda üç katını geçiyor. Üçüncü yazının tablosunda bekletmenin hiç değilse
+bir karşılığı vardı: grup büyüdükçe saat düşüyordu. Burada çeyrek saatten
+sonrası neredeyse hiç saat kazandırmıyor, yalnız geciktiriyor.
 
 Aslında yürüyüş kısalmaya devam ediyor. Dalga çeyrek saatten iki saate çıkınca
 yürümeye giden saat dörtte bir kadar azalıyor. Ama yürüme bu yöntemde artık
@@ -159,9 +171,9 @@ alıyor: dalga uzadıkça turların üstüne binen sıkışıklık artıyor.
 
 — Yani bekletmek boşuna mı? diyor Deniz.
 
-— Biraz bekletmek değil, diyor Pars. Siparişler hiç birikmezse yakın olanları
-bulamayız. Ama yolun çoğunu ilk çeyrek saat zaten kaldırıyor. Sonrasında
-kısaltacak az yol kalıyor, sıkışıklık da artıyor.
+— Biraz bekletmek değil, diyor Pars. Siparişler hiç birikmezse arabayı
+dolduramayız. Ama yolun çoğunu dolu araba kaldırıyor, ona da çeyrek saat
+yetiyor. Sonrasında kısaltacak az yol kalıyor, sıkışıklık da artıyor.
 
 Seçim kuralımız üçüncü yazıdakiyle aynıydı: ayar yılında geç iş Lumoda'nınkinin
 en çok yüzde 80'i olsun, olmuyorsa Lumoda'ya göre en az geciktiren alınsın.
@@ -169,9 +181,10 @@ Hiçbir uzunluk bunu sağlamadı. Kural en kısa dalgayı seçti, o bile ayar y�
 Lumoda'nın üç katı kadar siparişi geç bırakıyordu. Yani ölçtüğümüz iki yılın
 sonucu sürpriz olmadı.
 
-Bu yöntemi yine de atmıyoruz. Arabayı doldurma biçimi iyi, yürüyüşün büyük
-bölümünü o kaldırıyor. Eksik olan bir saat bilgisi: hangi sipariş bekleyebilir,
-hangisi bekleyemez. Beşinci yazıda dalgalara kesim saatini öğretiyoruz.
+Bu yöntemi yine de atmıyoruz. Yürüyüşün büyük bölümünü dolu araba kaldırıyor,
+yakınlık da üstüne biraz ekliyor. Eksik olan bir saat bilgisi: hangi sipariş
+bekleyebilir, hangisi bekleyemez. Beşinci yazıda dalgalara kesim saatini
+öğretiyoruz.
 
 ## Sizin verinizde zor olan
 
@@ -189,8 +202,8 @@ saatte bir yeni bir liste çıkarmak. Yazılımınız her siparişi geldiği an 
 toplayıcıya veriyorsa önce bunu değiştirmek gerekir.
 
 Bir arabanın kaç siparişi karıştırmadan taşıyabildiğini de sahada denemek
-gerekir. Biz 20 dedik ve arabaların çoğu bu sayıya dayandı. Sizde sayı daha
-küçükse kazanç da küçülür.
+gerekir. Biz 20 dedik. Kazancın çoğu dolu arabadan geldiği için, sizde sayı
+daha küçükse kazanç da küçülür.
 
 En kolay kaçırılan şey ise ikinci sütun. Bir deneme haftasının sonunda
 toplayıcı saati herkesin önüne gelir. Kesimi kaçıran sipariş başka bir raporda,

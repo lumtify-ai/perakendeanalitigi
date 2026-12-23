@@ -30,7 +30,8 @@ süre) en erken olanı alır.
   (729 gün), beş yol, ayar değişmez.
 - **Ayar seçimi:** iki geç sayısı da Lumoda'nınkinin en çok %80'i olan ayarlardan en az bedellisi (bedel: saat;
   son vardiyadan sonra başlayan turların saati 1,5 sayılır). Böyle ayar yoksa iki oranın büyüğü en az olan.
-  K2–K5'in hiçbirinde %80 payı tutmadı.
+  K2–K5'in hiçbirinde %80 payı tutmadı. Bedeldeki saat son vardiya bittikten sonra *başlayan* turlardır; vardiya
+  bitmeden başlayıp taşan tur içinde yoktur (aşağıda "Vardiya sonrası çalışma").
 - **Bekleme ve sıkışıklık:** motor beklemeyi saate katmaz; turu geciktirmek sıkışıklığı, dolayısıyla saati iş
   azalmadan da düşürebilir. Rapor bu yüzden farkı işe ve sıkışıklığa böler, bekleme saatini ayrıca basar.
 
@@ -58,6 +59,46 @@ Manşet dönemi, yol medyanı (`cikti/rapor.txt`):
 - Tam çözüme uzaklık (200 küçük havuz, planlanan süre): K3 ortalama %2,95, en kötü %15,92; K5 ortalama %0,82,
   en kötü %10,69.
 
+## Kazanç nereden geliyor
+
+Ayrıştırma kolu (`dolu_araba`, `gelis.py`): K5'in ayarı, dalgaları, takvimi ve kuyruk önceliği; yalnız dalganın içi
+yakınlığa bakmadan, geliş sırasıyla en çok 20 siparişlik arabalara bölünür. **Ayarı seçilmedi, manşet değildir;
+kazancın nereden geldiğini gösterir.** Manşet dönemi, yol medyanı:
+
+| plan | saat | fark | geç mağaza | geç online | tutan yol | 2024'te tutan yol |
+|---|---:|---:|---:|---:|---:|---:|
+| Lumoda | 136.365 | | 561 | 19.443 | | |
+| dolu araba (geliş sırası) | 87.503 | −%35,83 | 204 | 17.278 | 5/5 | 0/5 |
+| K5 Birleşik | 78.742 | −%42,26 | 142 | 14.189 | 5/5 | 1/5 |
+
+| adım | saat | kazancın payı | iş | sıkışıklık |
+|---|---:|---:|---:|---:|
+| dolu araba ve kesim takvimi (dolu araba − Lumoda) | −48.862 | %84,8 | −37.465 | −11.397 |
+| yakınlık ve yerel arama (K5 − dolu araba) | −8.761 | %15,2 | −6.767 | −1.995 |
+
+2023'ün kalibrasyon tabloları aynı şeyi söyler: geliş sırasıyla 20'li gruplar 36.656 saat, 15 dk'lık yakınlık dalgası
+35.557 saat (−%3,0). Siparişlerini zaten gruplayarak toplayan bir depoda kazanç bu kadar olmaz.
+
+## Vardiya sonrası çalışma
+
+"Sonra başlayan tur saati" yalnız son vardiya bittiğinde (22:00) ya da sonra başlayan turları sayar. K4 ve K5'in son
+akşam dalgası 21:59'da kapanır; turları o an başlar, 22:00'den sonra sürer ve bu sütunda görünmez. `ayristir` bloğu
+bu yüzden iki ölçü daha hesaplar: turların 22:00'den sonraya düşen kısmı ve toplayıcının kendi vardiyasının
+bitişinden sonraya düşen kısmı. Manşet dönemi, yol medyanı:
+
+| plan | sonra başlayan tur saati | sonra çalışılan saat | 2024 | 2025 | vardiyasını aşan saat | 2024 | 2025 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Lumoda | 5.698 | 5.891 | 1.761 | 4.129 | 12.198 | 3.912 | 8.279 |
+| K4 Kesim | 4.224 | 7.688 | 3.635 | 4.053 | 9.596 | 4.255 | 5.341 |
+| K5 Birleşik | 4.060 | 7.562 | 3.574 | 3.988 | 9.462 | 4.175 | 5.288 |
+| K5, yalın kesim | 5.194 | 7.617 | 3.596 | 4.021 | 10.251 | 4.451 | 5.820 |
+
+Vardiyadan sonra çalışılan saat kendiliğinden azalmaz, artar; K5'te %97,3'ü son dalganın turlarındandır. Vardiyasını
+aşan saat iki yılın toplamında azalır, 2024'te biraz artar.
+
+Ayarlar ve sonradan denenen kural, eski ölçüyü 1,5 sayan bedelle seçildi. Aynı seçimler iki yeni ölçüyle de aynı
+çıkar (2023, yol 0; rapordaki VARDİYA SONRASI ÇALIŞMA).
+
 ## Sonradan denenen kural
 
 Manşet sonucu görüldükten sonra, K5'in yoğun pazartesilerde gece biriken online siparişleri mağaza işinin
@@ -71,7 +112,7 @@ değiştirilerek üç kural karşılaştırıldı. **Bu bölüm manşet değildi
 
 Kural 2023'te, yol 0'da, yukarıdaki ayar seçimi kuralıyla seçildi:
 
-| kural | saat | mesai dışı saat | bedel | geç mağaza | geç online |
+| kural | saat | sonra başlayan tur saati | bedel | geç mağaza | geç online |
 |---|---:|---:|---:|---:|---:|
 | Lumoda | 60.754 | 1.798,7 | | 166 | 5.886 |
 | bugünkü | 35.539 | 1.645,1 | 36.362 | 32 | 4.971 |
@@ -80,7 +121,7 @@ Kural 2023'te, yol 0'da, yukarıdaki ayar seçimi kuralıyla seçildi:
 
 Manşet döneminin iki yılında ölçülenler (yol medyanı):
 
-| kural | saat | fark | mesai dışı saat | geç mağaza | geç online | geç online 2024 | geç online 2025 | tutan yol |
+| kural | saat | fark | sonra başlayan tur saati | geç mağaza | geç online | geç online 2024 | geç online 2025 | tutan yol |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Lumoda | 136.365 | | 5.698 | 561 | 19.443 | 4.368 | 15.075 | |
 | bugünkü | 78.742 | −%42,26 | 4.060 | 142 | 14.189 | 4.581 | 9.674 | 5/5 |
@@ -88,8 +129,8 @@ Manşet döneminin iki yılında ölçülenler (yol medyanı):
 | yalın kesim | 76.820 | −%43,67 | 5.194 | 213 | 2.644 | 1.210 | 1.441 | 5/5 |
 
 Gece havuzu kuralı 2023'te seçilmedi, ama seçimden önce manşet döneminin iki yılında bir kez ölçülmüştü;
-satırı bu yüzden tabloda. Yalın kesim geç online siparişi azaltırken geç mağaza emrini ve mesai dışı saati
-artırıyor.
+satırı bu yüzden tabloda. Yalın kesim geç online siparişi azaltırken geç mağaza emrini ve son
+vardiyadan sonra başlayan tur saatini artırıyor.
 
 Yazıların ve demonun bütün sayıları `cikti/rapor.txt`'te basılıdır; `sayi_denetimi.py` yazıları buna karşı
 denetler.
@@ -98,7 +139,8 @@ denetler.
 
 1. **`cikti/rapor.txt`**: dizinin tek doğruluk kaynağı. Bölümleri: KEŞİF, LUMODA, SÜRENİN PARÇALARI,
    PARAMETRELER, KALİBRASYON, ANA TABLO, YOLLAR, MANŞET, YILLAR, GEÇ SİPARİŞLER, K1–K5, DUYARLILIK, ARABANIN
-   DOLULUĞU, SINIR, TAM ÇÖZÜME UZAKLIK, SAHNE, DEMO, ÜÇ YIL, SONRADAN, SINIRLAR, KORUNUM.
+   DOLULUĞU, SINIR, TAM ÇÖZÜME UZAKLIK, SAHNE, DEMO, ÜÇ YIL, SONRADAN,
+   KAZANCIN AYRIŞTIRILMASI, VARDİYA SONRASI ÇALIŞMA, SINIRLAR, KORUNUM.
 2. **Yazılar** (`site/src/content/yazi/depo-lojistik/depo-toplama/`), sırayla:
    - `denizin-sabahi`: hikâye. Pazartesi sabahı, geceden bekleyen siparişler, Deniz ve Pars.
    - `bir-turun-suresi`: turun dört parçası, Lumoda'nın saati, kesim, ölçü ve koşul.
@@ -125,15 +167,16 @@ denetler.
    15. `kosucu.py`: blokları süreç havuzunda koşar, sonuçları saklar.
    16. `hikaye.py`: hikâyenin sahnesi, demo ve geç siparişlerin günleri.
    17. `oncelik.py`, `sonradan.py`: sonradan denenen üç öncelik kuralı.
+   18. `gelis.py`, `ayristir.py`: ayrıştırma kolu; vardiyadan sonra çalışılan saat ve seçimin onunla denetimi.
 4. **Vaka dizinindeki betikler:** `rapor.py` (raporu basar), `sayi_denetimi.py` (yazıdaki sayılar raporda mı),
    `senaryolar.py` (sitedeki depo planı demosunun verisi).
 
 Kol modülleri gizli gerçeği ve ölçümü görmez: `tests/test_sizinti.py` içe aktarmaları ve yasak adları
 (docstring dahil) kilitler; kol modülleri `perakende_veri`'den yalnız `perakende_veri.lojistik.sabitler`'i alır.
 
-`oncelik.py` ve `sonradan.py` uzun koşudan sonra eklendi ve `sabitler.py`'deki modül listelerinde bilerek yoktur:
+`oncelik.py`, `sonradan.py`, `gelis.py` ve `ayristir.py` uzun koşudan sonra eklendi ve `sabitler.py`'deki modül listelerinde bilerek yoktur:
 `sabitler.py` kol anahtarına girdiği için listeyi değiştirmek saklanan bütün planları eskitirdi. Sızıntı testi
-ikisini kendi ek listesiyle aynı kurallarla tarar.
+onları kendi ek listesiyle aynı kurallarla tarar.
 
 ## Motordaki üç isteğe bağlı girdi
 
@@ -171,7 +214,7 @@ PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q -m veri  # TAM katmanda
 ## Üretim sırası
 
 ```
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -m toplama_opt.kosucu kalibre manset duyarlilik sinir ucyil tam sonradan olc
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m toplama_opt.kosucu kalibre manset duyarlilik sinir ucyil tam sonradan ayristir olc
 PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py > cikti/rapor.txt
 PYTHONIOENCODING=utf-8 .venv/Scripts/python senaryolar.py      # site/src/data/senaryolar/depo-toplama.json
 PYTHONIOENCODING=utf-8 .venv/Scripts/python sayi_denetimi.py   # yazılardaki her sayı raporda mı
@@ -184,6 +227,7 @@ Blok sırası bağlayıcıdır:
 - `duyarlilik` K5 ve K2'nin planlarını öbür ayırma süreleriyle, `sinir` K5'i turda en çok 5, 10, 15 siparişle,
   `ucyil` aynı ayarları 2023'te beş yolda ölçer.
 - `tam` `cikti/tam.json`'u, `sonradan` `cikti/sonradan.json`'u yazar.
+- `ayristir` `cikti/ayristir.json`'u yazar; yeniden kurduğu planların ölçümünü saklananla birebir karşılaştırır.
 - `olc` sonuçları toplar, sahneyi, geç siparişlerin günlerini ve demoyu kurup `cikti/kosu.json` ile
   `cikti/demo.json`'u yazar.
 
@@ -194,7 +238,7 @@ Blok sırası bağlayıcıdır:
 komutla kaldığı yerden sürer: dosyalar geçici adla yazılıp yerine konur, hazır ölçümler yeniden yapılmaz. Bir
 blok hata verirse koşu durur, çıkış kodu 1'dir.
 
-**Ölçülen süreler** (12 çekirdek, 6 işçi; blokların toplamı yaklaşık 2 sa 49 dk):
+**Ölçülen süreler** (12 çekirdek, 6 işçi; blokların toplamı yaklaşık 2 sa 57 dk):
 
 | blok | duvar | işçi tepe bellek |
 |---|---:|---:|
@@ -205,23 +249,25 @@ blok hata verirse koşu durur, çıkış kodu 1'dir.
 | `ucyil` | 2,5 dk | 658 MB |
 | `tam` | 1,2 dk | 2.726 MB (tek işçi) |
 | `sonradan` | 3,3 dk | 784 MB |
+| `ayristir` | 8,8 dk | 796 MB |
 | `olc` | 4,3 dk | 815 MB (ana süreç 829 MB) |
 
-Altı işçiyle yaklaşık 6–7 GB boş bellek gerekir. Koşudan sonra `cikti/` 76 MB'dır.
+Altı işçiyle yaklaşık 6–7 GB boş bellek gerekir. Koşudan sonra `cikti/` 79 MB'dır.
 
 ## Önbellek
 
 `cikti/` ve `.venv/` git dışıdır. Plan saklanmaz; saklanan, dalgalardaki gruplamalar (`cikti/gruplar/`), ölçüm
-kırılımları (`cikti/olcum/`, `cikti/sonradan/`) ve pencere özetleridir (`cikti/defter/`). Klasör adları ve JSON
+kırılımları (`cikti/olcum/`, `cikti/sonradan/`, `cikti/ayristir/`) ve pencere özetleridir (`cikti/defter/`). Klasör adları ve JSON
 dosyaları kodun ve katmanın özetini taşır:
 
 | değişen | yeniden koşan |
 |---|---|
 | kol modülleri (`sabitler`, `ayar`, `girdi`, `plan`, `kollar`, `yurume`, `sira`, `gruplama`, `yakinlik`, `kesim`, `yerel`), katmanın `sabitler.py`'si ya da `meta.json`'u | her şey, gruplamalar dahil |
 | `olcu.py`, `parca.py`; katmanın `olc.py`, `toplama.py`, `gizli.py`, `depo.py`'si | bütün ölçümler ve JSON dosyaları; gruplamalar kalır |
-| `kalibrasyon.py` | `kalibre`, `sonradan`, `olc` (ölçümler önbellekten); seçilen ayar değişirse `manset` ve sonrası da |
+| `kalibrasyon.py` | `kalibre`, `sonradan`, `ayristir`, `olc` (ölçümler önbellekten); seçilen ayar değişirse `manset` ve sonrası da |
 | `tam.py` | `tam`, `olc` |
-| `oncelik.py`, `sonradan.py` | `sonradan`, `olc` |
+| `oncelik.py`, `sonradan.py` | `sonradan`, `ayristir`, `olc` |
+| `gelis.py`, `ayristir.py` | `ayristir`, `olc` |
 | `kosucu.py`, `hikaye.py` | `olc` |
 
 `rapor.py` anahtarlardan biri eskiyse tek satır basmaz, çıkış 1 verir. Yalnız rapor metni ya da yazı değişikliği
@@ -235,10 +281,14 @@ için koşu gerekmez.
 - **Yürüme hızı 1 m/sn** hem motorun hem planlayanın değeridir; arama ve alma süreleri katmanındır.
 - **Planlanan sürede** satır başına yürüme dışı 35 sn sayılır (2023'ün gerçekleşen turlarından yuvarlanmış
   ortalama). Yalnız kuyruk önceliğinin tahminidir, ölçülen saate girmez.
-- **Fazla mesai** ayar seçilirken 1,5 kat sayılır; manşet ham saattir.
+- **Fazla mesai:** ayar seçilirken son vardiyadan sonra başlayan turların saati 1,5 kat sayılır; manşet ham saattir.
 - **Vardiyalar ve kadro sabittir.** Kazanılan saat kadrodan düşülmedi; kendiliğinden para değildir.
 - Yalnız emir toplama ölçülür: paketleme, sevk, iade işleme, gözlerin yeri ve kamyon kalkışı kapsam dışıdır.
 - Mağaza emirlerinin turları Lumoda'nınkidir.
-- Ayarlar yalnız 2023'te ve yol 0'da seçildi; manşet dönemi seçime girmedi.
+- **Sıkışıklık koridora göre değildir.** Motor onu bütün depoda o an turda olan kişi sayısından hesaplar; aynı koridora
+  toplanan arabalar birbirini ayrıca yavaşlatmaz.
+- **K4'ün seçilen 60 dk'lık dalgası ve 60 dk'lık kesim payı** ızgaranın en büyük değerleridir; daha uzunu denenmedi.
+- Ayarların sayısal değerleri yalnız 2023'te ve yol 0'da seçildi; tasarımda 2024'ten dört haftaya bakıldı, ilk öncelik
+  kuralı (kesim − planlanan süre) bunlardan ikisine bakılarak yazıldı.
 - Tam çözüme uzaklık 6–10 siparişlik havuzlarda, turda en çok 4 siparişle ve planlanan süreyledir; 20 siparişlik
   turların uzaklığı değildir.
