@@ -10,7 +10,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from toplama_opt import hikaye, kalibrasyon, kosucu, olcu
+from toplama_opt import ayristir, hikaye, kalibrasyon, kosucu, olcu
 from toplama_opt import sabitler as s
 from toplama_opt.ayar import Ayar
 
@@ -163,6 +163,36 @@ def _sonradan(k: dict) -> dict:
                         "manset": {ad: ozet | {"satir": satir["manset"]} for ad in ("defter", *SONRADAN)}}}
 
 
+TASAN = {"K0": 0.1, "K4": 0.9, "K5": 0.8, "yalin_kesim": 0.85, "dolu_araba": 0.9}  # günde, bitişten önce başlayıp taşan saat
+
+
+def _ayristir(k: dict) -> dict:
+    """Dolu araba: K5'in kazancının dörtte üçü. Vardiya sonrası: sonra başlayan saat + taşan kısım; vardiya aşımı günde 2 saat fazla."""
+    def dolu(k5, lum):
+        o, dus = copy.deepcopy(k5), 0.25 * (lum["toplayici_saat"] - k5["toplayici_saat"])
+        for x in ("toplayici_saat", "sikisiksiz_saat", "yurume_saat", "saat_online"):
+            o[x] += dus
+        o["hafta_saat"][0] += dus
+        return o
+
+    def calisma(ad, o):
+        sonra = o["mesai_sonrasi_saat"] + TASAN[ad] * o["gun"]
+        return {"sonra_saat": sonra, "once_baslayan": TASAN[ad] * o["gun"], "son_dalga": None if ad == "K0" else 0.9 * sonra, "asim_saat": sonra + 2.0 * o["gun"]}
+
+    d = {"kal": {0: dolu(k["ikibinuc"]["K5"][0], k["ikibinuc"]["K0"][0])},
+         "yillar": {yil: {y: dolu(x["K5"][y], x["K0"][y]) for y in s.YOLLAR} for yil, x in k["yillar"].items()}}
+    eski = {ad: {"kal": {0: k["ikibinuc"][ad][0]}, "yillar": {yil: x[ad] for yil, x in k["yillar"].items()}} for ad in ("K0", "K4", "K5")}
+    eski |= {"dolu_araba": d, "yalin_kesim": {"kal": {0: k["ikibinuc"]["K5"][0]}, "yillar": k["sonradan"]["manset"]["yalin_kesim"]}}
+    kural = pd.DataFrame(k["sonradan"]["secim"]["tablo"])
+    ozet = {p: {"satir": k["pencere"][p]["satir"], "satir_ozeti": 123} for p in ("kal", "manset")}
+    return {"dolu_araba": d,
+            "calisma": {ad: {"kal": {y: calisma(ad, o) for y, o in eski[ad]["kal"].items()},
+                             "yillar": {yil: {y: calisma(ad, o) for y, o in x.items()} for yil, x in eski[ad]["yillar"].items()}} for ad in ayristir.PLANLAR},
+            "secim": {"K2": {"aday": [1], "eski": {"konum": 1, "bedel": [1.0]}},
+                      "kural": ayristir.yeniden_sec(kural, {i: {"sonra_saat": 100.0, "asim_saat": 200.0} for i in ayristir.adaylar(kural)})},
+            "planlar": {p: {ad: dict(o) for ad in ("defter", *ayristir.PLANLAR)} for p, o in ozet.items()}}
+
+
 def sonradan_sec(k: dict, kural: str) -> dict:
     """2023 sayıları, seçim `kural`'ı versin diye değişir."""
     d, lumoda = k["sonradan"], k["kalibrasyon"]["lumoda"]
@@ -201,6 +231,7 @@ def yeniden(k: dict) -> dict:
     k["doluluk"]["dusme"] = [0] * 10 + [gun * ONLINE_GUN]
     k["doluluk"]["dusme"][3], k["doluluk"]["dusme"][10] = gun, gun * (ONLINE_GUN - 1)
     k["sonradan"] = _sonradan(k)
+    k["ayristir"] = _ayristir(k)
     return k
 
 

@@ -12,7 +12,7 @@ from toplama_opt import sabitler as s
 
 BOLUMLER = ("KEŞİF", "LUMODA", "SÜRENİN PARÇALARI", "PARAMETRELER", "KALİBRASYON", "ANA TABLO", "YOLLAR", "MANŞET", "YILLAR",
             "GEÇ SİPARİŞLER", "K1", "K2", "K3", "K4", "K5", "DUYARLILIK", "ARABANIN DOLULUĞU", "SINIR", "TAM ÇÖZÜME UZAKLIK", "SAHNE", "DEMO", "ÜÇ YIL",
-            "SONRADAN", "SINIRLAR", "KORUNUM")
+            "SONRADAN", "KAZANCIN AYRIŞTIRILMASI", "VARDİYA SONRASI ÇALIŞMA", "SINIRLAR", "KORUNUM")
 
 
 def _kos(tmp_path, capsys, k, demo=None):
@@ -72,15 +72,15 @@ def test_mesai_satirlari(tmp_path, capsys):
     kod, out, err = _kos(tmp_path, capsys, sahte_kosu.yeniden(k))
     assert kod == 0, err
     k3, k4, k5 = (next(x for x in _bolum(out, "KALİBRASYON").split("\n--- ") if x.startswith(f"{ad} ")) for ad in ("K3", "K4", "K5"))
-    assert "pay tuttu; mesai Lumoda'yı aşıyor" in k4 and "777,0" in k4
+    assert "pay tuttu; sonra başlayan tur saati Lumoda'yı aşıyor" in k4 and "777,0" in k4
     assert "aşıyor" not in k3 + k5 and "pay tutmadı" in k3
     ana = {x.split()[0]: x for x in _bolum(out, "ANA TABLO").splitlines() if re.match(r"  K\d", x)}
-    assert ana["K3"].endswith("2023'te pay tutmadı; mesai Lumoda'yı aşıyor") and ana["K5"].endswith("  mesai Lumoda'yı aşıyor")
+    assert ana["K3"].endswith("2023'te pay tutmadı; sonra başlayan tur saati Lumoda'yı aşıyor") and ana["K5"].endswith("  sonra başlayan tur saati Lumoda'yı aşıyor")
     assert ana["K1"].endswith("5/5") and ana["K4"].endswith("5/5")
     m, lum = k["manset"]["K5"], k["manset"]["K0"]
     fark = statistics.median(m[y]["toplayici_saat"] - lum[y]["toplayici_saat"] for y in s.YOLLAR)
     b = _bolum(out, "MANŞET")
-    assert f"  fark {rapor.s(fark)} saat" in b and f"mesai saati 1,5 sayılsa fark {rapor.s(fark + 1000)} saat" in b
+    assert f"  fark {rapor.s(fark)} saat" in b and f"sonra başlayan turların saati 1,5 sayılsa fark {rapor.s(fark + 1000)} saat" in b
 
 
 def test_gecen_kol_yoksa_rapor(tmp_path, capsys):
@@ -160,7 +160,7 @@ def test_dalga_mesai_ve_dusme(tmp_path, capsys):
     b = _bolum(out, "KALİBRASYON").split("dalga uzayınca")[1]
     assert "yürüme 0 (%0,0), sıkışıksız iş 0, sıkışıklık −5.000, saat −5.000" in b
     y = _bolum(out, "YILLAR")
-    assert y.count("(%20,0) vardiya bitiminden") == 2 and "mesai dışı saat Lumoda'ya göre: yol 0 0; " in y
+    assert y.count("(%20,0) vardiya bitiminden") == 2 and "sonra başlayan tur saati Lumoda'ya göre: yol 0 0; " in y
     gec, dusen = statistics.median(x["kesimi_kacan_online"] for x in k["manset"]["K3"].values()), k["doluluk"]["dusme"][3]
     assert f"4–5 dk {rapor.yd(100 * gec / dusen, 1)} ({rapor.s(dusen)} siparişte)" in _bolum(out, "K3")
     k["dalgalar"][0]["olcum"]["toplayici_saat"] += 1
@@ -231,10 +231,13 @@ def test_sonradan(tmp_path, capsys, monkeypatch):
     assert "bir kez ölçülmüştü" in satir and "5/5" in satir
     # manşet bölümleri sonradan denenen kuraldan etkilenmez
     k2 = sahte_kosu.kosu()
-    for o in (o for yil in k2["sonradan"]["manset"]["yalin_kesim"].values() for o in yil.values()):
-        o["mesai_sonrasi_saat"] += 1000.0
+    for yil, d in k2["sonradan"]["manset"]["yalin_kesim"].items():
+        for y, o in d.items():
+            o["mesai_sonrasi_saat"] += 1000.0
+            for a in ("sonra_saat", "asim_saat"):
+                k2["ayristir"]["calisma"]["yalin_kesim"]["yillar"][yil][y][a] += 1000.0
     _, out2, _ = _kos(tmp_path, capsys, k2)
-    assert out2 != out and all(_bolum(out, ad) == _bolum(out2, ad) for ad in BOLUMLER if ad != "SONRADAN")
+    assert out2 != out and all(_bolum(out, ad) == _bolum(out2, ad) for ad in BOLUMLER if ad not in ("SONRADAN", "VARDİYA SONRASI ÇALIŞMA"))
 
 
 def test_sonradan_gece_secilirse_ya_da_bugunku(tmp_path, capsys):
@@ -244,6 +247,35 @@ def test_sonradan_gece_secilirse_ya_da_bugunku(tmp_path, capsys):
         b = _bolum(out, "SONRADAN")
         assert kod == 0, err
         assert ("seçilmedi" in b) == (kural == "bugunku") and ("bugünkü kural kaldı" in b) == (kural == "bugunku")
+
+
+def test_kazancin_ayristirilmasi(tmp_path, capsys):
+    """Pay yol başına hesaplanır: sahte koşuda dolu araba kazancın dörtte üçüdür; kol "manşet değildir" diye etiketlenir."""
+    k = sahte_kosu.kosu()
+    kod, out, err = _kos(tmp_path, capsys, k)
+    assert kod == 0, err
+    b = _bolum(out, "KAZANCIN AYRIŞTIRILMASI")
+    assert "ayarı seçilmedi (K5'inki), manşet değildir" in b
+    ilk = b.split("--- manşet dönemi ---")[1].split("\n---")[0]
+    kazanc = statistics.median(k["manset"]["K5"][y]["toplayici_saat"] - k["manset"]["K0"][y]["toplayici_saat"] for y in s.YOLLAR)
+    assert f"K5'in kazancı {rapor.s(kazanc)} saat" in ilk
+    assert f"(dolu araba − Lumoda): {rapor.isaretli(.75 * kazanc)} saat, kazancın %75,00" in ilk
+    assert f"(K5 − dolu araba): {rapor.isaretli(.25 * kazanc)} saat, kazancın %25,00" in ilk
+    assert b.count("dolu araba: beş yolda da tutuyor") == 3 and "--- 2023, yol 0 ---" in b
+
+
+def test_vardiya_sonrasi(tmp_path, capsys):
+    """Vardiyadan sonra çalışılan saat, bitişten önce başlayıp taşan turu da sayar; seçim yeni bedelle değişirse söylenir."""
+    k = sahte_kosu.kosu()
+    kod, out, err = _kos(tmp_path, capsys, k)
+    assert kod == 0, err
+    b = _bolum(out, "VARDİYA SONRASI ÇALIŞMA")
+    satir = [x for x in b.split("--- manşet dönemi ---")[1].splitlines() if x.startswith("  K5 Birleşik")][0]
+    # günde 0,25 sonra başlayan + 0,8 taşan; Lumoda'da 0,25 + 0,1
+    assert re.split(r"  +", satir.strip())[1:4] == [rapor.s(729 * .25), rapor.s(729 * 1.05), rapor.isaretli(729 * .7)]
+    assert "K2 Gruplama: tek aday var" in b and "öncelik kuralı: 3 aday; seçim iki yeni ölçüyle de aynı" in b
+    k["ayristir"]["secim"]["kural"]["asim_saat"]["konum"] = 0
+    assert "DEĞİŞİYOR" in _kos(tmp_path, capsys, k)[1]
 
 
 def test_basabas_ara_deger():
@@ -264,7 +296,7 @@ def test_basabas_60_ustu(tmp_path, capsys):
 
 def test_eski_kosu_reddedilir(tmp_path, capsys):
     """Bugünkü koddan ya da veriden farklı, bozuk ya da olmayan girdi: stdout boş, çıkış 1."""
-    for ad in ("kol", "olcum", "kosu", "veri", "sonradan"):
+    for ad in ("kol", "olcum", "kosu", "veri", "sonradan", "ayristir"):
         k = sahte_kosu.kosu()
         k["anahtarlar"][ad] = "eski"
         kod, out, err = _kos(tmp_path, capsys, k)
@@ -295,6 +327,9 @@ def test_eski_kosu_reddedilir(tmp_path, capsys):
     lambda k: k["sonradan"]["planlar"]["manset"]["gece_once"].update(turlar="baska"),
     lambda k: k["sonradan"]["planlar"]["kal"]["yalin_kesim"].update(satir=5),
     lambda k: k["kalibrasyon"]["kollar"]["K4"]["tablo"][1].update(mesai_saat=1.0),
+    lambda k: k["ayristir"]["planlar"]["manset"]["dolu_araba"].update(satir_ozeti=5),
+    lambda k: k["ayristir"]["dolu_araba"]["yillar"]["2024"][3].update(emir=5),
+    lambda k: k["ayristir"]["calisma"]["K5"]["yillar"]["2025"][1].update(sonra_saat=1.0),
 ])
 def test_korunum_duserse_bos(tmp_path, capsys, boz):
     k = sahte_kosu.kosu()

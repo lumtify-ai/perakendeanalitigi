@@ -1,7 +1,7 @@
 """Depo Toplama dizisinin (6 yazı) yayımlanacak BÜTÜN sayıları buradan basılır.
 
     cd vakalar/depo-toplama
-    PYTHONIOENCODING=utf-8 .venv/Scripts/python -m toplama_opt.kosucu kalibre manset duyarlilik sinir ucyil tam sonradan olc
+    PYTHONIOENCODING=utf-8 .venv/Scripts/python -m toplama_opt.kosucu kalibre manset duyarlilik sinir ucyil tam sonradan ayristir olc
     PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py > cikti/rapor.txt
 
 Yazıya yeni bir sayı girmeden önce buraya eklenir; `sayi_denetimi.py` yazılardaki her sayıyı `cikti/rapor.txt`'te
@@ -15,7 +15,9 @@ Tanımlar:
   medyanların farkına ve parçaların medyanlarının toplamına tam eşit olmayabilir.
 - **Koşul**: beş yolun her birinde geç mağaza emri ve geç online sipariş, ayrı ayrı, Lumoda'nınkini aşmaz.
 - **Manşet**: koşulu geçen kollardan (K1–K5) saati en az olan.
-- **İş / sıkışıklık**: sıkışıksız saat (aynı turlar, koridorda başka kimse olmasa) ve saatin kalanı.
+- **İş / sıkışıklık**: sıkışıksız saat (aynı turlar, depoda başka kimse olmasa) ve saatin kalanı.
+- **Sonra başlayan tur saati**: son vardiya bittiğinde ya da sonra BAŞLAYAN turların süresi. Vardiya bitmeden başlayıp
+  sonraya taşan turu saymaz; vardiyadan sonra çalışılan saat VARDİYA SONRASI ÇALIŞMA bölümündedir.
 """
 
 from __future__ import annotations
@@ -36,7 +38,7 @@ import pandas as pd
 from perakende_veri.lojistik import gizli
 from perakende_veri.lojistik import sabitler as ls
 
-from toplama_opt import hikaye, kosucu, olcu
+from toplama_opt import ayristir, hikaye, kosucu, olcu
 from toplama_opt import kalibrasyon as kalibrasyon_kurali
 from toplama_opt import sabitler as sb
 from toplama_opt import sonradan as sonradan_kural
@@ -46,12 +48,14 @@ KOLLAR = sb.KOL_SIRASI
 ADLAR = {"K0": "K0 Lumoda", "K1": "K1 Sıra", "K2": "K2 Gruplama", "K3": "K3 Yakınlık", "K4": "K4 Kesim", "K5": "K5 Birleşik"}
 GUNLER = ("pazartesi", "salı", "çarşamba", "perşembe", "cuma", "cumartesi", "pazar")
 SAAT, IS, MESAI = "toplayici_saat", "sikisiksiz_saat", "mesai_sonrasi_saat"
-MESAI_ASIYOR = "mesai Lumoda'yı aşıyor"
+MESAI_ASIYOR = "sonra başlayan tur saati Lumoda'yı aşıyor"
 GEC_M, GEC_O = "kesimi_kacan_magaza", "kesimi_kacan_online"
 PARCALAR = (("yürüme", "yurume_saat"), ("arama ve alma", "arama_alma_saat"), ("ayırma", "ayirma_saat"))
 AYAR_ALANLARI = {"K2": ("n",), "K3": ("dalga_dk",), "K4": ("dalga_dk", "son_dk", "aksam_dalga_dk", "aksam_ertele"),
                  "K5": ("dalga_dk", "son_dk", "aksam_dalga_dk", "aksam_ertele", "yerel_tur")}
 KURAL_ADLARI = {"bugunku": "bugünkü", "gece_once": "gece havuzu önce", "yalin_kesim": "yalın kesim"}
+PLAN_ADLARI = {"K0": ADLAR["K0"], "K4": ADLAR["K4"], "K5": ADLAR["K5"], "yalin_kesim": "K5, yalın kesim", ayristir.DOLU: "dolu araba (geliş sırası)"}
+OLCU_ADLARI = {"sonra_saat": "sonra çalışılan saat", "asim_saat": "vardiyasını aşan saat"}
 BULUNMA = {0: "da", 1: "de", 2: "de", 3: "te", 4: "te"}  # yol numarasının eki
 Yollar = dict[int, dict]
 
@@ -194,6 +198,10 @@ class Veri:
         self.anlatilan = self.kol or "K5"  # manşet yoksa sahne, geç günler ve yıllar K5'i anlatır
         self.sinir_kolu = "K5" if self.anlatilan == "K1" else self.anlatilan  # K1 gruplamaz, sınır ona dokunmaz
         self.sonradan = {ad: {yil: yollar(o) for yil, o in sorted(d.items())} for ad, d in k["sonradan"]["manset"].items()}
+        a = k["ayristir"]
+        self.dolu = {yil: yollar(o) for yil, o in sorted(a["dolu_araba"]["yillar"].items())}
+        self.dolu_23 = yollar(a["dolu_araba"]["kal"])
+        self.calisma = {ad: {"2023": yollar(d["kal"]), **{yil: yollar(o) for yil, o in sorted(d["yillar"].items())}} for ad, d in a["calisma"].items()}
         self.gun_adlari = k["gecler"]["gun"]
         self.gecler = {ad: {"gec": yollar(d["gec"]), "uzun": yollar(d["uzun"]), "durum": d["durum"]}
                        for ad, d in k["gecler"]["kollar"].items()}
@@ -337,14 +345,15 @@ def kalibrasyon(v: Veri) -> None:
     k, lum = v.k["kalibrasyon"]["kollar"], v.k["kalibrasyon"]["lumoda"]
     print(f"  2023, yol 0. Kural: iki geç sayısı da Lumoda'nınkinin en çok {yd(100 * sb.GEC_PAYI, 0)}'i olan ayarlardan az bedellisi; yoksa "
           "iki oranın büyüğü en az olan (pay tutmadı)")
-    print(f"  bedel yalnız seçimde kullanılır: saat, son vardiyadan sonra başlayan turlarda {s(sb.MESAI_KATI, 1)} kat sayılır")
-    print(f"  Lumoda: {s(lum[SAAT])} saat, mesai dışı {s(lum[MESAI], 1)} saat, geç mağaza {s(lum[GEC_M])}, geç online {s(lum[GEC_O])}")
+    print(f"  bedel yalnız seçimde kullanılır: saat, son vardiyadan sonra başlayan turlarda {s(sb.MESAI_KATI, 1)} kat sayılır (vardiya bitmeden başlayıp sonraya "
+          "taşan tur bu ölçüde yoktur; yeni ölçüyle denetimi VARDİYA SONRASI ÇALIŞMA'dadır)")
+    print(f"  Lumoda: {s(lum[SAAT])} saat, sonra başlayan tur saati {s(lum[MESAI], 1)}, geç mağaza {s(lum[GEC_M])}, geç online {s(lum[GEC_O])}")
     for ad, d in k.items():
         alt(ADLAR[ad])
         sec = d["tablo"][d["konum"]]
         print(f"  seçilen: {ayar_metni(ad, d['ayar'])}; {s(sec['saat'])} saat; pay {'tuttu' if d['pay_tuttu'] else 'tutmadı'}"
               + (f"; {MESAI_ASIYOR}" if sec["mesai_saat"] > lum[MESAI] else ""))
-        tablo([*AYAR_ALANLARI[ad], "saat", "mesai dışı saat", "bedel", "geç mağaza", "oranı", "geç online", "oranı", ""],
+        tablo([*AYAR_ALANLARI[ad], "saat", "sonra başlayan tur saati", "bedel", "geç mağaza", "oranı", "geç online", "oranı", ""],
               [[*(_deger(r[x]) for x in AYAR_ALANLARI[ad]), s(r["saat"]), s(r["mesai_saat"], 1), s(r["bedel"]), s(r["gec_magaza"]), s(r["oran_magaza"], 2),
                 s(r["gec_online"]), s(r["oran_online"], 2), "seçilen" if i == d["konum"] else ""] for i, r in enumerate(d["tablo"])])
         if ad == "K3":
@@ -364,7 +373,7 @@ def ana_satiri(ad: str, o: Yollar, lum: Yollar) -> list[str]:
             f"{olcu.kosul_yollar(o, lum).tutan_yol}/{len(o)}"]
 
 
-ANA_BASLIK = ["kol", "saat", "yürüyüş km", "tur", "sipariş/tur", "aktif toplayıcı", "bekleme saat", "mesai dışı tur", "mesai dışı saat", "geç mağaza", "geç online",
+ANA_BASLIK = ["kol", "saat", "yürüyüş km", "tur", "sipariş/tur", "aktif toplayıcı", "bekleme saat", "sonra başlayan tur", "sonra başlayan tur saati", "geç mağaza", "geç online",
               "fark saat", "fark", "tutan yol"]
 
 
@@ -376,7 +385,7 @@ def notlar(v: Veri, ad: str) -> str:
 
 def ana_tablo(v: Veri) -> None:
     baslik("ANA TABLO")
-    print("  manşet penceresi, yol medyanı. mesai dışı: son vardiya bittikten sonra başlayan tur; sipariş/tur online turlarda; "
+    print("  manşet penceresi, yol medyanı. sonra başlayan: son vardiya bittiğinde ya da sonra başlayan tur, vardiyadan sonraya taşanı saymaz (VARDİYA SONRASI ÇALIŞMA); sipariş/tur online turlarda; "
           "bekleme toplayıcının vardiya başından ya da önceki turundan sıradaki turuna kadar boş beklediği süredir, saate girmez; son turundan sonraki süre sayılmaz")
     print("  aktif toplayıcı: tur başlarken turda olan kişi, tur başına ortalama; kalabalığın ölçüsü değildir (Sıkışıklık neden değişiyor)")
     tablo([*ANA_BASLIK, "not"], [[*ana_satiri(ADLAR[ad], o, v.lum), notlar(v, ad)] for ad, o in v.manset.items()])
@@ -414,7 +423,7 @@ def manset(v: Veri) -> None:
 
         def zamli(x):
             return x[SAAT] + (sb.MESAI_KATI - 1) * x[MESAI]
-        print(f"  ikincil: mesai saati {s(sb.MESAI_KATI, 1)} sayılsa fark {s(medf(o, v.lum, zamli))} saat ({yuzde(medf(o, v.lum, zamli, yuzde=True))})")
+        print(f"  ikincil: sonra başlayan turların saati {s(sb.MESAI_KATI, 1)} sayılsa fark {s(medf(o, v.lum, zamli))} saat ({yuzde(medf(o, v.lum, zamli, yuzde=True))})")
         f, y = fark(o, v.lum), fark(o, v.lum, yuzde=True)
         print("  yol yol: " + "; ".join(f"yol {i} {isaretli(f[i])} saat ({yd(y[i])})" for i in f))
         print(f"  yayımlanan veride (yol 0): {s(o[0][SAAT])} saat, Lumoda {s(v.lum[0][SAAT])}")
@@ -433,12 +442,12 @@ def yillar(v: Veri) -> None:
         tablo(ANA_BASLIK, [ana_satiri(ADLAR[ad], d[ad], d["K0"]) for ad in kollar])
         for ad in kollar[1:]:
             print(f"  {ADLAR[ad]}: {kosul_metni(olcu.kosul_yollar(d[ad], d['K0']))}")
-            print(f"  {ADLAR[ad]}, mesai dışı saat Lumoda'ya göre: " + "; ".join(
+            print(f"  {ADLAR[ad]}, sonra başlayan tur saati Lumoda'ya göre: " + "; ".join(
                 f"yol {y} {isaretli(o[MESAI] - d['K0'][y][MESAI])}" for y, o in d[ad].items()))
         gunler = [i for i, g in enumerate(v.gun_adlari) if g.startswith(str(yil))]
         x = v.gecler[v.anlatilan]["durum"]
         mesai, son = (sum(x[a][i] or 0 for i in gunler) for a in ("mesai_saat", "mesai_son_dalga"))
-        print(f"  {ADLAR[v.anlatilan]}, mesai dışı saat (yol 0): {s(mesai)}; bunun {s(son)} saati ({yd(100 * son / mesai if mesai else None, 1)}) vardiya bitiminden bir "
+        print(f"  {ADLAR[v.anlatilan]}, sonra başlayan tur saati (yol 0): {s(mesai)}; bunun {s(son)} saati ({yd(100 * son / mesai if mesai else None, 1)}) vardiya bitiminden bir "
               "dakika önceki son kapanışta serbest kalan turların")
 
 
@@ -678,8 +687,8 @@ def sonradan(v: Veri) -> None:
           f"({saat(ls.DEPO_HAZIR_DK)}) öncedir")
     alt("2023, yol 0: kuralın seçimi")
     print(f"  KALİBRASYON'un kuralı: iki geç sayısı da Lumoda'nınkinin en çok {yd(100 * sb.GEC_PAYI, 0)}'i olanlardan az bedellisi. Lumoda: {s(lum23[SAAT])} saat, "
-          f"mesai dışı {s(lum23[MESAI], 1)} saat, geç mağaza {s(lum23[GEC_M])}, geç online {s(lum23[GEC_O])}; pay {'tuttu' if d['pay_tuttu'] else 'tutmadı'}")
-    tablo(["kural", "saat", "mesai dışı saat", "bedel", "geç mağaza", "oranı", "geç online", "oranı", ""],
+          f"sonra başlayan tur saati {s(lum23[MESAI], 1)}, geç mağaza {s(lum23[GEC_M])}, geç online {s(lum23[GEC_O])}; pay {'tuttu' if d['pay_tuttu'] else 'tutmadı'}")
+    tablo(["kural", "saat", "sonra başlayan tur saati", "bedel", "geç mağaza", "oranı", "geç online", "oranı", ""],
           [[KURAL_ADLARI[r["kural"]], s(r["saat"]), s(r["mesai_saat"], 1), s(r["bedel"]), s(r["gec_magaza"]), s(r["oran_magaza"], 2), s(r["gec_online"]),
             s(r["oran_online"], 2), "seçilen" if r["kural"] == kural else ""] for r in d["tablo"]])
     if kural == sonradan_kural.BUGUNKU:
@@ -692,18 +701,132 @@ def sonradan(v: Veri) -> None:
             tablo(ANA_BASLIK, [ana_satiri(ADLAR["K0"], lum, lum), ana_satiri("K5, bugünkü", k5, lum), ana_satiri(ad, o, lum)])
             print(f"  {ad}: {kosul_metni(olcu.kosul_yollar(o, lum))}")
             print(f"  bugünkü K5'e göre: saat {isaretli(medf(o, k5))} ({yd(medf(o, k5, yuzde=True))}), geç online {isaretli(medf(o, k5, GEC_O))} "
-                  f"({yd(medf(o, k5, GEC_O, yuzde=True), 1)}), geç mağaza {isaretli(medf(o, k5, GEC_M))}, mesai dışı saat {isaretli(medf(o, k5, MESAI))}, "
-                  f"mesai dışı tur {isaretli(medf(o, k5, 'mesai_sonrasi_tur'))}")
+                  f"({yd(medf(o, k5, GEC_O, yuzde=True), 1)}), geç mağaza {isaretli(medf(o, k5, GEC_M))}, sonra başlayan tur saati {isaretli(medf(o, k5, MESAI))}, "
+                  f"sonra başlayan tur {isaretli(medf(o, k5, 'mesai_sonrasi_tur'))}")
             print(f"  farkın bölünmesi (bugünkü K5'e göre): {bolunme(o, k5)}")
     if kural != (onceki := sonradan_kural.ONCEDEN_OLCULEN):
         o = _iki_yil(v.sonradan[onceki])
         yil = "; ".join(f"{y}'te geç online {s(med(x, GEC_O))}, koşul {olcu.kosul_yollar(x, v.yillar[y]['K0']).tutan_yol}/{len(x)}"
                         for y, x in v.sonradan[onceki].items())
         print(f"\n  {KURAL_ADLARI[onceki]}: seçilmedi, ama seçimden önce manşet döneminde bir kez ölçülmüştü; sonucu: {s(med(o, SAAT))} saat (Lumoda'dan "
-              f"{yd(medf(o, v.lum, yuzde=True))}), mesai dışı {s(med(o, MESAI))} saat, geç mağaza {s(med(o, GEC_M))}, geç online {s(med(o, GEC_O))}, koşul "
+              f"{yd(medf(o, v.lum, yuzde=True))}), sonra başlayan tur saati {s(med(o, MESAI))}, geç mağaza {s(med(o, GEC_M))}, geç online {s(med(o, GEC_O))}, koşul "
               f"{olcu.kosul_yollar(o, v.lum).tutan_yol}/{len(o)}; {yil}")
     if yok := [KURAL_ADLARI[r["kural"]] for r in d["tablo"] if r["kural"] not in (*v.sonradan, sonradan_kural.BUGUNKU)]:
         print(f"  manşet döneminde ölçülmedi: {', '.join(yok)}")
+
+
+def kazanc(v: Veri) -> None:
+    baslik("KAZANCIN AYRIŞTIRILMASI")
+    print("  ayrıştırma kolu: ayarı seçilmedi (K5'inki), manşet değildir, kazancın nereden geldiğini gösterir")
+    print(f"  dolu araba (geliş sırası): K5'in dalgaları, takvimi ve kuyruk önceliği; dalganın içi yakınlığa bakmadan, geliş sırasıyla en çok {sb.EN_COK_SIPARIS} "
+          "siparişlik arabalara bölünür, turlar en kısa yürüyüşle gezilir")
+    print("  Lumoda → dolu araba: arabayı doldurmak, tur içi sıra ve kesim takvimi. Dolu araba → K5: siparişleri yakınlığa göre seçmek (K4) ve yerel arama (K5)")
+    donemler = (("manşet dönemi", _iki_yil(v.dolu), v.manset), *((yil, o, v.yillar[yil]) for yil, o in v.dolu.items()),
+                ("2023, yol 0", v.dolu_23, {ad: {0: o[0]} for ad, o in v.ikibinuc.items()}))
+    for etiket, dolu, d in donemler:
+        lum, k4, k5 = d["K0"], d["K4"], d["K5"]
+        alt(etiket)
+        tablo(ANA_BASLIK, [_ana(ad, o, lum) for ad, o in ((ADLAR["K0"], lum), (PLAN_ADLARI[ayristir.DOLU], dolu), (ADLAR["K4"], k4), (ADLAR["K5"], k5))])
+        if len(dolu) == len(sb.YOLLAR):
+            print(f"  dolu araba: {kosul_metni(olcu.kosul_yollar(dolu, lum))}")
+
+        def pay(a, b, dolu=dolu, lum=lum, k5=k5):
+            return statistics.median(100 * (a[y][SAAT] - b[y][SAAT]) / (k5[y][SAAT] - lum[y][SAAT]) for y in dolu)
+        print(f"  K5'in kazancı {s(medf(k5, lum))} saat ({yuzde(medf(k5, lum, yuzde=True))}):")
+        for ad, a, b in (("dolu araba ve kesim takvimi (dolu araba − Lumoda)", dolu, lum), ("yakınlık ve yerel arama (K5 − dolu araba)", k5, dolu),
+                         ("  bunun yakınlığı (K4 − dolu araba)", k4, dolu), ("  bunun yerel araması (K5 − K4)", k5, k4)):
+            print(f"    {ad}: {isaretli(medf(a, b))} saat, kazancın {yuzde(pay(a, b))}; Lumoda saatinin "
+                  f"{yuzde(statistics.median(100 * (a[y][SAAT] - b[y][SAAT]) / lum[y][SAAT] for y in a))}; {bolunme(a, b)}")
+        if len(dolu) == len(sb.YOLLAR):
+            print(f"  yayımlanan veride (yol 0): Lumoda {s(lum[0][SAAT])}, dolu araba {s(dolu[0][SAAT])} ({yuzde(fark(dolu, lum, yuzde=True)[0])}), K5 {s(k5[0][SAAT])} "
+                  f"({yuzde(fark(k5, lum, yuzde=True)[0])}); geç online {s(lum[0][GEC_O])}, {s(dolu[0][GEC_O])}, {s(k5[0][GEC_O])}; geç mağaza {s(lum[0][GEC_M])}, "
+                  f"{s(dolu[0][GEC_M])}, {s(k5[0][GEC_M])}")
+    alt("Kalibrasyon tablolarında aynı şey (2023, yol 0)")
+    kal, lum = v.k["kalibrasyon"]["kollar"], v.k["kalibrasyon"]["lumoda"][SAAT]
+    uc, dolu, yakin = _ayar_saati(kal["K2"]), max(kal["K2"]["tablo"], key=lambda x: x["n"]), _ayar_saati(kal["K3"])
+    print("  geliş sırasıyla gruplama (K2) ve yakınlık (K3), dalga ya da kesim takvimi olmadan:")
+    print(f"  Lumoda {s(lum)}; geliş sırasıyla {uc['n']}'lü {s(uc['saat'])} (Lumoda'dan {yuzde(100 * (uc['saat'] / lum - 1))}); geliş sırasıyla {dolu['n']}'li "
+          f"{s(dolu['saat'])} ({yuzde(100 * (dolu['saat'] / lum - 1))}); yakınlık, {yakin['dalga_dk']} dk'lık dalga {s(yakin['saat'])} ({yuzde(100 * (yakin['saat'] / lum - 1))})")
+    print(f"  {dolu['n']}'li gruptan yakınlığa: {isaretli(yakin['saat'] - dolu['saat'])} saat ({yuzde(100 * (yakin['saat'] / dolu['saat'] - 1))}), Lumoda saatinin "
+          f"{yuzde(100 * (yakin['saat'] - dolu['saat']) / lum)}")
+
+
+def _ayar_saati(d: dict) -> dict:
+    return d["tablo"][d["konum"]]
+
+
+def _ana(ad: str, o: Yollar, lum: Yollar) -> list[str]:
+    """`ana_satiri`; yolların hepsi yoksa (2023, yol 0) koşul sütunu boş."""
+    if len(o) == len(sb.YOLLAR):
+        return ana_satiri(ad, o, lum)
+    tam = ana_satiri(ad, {y: o[0] for y in sb.YOLLAR}, {y: lum[0] for y in sb.YOLLAR})
+    return [*tam[:-1], ""]
+
+
+def vardiya_sonrasi(v: Veri) -> None:
+    baslik("VARDİYA SONRASI ÇALIŞMA")
+    print("  sonra başlayan tur saati: son vardiya bittiğinde ya da sonra başlayan turların süresi (öbür bölümlerin sütunu)")
+    print("  sonra çalışılan saat: turların son vardiya bitişinden sonraya düşen kısmı; vardiya bitmeden başlayıp taşan turlar dahil")
+    print("  vardiyasını aşan saat: turların, toplayıcının kendi vardiyasının bitişinden sonraya düşen kısmı (sabahçının öğleden sonraya taşan işi de girer)")
+    print("  son kapanıştan: sonra çalışılan saatin, vardiya bitiminden bir dakika önceki son dalgada serbest kalan turlardan gelen kısmı")
+    lum = v.calisma["K0"]
+    eski = {"K0": {"2023": v.ikibinuc["K0"], **{y: d["K0"] for y, d in v.yillar.items()}}, "K4": {"2023": v.ikibinuc["K4"], **{y: d["K4"] for y, d in v.yillar.items()}},
+            "K5": {"2023": v.ikibinuc["K5"], **{y: d["K5"] for y, d in v.yillar.items()}}, ayristir.DOLU: {"2023": v.dolu_23, **v.dolu},
+            "yalin_kesim": v.sonradan.get("yalin_kesim", {})}
+
+    def donem(x, yillar_):
+        return None if any(y not in x for y in yillar_) else {y: ayristir.topla([{a: b for a, b in x[yil][y].items() if a in _CALISMA} for yil in yillar_])
+                                                             for y in lum[yillar_[0]]}
+    for etiket, yillar_ in (("manşet dönemi", list(v.yillar)), *((y, [y]) for y in v.yillar), ("2023, yol 0", ["2023"])):
+        alt(etiket)
+        taban, satir = donem(lum, yillar_), []
+        for ad, d in v.calisma.items():
+            o, e = donem(d, yillar_), donem(eski[ad], yillar_)
+            satir.append([PLAN_ADLARI[ad], s(med(e, MESAI)) if e else "—", s(med(o, "sonra_saat")), isaretli(medf(o, taban, "sonra_saat")), s(med(o, "once_baslayan")),
+                          "—" if o[0]["son_dalga"] is None else f"{s(med(o, 'son_dalga'))} ({yd(med(o, bol('son_dalga', 'sonra_saat', 100)), 1)})",
+                          s(med(o, "asim_saat")), isaretli(medf(o, taban, "asim_saat"))])
+        tablo(["plan", "sonra başlayan tur saati", "sonra çalışılan saat", "Lumoda'dan fark", "önce başlayıp taşan", "son kapanıştan", "vardiyasını aşan saat", "Lumoda'dan fark"], satir)
+        if len(taban) == len(sb.YOLLAR):
+            for ad in ("K5", "yalin_kesim"):
+                o = donem(v.calisma[ad], yillar_)
+                for a, etiket_ in OLCU_ADLARI.items():
+                    print(f"  {PLAN_ADLARI[ad]}, {etiket_}, Lumoda'ya göre: " + "; ".join(f"yol {y} {isaretli(x)}" for y, x in fark(o, taban, a).items()))
+    o, taban = donem(v.calisma["K5"], list(v.yillar)), donem(lum, list(v.yillar))
+    for a, etiket_ in OLCU_ADLARI.items():
+        def zamli(kirilim, c, a=a):
+            return {y: {"x": kirilim[y][SAAT] + (sb.MESAI_KATI - 1) * c[y][a]} for y in kirilim}
+        z, t = zamli(v.manset["K5"], o), zamli(v.lum, taban)
+        print(f"  K5'in farkı, {etiket_} {s(sb.MESAI_KATI, 1)} sayılsa: {s(medf(z, t, 'x'))} saat ({yuzde(medf(z, t, 'x', yuzde=True))})")
+    alt("Seçimler yeni ölçülerle (2023, yol 0)")
+    print(f"  ayar ve öncelik kuralı, sonra başlayan tur saati {s(sb.MESAI_KATI, 1)} sayılarak seçilmişti. Bedel yalnız geç kuralının eşit saydığı adaylar arasında karar verir")
+    for ad, x in v.k["ayristir"]["secim"].items():
+        adi = "öncelik kuralı" if ad == "kural" else ADLAR[ad]
+        if len(x["aday"]) == 1:
+            print(f"  {adi}: tek aday var, bedel seçime karışmaz")
+            continue
+        ayni = all(x[a]["konum"] == x["eski"]["konum"] for a in ayristir.OLCULER)
+        print(f"  {adi}: {len(x['aday'])} aday; seçim iki yeni ölçüyle de {'aynı' if ayni else 'DEĞİŞİYOR'} (adayların bedeli, eski ölçüyle "
+              + " ve ".join(map(s, x["eski"]["bedel"])) + "; " + "; ".join(f"{OLCU_ADLARI[a]} ile " + " ve ".join(map(s, x[a]["bedel"])) for a in ayristir.OLCULER) + ")")
+
+
+_CALISMA = ("sonra_saat", "once_baslayan", "son_dalga", "asim_saat", MESAI)
+
+
+def _ayristir_planlar(v: Veri) -> bool:
+    """Ayrıştırma kolunun ve yeniden ölçülen planların her emir satırı bir kez; kol pencerenin bütün emirlerini topladı."""
+    for p, x in v.k["ayristir"]["planlar"].items():
+        if x["defter"]["satir"] != v.k["pencere"][p]["satir"] or not set(x) >= {*ayristir.PLANLAR, "defter"} or any(o != x["defter"] for o in x.values()):
+            return False
+    return all((o["gun"], o["emir"], o["emir_online"], o["satir"]) == tuple(v.k["pencere"][p][a] for a in ("gun", "emir", "online", "satir"))
+               for p, d in (("kal", v.dolu_23), ("manset", _iki_yil(v.dolu))) for o in d.values())
+
+
+def _calisma_tutar(v: Veri) -> bool:
+    """Vardiyadan sonra çalışılan saat, bitişten önce ve sonra başlayanların toplamıdır; sonra başlayan kısmı saklanan ölçümdür."""
+    eski = {**{(ad, y): v.yillar[y][ad] for ad in ("K0", "K4", "K5") for y in v.yillar}, **{(ayristir.DOLU, y): o for y, o in v.dolu.items()},
+            **{("yalin_kesim", y): o for y, o in v.sonradan.get("yalin_kesim", {}).items()}}
+    return all(_yakin(x["sonra_saat"] - x["once_baslayan"], eski[ad, y][yol][MESAI]) and x["asim_saat"] >= x["sonra_saat"] - 1e-6
+               for ad, y in eski for yol, x in v.calisma[ad][y].items())
 
 
 def _iki_yil(o: dict[str, Yollar]) -> Yollar:
@@ -740,9 +863,11 @@ def sinirlar(v: Veri) -> None:
               f"bir turda en çok {sb.EN_COK_SIPARIS} online sipariş varsayımdır; SINIR daha küçüklerini ölçer",
               "mağaza emirlerinin turları Lumoda'nınkidir, yalnız tur içindeki sıra değişir",
               "bekleme saate girmez: turu geciktirmek sıkışıklığı, saati de düşürür; bu yüzden fark işe ve sıkışıklığa bölünür",
-              f"ayar seçilirken mesai saatinin {s(sb.MESAI_KATI, 1)} sayılması varsayımdır (fazla mesai %50 zamlı); manşet ham saattir",
+              f"ayar seçilirken son vardiyadan sonra başlayan turların saatinin {s(sb.MESAI_KATI, 1)} sayılması varsayımdır (fazla mesai %50 zamlı); manşet ham saattir",
               "vardiyalar ve kadro değişmez; kazanılan saat kadrodan düşülmedi",
-              "ayar yalnız 2023'te ve yol 0'da seçildi; manşet dönemi seçime girmedi"):
+              "sıkışıklık bütün depoda o an turda olan kişi sayısına bağlıdır, koridora değil: aynı koridora toplanan arabalar birbirini ayrıca yavaşlatmaz",
+              "ayarların sayısal değerleri yalnız 2023'te ve yol 0'da seçildi; tasarımda 2024'ten dört haftaya bakıldı, ilk öncelik kuralı (kesim − planlanan "
+              "süre) bunlardan ikisine bakılarak yazıldı"):
         print(f"  - {x}")
 
 
@@ -786,7 +911,7 @@ def denetimler(v: Veri) -> list[tuple[str, bool]]:
         ("koşucunun manşet kolu, sınır ve sahne kolları raporunkidir",
          (k["manset_kolu"], k["gecen"]) == (v.kol, v.gecen) and k["sinir"]["kol"] == v.sinir_kolu
          and k["sahne"]["kol"] == v.anlatilan and list(v.gecler) == ["K0", v.anlatilan]),
-        ("dalga satırlarının saati K3'ün kalibrasyon tablosudur; günlerin mesai dışı saati yol 0'ın ölçümüne toplanır",
+        ("dalga satırlarının saati K3'ün kalibrasyon tablosudur; günlerin sonra başlayan tur saati yol 0'ın ölçümüne toplanır",
          all(x["dalga_dk"] == r["dalga_dk"] and _yakin(x["olcum"][SAAT], r["saat"])
              for x, r in zip(k["dalgalar"], k["kalibrasyon"]["kollar"]["K3"]["tablo"], strict=True))
          and all(_yakin(sum(g["durum"]["mesai_saat"]), v.manset[ad][0][MESAI]) for ad, g in v.gecler.items())),
@@ -796,6 +921,8 @@ def denetimler(v: Veri) -> list[tuple[str, bool]]:
                  for a, b in (("tur", "tur"), ("saat", SAAT), ("sikisiksiz", IS), ("online", "emir_online"), ("aktif", "aktif_toplam")))),
         ("sonradan: kuralı 2023 yol 0 tablosundan kalibrasyonun seçimi verir; bugünkü kural K5'in 2023 ölçümüdür", _sonradan_tamam(v)),
         ("sonradan: denenen kuralların planlarında her emir satırı bir kez; turları K5'inkilerle aynı, yalnız öncelik başka", _sonradan_planlar(v)),
+        ("ayrıştırma: ayrıştırma kolunun ve yeniden ölçülen planların her emir satırı bir kez", _ayristir_planlar(v)),
+        ("ayrıştırma: vardiyadan sonra çalışılan saatin sonra başlayan kısmı saklanan ölçümdür; vardiyasını aşan saat ondan az değildir", _calisma_tutar(v)),
         ("doluluk dağılımı online tur ve sipariş sayısına toplanır; sahnedeki küme her kolda bütündür",
          all(sum(n) == v.manset[ad][0]["tur_online"] and sum(i * x for i, x in enumerate(n)) == v.manset[ad][0]["emir_online"]
              and n[1] == v.manset[ad][0]["tek_siparisli_tur"] for ad, n in k["doluluk"].items() if ad != "dusme")
@@ -823,7 +950,7 @@ def govde(v: Veri) -> None:
         f(v)
     for ad in KOLLAR[1:]:
         kol_bolumu(v, ad)
-    for f in (duyarlilik, doluluk, sinir, uzaklik, sahne, demo, uc_yil, sonradan, sinirlar, korunum):
+    for f in (duyarlilik, doluluk, sinir, uzaklik, sahne, demo, uc_yil, sonradan, kazanc, vardiya_sonrasi, sinirlar, korunum):
         f(v)
 
 

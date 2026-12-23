@@ -150,5 +150,5 @@ def test_anahtar(monkeypatch):
 
 def test_blok_sirasi():
     b = list(kosucu.BLOKLAR)
-    assert b.index("sonradan") == b.index("olc") - 1 > b.index("manset")
+    assert b.index("manset") < b.index("sonradan") < b.index("ayristir") == b.index("olc") - 1
     assert sonradan.ONCEDEN_OLCULEN == "gece_once"

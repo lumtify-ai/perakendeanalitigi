@@ -55,7 +55,7 @@ def _var(m: str) -> bool:
 
 # Uzun koşudan sonra eklenen modüller. `sabitler`'in listelerine yazılsalar kol anahtarı değişir, saklanan bütün planlar
 # eskirdi; kilit onları burada, aynı kurallarla tarar.
-EK_KOL, EK_OLCUM = ("oncelik",), ("sonradan",)
+EK_KOL, EK_OLCUM = ("oncelik", "gelis"), ("sonradan", "ayristir")
 KOL, OLCUM = sabitler.KOL_MODULLERI + EK_KOL, sabitler.OLCUM_MODULLERI + EK_OLCUM
 YASAK_MODULLER += tuple(f"{PAKET_ADI}.{m}" for m in EK_OLCUM)
 TARANAN = ("__init__",) + tuple(m for m in KOL if _var(m))
