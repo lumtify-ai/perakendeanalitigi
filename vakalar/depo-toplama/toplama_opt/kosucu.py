@@ -17,7 +17,7 @@ Bloklar, bu sırayla:
   gruplarını kullanır, öbür blokların dosyalarına dokunmaz.
 - `olc`: kol ızgarası koşmaz; saklanan ölçümleri toplar, sahneyi, demoyu ve geç siparişlerin günlerini kurar →
   `cikti/kosu.json`, `cikti/demo.json`. Günler için Lumoda ve manşet kolu saklanan gruplardan yeniden planlanıp
-  ölçülür (yaklaşık dört dakika).
+  ölçülür (yaklaşık dört dakika); turların doluluğu da aynı gruplardan, ölçmeden sayılır.
 
 **İş** bir parçadır (`parca`): işçi parçanın tablolarını okur, istenen kolları ve ayarları sırayla planlar,
 hemen ölçer. Plan saklanmaz; saklanan, havuzların gruplaması ve ölçümlerin kırılımıdır. Bir parçayı aynı anda
@@ -406,6 +406,7 @@ def blok_olc(k: Kosucu) -> None:
         "sonradan": sonradan_d,
         "sahne": hikaye.sahne(k, kol),
         "gecler": hikaye.gecler(k, kol),
+        "doluluk": hikaye.doluluk(k, kol),
         "demo": demo_ozeti,
         "yayimlanan": {ad: olcu.topla([p["yayimlanan"] for p in d]) if k.yayim else None for ad, d in defter.items()},
     }, k.dizin / "kosu.json")

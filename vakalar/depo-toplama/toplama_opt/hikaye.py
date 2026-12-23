@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from .kosucu import Kosucu
 
 YAKIN_RAF = 3  # örnekteki siparişlerin gözleri aynı koridorda, en çok bu kadar raf arayla
+OBEK_KOLLARI = ("K0", "K2", "K3", "K4", "K5")  # örnekteki siparişlerin kaç ayrı tura dağıldığı sayılan kollar
 DEMO_SAATLERI = range(7, 15)  # mağaza işinin düştüğü 06:00'dan sonra, kesimden önceki son saatten önce
 
 
@@ -93,7 +94,7 @@ def _ornek(k0: olcu.Ayrinti) -> tuple[dict | None, int]:
     kume = max(kumeler, key=len).sort_values(["dusme_dk", "emir_id"])  # `max` ilk en büyüğü verir
     d = kume[(kume.hacim.cumsum() <= ARABA_UST) & (np.arange(len(kume)) < s.EN_COK_SIPARIS)]
     birlikte = float(en_kisa_m(np.zeros(len(d), int), d.x.to_numpy(), d.y.to_numpy(), 1)[0])
-    return {"kume_boyu": len(kume), "saat": int(d.saat.iloc[0]), "koridor": int(d.koridor.iloc[0]) + 1,
+    return {"kume_boyu": len(kume), "kume": kume.emir_id.tolist(), "saat": int(d.saat.iloc[0]), "koridor": int(d.koridor.iloc[0]) + 1,
             "siparisler": [{"emir": r.emir_id, "urun": r.urun_id, "goz": r.lokasyon_id, "raf": int(r.raf) + 1, "adet": int(r.adet),
                             "dusme_dk": int(r.dusme_dk), "bas_dk": r.bas_dk, "sure_dk": r.bit_dk - r.bas_dk, "metre": r.yurume_m}
                            for r in d.itertuples()],
@@ -142,6 +143,11 @@ def sahne(k: Kosucu, kol: str | None) -> dict:
         t = t.set_index("tur_no").loc[x.index]
         ornek["manset"] = [{"bas_dk": r.bas_dk, "sure_dk": r.bit_dk - r.bas_dk, "metre": r.yurume_m, "siparis": int(r.siparis),
                             "satir": int(r.satir), "ornekten": int(n)} for r, n in zip(t.itertuples(), x)]
+        ornek["dagilim"] = {}  # kümenin bütün siparişleri: kaç ayrı turda, en çok kaçı bir arada
+        for ad in OBEK_KOLLARI:
+            st = (a[ad] if ad in a else gun_olcumu(k, "manset", gun, ad, ayarlar[ad])).tur.attrs["satir"]
+            x = st[st.emir_id.isin(ornek["kume"])].groupby("tur_no").emir_id.nunique()
+            ornek["dagilim"][ad] = {"siparis": int(x.sum()), "tur": len(x), "en_cok": int(x.max())}
     return {"gun": f"{gun:%Y%m%d}", "pazartesi": len(sayi), "online": int(sayi[gun]), "medyan_online": medyan, "kol": kol,
             "vardiya_bas": bas, "kadro_ilk": int(v.kisi[v.bas_dk == bas].sum()),
             "kadro": v[["vardiya", "bas_dk", "bit_dk", "kisi"]].to_dict("records"),
@@ -260,6 +266,29 @@ def gec_parcasi(p: parca.Parca, ayarlar: Mapping[str, Ayar], d: dict, grup_dosya
                                           dtype=object).to_dict("list")
         sonuc[ad] = x
     return sonuc
+
+
+def doluluk_parcasi(p: parca.Parca, ayarlar: Mapping[str, Ayar], d: dict, grup_dosyasi: Path, oku: parca.Oku) -> dict[str, list[int]]:
+    """Parçada kol başına, online turların taşıdığı sipariş sayısına göre dağılımı (indeks sipariş). Ölçüm yok."""
+    veri, g = parca.parca_girdisi(p, oku)
+    gruplar, e = parca.GrupDefteri(grup_dosyasi), veri.tablolar["toplama_emri"]
+    online = e.emir_id[e.tip == ONLINE]
+    sonuc = {}
+    for ad, ayar in ayarlar.items():
+        plan = parca.parca_plani(KOLLAR[ad], ayar, p, g, d, gruplar.gruplayan(ad))[["tarih", "tur_no", "emir_id"]].drop_duplicates()
+        n = plan[plan.emir_id.isin(online).to_numpy()].groupby(["tarih", "tur_no"]).size()
+        sonuc[ad] = np.bincount(n, minlength=s.EN_COK_SIPARIS + 1).tolist()
+    return sonuc
+
+
+def doluluk(k: Kosucu, kol: str | None) -> dict[str, list[int]]:
+    """Dalgayla gruplayan K3'ün ve manşet kolunun (yoksa K5) manşet penceresindeki online turları, sipariş sayısına göre."""
+    ayarlar = {ad: k.ayarlar()[ad] for ad in dict.fromkeys(("K3", kol or "K5"))}
+    d = k.defter("manset")["parcalar"]
+    sonuc = k._kos("doluluk", [(p.ad, d[p.ad]["online"], (doluluk_parcasi, p, ayarlar, {"parcalar": {p.ad: d[p.ad]}},
+                                                          k.dizin / "gruplar" / k.grup_anahtari / "manset" / f"{p.ad}.npz", k.oku))
+                               for p in k.parcalar["manset"]])
+    return {ad: np.sum([r[ad] for r in sonuc.values()], axis=0).tolist() for ad in ayarlar}
 
 
 def gecler(k: Kosucu, kol: str | None) -> dict:

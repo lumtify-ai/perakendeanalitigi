@@ -11,7 +11,7 @@ import rapor
 from toplama_opt import sabitler as s
 
 BOLUMLER = ("KEŞİF", "LUMODA", "SÜRENİN PARÇALARI", "PARAMETRELER", "KALİBRASYON", "ANA TABLO", "YOLLAR", "MANŞET", "YILLAR",
-            "GEÇ SİPARİŞLER", "K1", "K2", "K3", "K4", "K5", "DUYARLILIK", "SINIR", "TAM ÇÖZÜME UZAKLIK", "SAHNE", "DEMO", "ÜÇ YIL",
+            "GEÇ SİPARİŞLER", "K1", "K2", "K3", "K4", "K5", "DUYARLILIK", "ARABANIN DOLULUĞU", "SINIR", "TAM ÇÖZÜME UZAKLIK", "SAHNE", "DEMO", "ÜÇ YIL",
             "SONRADAN", "SINIRLAR", "KORUNUM")
 
 
@@ -173,7 +173,18 @@ def test_motor_sabitleri_ve_sahne(tmp_path, capsys):
     assert "araba 480 dm³" in p and "online sipariş 16:00" in p and "mağaza emri 18:00" in p and "1. seviye 4,0" in p
     b = _bolum(out, "SAHNE")
     assert "en kalabalığı 22 sipariş" in b and "ilk 4 sipariş" in b and "en erken 10:26" in b and "21 dk" in b and "12,5 dm³" in b
+    assert "K2 Gruplama 19 (en çok 4 sipariş bir arada)" in b
     assert "son turundan sonraki" in _bolum(out, "ANA TABLO")
+
+
+def test_doluluk(tmp_path, capsys):
+    """Dolu turların payı turlarda ve siparişlerde ayrı; sipariş toplamı tutmazsa korunum bunu söyler."""
+    k = sahte_kosu.kosu()
+    b = _bolum(_kos(tmp_path, capsys, k)[1], "ARABANIN DOLULUĞU")
+    assert "(turların %5,00 ≈ %5,0, siparişlerin %10,00 ≈ %10,0)" in b and b.count("online tur;") == 2
+    k["doluluk"]["K3"][10] -= 1
+    kod, out, err = _kos(tmp_path, capsys, k)
+    assert kod != 0 and "doluluk dağılımı" in out + err
 
 
 def test_sonradan(tmp_path, capsys, monkeypatch):

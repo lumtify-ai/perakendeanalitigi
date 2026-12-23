@@ -1234,23 +1234,18 @@ describe('Depo Toplama dizisi', () => {
     }
   })
 
-  it('yazılar: var olanlar yazım kurallarına uyar, sırası ve yeri bellidir', () => {
-    // Yazılar Görev 9 ve 10'da gelir; bugün klasör yok ve bu test yalnız var olanları sınar. Görev 10 `y.length`
-    // denetimini sıkılaştırır: altısı da (`SIRA`) var ve yayında (`expect(y.map((x) => x.slug)).toEqual(SIRA)`).
+  it('yazılar: altısı da yayında, yazım kurallarına uyar, sırası ve yeri bellidir', () => {
     const y = yazilar()
-    expect(y.map((x) => x.slug)).toEqual(SIRA.filter((slug) => y.some((x) => x.slug === slug)))
+    expect(y.map((x) => x.slug)).toEqual(SIRA)
+    expect(y.filter((x) => x.durum !== 'yayinda').map((x) => x.ad)).toEqual([])
     expect(y.map((x) => x.sira)).toEqual(y.map((x) => SIRA.indexOf(x.slug) + 1))
     for (const x of y) {
       expect(x.tip === 'hikaye', x.ad).toBe(x.sira === 1)
       expect(x.tip === 'sonuc', x.ad).toBe(x.sira === SIRA.length)
       // Köprü yalnız son yazıda, bir kez.
-      expect((x.kaynak.match(/<Lumtify\b/g) ?? []).length, x.ad).toBe(x.sira === SIRA.length && x.durum === 'yayinda' ? 1 : 0)
+      expect((x.kaynak.match(/<Lumtify\b/g) ?? []).length, x.ad).toBe(x.sira === SIRA.length ? 1 : 0)
     }
-    const hatalar = y.flatMap((x) =>
-      // hazırlanan iskelet de sayfada görünür: tarih kuralı ona da uygulanır
-      x.durum === 'yayinda' ? yazimIhlalleri(x.kaynak, x) : tarihIzleri(x.kaynak).map((iz) => `${x.ad}: ${iz}`),
-    )
-    expect(hatalar).toEqual([])
+    expect(y.flatMap((x) => yazimIhlalleri(x.kaynak, x))).toEqual([])
     const kapak = oku(KOK + 'index.html')
     const yerler = y.map((x) => kapak.indexOf(`href="/${KOK}${x.slug}/"`))
     expect(yerler.every((yer) => yer > -1)).toBe(true)
@@ -1266,7 +1261,7 @@ describe('Depo Toplama dizisi', () => {
   it('yayındaki dizi prova demosuyla çıkmaz', async () => {
     // Demo dosyası gerçek koşudan önce prova verisiyle kuruldu (`surum: prova`); `python senaryolar.py` onu yeniler.
     const { default: veri } = await import('../src/data/senaryolar/depo-toplama.json')
-    if (yazilar().some((x) => x.durum === 'yayinda')) expect(veri.surum).not.toBe('prova')
+    expect(veri.surum).not.toBe('prova')
   })
 })
 
@@ -1778,6 +1773,7 @@ describe('site geneli vaatler', () => {
       'is-zekasi/algoritma-basari/hakem-yokken/index.html',
       'koleksiyon/sku-rasyonalizasyonu/basari-nasil-olculur/index.html',
       'depo-lojistik/rota-optimizasyonu/karari-kim-verir/index.html',
+      'depo-lojistik/depo-toplama/kac-siparis-beklemeli/index.html',
     ]
 
     const gecenler = tumSayfalar().filter(({ html }) => html.includes('lumtify-koprusu'))

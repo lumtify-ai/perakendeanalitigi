@@ -545,8 +545,18 @@ def duyarlilik(v: Veri) -> None:
         print("  " + (f"başabaş {s(ust)} sn'nin üstünde: {s(ust)} sn'de bile fark {isaretli(f[ust])} saat" if b is None else
                       "hiçbir değerde kazanç yok" if f[min(f)] >= 0 else f"başabaş: satır başına {s(b, 1)} sn"))
         tablo(["sn/satır", "saat", "fark saat", "fark", "geç mağaza", "geç online", "koşul"],
-              [[s(x), s(med(o, SAAT)), isaretli(f[x]), yd(medf(o, v.lum, yuzde=True)), s(med(o, GEC_M)), s(med(o, GEC_O)),
+              [[s(x), s(med(o, SAAT)), isaretli(f[x]), yuzde(medf(o, v.lum, yuzde=True)), s(med(o, GEC_M)), s(med(o, GEC_O)),
                 kosul_metni(olcu.kosul_yollar(o, v.lum))] for x, o in d.items()])
+
+
+def doluluk(v: Veri) -> None:
+    baslik("ARABANIN DOLULUĞU")
+    print(f"  online turlar, taşıdıkları sipariş sayısına göre; yola bağlı değil (bir turda en çok {sb.EN_COK_SIPARIS})")
+    for ad, n in v.k["doluluk"].items():
+        tur, ust = sum(n), sb.EN_COK_SIPARIS
+        siparis = sum(i * x for i, x in enumerate(n))
+        print(f"  {ADLAR[ad]}: {s(tur)} online tur; tam {ust} siparişle {s(n[ust])} (turların {yuzde(100 * n[ust] / tur)}, siparişlerin "
+              f"{yuzde(100 * ust * n[ust] / siparis)}); tek siparişli {s(n[1])}")
 
 
 def sinir(v: Veri) -> None:
@@ -606,6 +616,8 @@ def sahne(v: Veri) -> None:
           f"bekler; toplam {s(o['birlikte_hacim'], 1)} dm³, arabaya sığar")
     print(f"  tek turun yolu: {s(o['birlikte_metre'], 1)} m en kısa yürüyüş ({s(o['birlikte_yurume_sn'])} sn, 1 m/sn'yle), ayırma "
           f"{s(o['birlikte_ayirma_sn'])} sn; arama ve alma iki durumda da aynı, burada yok")
+    print(f"  kümenin {s(o['kume_boyu'])} siparişi kaç ayrı tura dağılıyor: "
+          + "; ".join(f"{ADLAR[ad]} {s(x['tur'])} (en çok {s(x['en_cok'])} sipariş bir arada)" for ad, x in o["dagilim"].items()))
     for t in o["manset"]:
         print(f"  {ADLAR[d['kol']]}: bu siparişlerden {s(t['ornekten'])}, başlangıcı {saat(t['bas_dk'])} olan turda; tur {s(t['siparis'])} sipariş, {s(t['satir'])} satır, "
               f"{s(t['metre'], 1)} m, {s(t['sure_dk'], 1)} dk")
@@ -757,6 +769,10 @@ def denetimler(v: Veri) -> list[tuple[str, bool]]:
                  for a, b in (("tur", "tur"), ("saat", SAAT), ("sikisiksiz", IS), ("online", "emir_online"), ("aktif", "aktif_toplam")))),
         ("sonradan: kuralı 2023 yol 0 tablosundan kalibrasyonun seçimi verir; bugünkü kural K5'in 2023 ölçümüdür", _sonradan_tamam(v)),
         ("sonradan: denenen kuralların planlarında her emir satırı bir kez; turları K5'inkilerle aynı, yalnız öncelik başka", _sonradan_planlar(v)),
+        ("doluluk dağılımı online tur ve sipariş sayısına toplanır; sahnedeki küme her kolda bütündür",
+         all(sum(n) == v.manset[ad][0]["tur_online"] and sum(i * x for i, x in enumerate(n)) == v.manset[ad][0]["emir_online"]
+             and n[1] == v.manset[ad][0]["tek_siparisli_tur"] for ad, n in k["doluluk"].items())
+         and ((o := k["sahne"]["ornek"]) is None or all(x["siparis"] == o["kume_boyu"] for x in o["dagilim"].values()))),
         ("sahnedeki tek tur arabaya ve sipariş sınırına sığar",
          (o := k["sahne"]["ornek"]) is None or (o["birlikte_hacim"] <= ls.ARABA_HACMI_DM3 and len(o["siparisler"]) <= sb.EN_COK_SIPARIS)),
         ("demo dosyasındaki turların toplamı DEMO satırlarıdır",
@@ -779,7 +795,7 @@ def govde(v: Veri) -> None:
         f(v)
     for ad in KOLLAR[1:]:
         kol_bolumu(v, ad)
-    for f in (duyarlilik, sinir, uzaklik, sahne, demo, uc_yil, sonradan, sinirlar, korunum):
+    for f in (duyarlilik, doluluk, sinir, uzaklik, sahne, demo, uc_yil, sonradan, sinirlar, korunum):
         f(v)
 
 

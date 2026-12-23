@@ -78,6 +78,23 @@ def test_sahne(k, yakin_veri):
     assert o["birlikte_en_erken_dk"] == 645 and o["birlikte_ilk_bekler_dk"] == 40
     assert d["ornek_kume"] >= 1 and len(o["manset"]) >= 1
     assert sum(x["ornekten"] for x in o["manset"]) == 4
+    # kümenin dağılımı elle: Lumoda'da her sipariş kendi turunda, öbür kollarda günün planından
+    assert set(o["kume"]) == {f"O-Y{i}" for i in range(4)} and o["dagilim"]["K0"] == {"siparis": 4, "tur": 4, "en_cok": 1}
+    for ad in ("K2", "K3", "K4", "K5"):
+        st = hikaye.gun_olcumu(k, "manset", PZT, ad, k.ayarlar()[ad]).tur.attrs["satir"]
+        tur = [st.tur_no[st.emir_id == x].iloc[0] for x in o["kume"]]
+        assert o["dagilim"][ad] == {"siparis": 4, "tur": len(set(tur)), "en_cok": max(map(tur.count, tur))}
+
+
+def test_doluluk(k):
+    """Sipariş sayısına göre online turlar, saklanan ölçümün tur ve sipariş sayılarına toplanır."""
+    d = hikaye.doluluk(k, "K5")
+    assert list(d) == ["K3", "K5"] == list(hikaye.doluluk(k, None))
+    for ad, n in d.items():
+        ayar = k.ayarlar()[ad]
+        k.hazirla("t", "manset", [parca.KolIsi(ad, ayar, ((0, 10.0),))])
+        o = k.ozet("manset", ad, ayar, 0)
+        assert (sum(n), sum(i * x for i, x in enumerate(n)), n[1]) == (o["tur_online"], o["emir_online"], o["tek_siparisli_tur"])
 
 
 def test_ornek_buyuk_obek_kesilir(k, monkeypatch):

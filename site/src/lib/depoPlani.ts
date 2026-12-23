@@ -95,7 +95,7 @@ export function planAciklamasi(plan: Plan): string {
   return (
     `Plan, depoya üstten bakıştır: ${plan.koridorlar.length} koridor ve aralarındaki raflar. Her nokta bir malın raftaki yeri, yani gözü. ` +
     'Her geniş soluk çizgi bir tur: toplayıcı sevk alanından çıkar, malı gözlerden alır ve aynı yere döner. ' +
-    'Aynı yerden ne kadar çok tur geçerse çizgi o kadar belirginleşir; toplam tur azsa her çizgi baştan daha belirgin çizilir. ' +
+    'Aynı yerden ne kadar çok tur geçerse çizgi o kadar belirginleşir; toplam tur azsa her çizgi daha belirgin çizilir. ' +
     'İnce keskin çizgi örnek bir turdur: turlar uzunluğa göre dizilince ortada kalan (ortada iki tur varsa kısası). ' +
     'Süre yürümeyi, gözü bulmayı, malı almayı ve gruptaki siparişleri ayırmayı kapsar. ' +
     'Geç kalan sipariş kesim saatini, yani o gün yola çıkmak için toplanmış olması gereken son saati kaçırandır.'

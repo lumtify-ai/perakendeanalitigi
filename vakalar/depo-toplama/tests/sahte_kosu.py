@@ -87,7 +87,15 @@ def _sahne(kol: str) -> dict:
             "ornek": {"saat": 10, "koridor": 5, "siparisler": sip, "ayri_metre": 292.0, "ayri_dk": 13.0, "birlikte_metre": 74.5,
                       "birlikte_yurume_sn": 74.5, "birlikte_ayirma_sn": 40.0, "kume_boyu": 22, "birlikte_en_erken_dk": 626,
                       "birlikte_ilk_bekler_dk": 21, "birlikte_hacim": 12.5,
+                      "dagilim": {ad: {"siparis": 22, "tur": n, "en_cok": 23 - n} for ad, n in (("K0", 22), ("K2", 19), (kol, 3))},
                       "manset": [{"bas_dk": 630.0, "sure_dk": 15.5, "metre": 160.0, "siparis": 14, "satir": 18, "ornekten": 4}]}}
+
+
+def _doluluk(gun: int) -> list[int]:
+    """`kirilim`'in günde 100 online turu, 1.000 siparişi ve 5 tek siparişli turu; 5'i dolu."""
+    n = [0] * (s.EN_COK_SIPARIS + 1)
+    n[1], n[5], n[10], n[20] = 5 * gun, gun, 89 * gun, 5 * gun
+    return n
 
 
 def _gecler(man: dict, yillar: dict, kol: str) -> dict:
@@ -180,6 +188,7 @@ def yeniden(k: dict) -> dict:
     k["sinir"] = {"kol": sinir, "olcum": {n: k["manset"][sinir if n == 20 else "K2"] for n in s.SINIR_IZGARA}}
     k["sahne"] = _sahne(sinir)
     k["gecler"] = _gecler(k["manset"], y, sinir)
+    k["doluluk"] = {ad: _doluluk(GUN["2024"] + GUN["2025"]) for ad in dict.fromkeys(("K3", sinir))}
     k["sonradan"] = _sonradan(k)
     return k
 

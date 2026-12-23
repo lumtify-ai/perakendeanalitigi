@@ -3,9 +3,196 @@ baslik: Kaç Sipariş Beklemeli
 tip: sonuc
 sira: 6
 ozet: >-
-  Yöntemler birlikte ne kazandırır, bir araba kaç siparişi beklemeli ve kazanılan saat ne zaman paraya döner?
+  Yöntemler birlikte ne kazandırır, bir araba kaç siparişi beklemeli ve
+  kazanılan saat ne zaman paraya döner?
 yazar: Sabri Suyunu
-durum: hazirlaniyor
+durum: yayinda
 ---
 
-Bu yazı hazırlanıyor.
+import Lumtify from '../../../../components/Lumtify.astro'
+
+Bir araba yola çıkmadan önce kaç sipariş beklemeli? Deniz dizinin başında daha
+çok toplayıcı istiyordu. Pars önce turların nasıl kurulduğunu ölçmeyi önerdi ve
+bir koşul koydu: Lumoda'nın bugünkü düzeninden daha çok geç iş olmayacak. O
+günden beri aynı iki yılı, aynı siparişleri ve aynı toplayıcıları değişik
+turlarla yeniden ölçüyoruz. Bu yazıda son adımı ekliyor, sonucu okuyor ve en
+çok neye bağlı olduğuna bakıyoruz.
+
+## Son adım
+
+Beşinci yazıda online siparişler dalga dalga toplanıyordu: gelen sipariş kısa
+bir süre bekliyor, bekleyenlerden gözleri birbirine yakın olanlar aynı arabaya
+biniyordu. Bu birleştirmenin bir huyu var. İki siparişi bir kez yan yana
+koyunca bir daha ayırmıyor, sonra daha iyi bir eş çıksa bile.
+
+Son adım o kararları yeniden açıyor. Aynı dalganın iki arabasına bakıyor:
+birinden öbürüne bir sipariş taşısak ya da iki siparişi değiştirsek toplam süre
+kısalır mı? Kısalıyorsa yapıyor, iyileşme bitene ya da on kez baştan geçene
+kadar.
+
+Getirdiği az: toplayıcı saati yüzde birden biraz az düşüyor. Peki geride büyük
+bir kazanç mı kaldı? Bunu iki yüz küçük örnekte sınadık. Her birinde altı ile
+on sipariş vardı, bir arabaya en çok dördü biniyordu. Bu boyda en iyi dağılım
+kesin olarak bulunabiliyor. Bizim yöntem planlanan sürede en iyiden ortalama
+%0,8 uzun kaldı. Gerçek dalgalar daha kalabalık; orada farkı ölçmedik.
+
+## Sonuç
+
+Bütün yöntemler birlikte, iki yılda 136.365 toplayıcı saatini 78.742'ye
+indiriyor. Azalma %42,3. Koşul beş dünyanın her birinde tutuyor: geç online
+sipariş 19.443'ten 14.189'a, geç mağaza emri 561'den 142'ye iniyor.
+
+Kazancın %76,9'u doğrudan daha az iş. Toplayıcı çok daha az yürüyor;
+karşılığında siparişleri birbirinden ayırmaya zaman harcıyor. Kalan pay
+sıkışıklıktan geliyor, yani koridorları paylaşmanın eklediği süreden.
+
+Yolun nerede alındığı da belli. Gözleri gezme sırası tek başına yüzde bir bile
+getirmemişti. Gelen siparişleri üçer üçer gruplamak %14,8 getirdi. Asıl sıçrama
+yakın gözleri aynı arabaya koyunca oldu, ama o haliyle yöntem çok sipariş
+geciktiriyordu. Kesim saatini öğrenince kazanç kaldı, gecikme gitti.
+
+Sonucun bilinen bir kusuru var. Beşinci yazıda gördük: boşalan toplayıcının
+sıradaki işi seçme kuralı, işin yetişmediği yoğun pazartesilerde online
+siparişleri geride bırakıyor. Kesimi en erken olanı öne alan basit kural aynı
+turlarla geç online siparişi 2.644'e indiriyor. Onu iki yılın sonucunu
+gördükten sonra denediğimiz için yukarıdaki sayılara katmadık. Siz başlarken o
+kuralla başlayın ve kendi günlerinizde ölçün.
+
+## Ayırma daha uzun sürerse
+
+İkinci yazıda Deniz sormuştu: on saniyeyi nereden buldun? Bulmamıştık. Aynı
+arabadaki siparişleri birbirinden ayırmak satır başına 10 saniye sürsün
+demiştik. Şimdi aynı turları başka sürelerle yeniden ölçüyoruz:
+
+| Satır başına ayırma (sn) | Lumoda'ya göre saat | Koşul kaç dünyada tutuyor |
+|---:|---:|---:|
+| 10, varsayımımız | −%42,3 | 5 |
+| 15 | −%36,4 | 3 |
+| 20 | −%30,5 | 0 |
+| 40 | −%6,6 | 0 |
+
+Saat kazancı dayanıklı. Ayırma varsaydığımızın iki katı sürse bile kazancın
+üçte ikisinden fazlası yerinde kalıyor. Farkın sıfırlanması için satır başına
+45,5 saniye gerekiyor. Üçüncü yazının üçerli grubu bu kadar dayanıklı değil;
+onun kazancı 21,4 saniyede bitiyor. İkisi de neredeyse aynı ayırma bedelini
+ödüyor, ama üçerli grup karşılığında daha az yürüyüş siliyor.
+
+Koşul o kadar dayanıklı değil. Ayırma varsaydığımızın bir buçuk katı sürünce
+dünyaların ikisinde tutmuyor, iki katı sürünce hiçbirinde. Yani bu sonuca
+güvenmeden önce ölçülecek ilk şey ayırma. Birkaç toplayıcı, bölmeli bir araba
+ve bir kronometre yeter.
+
+İkinci varsayım arabadaki sipariş sayısıydı: en çok 20. Sınırı 10'a indirip
+turları yeniden kurunca saat kazancı birkaç puan düşüyor, koşul yalnız üç
+dünyada tutuyor. On beşte beş dünyada da tutuyor. Araba küçüldükçe de önce
+koşul bozuluyor, saatteki kazancın çoğu kalıyor.
+
+## Kazanılan saat para mı?
+
+Deniz hesabı hemen yapıyor.
+
+— Günde 79 saat. Bu kaç kişi eder?
+
+— Bugünkü vardiyayla hiç kimse, diyor Pars.
+
+Ölçtüğümüz düzende vardiyalar ve kişi sayısı aynı kaldı. Turlar kısalınca
+toplayıcı eve erken gitmiyor, sıradaki turu bekliyor. Turlar arasında boş geçen
+süre Lumoda'da 44.988 saatti, yeni düzende 82.786. Maaş ödenen saat
+değişmedikçe kazanılan sürenin büyük bölümü depoda boş beklemeye dönüşüyor.
+
+Kendiliğinden azalan bir kısım var: mesai dışı saat, yani son vardiya bittikten
+sonra başlayan turların süresi. O 5.698'den 4.060'a iniyor. Beşinci yazının
+basit sıralama kuralıyla azalma daha küçük. Fazla mesai ödüyorsanız ilk
+göreceğiniz para bu.
+
+Gerisi bir karar istiyor. Vardiyayı yeniden kurmak, sezonda ek toplayıcı
+almamak ya da boşalan saatleri başka işe vermek gerekiyor. Bunu yaparken
+dikkatli olmak lazım: en yoğun pazartesilerde iş, bugünkü kadroyla bile saat
+dörde sığmıyor. Kişi sayısını her gün aynı oranda azaltmak o günleri daha da
+kötüleştirebilir. Hangi gün, hangi saatte kaç kişi gerektiği ayrı bir soru ve
+bu dizide onu çözmedik.
+
+Hesabın dışında kalanlar da var. Paketlemeyi, kamyona yüklemeyi ve iadeleri
+ölçmedik. Toplama hızlanınca siparişler paketleme masasına dalgalar halinde,
+topluca gelir. Masa buna hazır değilse kuyruk yer değiştirmiş olur.
+
+## Kaç sipariş beklemeli?
+
+Tek bir sayı aramak yanlış başlangıçmış. Araba belli sayıda siparişi değil,
+belli bir saati beklemeli.
+
+Kesime bir saatten az kaldıysa hiç beklemeyin; sipariş tek başına çıksın. Vakit
+varsa siparişleri biriktirin, belli aralıklarla toplayın ve o ana kadar ne
+biriktiyse yakınlığına göre arabalara dağıtın. Bizim seçtiğimiz aralık gündüz
+bir saat, akşam iki saat.
+
+— Dalga kapandığında araba yarım kaldıysa? diyor Deniz.
+
+— Yarım çıkar, diyor Pars. Dolsun diye bir dalga daha bekletmeyiz.
+
+Bu bekleme müşteriye yansımıyor. Akşam sekizde gelen sipariş hemen toplansa da
+ertesi gün dörtteki kesime kadar depoda duracaktı. Bekleyen, zaten var olan bir
+boşluğu kullanıyor. O boşluk yoksa beklemek yalnız gecikme. Bizim arabada sınır
+yirmi siparişti; sizinkini arabanız söyler.
+
+Bu düzende ortaya çıkan arabalar da ilginç. Online turların yarısından biraz
+fazlası tam dolu, kalanların çoğu tek siparişli. Arada kalan az. Siparişlerin
+%91,9'u dolu arabada toplanıyor. Kısa cevap şu: vakti olan sipariş dalgasını
+beklesin, vakti olmayan hiç beklemesin.
+
+Sıradan bir günün bir saatini Lumoda'nın düzeniyle, geliş sırasıyla gruplayarak
+ve bütün yöntemler birlikte [demo
+sayfasında](/depo-lojistik/depo-toplama/demo/) yan yana görebilirsiniz.
+
+## Sizin verinizde zor olan
+
+Ayırma süresini söyledik; bugün tek tek topluyorsanız verinizde yoktur,
+denemeyle ölçülür. Denemeyi yalnız sakin bir günde yapmayın. Yirmi siparişlik
+bir arabayı yoğun bir saatte ayırmak daha uzun sürebilir.
+
+Beklemenin görünmesi ikinci zorluk. Bizim ölçümümüz toplayıcının boş beklediği
+süreyi ayrı yazıyor. Depoda o süre çoğu zaman hiçbir yere yazılmaz. Turlar
+kısaldığı halde bordro değişmediyse nedeni büyük olasılıkla oradadır.
+
+Mağaza malı ile online siparişi çoğu depoda ayrı ekipler toplar. O zaman bir
+ekipte boşalan saat öbürüne kendiliğinden geçmez. Bizde herkes iki işi de
+yapabiliyordu; sizde yapamıyorsa kazancı ekip ekip hesaplayın.
+
+Son zorluk bir karar: iş yetişmediğinde kim bekleyecek? Bunu depo tek başına
+seçerse mağaza da online ekip de sonucu geç öğrenir.
+
+## Baştaki soru
+
+Deniz sabaha birkaç toplayıcı daha istiyordu. İzlediğimiz o pazartesi, aynı
+kadroyla ve yeni turlarla toplayıcı saati dörtte bire yakın azalıyor. Mağaza
+malının ilk turu sekize altı kala değil, sabah altıda çıkıyor. O gün geç kalan
+online sipariş yine bir tane.
+
+Dördüncü koridora gelince: o akşam aynı birkaç raftan gelen 22 siparişin her
+biri için ayrı bir tur yapılmıştı. Yeni düzende dört tur yapılıyor.
+
+— Demek kişi eksik değilmiş, diyor Deniz.
+
+— O gün değilmiş, diyor Pars. En yoğun pazartesiler için hâlâ konuşmamız gerek.
+
+Deniz listenin altına bir not düşüyor: ayırmayı ölç. Sonra koridora çıkıyor.
+Dördüncü rafın önünde bir araba duruyor, bu sefer dolu. 🙂
+
+<Lumtify>
+
+Bu dizinin hesabı yayımlanabilir olması için sadeleştirildi. Lumoda sentetik
+bir zincir olduğu için aynı iki yılı beş ayrı dünyada ölçebildik ve ayırma
+süresini istediğimiz gibi değiştirebildik. Gerçek bir depoda gözlerin haritası
+eksiktir, siparişlerin kesimi birbirinden farklıdır ve ayırmanın kaç saniye
+sürdüğünü ancak sahada ölçerek öğrenirsiniz.
+
+<Fragment slot="son">
+
+Turlarınızı kendi göz haritanız, sipariş saatleriniz ve kesimlerinizle yeniden
+kurar, ayırma süresini sizin deponuzda ölçülmüş haliyle hesaba katar ve sonucu
+geç kalan işle birlikte gösterir. Kazanılan saatin hangi gün ve hangi vardiyada
+boşa çıktığını da yazar; o saatlerin ne olacağına siz karar verirsiniz.
+
+</Fragment>
+
+</Lumtify>
