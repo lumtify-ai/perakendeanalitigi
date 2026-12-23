@@ -10,7 +10,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from toplama_opt import hikaye, kosucu, olcu
+from toplama_opt import hikaye, kalibrasyon, kosucu, olcu
 from toplama_opt import sabitler as s
 from toplama_opt.ayar import Ayar
 
@@ -112,6 +112,59 @@ def _gecler(man: dict, yillar: dict, kol: str) -> dict:
     return {"gun": [f"{x:%Y%m%d}" for x in gun], "kollar": kollar}
 
 
+SONRADAN = {"gece_once": (2, -30), "yalin_kesim": (4, -50)}  # bugünkü K5'ten geç mağaza ve geç online farkı, yıl başına
+
+
+def _sonradan(k: dict) -> dict:
+    """Üç kural da payı tutar, `yalin_kesim`'in bedeli en azdır."""
+    a = AYARLAR["K5"]
+    k5 = k["ikibinuc"]["K5"][0]
+
+    def olcum(o, kural, pay):
+        o = copy.deepcopy(o)
+        if kural != "bugunku":
+            m, online = SONRADAN[kural]
+            n = o["kesimi_kacan_online"] + online
+            o |= {"kesimi_kacan_magaza": o["kesimi_kacan_magaza"] + m, "kesimi_kacan_online": n, "yapisal_gec": 0}
+            o["gec_kalan_dk"] = [n if i == 3 else 0 for i in range(len(o["gec_kalan_dk"]))]
+            dus = pay * o["yurume_saat"]
+            for x in ("toplayici_saat", "sikisiksiz_saat", "yurume_saat", "saat_online"):
+                o[x] -= dus
+            o["hafta_saat"][0] -= dus
+        return o
+    paylar = {"bugunku": 0.0, "gece_once": 0.01, "yalin_kesim": 0.05}
+    lumoda = k["kalibrasyon"]["lumoda"]
+    olcumler = [(a, olcum(k5, ad, p)) for ad, p in paylar.items()]
+    t = kalibrasyon.tablo(olcumler, lumoda)
+    i, tuttu = kalibrasyon.secim(t)
+    satir = {p: k["pencere"][p]["satir"] for p in ("kal", "manset")}
+    ozet = {"satir_ozeti": 123, "turlar": "abc", "k5_turlar": "abc"}
+    return {"secim": {"kural": list(paylar)[i], "pay_tuttu": tuttu,
+                      "tablo": [{"kural": ad, **r} for ad, r in zip(paylar, t.to_dict("records"))]},
+            "manset": {ad: {yil: {yol: olcum(o, ad, paylar[ad]) for yol, o in d["K5"].items()} for yil, d in k["yillar"].items()}
+                       for ad in ("yalin_kesim", "gece_once")},
+            "planlar": {"kal": {ad: ozet | {"satir": satir["kal"]} for ad in ("defter", *SONRADAN)},
+                        "manset": {ad: ozet | {"satir": satir["manset"]} for ad in ("defter", *SONRADAN)}}}
+
+
+def sonradan_sec(k: dict, kural: str) -> dict:
+    """2023 sayıları, seçim `kural`'ı versin diye değişir."""
+    d, lumoda = k["sonradan"], k["kalibrasyon"]["lumoda"]
+    if kural == "bugunku":  # öbür ikisi mağazada bugünkünden daha çok gecikir
+        for r in d["secim"]["tablo"][1:]:
+            r["gec_magaza"] = 2 * lumoda["kesimi_kacan_magaza"]
+            r["oran_magaza"] = 2.0
+    else:
+        d["secim"]["tablo"][2] |= {"gec_magaza": 2 * lumoda["kesimi_kacan_magaza"], "oran_magaza": 2.0}
+    i, tuttu = kalibrasyon.secim(pd.DataFrame(d["secim"]["tablo"]))
+    assert d["secim"]["tablo"][i]["kural"] == kural
+    d["secim"] |= {"kural": kural, "pay_tuttu": tuttu}
+    if kural == "bugunku":
+        d["manset"]["bugunku"] = {yil: o["K5"] for yil, o in k["yillar"].items()}
+    d["manset"] = {ad: x for ad, x in d["manset"].items() if ad in (kural, "gece_once")}
+    return k
+
+
 def yeniden(k: dict) -> dict:
     """Manşet (`yillar`) elle değişince ona bağlı alanları (toplam, manşet kolu, duyarlılık, sınır, sahne) kurar."""
     y = k["yillar"]
@@ -127,6 +180,7 @@ def yeniden(k: dict) -> dict:
     k["sinir"] = {"kol": sinir, "olcum": {n: k["manset"][sinir if n == 20 else "K2"] for n in s.SINIR_IZGARA}}
     k["sahne"] = _sahne(sinir)
     k["gecler"] = _gecler(k["manset"], y, sinir)
+    k["sonradan"] = _sonradan(k)
     return k
 
 

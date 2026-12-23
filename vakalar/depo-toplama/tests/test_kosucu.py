@@ -191,7 +191,7 @@ def test_bloklar_uctan_uca(oyuncak, tmp_path, kucuk_izgara, monkeypatch, capsys)
     k.yayim = tmp_path / "yayim"
     with pytest.raises(FileNotFoundError):
         kosucu.blok_olc(k)
-    for ad in ("kalibre", "manset", "duyarlilik", "sinir", "ucyil", "tam"):
+    for ad in ("kalibre", "manset", "duyarlilik", "sinir", "ucyil", "tam", "sonradan"):
         kosucu.BLOKLAR[ad](k)
     man = k.manset()
     assert set(man) == set(s.KOL_SIRASI) and all(sorted(o) == list(s.YOLLAR) for o in man.values())

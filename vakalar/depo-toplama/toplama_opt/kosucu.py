@@ -1,7 +1,7 @@
 """Koşucu: parçaları süreç havuzunda planlayıp ölçer, sonuçları saklar ve `kosu.json`'u kurar.
 
     cd vakalar/depo-toplama
-    PYTHONIOENCODING=utf-8 .venv/Scripts/python -m toplama_opt.kosucu kalibre manset duyarlilik sinir ucyil tam olc
+    PYTHONIOENCODING=utf-8 .venv/Scripts/python -m toplama_opt.kosucu kalibre manset duyarlilik sinir ucyil tam sonradan olc
 
 Bloklar, bu sırayla:
 
@@ -13,6 +13,8 @@ Bloklar, bu sırayla:
 - `ucyil`: aynı ayarlar 2023'te, yollar 1–4. Üç yıl, 2023'ün ve manşetin toplamıdır; ayrı bir koşu değildir.
   İki pencere ayrı planlanır: 2023'ün son günü ertelenmez, K2'nin o gün açık kalan grubu o gün kapanır.
 - `tam`: küçük örneklerde tam çözüme uzaklık → `cikti/tam.json`.
+- `sonradan`: manşet görüldükten sonra denenen öncelik kuralları (`sonradan`) → `cikti/sonradan.json`. K5'in saklanan
+  gruplarını kullanır, öbür blokların dosyalarına dokunmaz.
 - `olc`: kol ızgarası koşmaz; saklanan ölçümleri toplar, sahneyi, demoyu ve geç siparişlerin günlerini kurar →
   `cikti/kosu.json`, `cikti/demo.json`. Günler için Lumoda ve manşet kolu saklanan gruplardan yeniden planlanıp
   ölçülür (yaklaşık dört dakika).
@@ -50,7 +52,7 @@ import numpy as np
 import pandas as pd
 from perakende_veri.lojistik.sabitler import CIKTI_DIZINI
 
-from . import girdi, hikaye, kalibrasyon, kollar, olcu, parca, tam
+from . import girdi, hikaye, kalibrasyon, kollar, olcu, parca, sonradan, tam
 from . import sabitler as s
 from .ayar import Ayar
 from .parca import KolIsi
@@ -80,11 +82,13 @@ def _birlesik(*parcalar: str) -> str:
 
 
 def anahtarlar(veri_kimligi: str | None = None) -> dict[str, str]:
-    """Tazelik anahtarları: kol kodu (`tam` hariç: o plan kurmaz), ölçüm kodu, koşu kodu ve katman."""
+    """Tazelik anahtarları: kol kodu (`tam` hariç: o plan kurmaz), ölçüm kodu, koşu kodu, sonradan denenen kurallar
+    ve katman."""
     motor = "perakende_veri.lojistik"
     return {"kol": _birlesik(_ozet("toplama_opt", [m for m in s.KOL_MODULLERI if m != "tam"]), _ozet(motor, ["sabitler"])),
             "olcum": _birlesik(_ozet("toplama_opt", ["olcu", "parca"]), _ozet(motor, _MOTOR)),
             "kosu": _ozet("toplama_opt", ["kosucu", "hikaye", "kalibrasyon", "tam"]),
+            "sonradan": _ozet("toplama_opt", ["oncelik", "sonradan"]),
             "veri": veri_kimligi or hashlib.sha256((CIKTI_DIZINI / "meta.json").read_bytes()).hexdigest()[:16]}
 
 
@@ -154,6 +158,7 @@ class Kosucu:
         self.anahtarlar = anahtarlar(veri_kimligi)
         self.grup_anahtari = _birlesik(self.anahtarlar["kol"], self.anahtarlar["veri"])
         self.olcum_anahtari = _birlesik(self.grup_anahtari, self.anahtarlar["olcum"])
+        self.sonradan_anahtari = _birlesik(self.olcum_anahtari, self.anahtarlar["sonradan"])
         self._okunan: dict[Path, dict] = {}
 
     # --- havuz ---
@@ -264,7 +269,7 @@ class Kosucu:
         return d
 
     def _json_anahtari(self, ad: str) -> str:
-        return _birlesik(self.olcum_anahtari, _ozet("toplama_opt", [ad]))
+        return _birlesik(self.olcum_anahtari, _ozet("toplama_opt", ["oncelik", "sonradan", "kalibrasyon"] if ad == "sonradan" else [ad]))
 
     def kalibrasyon(self) -> dict:
         return self._json("kalibrasyon")
@@ -373,7 +378,7 @@ PARAMETRELER = ("KAL", "MANSET", "YOLLAR", "N_IZGARA", "DALGA_IZGARA_K3", "DALGA
 
 
 def blok_olc(k: Kosucu) -> None:
-    man, (sinir_kolu, sinir), tam_d = k.manset(), k.sinir(), k._json("tam")
+    man, (sinir_kolu, sinir), tam_d, sonradan_d = k.manset(), k.sinir(), k._json("tam"), k._json("sonradan")
     kol, gecen = olcu.manset_kolu(man)
     for ad, a in k.ayarlar().items():
         for p in k.pencereler:
@@ -398,6 +403,7 @@ def blok_olc(k: Kosucu) -> None:
         "sinir": {"kol": sinir_kolu, "olcum": sinir},
         "ikibinuc": k.ikibinuc(),
         "tam": tam_d,
+        "sonradan": sonradan_d,
         "sahne": hikaye.sahne(k, kol),
         "gecler": hikaye.gecler(k, kol),
         "demo": demo_ozeti,
@@ -407,7 +413,7 @@ def blok_olc(k: Kosucu) -> None:
 
 
 BLOKLAR = {"kalibre": blok_kalibre, "manset": blok_manset, "duyarlilik": blok_duyarlilik, "sinir": blok_sinir,
-           "ucyil": blok_ucyil, "tam": blok_tam, "olc": blok_olc}
+           "ucyil": blok_ucyil, "tam": blok_tam, "sonradan": sonradan.blok, "olc": blok_olc}
 
 
 def main(argv: list[str] | None = None) -> int:

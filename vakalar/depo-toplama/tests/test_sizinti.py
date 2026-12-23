@@ -53,7 +53,12 @@ def _var(m: str) -> bool:
     return (PAKET / f"{m}.py").is_file()
 
 
-TARANAN = ("__init__",) + tuple(m for m in sabitler.KOL_MODULLERI if _var(m))
+# Uzun koşudan sonra eklenen modüller. `sabitler`'in listelerine yazılsalar kol anahtarı değişir, saklanan bütün planlar
+# eskirdi; kilit onları burada, aynı kurallarla tarar.
+EK_KOL, EK_OLCUM = ("oncelik",), ("sonradan",)
+KOL, OLCUM = sabitler.KOL_MODULLERI + EK_KOL, sabitler.OLCUM_MODULLERI + EK_OLCUM
+YASAK_MODULLER += tuple(f"{PAKET_ADI}.{m}" for m in EK_OLCUM)
+TARANAN = ("__init__",) + tuple(m for m in KOL if _var(m))
 
 
 # ---------------------------------------------------------------------------
@@ -335,9 +340,9 @@ def test_kapanis_gecislidir(tmp_path, monkeypatch):
 
 
 def test_modul_listesi_tam():
-    """Paketteki her modül (`__init__` dışında) `KOL_MODULLERI` ya da `OLCUM_MODULLERI`'nde tam bir
+    """Paketteki her modül (`__init__` dışında) `KOL` ya da `OLCUM`'da (sabitlerin listeleri ve ekleri) tam bir
     kez; listede olup henüz diskte olmayan modül hata değildir."""
-    kol, olcum = sabitler.KOL_MODULLERI, sabitler.OLCUM_MODULLERI
+    kol, olcum = KOL, OLCUM
     assert len(set(kol)) == len(kol) and len(set(olcum)) == len(olcum)
     assert not set(kol) & set(olcum)
     diskte = {y.stem for y in PAKET.glob("*.py")} - {"__init__"}

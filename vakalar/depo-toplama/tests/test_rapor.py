@@ -12,7 +12,7 @@ from toplama_opt import sabitler as s
 
 BOLUMLER = ("KEŞİF", "LUMODA", "SÜRENİN PARÇALARI", "PARAMETRELER", "KALİBRASYON", "ANA TABLO", "YOLLAR", "MANŞET", "YILLAR",
             "GEÇ SİPARİŞLER", "K1", "K2", "K3", "K4", "K5", "DUYARLILIK", "SINIR", "TAM ÇÖZÜME UZAKLIK", "SAHNE", "DEMO", "ÜÇ YIL",
-            "SINIRLAR", "KORUNUM")
+            "SONRADAN", "SINIRLAR", "KORUNUM")
 
 
 def _kos(tmp_path, capsys, k, demo=None):
@@ -176,6 +176,38 @@ def test_motor_sabitleri_ve_sahne(tmp_path, capsys):
     assert "son turundan sonraki" in _bolum(out, "ANA TABLO")
 
 
+def test_sonradan(tmp_path, capsys):
+    """Üç satırlı seçim, seçilen kural manşet sütunlarıyla ve yıl yıl; seçilmeyen ama ölçülen kural tek satırda söylenir."""
+    k = sahte_kosu.kosu()
+    kod, out, err = _kos(tmp_path, capsys, k)
+    assert kod == 0, err
+    b = _bolum(out, "SONRADAN")
+    assert b.splitlines()[0].strip() == "manşet görüldükten sonra denendi; kural yalnız 2023'te seçildi; manşet değildir"
+    sec = [x for x in b.splitlines() if x.endswith("seçilen")]
+    assert len(sec) == 1 and sec[0].strip().startswith("yalın kesim")
+    d = k["sonradan"]["manset"]["yalin_kesim"]
+    fark = statistics.median(sum(d[y][yol]["toplayici_saat"] for y in d) - k["manset"]["K5"][yol]["toplayici_saat"] for yol in s.YOLLAR)
+    assert f"saat {rapor.isaretli(fark)}" in b
+    assert "--- 2024" in b and "--- 2025" in b and "beş yolda da tutuyor" in b
+    satir, = [x for x in b.splitlines() if "gece havuzu önce" in x and "seçilmedi" in x]
+    assert "bir kez ölçülmüştü" in satir and "5/5" in satir
+    # manşet bölümleri sonradan denenen kuraldan etkilenmez
+    k2 = sahte_kosu.kosu()
+    for o in (o for yil in k2["sonradan"]["manset"]["yalin_kesim"].values() for o in yil.values()):
+        o["mesai_sonrasi_saat"] += 1000.0
+    _, out2, _ = _kos(tmp_path, capsys, k2)
+    assert out2 != out and all(_bolum(out, ad) == _bolum(out2, ad) for ad in BOLUMLER if ad != "SONRADAN")
+
+
+def test_sonradan_gece_secilirse_ya_da_bugunku(tmp_path, capsys):
+    """Seçilen kural ölçülmüş olansa ayrıca itiraf satırı yok; bugünkü seçilirse yeni ölçüm tablosu değil, bunu söyleyen satır."""
+    for kural in ("gece_once", "bugunku"):
+        kod, out, err = _kos(tmp_path, capsys, sahte_kosu.sonradan_sec(sahte_kosu.kosu(), kural))
+        b = _bolum(out, "SONRADAN")
+        assert kod == 0, err
+        assert ("seçilmedi" in b) == (kural == "bugunku") and ("bugünkü kural kaldı" in b) == (kural == "bugunku")
+
+
 def test_basabas_ara_deger():
     assert rapor.basabas({0.0: -10.0, 10.0: -5.0, 20.0: 5.0, 30.0: 15.0}) == 15.0
     assert rapor.basabas({0.0: -10.0, 10.0: 0.0, 20.0: 5.0}) == 10.0
@@ -194,7 +226,7 @@ def test_basabas_60_ustu(tmp_path, capsys):
 
 def test_eski_kosu_reddedilir(tmp_path, capsys):
     """Bugünkü koddan ya da veriden farklı, bozuk ya da olmayan girdi: stdout boş, çıkış 1."""
-    for ad in ("kol", "olcum", "kosu", "veri"):
+    for ad in ("kol", "olcum", "kosu", "veri", "sonradan"):
         k = sahte_kosu.kosu()
         k["anahtarlar"][ad] = "eski"
         kod, out, err = _kos(tmp_path, capsys, k)
@@ -219,6 +251,11 @@ def test_eski_kosu_reddedilir(tmp_path, capsys):
     lambda k: k["gecler"]["kollar"]["K5"]["gec"][3].__setitem__(5, 1),
     lambda k: k["gecler"]["kollar"]["K0"]["durum"]["aktif"].__setitem__(5, 1),
     lambda k: k.update(manset_kolu="K4"),
+    lambda k: k["sonradan"]["manset"]["yalin_kesim"]["2025"][3].update(emir=5),
+    lambda k: k["sonradan"]["secim"].update(kural="gece_once"),
+    lambda k: k["sonradan"]["secim"]["tablo"][0].update(gec_online=1),
+    lambda k: k["sonradan"]["planlar"]["manset"]["gece_once"].update(turlar="baska"),
+    lambda k: k["sonradan"]["planlar"]["kal"]["yalin_kesim"].update(satir=5),
     lambda k: k["kalibrasyon"]["kollar"]["K4"]["tablo"][1].update(mesai_saat=1.0),
 ])
 def test_korunum_duserse_bos(tmp_path, capsys, boz):
