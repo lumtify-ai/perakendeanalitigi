@@ -10,7 +10,7 @@ from oyuncak import PENCERE
 from test_k5 import AYARLAR
 from test_kosucu import kucuk_izgara, kur  # noqa: F401 (fikstür)
 
-from toplama_opt import ayristir, girdi, kesim, kollar, kosucu, olcu, parca
+from toplama_opt import ayristir, birlesim, girdi, kesim, kollar, kosucu, olcu, parca
 from toplama_opt import sabitler as s
 from toplama_opt.gelis import DOLU_ARABA, gelis_gruplari
 from toplama_opt.plan import ARABA_UST
@@ -62,6 +62,17 @@ def test_gelecegi_gormez(ayar, oyuncak, g):
     assert "oncelik" in a and (a.groupby("tur_no").emir_id.nunique() > 1).sum() > 5
 
 
+@pytest.mark.parametrize("ayar", AYARLAR)
+def test_birlesim_yalniz_onceligi_degistirir(ayar, oyuncak, g):
+    """Turlar dolu arabanınkiler, öncelik K5'in yalın kesimininki; kol geleceği görmez."""
+    p, dolu = birlesim.DOLU_YALIN.planla(g, ayar), DOLU_ARABA.planla(g, ayar)
+    pd.testing.assert_frame_equal(p.drop(columns="oncelik"), dolu.drop(columns="oncelik"))
+    tur = p.merge(g.emir[["emir_id", "online"]].astype({"emir_id": str}), left_on=p.emir_id.astype(str), right_on="emir_id")
+    assert set(tur.oncelik[~tur.online] % 1440) == {18 * 60} and set(tur.oncelik[tur.online] % 1440) == {16 * 60}
+    assert not np.array_equal(p.oncelik, dolu.oncelik)
+    gelecek_testi(birlesim.DOLU_YALIN, g, ayar, T_LISTESI[1:], oyuncak)
+
+
 def test_calisma_elle():
     """Pazartesi: sabah 06–14 (TP000), akşam 14–22 (TP001). Bitişten önce başlayan tur yalnız taşan kısmıyla sayılır."""
     vardiya = pd.DataFrame({"haftanin_gunu": [0, 0], "vardiya": ["sabah", "aksam"], "bas_dk": [360, 840], "bit_dk": [840, 1320], "kisi": [1, 1]})
@@ -110,9 +121,15 @@ def test_blok(oyuncak, tmp_path, hazir):
     for ad in ("K0", "K5"):
         c, o = d["calisma"][ad]["yillar"]["2023"]["2"], k.ozet("manset", ad, k.ayarlar()[ad], 2)
         assert c["sonra_saat"] - c["once_baslayan"] == pytest.approx(o["mesai_sonrasi_saat"], abs=1e-9)
+    b = k._json("birlesim")
+    plan = birlesim.DOLU_YALIN.planla(girdi.kol_girdisi(oyuncak, *pen), ayar)
+    a = olcu.ayrintili(plan, olcu.pencere_verisi(oyuncak, *pen, s.AYIRMA_SN), 1)
+    y = b["olcum"]["yillar"]["2023"]["1"]
+    assert y["toplayici_saat"] == pytest.approx(a.kirilim["toplayici_saat"], rel=1e-12) and y["tur"] == x["tur"]
+    assert b["planlar"]["manset"]["dolu_yalin"] == b["planlar"]["manset"]["defter"]
     k2 = kur(oyuncak, tmp_path)
     kosucu.BLOKLAR["ayristir"](k2)
-    assert not any("sn; geçen" in x for x in k2.satirlar) and k2._json("ayristir") == d
+    assert not any("sn; geçen" in x for x in k2.satirlar) and k2._json("ayristir") == d and k2._json("birlesim") == b
 
 
 def test_saklananla_ayni_olmali(tmp_path, hazir, monkeypatch):
@@ -141,6 +158,6 @@ def test_eksik_emir_durdurur(hazir, monkeypatch):
 def test_anahtar(monkeypatch):
     """Yeni modüller yalnız kendi anahtarlarını değiştirir."""
     a, asil = kosucu.anahtarlar("x"), kosucu._kaynak
-    for ad in ("gelis", "ayristir"):
+    for ad, degisen in (("gelis", "ayristir"), ("ayristir", "ayristir"), ("birlesim", "birlesim")):
         monkeypatch.setattr(kosucu, "_kaynak", lambda m, ad=ad: asil(m) + (b"#" if m.__name__ == f"toplama_opt.{ad}" else b""))
-        assert {k for k, v in kosucu.anahtarlar("x").items() if v != a[k]} == {"ayristir"}
+        assert {k for k, v in kosucu.anahtarlar("x").items() if v != a[k]} == {degisen}

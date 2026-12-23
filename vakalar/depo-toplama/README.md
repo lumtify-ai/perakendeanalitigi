@@ -69,12 +69,17 @@ kazancın nereden geldiğini gösterir.** Manşet dönemi, yol medyanı:
 |---|---:|---:|---:|---:|---:|---:|
 | Lumoda | 136.365 | | 561 | 19.443 | | |
 | dolu araba (geliş sırası) | 87.503 | −%35,83 | 204 | 17.278 | 5/5 | 0/5 |
+| dolu araba, yalın kesim | 85.765 | −%37,11 | 248 | 2.781 | 5/5 | 5/5 |
 | K5 Birleşik | 78.742 | −%42,26 | 142 | 14.189 | 5/5 | 1/5 |
 
 | adım | saat | kazancın payı | iş | sıkışıklık |
 |---|---:|---:|---:|---:|
 | dolu araba ve kesim takvimi (dolu araba − Lumoda) | −48.862 | %84,8 | −37.465 | −11.397 |
 | yakınlık ve yerel arama (K5 − dolu araba) | −8.761 | %15,2 | −6.767 | −1.995 |
+
+"Dolu araba, yalın kesim" 6. yazının önerdiği birleşimdir (`birlesim.py`): dolu arabanın aynı turları, kuyrukta
+kesimi en erken olan iş önce. Bunun da ayarı seçilmedi, manşet görüldükten sonra ölçüldü ve manşet değildir. 2025'te de
+5/5 yolda tutar.
 
 2023'ün kalibrasyon tabloları aynı şeyi söyler: geliş sırasıyla 20'li gruplar 36.656 saat, 15 dk'lık yakınlık dalgası
 35.557 saat (−%3,0). Siparişlerini zaten gruplayarak toplayan bir depoda kazanç bu kadar olmaz.
@@ -92,9 +97,11 @@ bitişinden sonraya düşen kısmı. Manşet dönemi, yol medyanı:
 | K4 Kesim | 4.224 | 7.688 | 3.635 | 4.053 | 9.596 | 4.255 | 5.341 |
 | K5 Birleşik | 4.060 | 7.562 | 3.574 | 3.988 | 9.462 | 4.175 | 5.288 |
 | K5, yalın kesim | 5.194 | 7.617 | 3.596 | 4.021 | 10.251 | 4.451 | 5.820 |
+| dolu araba (geliş sırası) | 6.049 | 9.434 | 4.493 | 4.941 | 11.565 | 5.194 | 6.371 |
+| dolu araba, yalın kesim | 6.430 | 9.490 | 4.526 | 4.964 | 12.640 | 5.571 | 7.058 |
 
 Vardiyadan sonra çalışılan saat kendiliğinden azalmaz, artar; K5'te %97,3'ü son dalganın turlarındandır. Vardiyasını
-aşan saat iki yılın toplamında azalır, 2024'te biraz artar.
+aşan saat K5'te iki yılın toplamında azalır, 2024'te biraz artar; yalın kesimli dolu arabada toplamda da artar.
 
 Ayarlar ve sonradan denenen kural, eski ölçüyü 1,5 sayan bedelle seçildi. Aynı seçimler iki yeni ölçüyle de aynı
 çıkar (2023, yol 0; rapordaki VARDİYA SONRASI ÇALIŞMA).
@@ -168,15 +175,16 @@ denetler.
    16. `hikaye.py`: hikâyenin sahnesi, demo ve geç siparişlerin günleri.
    17. `oncelik.py`, `sonradan.py`: sonradan denenen üç öncelik kuralı.
    18. `gelis.py`, `ayristir.py`: ayrıştırma kolu; vardiyadan sonra çalışılan saat ve seçimin onunla denetimi.
+   19. `birlesim.py`: dolu arabanın turları yalın kesim kuralıyla; `ayristir` bloğunun ikinci yarısı.
 4. **Vaka dizinindeki betikler:** `rapor.py` (raporu basar), `sayi_denetimi.py` (yazıdaki sayılar raporda mı),
    `senaryolar.py` (sitedeki depo planı demosunun verisi).
 
 Kol modülleri gizli gerçeği ve ölçümü görmez: `tests/test_sizinti.py` içe aktarmaları ve yasak adları
 (docstring dahil) kilitler; kol modülleri `perakende_veri`'den yalnız `perakende_veri.lojistik.sabitler`'i alır.
 
-`oncelik.py`, `sonradan.py`, `gelis.py` ve `ayristir.py` uzun koşudan sonra eklendi ve `sabitler.py`'deki modül listelerinde bilerek yoktur:
-`sabitler.py` kol anahtarına girdiği için listeyi değiştirmek saklanan bütün planları eskitirdi. Sızıntı testi
-onları kendi ek listesiyle aynı kurallarla tarar.
+`oncelik.py`, `sonradan.py`, `gelis.py`, `ayristir.py` ve `birlesim.py` uzun koşudan sonra eklendi ve
+`sabitler.py`'deki modül listelerinde bilerek yoktur: `sabitler.py` kol anahtarına girdiği için listeyi değiştirmek
+saklanan bütün planları eskitirdi. Sızıntı testi onları kendi ek listesiyle aynı kurallarla tarar.
 
 ## Motordaki üç isteğe bağlı girdi
 
@@ -227,7 +235,8 @@ Blok sırası bağlayıcıdır:
 - `duyarlilik` K5 ve K2'nin planlarını öbür ayırma süreleriyle, `sinir` K5'i turda en çok 5, 10, 15 siparişle,
   `ucyil` aynı ayarları 2023'te beş yolda ölçer.
 - `tam` `cikti/tam.json`'u, `sonradan` `cikti/sonradan.json`'u yazar.
-- `ayristir` `cikti/ayristir.json`'u yazar; yeniden kurduğu planların ölçümünü saklananla birebir karşılaştırır.
+- `ayristir` `cikti/ayristir.json`'u ve `cikti/birlesim.json`'u yazar; yeniden kurduğu planların ölçümünü saklananla
+  birebir karşılaştırır.
 - `olc` sonuçları toplar, sahneyi, geç siparişlerin günlerini ve demoyu kurup `cikti/kosu.json` ile
   `cikti/demo.json`'u yazar.
 
@@ -238,7 +247,7 @@ Blok sırası bağlayıcıdır:
 komutla kaldığı yerden sürer: dosyalar geçici adla yazılıp yerine konur, hazır ölçümler yeniden yapılmaz. Bir
 blok hata verirse koşu durur, çıkış kodu 1'dir.
 
-**Ölçülen süreler** (12 çekirdek, 6 işçi; blokların toplamı yaklaşık 2 sa 57 dk):
+**Ölçülen süreler** (12 çekirdek, 6 işçi; blokların toplamı yaklaşık 2 sa 59 dk):
 
 | blok | duvar | işçi tepe bellek |
 |---|---:|---:|
@@ -249,7 +258,7 @@ blok hata verirse koşu durur, çıkış kodu 1'dir.
 | `ucyil` | 2,5 dk | 658 MB |
 | `tam` | 1,2 dk | 2.726 MB (tek işçi) |
 | `sonradan` | 3,3 dk | 784 MB |
-| `ayristir` | 8,8 dk | 796 MB |
+| `ayristir` | 10,7 dk | 796 MB |
 | `olc` | 4,3 dk | 815 MB (ana süreç 829 MB) |
 
 Altı işçiyle yaklaşık 6–7 GB boş bellek gerekir. Koşudan sonra `cikti/` 79 MB'dır.
@@ -257,8 +266,8 @@ Altı işçiyle yaklaşık 6–7 GB boş bellek gerekir. Koşudan sonra `cikti/`
 ## Önbellek
 
 `cikti/` ve `.venv/` git dışıdır. Plan saklanmaz; saklanan, dalgalardaki gruplamalar (`cikti/gruplar/`), ölçüm
-kırılımları (`cikti/olcum/`, `cikti/sonradan/`, `cikti/ayristir/`) ve pencere özetleridir (`cikti/defter/`). Klasör adları ve JSON
-dosyaları kodun ve katmanın özetini taşır:
+kırılımları (`cikti/olcum/`, `cikti/sonradan/`, `cikti/ayristir/`) ve pencere özetleridir (`cikti/defter/`). Klasör
+adları ve JSON dosyaları kodun ve katmanın özetini taşır:
 
 | değişen | yeniden koşan |
 |---|---|
@@ -268,6 +277,7 @@ dosyaları kodun ve katmanın özetini taşır:
 | `tam.py` | `tam`, `olc` |
 | `oncelik.py`, `sonradan.py` | `sonradan`, `ayristir`, `olc` |
 | `gelis.py`, `ayristir.py` | `ayristir`, `olc` |
+| `birlesim.py` | `ayristir` (yalnız birleşimin ölçümleri), `olc` |
 | `kosucu.py`, `hikaye.py` | `olc` |
 
 `rapor.py` anahtarlardan biri eskiyse tek satır basmaz, çıkış 1 verir. Yalnız rapor metni ya da yazı değişikliği

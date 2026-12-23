@@ -16,7 +16,8 @@ Bloklar, bu sırayla:
 - `sonradan`: manşet görüldükten sonra denenen öncelik kuralları (`sonradan`) → `cikti/sonradan.json`. K5'in saklanan
   gruplarını kullanır, öbür blokların dosyalarına dokunmaz.
 - `ayristir`: kazancın dolu arabadan ve yakınlıktan gelen payları, son vardiyadan sonra çalışılan saat (`ayristir`) →
-  `cikti/ayristir.json`. Ayar ve manşet seçmez.
+  `cikti/ayristir.json`; ardından aynı dolu araba turları yalın kesim önceliğiyle (`birlesim`) → `cikti/birlesim.json`.
+  Ayar ve manşet seçmez.
 - `olc`: kol ızgarası koşmaz; saklanan ölçümleri toplar, sahneyi, demoyu ve geç siparişlerin günlerini kurar →
   `cikti/kosu.json`, `cikti/demo.json`. Günler için Lumoda ve manşet kolu saklanan gruplardan yeniden planlanıp
   ölçülür (yaklaşık dört dakika); turların doluluğu da aynı gruplardan, ölçmeden sayılır.
@@ -54,7 +55,7 @@ import numpy as np
 import pandas as pd
 from perakende_veri.lojistik.sabitler import CIKTI_DIZINI
 
-from . import ayristir, girdi, hikaye, kalibrasyon, kollar, olcu, parca, sonradan, tam
+from . import ayristir, birlesim, girdi, hikaye, kalibrasyon, kollar, olcu, parca, sonradan, tam
 from . import sabitler as s
 from .ayar import Ayar
 from .parca import KolIsi
@@ -85,13 +86,14 @@ def _birlesik(*parcalar: str) -> str:
 
 def anahtarlar(veri_kimligi: str | None = None) -> dict[str, str]:
     """Tazelik anahtarları: kol kodu (`tam` hariç: o plan kurmaz), ölçüm kodu, koşu kodu, sonradan denenen kurallar,
-    ayrıştırma ve katman."""
+    ayrıştırma, önerilen birleşim ve katman."""
     motor = "perakende_veri.lojistik"
     return {"kol": _birlesik(_ozet("toplama_opt", [m for m in s.KOL_MODULLERI if m != "tam"]), _ozet(motor, ["sabitler"])),
             "olcum": _birlesik(_ozet("toplama_opt", ["olcu", "parca"]), _ozet(motor, _MOTOR)),
             "kosu": _ozet("toplama_opt", ["kosucu", "hikaye", "kalibrasyon", "tam"]),
             "sonradan": _ozet("toplama_opt", ["oncelik", "sonradan"]),
             "ayristir": _ozet("toplama_opt", ["gelis", "ayristir"]),
+            "birlesim": _ozet("toplama_opt", ["birlesim"]),
             "veri": veri_kimligi or hashlib.sha256((CIKTI_DIZINI / "meta.json").read_bytes()).hexdigest()[:16]}
 
 
@@ -163,6 +165,7 @@ class Kosucu:
         self.olcum_anahtari = _birlesik(self.grup_anahtari, self.anahtarlar["olcum"])
         self.sonradan_anahtari = _birlesik(self.olcum_anahtari, self.anahtarlar["sonradan"])
         self.ayristir_anahtari = _birlesik(self.sonradan_anahtari, self.anahtarlar["ayristir"])
+        self.birlesim_anahtari = _birlesik(self.ayristir_anahtari, self.anahtarlar["birlesim"])
         self._okunan: dict[Path, dict] = {}
 
     # --- havuz ---
@@ -264,7 +267,7 @@ class Kosucu:
 
     def _json(self, ad: str) -> dict:
         """`cikti/<ad>.json`; yoksa ya da başka kodla yazılmışsa hata, yeniden koşulacak bloğu söyler."""
-        y, blok = self.dizin / f"{ad}.json", {"kalibrasyon": "kalibre"}.get(ad, ad)
+        y, blok = self.dizin / f"{ad}.json", {"kalibrasyon": "kalibre", "birlesim": "ayristir"}.get(ad, ad)
         if not y.exists():
             raise FileNotFoundError(f"{y} yok: önce `{blok}` bloğu")
         d = json.loads(y.read_text(encoding="utf-8"))
@@ -274,7 +277,8 @@ class Kosucu:
 
     def _json_anahtari(self, ad: str) -> str:
         moduller = {"sonradan": ["oncelik", "sonradan", "kalibrasyon"],
-                    "ayristir": ["gelis", "ayristir", "oncelik", "sonradan", "kalibrasyon"]}.get(ad, [ad])
+                    "ayristir": ["gelis", "ayristir", "oncelik", "sonradan", "kalibrasyon"],
+                    "birlesim": ["birlesim", "gelis", "ayristir", "oncelik", "sonradan", "kalibrasyon"]}.get(ad, [ad])
         return _birlesik(self.olcum_anahtari, _ozet("toplama_opt", moduller))
 
     def kalibrasyon(self) -> dict:
@@ -412,6 +416,7 @@ def blok_olc(k: Kosucu) -> None:
         "tam": tam_d,
         "sonradan": sonradan_d,
         "ayristir": k._json("ayristir"),
+        "birlesim": k._json("birlesim"),
         "sahne": hikaye.sahne(k, kol),
         "gecler": hikaye.gecler(k, kol),
         "doluluk": hikaye.doluluk(k, kol),
@@ -422,7 +427,7 @@ def blok_olc(k: Kosucu) -> None:
 
 
 BLOKLAR = {"kalibre": blok_kalibre, "manset": blok_manset, "duyarlilik": blok_duyarlilik, "sinir": blok_sinir,
-           "ucyil": blok_ucyil, "tam": blok_tam, "sonradan": sonradan.blok, "ayristir": ayristir.blok, "olc": blok_olc}
+           "ucyil": blok_ucyil, "tam": blok_tam, "sonradan": sonradan.blok, "ayristir": birlesim.blok, "olc": blok_olc}
 
 
 def main(argv: list[str] | None = None) -> int:

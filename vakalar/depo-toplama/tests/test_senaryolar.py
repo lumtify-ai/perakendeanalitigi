@@ -163,9 +163,18 @@ def test_aciklama_saati_ve_siparis_farkini_soyler():
     demo = ornek_demo()
     demo["kollar"]["K2"]["turlar"][0]["n"] = demo["kollar"]["K5"]["turlar"][0]["n"] = 3
     for d in (senaryolar.uret(ornek_demo(), surum="x"), senaryolar.uret(demo, surum="x")):
-        saat, siparis = d["aciklama"]
+        saat, siparis, doluluk = d["aciklama"]
+        assert "üçerlidir" in doluluk and "yirmiye kadar" in doluluk and "yakınlıktan değil" in doluluk
         assert "11:00 ile 12:00 arasında" in saat
         assert "tam aynı siparişleri göstermez" in siparis and "sipariş başına süreye" in siparis and "ayırma" in siparis
+
+
+def test_doluluk_notu_kosuya_uyar():
+    """Notun üç ve yirmisi kodun değerleridir; not yalnız ayrıştırmanın ölçtüğü düzende (K5) basılır."""
+    kal = json.loads((senaryolar.CIKTI / "kalibrasyon.json").read_text(encoding="utf-8")) if (senaryolar.CIKTI / "kalibrasyon.json").exists() else None
+    assert kal is None or kal["kollar"]["K2"]["ayar"]["n"] == 3
+    assert senaryolar.rapor.sb.EN_COK_SIPARIS == 20
+    assert senaryolar.DOLULUK_NOTU not in senaryolar.uret(ornek_demo("K4"), surum="x")["aciklama"]
 
 
 @pytest.mark.parametrize("alan", ["gec", "manset_gec", "gecti"])

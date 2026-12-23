@@ -261,6 +261,7 @@ def test_kazancin_ayristirilmasi(tmp_path, capsys):
     assert f"K5'in kazancı {rapor.s(kazanc)} saat" in ilk
     assert f"(dolu araba − Lumoda): {rapor.isaretli(.75 * kazanc)} saat, kazancın %75,00" in ilk
     assert f"(K5 − dolu araba): {rapor.isaretli(.25 * kazanc)} saat, kazancın %25,00" in ilk
+    assert b.count("dolu araba, yalın kesim: beş yolda da tutuyor") == 3 and "yalın kesimin etkisi: saat −80, geç online 0" in ilk
     assert b.count("dolu araba: beş yolda da tutuyor") == 3 and "--- 2023, yol 0 ---" in b
 
 
@@ -296,7 +297,7 @@ def test_basabas_60_ustu(tmp_path, capsys):
 
 def test_eski_kosu_reddedilir(tmp_path, capsys):
     """Bugünkü koddan ya da veriden farklı, bozuk ya da olmayan girdi: stdout boş, çıkış 1."""
-    for ad in ("kol", "olcum", "kosu", "veri", "sonradan", "ayristir"):
+    for ad in ("kol", "olcum", "kosu", "veri", "sonradan", "ayristir", "birlesim"):
         k = sahte_kosu.kosu()
         k["anahtarlar"][ad] = "eski"
         kod, out, err = _kos(tmp_path, capsys, k)
@@ -329,6 +330,8 @@ def test_eski_kosu_reddedilir(tmp_path, capsys):
     lambda k: k["kalibrasyon"]["kollar"]["K4"]["tablo"][1].update(mesai_saat=1.0),
     lambda k: k["ayristir"]["planlar"]["manset"]["dolu_araba"].update(satir_ozeti=5),
     lambda k: k["ayristir"]["dolu_araba"]["yillar"]["2024"][3].update(emir=5),
+    lambda k: k["birlesim"]["planlar"]["manset"]["dolu_yalin"].update(satir_ozeti=5),
+    lambda k: k["birlesim"]["olcum"]["yillar"]["2025"][2].update(tur=5),
     lambda k: k["ayristir"]["calisma"]["K5"]["yillar"]["2025"][1].update(sonra_saat=1.0),
 ])
 def test_korunum_duserse_bos(tmp_path, capsys, boz):

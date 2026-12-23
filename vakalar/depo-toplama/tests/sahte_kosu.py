@@ -163,7 +163,7 @@ def _sonradan(k: dict) -> dict:
                         "manset": {ad: ozet | {"satir": satir["manset"]} for ad in ("defter", *SONRADAN)}}}
 
 
-TASAN = {"K0": 0.1, "K4": 0.9, "K5": 0.8, "yalin_kesim": 0.85, "dolu_araba": 0.9}  # günde, bitişten önce başlayıp taşan saat
+TASAN = {"K0": 0.1, "K4": 0.9, "K5": 0.8, "yalin_kesim": 0.85, "dolu_araba": 0.9, "dolu_yalin": 0.9}  # günde, bitişten önce başlayıp taşan saat
 
 
 def _ayristir(k: dict) -> dict:
@@ -191,6 +191,15 @@ def _ayristir(k: dict) -> dict:
             "secim": {"K2": {"aday": [1], "eski": {"konum": 1, "bedel": [1.0]}},
                       "kural": ayristir.yeniden_sec(kural, {i: {"sonra_saat": 100.0, "asim_saat": 200.0} for i in ayristir.adaylar(kural)})},
             "planlar": {p: {ad: dict(o) for ad in ("defter", *ayristir.PLANLAR)} for p, o in ozet.items()}}
+
+
+def _birlesim(k: dict) -> dict:
+    """Dolu arabanın turları, 40 saat az."""
+    a = copy.deepcopy(k["ayristir"])
+    for o in (*a["dolu_araba"]["kal"].values(), *(o for x in a["dolu_araba"]["yillar"].values() for o in x.values())):
+        o["toplayici_saat"] -= 40.0
+    return {"olcum": a["dolu_araba"], "calisma": a["calisma"]["dolu_araba"],
+            "planlar": {p: {"defter": x["defter"], "dolu_yalin": dict(x["defter"])} for p, x in a["planlar"].items()}}
 
 
 def sonradan_sec(k: dict, kural: str) -> dict:
@@ -232,6 +241,7 @@ def yeniden(k: dict) -> dict:
     k["doluluk"]["dusme"][3], k["doluluk"]["dusme"][10] = gun, gun * (ONLINE_GUN - 1)
     k["sonradan"] = _sonradan(k)
     k["ayristir"] = _ayristir(k)
+    k["birlesim"] = _birlesim(k)
     return k
 
 

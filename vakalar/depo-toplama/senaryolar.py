@@ -53,6 +53,9 @@ YONTEMLER = {
 SIPARIS_NOTU = ("Gruplanan sipariş, grubu kapanınca toplanmaya hazır olur; bu yüzden üç sonuç tam aynı siparişleri göstermez. "
                 "Karşılaştırırken sipariş başına süreye bakın: gruplama yürüyüşü kısaltabilir ama siparişleri ayırma işi ekler, süre "
                 "ikisini de sayar.")
+# K2'nin seçilen ayarı 3, sipariş sınırı 20'dir (test ikisini de denetler); son cümle iki yılın ölçümüdür (KAZANCIN AYRIŞTIRILMASI).
+DOLULUK_NOTU = ("Geliş sırasıyla gruplar üçerlidir, üçüncü düzende ise bir arabaya yirmiye kadar sipariş konur; iki yılın ölçümünde "
+                "aradaki farkın çoğu yakınlıktan değil, dolu arabalardan ve kesim takviminden gelir.")
 KOSUL_TUTTU = ("Bu yöntem dizinin koşulunu tuttu: aynı günler beş kez, her seferinde biraz farklı koşullarla ölçüldü ve hiçbirinde "
                "Lumoda'dan daha çok iş geciktirmedi.")
 KOSUL_TUTMADI = ("Bu yöntem dizinin koşulunu tutmadı: aynı günler beş kez, her seferinde biraz farklı koşullarla ölçüldü ve hiçbirinde "
@@ -142,7 +145,7 @@ def uret(demo: dict, surum: str | None = None) -> dict:
         sonuclar[anahtar] = {"ozet": ozet(kol), "satirlar": [], "plan": p}
     saat = demo["saat"]
     aciklama = [f"Kartlar ve plan, sıradan bir hafta içi günde saat {saat:02d}:00 ile {saat + 1:02d}:00 arasında toplanmaya hazır olan online "
-                "siparişleri gösterir.", SIPARIS_NOTU]
+                "siparişleri gösterir.", SIPARIS_NOTU, *([DOLULUK_NOTU] if kollar[2] == "K5" else [])]
     return {"surum": surum if surum is not None else _surum(),
             "parametreler": [{"ad": "yontem", "etiket": "Siparişler nasıl toplanıyor?", "degerler": list(ANAHTARLAR),
                               "deger_etiketleri": {a: YONTEMLER[ad][0] for a, ad in zip(ANAHTARLAR, kollar)}}],
