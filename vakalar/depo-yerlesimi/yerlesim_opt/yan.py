@@ -34,9 +34,12 @@ def _orta(lokasyon: pd.DataFrame, bolge: str) -> tuple[float, float]:
 def dolum(d: pd.DataFrame, gunluk_hacim: pd.DataFrame, lokasyon: pd.DataFrame) -> dict:
     """`dolum` (sayı) ve `km`: ürün-gün başına ceil(hacim / 280) − 1 dolum, eksi olmaz.
 
-    `gunluk_hacim`: ürün × iş günü başına tek satır (`urun_id, tarih, hacim_dm3`). Göz o günün gözüdür; o gün
-    yerleşimde olmayan ürün bir önceki günün gözünden alınır (çıkış gecesi düşen sipariş). O da yoksa `ValueError`."""
+    `gunluk_hacim`: ürün × iş günü başına tek satır (`urun_id, tarih, hacim_dm3`), yinelenirse `ValueError`. Göz o günün
+    gözüdür; o gün yerleşimde olmayan ürün bir önceki günün gözünden alınır (çıkış gecesi düşen sipariş). O da yoksa
+    `ValueError`."""
     h = gunluk_hacim[["urun_id", "tarih", "hacim_dm3"]].astype({"urun_id": object, "tarih": "datetime64[ns]"}).sort_values("tarih")
+    if (yinelenen := h.duplicated(["urun_id", "tarih"])).any():
+        raise ValueError(f"birden çok satırı olan ürün-gün: {sorted(set(h.urun_id[yinelenen]))[:5]}")
     y = d.astype({"urun_id": object, "lokasyon_id": object, "gecerli_bas": "datetime64[ns]"}).sort_values("gecerli_bas")
     h = pd.merge_asof(h, y, left_on="tarih", right_on="gecerli_bas", by="urun_id")
     if (yok := ~(h.gecerli_bit >= h.tarih - BIR_GUN)).any():

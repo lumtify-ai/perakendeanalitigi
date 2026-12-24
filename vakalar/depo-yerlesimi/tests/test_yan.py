@@ -62,3 +62,10 @@ def test_dolum_cikan_urun(d, lok):
     for urun, gun in (("q", BAS + 3 * GUN), ("p", BAS - GUN), ("yok", BAS)):
         with pytest.raises(ValueError, match="gözü olmayan"):
             yan.dolum(d, _hacim((urun, gun, 300.0)), lok)
+
+
+def test_dolum_yinelenen_urun_gun(d, lok):
+    """Bölünmüş ürün-gün dolumu eksik sayardı: her satır kendi gözünü dolu bulur."""
+    h = _hacim(("p", BAS, 200.0), ("p", BAS + GUN, 200.0), ("p", BAS, 200.0))
+    with pytest.raises(ValueError, match="birden çok satırı olan ürün-gün.*p"):
+        yan.dolum(d, h, lok)
