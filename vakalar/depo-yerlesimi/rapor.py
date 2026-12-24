@@ -742,6 +742,8 @@ def sinirlar(v: Veri) -> None:
               "bir ürün bir gözdedir: çok satanı iki göze bölmek ölçülmedi",
               "dönemin ürün listesi sezon başında bilinir sayıldı (yayımlanan yerleşim); Lumoda da aynı listeyi kullanır",
               "taşıma gece yapılır, toplayıcıları yavaşlatmaz; kaç kişinin yaptığı modellenmez, yalnız saati sayılır",
+              "malı depoya gelmemiş ürünün ayrılmış gözü bedelsiz değişir; malın lansmandan hemen önce geldiği varsayılır, bazı ürünlerin malı daha erken gelir. Sezon içinde taşıyan "
+              "kolların taşıma saati bu yüzden biraz eksik sayılır",
               "bir kez geçmenin bedeli (geçiş gecesi) farkın içindedir: sonuç baştan böyle kurulmuş bir deponun değil, bugün geçen bir deponundur",
               f"hız penceresi W = {s(v.k['arama']['w'])} hafta dört haftalık öngörüyle seçildi; sezon başındaki uzun ufukta daha uzun pencere daha iyi olabilir. Bu yüzden Y1–Y3'ün kazancı "
               "biraz küçük, bilen ile Y2'nin farkı biraz büyük görünebilir",

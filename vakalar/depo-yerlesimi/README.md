@@ -115,6 +115,9 @@ Manşet penceresi, yol medyanı (`cikti/rapor.txt`, ANA TABLO). İki tablo ayrı
 4. **Vaka dizinindeki betikler:** `rapor.py` (raporu basar), `sayi_denetimi.py` (yazıdaki sayılar raporda mı),
    `senaryolar.py` (sitedeki depo planı demosunun verisi).
 
+Docstring'lerdeki "spec §…" göndermeleri yayımlanmayan bir tasarım belgesinedir; gereken bilgi bu README'de ve
+docstring'lerin kendisindedir.
+
 Birkaç özel yardımcı bilerek modüller arasında paylaşılır: `_gun_no`, `_ornek`, `_yer` (`dizilis`), `_gunun` (`tasima`),
 `_kazanc`, `_sure`, `_yer_denetle` (`degeni`). Bunları ortak bir modüle taşımak yerleşim ya da ölçüm anahtarını
 değiştirir ve sonuç hiç değişmeden yaklaşık 32 dakikalık manşet koşusunu yeniden ister.
@@ -232,6 +235,12 @@ Tam liste raporun SINIRLAR bölümündedir.
 
 - **Taşımanın 2 dakikası varsayımdır,** ölçüm değildir. Rapor 0–10 dakikayı da verir, ama planları yeniden kurmaz.
 - **Taşıma gece yapılır,** toplayıcıları yavaşlatmaz; kaç kişinin yaptığı modellenmez.
+- **Malı gelmemiş ürünün gözü bedelsiz değişir.** Yeni ürünün gözü sezon başında ayrılır; malı gelene kadar o gözü
+  değiştirmek taşıma sayılmaz. Malın lansmandan 3 gün önce geldiği varsayılır. Y4'te böyle D'de 13.845, T'de 14.590
+  göz değişimi var; taşımaları yerleşim tablosundan sayan bu yüzden bizden çok bulur. Veride malın çoğu biraz daha
+  erken gelir: depo stoku lansmandan medyan 4, en erken 9 gün önce görünür. Yerleşimleri yeniden kurmadan, gerçek stok
+  günleriyle saydık: Y0–Y3 değişmez, Y4'ün taşıması 11–12 saat, Y5'inki 13 saat kadar artar. Dolu arabada haftalık taşımanın
+  kazancı 303 saatten 292 dolayına iner. Bu sayım ayrı bir denetimdir, `rapor.txt`'te yoktur.
 - **Arama süreleri bu üretilmiş deponundur;** gerçek depoda kendi kayıtlarından ölçülmelidir.
 - **Sıkışıklık koridora göre değildir.** Motor onu bütün depoda sayar; çok satanları bir koridora yığmanın bedelini
   görmez. En yoğun koridor Lumoda'da satırların %14,1'ini, Y4'te T'de %17,1'ini, D'de %15,0'ını alır.

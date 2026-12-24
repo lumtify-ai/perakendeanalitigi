@@ -14,11 +14,12 @@ demo: true
 Hangi ürün depoda nerede durmalı? Lumoda'nın bugünkü cevabı kısa: ürünler her
 sezon başında kategori ve ürün kodu sırasıyla raflara dizilir. Çok istenen bir
 tişörtün gözü, yani raftaki yeri, bu yüzden rafın en üst katına ya da sevk
-alanının uzağına düşebilir. Sevk alanı, malın depodan çıktığı yer. Toplayıcı
-tişört her istendiğinde o göze gider ve sevk alanına döner. Deniz çok istenen
-ürünleri sevk alanının yanına almak istiyor. Pars önce siparişlerin nasıl
-toplandığını soruyor. Tek bir siparişle yola çıkan toplayıcı için iyi olan göz,
-arabasına yirmi siparişi birden alan toplayıcı için de iyi mi?
+alanının uzağına düşebilir. Sevk alanı, malın depodan çıktığı yer. Tişört her
+istendiğinde toplayıcı, yani siparişi raflardan alan kişi, o göze gider ve sevk
+alanına döner. Deniz çok istenen ürünleri sevk alanının yanına almak istiyor.
+Pars önce siparişlerin nasıl toplandığını soruyor. Tek bir siparişle yola çıkan
+toplayıcı için iyi olan göz, arabasına yirmi siparişi birden alan toplayıcı için
+de iyi mi?
 
 Dizi önce bir gözün kaça mal olduğunu hesaplar: oraya yürümek ne kadar sürer, o
 yükseklikte ürünü bulmak ne kadar? Sonra yerleşimleri birer birer dener: çok
