@@ -2,6 +2,7 @@
 
 import dataclasses
 import json
+import shutil
 
 import pandas as pd
 import pytest
@@ -142,6 +143,33 @@ def test_butunluk(hazir, monkeypatch):
         hazir().hazirla("t", "kal", _isler("Y0"), (0,))
 
 
+def test_kosu_surerken_degisen_kod(hazir, monkeypatch, tmp_path):
+    """Kod koşunun ortasında değişirse sıradaki aşama başlamaz, hiçbir JSON yazılmaz; `main` de her blokta bakar."""
+    asil, k = tk._kaynak, hazir()
+    for m, ad in (("yerlesim_opt.degeni", "yerlesim"), ("yerlesim_opt.parca", "olcum"), ("yerlesim_opt.kosucu", "kosu"), ("yerlesim_opt.olcu", "kosu")):
+        with monkeypatch.context() as c:
+            c.setattr(tk, "_kaynak", lambda x, m=m: asil(x) + (b"#" if x.__name__ == m else b""))
+            with pytest.raises(RuntimeError, match=f"koşu sürerken değişti.*{ad}"):
+                k.hazirla("t", "kal", _isler("Y0"), (0,))
+            with pytest.raises(RuntimeError, match="koşu sürerken değişti"):
+                k._json_yaz("arama", {})
+    assert not list(k.dizin.rglob("*.parquet")) and k._json("arama")["w"]
+
+    def degistir(k):
+        monkeypatch.setattr(tk, "_kaynak", lambda x: asil(x) + b"#")
+    kosan = []
+    monkeypatch.setattr(kosucu, "BLOKLAR", {"arama": degistir, "kalibre": lambda k: kosan.append(1)})
+    assert kosucu.main(["arama", "kalibre", "--dizin", str(tmp_path / "m")]) == 1 and not kosan
+
+
+def test_json_kosucuyu_da_tanir(hazir, monkeypatch):
+    """`arama.json` ve `kalibrasyon.json`'u yazan koşucu değişince ikisi de eskir."""
+    k, asil = hazir(), tk._kaynak
+    eski = {ad: k._json_anahtari(ad) for ad in ("arama", "kalibrasyon")}
+    monkeypatch.setattr(tk, "_kaynak", lambda m: asil(m) + (b"#" if m.__name__ == "yerlesim_opt.kosucu" else b""))
+    assert all(k._json_anahtari(ad) != x for ad, x in eski.items())
+
+
 def test_eski_json_reddedilir(hazir):
     """`arama.json` ve `kalibrasyon.json` yoksa ya da başka kodla yazılmışsa hata, koşulacak bloğu söyler."""
     k = hazir()
@@ -246,9 +274,16 @@ def test_bloklar_uctan_uca(uzun_veri, kisa_izgara, tmp_path):  # noqa: F811
         assert kollar["Y0"]["geceler"] == [] and kollar["Y1"]["geceler"][0]["gecis"]
         assert (d["manset"][y]["kol"] is None) == (not d["manset"][y]["gecen"])
     assert d["yayimlanan"] is None
-    # yayımlanan saat verilince tutmayan Y0 koşuyu durdurur
+    # yayımlanan saat verilince tutmayan Y0 iki bloğu da durdurur; `manset` öbür kolları kurmadan önce
+    (tmp_path / "kosu.json").unlink()
+    k = kur(uzun_veri, tmp_path, yayim=s.YAYIMLANAN_SAAT)
     with pytest.raises(RuntimeError, match="yayımlanan"):
-        kosucu.blok_manset(kur(uzun_veri, tmp_path, yayim=s.YAYIMLANAN_SAAT))
+        kosucu.blok_olc(k)
+    assert not (tmp_path / "kosu.json").exists()
+    shutil.rmtree(tmp_path / "yerlesim")
+    with pytest.raises(RuntimeError, match="yayımlanan"):
+        kosucu.blok_manset(k)
+    assert [y.name.split("_")[0] for y in tmp_path.glob("yerlesim/*/manset/*.parquet")] == ["Y0"]
 
 
 def test_main_hatada_durur(tmp_path, monkeypatch):

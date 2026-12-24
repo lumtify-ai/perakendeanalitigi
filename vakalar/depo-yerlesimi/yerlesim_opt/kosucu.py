@@ -73,6 +73,8 @@ SINIRSIZ = kollar.Y5_SINIRSIZ.ad
 OKUNAN = {"Y2": ("alfa",), "Y3": ("alfa",), "bilen": ("alfa",),
           **dict.fromkeys(("Y4", "Y5", SINIRSIZ), ("alfa", "p", "h"))}
 YONTEM_OKUYAN = ("Y5", SINIRSIZ)  # çift sıklığı yöntemin turlarındandır
+# Ne yerleşimi ne ölçümü eskiten, ama `cikti/*.json`'ları yazan modüller
+KOSU_MODULLERI = ("yan", "olcu", "kalibrasyon", "kosucu")
 
 
 # ---------------------------------------------------------------------------
@@ -215,16 +217,31 @@ class Kosucu:
     """`isci` 0 ise işler bu süreçte koşar (testler). `oku` parçaların, `butun` kolların tablolarını okur; `gecmis`'in ilk
     günü verinin başıdır. `yayim`: Y0'ın yöntem başına vermesi gereken manşet saati, `None` ise karşılaştırılmaz."""
 
-    _kos = tk.Kosucu._kos  # havuz yan vakanındır; `self`'ten yalnız `isci` ve `gunluk`'ü okur
-
     def __init__(self, dizin: Path = CIKTI, isci: int = ISCI, oku: tparca.Oku = tolcu.pencere_oku, butun: tparca.Oku = butun_oku,
                  veri_kimligi: str | None = None, pencereler: dict | None = None, gecmis: tuple = s.GECMIS,
                  yayim: dict | None = s.YAYIMLANAN_SAAT, gunluk: Callable[[str], None] = lambda metin: None):
         self.dizin, self.isci, self.oku, self.butun, self.gunluk = Path(dizin), isci, oku, butun, gunluk
         self.pencereler, self.gecmis, self.yayim = pencereler or PENCERELER, gecmis, yayim
         self.parcalar = {ad: tparca.parcalar(p) for ad, p in self.pencereler.items()}
-        self.anahtarlar = anahtarlar(veri_kimligi)
+        self.veri_kimligi, self.anahtarlar = veri_kimligi, anahtarlar(veri_kimligi)
+        self._kod = self._bugunku_kod()
         self._okunan: dict[Path, dict] = {}
+
+    # --- tazelik ---
+
+    def _bugunku_kod(self) -> dict[str, str]:
+        return {**anahtarlar(self.veri_kimligi), "kosu": tk._ozet("yerlesim_opt", KOSU_MODULLERI)}
+
+    def tazelik(self) -> None:
+        """Kod ya da veri koşu başladıktan sonra değiştiyse durur: işçiler modülleri diskten yeniden okur, sonuçları eski
+        anahtarın altına yazılırdı."""
+        if eski := [ad for ad, x in self._bugunku_kod().items() if x != self._kod[ad]]:
+            raise RuntimeError(f"koşu sürerken değişti: {', '.join(eski)} anahtarı; koşuyu yeniden başlatın")
+
+    def _kos(self, blok: str, isler: list[tuple[str, float, tuple]]) -> dict:
+        """Havuz yan vakanındır; `self`'ten yalnız `isci` ve `gunluk`'ü okur."""
+        self.tazelik()
+        return tk.Kosucu._kos(self, blok, isler)
 
     # --- saklananlar ---
 
@@ -249,10 +266,10 @@ class Kosucu:
         return self.dizin / "olcum" / self.anahtarlar["olcum"] / pencere / p.ad
 
     def _json_anahtari(self, ad: str) -> str:
-        """`arama.json` kol kodunun, `kalibrasyon.json` ölçümün ve seçim kuralının da özetini taşır."""
+        """Hepsi kol kodunun, `olcu`'nün ve koşucunun; `kalibrasyon.json` ölçümün ve seçim kuralının da özetini taşır."""
         if ad == "arama":
-            return tk._birlesik(self.anahtarlar["yerlesim"], tk._ozet("yerlesim_opt", ["olcu"]))
-        return tk._birlesik(self.anahtarlar["yerlesim"], self.anahtarlar["olcum"], tk._ozet("yerlesim_opt", ["olcu", ad]))
+            return tk._birlesik(self.anahtarlar["yerlesim"], tk._ozet("yerlesim_opt", ["olcu", "kosucu"]))
+        return tk._birlesik(self.anahtarlar["yerlesim"], self.anahtarlar["olcum"], tk._ozet("yerlesim_opt", ["olcu", "kosucu", ad]))
 
     def _json(self, ad: str) -> dict:
         """`cikti/<ad>.json`; yoksa ya da başka kodla yazılmışsa hata, yeniden koşulacak bloğu söyler."""
@@ -264,6 +281,7 @@ class Kosucu:
         return d
 
     def _json_yaz(self, ad: str, d: dict) -> None:
+        self.tazelik()
         tparca.yaz_json({"anahtar": self._json_anahtari(ad), **d}, y := self.dizin / f"{ad}.json")
         self._okunan.pop(y, None)
 
@@ -307,6 +325,7 @@ class Kosucu:
 
     def hazirla(self, blok: str, pencere: str, isler: Sequence[Is], yollar: Sequence[int]) -> None:
         """Eksik yerleşimleri kurar, eksik yolları ölçer, sonra her planın pencereyi tam örttüğünü sınar."""
+        self.tazelik()
         self.yerlestir(blok, pencere, isler)
         olculecek = {(i.yontem, self._kunye(pencere, i)["ozet"]): self._yerlesim(pencere, i) for i in isler}
         kuyruk = []
@@ -441,15 +460,23 @@ def _yayimlanan(k: Kosucu, y0: dict[str, olcu.Sonuc]) -> dict | None:
     return {y: {"saat": saat[y], "yayimlanan": k.yayim[y], "tuttu": round(saat[y]) == k.yayim[y]} for y in saat}
 
 
+def _yayim_denetle(k: Kosucu, y0: dict[str, olcu.Sonuc]) -> dict | None:
+    """`_yayimlanan`; tutmayan yöntemde hata."""
+    x = _yayimlanan(k, y0)
+    for y, a in (x or {}).items():
+        if not a["tuttu"]:
+            raise RuntimeError(f"{y}: Y0'ın toplama saati {a['saat']:.1f}, yan vakanın yayımlanan sayısı {a['yayimlanan']}")
+    return x
+
+
 def blok_manset(k: Kosucu) -> None:
+    """Önce Y0 ölçülür ve yayımlanan sayıyla karşılaştırılır; tutmazsa öbür kollar hiç kurulmaz."""
     isler = _manset_isleri(k)
+    k.hazirla("manset Y0", "manset", [x["Y0"] for x in isler.values()], s.YOLLAR)
+    _yayim_denetle(k, {y: k.sonuc("manset", x["Y0"], s.YOLLAR) for y, x in isler.items()})
     k.hazirla("manset", "manset", [i for x in isler.values() for i in x.values()], s.YOLLAR)
-    sonuc = {y: {ad: k.sonuc("manset", i, s.YOLLAR) for ad, i in x.items()} for y, x in isler.items()}
-    for y, x in (_yayimlanan(k, {y: x["Y0"] for y, x in sonuc.items()}) or {}).items():
-        if not x["tuttu"]:
-            raise RuntimeError(f"{y}: Y0'ın toplama saati {x['saat']:.1f}, yan vakanın yayımlanan sayısı {x['yayimlanan']}")
-    for y, x in sonuc.items():
-        kol, gecen = olcu.manset_kolu(x)
+    for y, x in isler.items():
+        kol, gecen = olcu.manset_kolu({ad: k.sonuc("manset", i, s.YOLLAR) for ad, i in x.items()})
         k.gunluk(f"[manset] {y}: manşet kolu {kol or 'yok (koşulu geçen kol yok)'}; geçenler: {', '.join(gecen) or '—'}")
 
 
@@ -469,6 +496,7 @@ def _kol_kaydi(k: Kosucu, i: Is, yan_olculer: dict) -> dict:
 def blok_olc(k: Kosucu) -> None:
     isler = _manset_isleri(k)
     sonuc = {y: {ad: k.sonuc("manset", i, s.YOLLAR) for ad, i in x.items()} for y, x in isler.items()}
+    yayimlanan = _yayim_denetle(k, {y: x["Y0"] for y, x in sonuc.items()})
     for x in isler.values():
         for i in x.values():
             k._butunluk("manset", i)
@@ -485,7 +513,7 @@ def blok_olc(k: Kosucu) -> None:
         "arama": k._json("arama"), "kalibrasyon": k.kalibrasyon(),
         "kollar": {y: {ad: _kol_kaydi(k, i, yanlar[i.yerlesim]) for ad, i in x.items()} for y, x in isler.items()},
         "manset": manset,
-        "yayimlanan": _yayimlanan(k, {y: x["Y0"] for y, x in sonuc.items()}),
+        "yayimlanan": yayimlanan,
     }, k.dizin / "kosu.json")
     k.gunluk("[olc] kosu.json yazıldı; manşet kolu " + ", ".join(f"{y}: {x['kol']}" for y, x in manset.items()))
 
@@ -505,6 +533,7 @@ def main(argv: list[str] | None = None) -> int:
     for ad in a.bloklar:
         bas = time.time()
         try:
+            k.tazelik()
             BLOKLAR[ad](k)
         except Exception as e:
             gunluk(f"[{ad}] HATA: {type(e).__name__}: {e}\n{traceback.format_exc()}koşu durdu")

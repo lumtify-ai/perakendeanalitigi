@@ -5,10 +5,11 @@ import pandas as pd
 import pytest
 from gelecek import W, oyuncak_baglam
 from oyuncak import CIKAN, GIREN, GUNLER, KALAN, PENCERE, SINIR
-from sahte_kosu import sonuc
+from sahte_kosu import sonuc, uzun_veri  # noqa: F401  (fikstür)
 
 from toplama_opt import olcu as tolcu
-from yerlesim_opt import olcu, tasima, yan
+from yerlesim_opt import beklenen as bk
+from yerlesim_opt import gecmis, olcu, tasima, yan
 from yerlesim_opt import sabitler as s
 from yerlesim_opt.beklenen import beklenen
 
@@ -91,6 +92,30 @@ def test_tahmin_hatasi(oyuncak):
     assert t.mutlak.obur == pytest.approx(np.abs(x[KALAN[:28]] - y[KALAN[:28]]).sum())
     with pytest.raises(ValueError, match="kapsamıyor"):
         olcu.tahmin_hatasi(b.gunluk.once(son), b.urun, KALAN, gun, son, W)
+
+
+def test_tahmin_siniflari_beklenenin_yollari(uzun_veri, monkeypatch):  # noqa: F811
+    """`tahmin_hatasi`'nın sınıfı, `beklenen`'in o ürün için gerçekten yürüdüğü yoldur: `yeni` profile bakar; `obur`'un hızı
+    lansmana bölünür, `gecmisli`'ninki bölünmez. Kural iki yerde yazılıdır (paylaşmak yerleşim anahtarını değiştirirdi)."""
+    gunluk, urun = gecmis.gunluk_satir(uzun_veri), gecmis.urunler(uzun_veri)
+    asil, bakilan, gorulen = bk._profil, [], set()
+    monkeypatch.setattr(bk, "_profil", lambda *a: bakilan.append(1) or asil(*a))
+    for gun in map(pd.Timestamp, ("2023-08-05", "2023-08-10", "2023-08-21", "2023-08-25")):
+        son = gun + pd.Timedelta(13, "D")
+        satir = gunluk.once(gun).satir[gunluk.yer(urun.urun_id)].sum(axis=1)
+        for u, devamli, n in zip(urun.urun_id, urun.devamli, satir):
+            t = olcu.tahmin_hatasi(gunluk, urun, [u], gun, son, 8)
+            sinif = t.urun.idxmax()
+            bakilan.clear()
+            x = bk.beklenen(gunluk, urun, [u], gun, son, 8)[u]
+            assert bool(bakilan) == (sinif == "yeni"), (gun, u)
+            if devamli and n:  # devamlı ürün, lansmanı yakına kaysa da `yeni` olmaz
+                yakin = urun.assign(lansman=urun.lansman.where(urun.urun_id != u, gun - pd.Timedelta(5, "D")))
+                kaymis = bk.beklenen(gunluk, yakin, [u], gun, son, 8)[u]
+                assert (kaymis != x) == (sinif == "obur"), (gun, u)
+                gorulen.add(sinif)
+            gorulen |= {sinif} & {"yeni"}
+    assert gorulen == set(olcu.SINIFLAR)
 
 
 def test_goz_satiri(oyuncak):
