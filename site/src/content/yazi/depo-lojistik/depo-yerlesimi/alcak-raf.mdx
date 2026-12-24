@@ -3,9 +3,174 @@ baslik: Alçak Raf
 tip: teknik
 sira: 4
 ozet: >-
-  Çok istenen ürünü yalnız yakına değil, alçağa da koymak ne ekler?
+  Çok istenen ürün sevk alanına yakın olmakla kalmayıp alçak bir katta da
+  dursa ne kazanırız?
 yazar: Sabri Suyunu
-durum: hazirlaniyor
+durum: yayinda
 ---
 
-Bu yazı hazırlanıyor.
+Çok istenen ürün sevk alanına yakın olmakla kalmayıp rafın alçak katında da
+dursa ne kazanırız? Sevk alanı malın depodan çıktığı yer. Toplayıcı turuna
+oradan başlar, oraya döner. Üçüncü yazıda çok istenen ürünleri ona en yakın
+gözlere, yani raf yerlerine koymuştuk. O kural gözün kaçıncı katta olduğuna
+bakmıyordu. Bu yazıda kat da hesaba giriyor.
+
+## Yakın ama yukarıda
+
+Yakın yerleşimde bir ürünün hangi kata düşeceği şansa kalmıştı. Bu yüzden
+toplayıcı, aldığı ürünlerin dörtte biri için hâlâ en üst kata uzanıyordu. Oysa
+ikinci yazıda deponun kayıtlarından şunu bulmuştuk: en üst katta doğru gözü
+bulmak, yer katındakinden on saniye uzun sürüyor.
+
+On saniye kulağa az geliyor. Ama her satırda, yani siparişteki her ürün için
+yeniden ödeniyor. Üstelik kalabalık bir tura çıkmak onu azaltmıyor. Tek tek
+toplamada her online siparişe ayrı bir tur yapılır; Deniz'in deposu eskiden
+böyle çalışıyordu. Dolu arabada ise yirmiye kadar sipariş aynı tura biner. Yolu
+arabadaki bütün satırlar paylaşır, aramayı her satır kendi öder.
+
+## Yolla aramayı toplamak
+
+Üçüncü yazının kuralı gözleri uzaklığa göre sıralıyordu. Yeni kural bedele göre
+sıralıyor. Bedel, yolun satıra düşen payı ile o kattaki arama süresinin toplamı.
+En çok istenmesi beklenen ürün en ucuz göze gidiyor, ikincisi ondan sonrakine.
+
+```python
+# yerlesim_opt/kollar.py, _y2 (sadeleştirildi)
+def yakin_ve_alcak(urunler, gozler, yol_payi):
+    urunler = sorted(urunler, key=lambda u: -u.beklenen_satir)
+    gozler = sorted(gozler, key=lambda g: goz_bedeli(g, yol_payi))
+    return dict(zip(urunler, gozler))     # her ürüne bir göz
+```
+
+Yol payını ikinci yazıda seçmiştik. Tek tek toplamada bir satıra, gözüne gidip
+dönmenin yarısını yazıyoruz, dolu arabada beşte birini. Pay farklı olunca
+gözlerin sırası da değişiyor. Yani artık iki yöntemin iki ayrı yerleşimi var.
+
+Bir ürün için iki göz kaldığını düşünün. Biri yakın ama en üst katta, öbürü daha
+uzakta ama yerde. Yerdeki göz her satırda on saniye kazandırır, karşılığında
+biraz daha yürütür. Dolu arabada bu fazla yolun küçük bir parçası satıra
+yazıldığı için kural alçak göz uğruna epeyce uzağa gidebiliyor. Tek tek
+toplamada aynı yol pahalı, kural daha yakında kalıyor.
+
+Birinci yazının tişörtünde bu açıkça görülüyor. Yakın yerleşim onu ikinci kata
+koymuştu, gözüne gidip dönmek 21,2 metreydi. Tek tek toplamanın yeni yerleşimi
+onu yine bu uzaklıkta, yine ikinci katta tutuyor. Dolu arabanınki ise yer katına
+indiriyor, ama 27,2 metreye.
+
+— Altı metre uzaklaşmış, diyor Deniz.
+
+— O altı metreyi arabadaki bütün satırlar paylaşıyor, diyor Pars. Uzanmayı kimse
+paylaşmıyordu.
+
+— Toplayıcılara sorsak bunu seçerlerdi.
+
+## Satırlar hangi kattan geliyor?
+
+Yerleşim değişince toplayıcının uzandığı yer de değişiyor. Aşağıdaki tabloda her
+kattan alınan satırların payı var. İlk sütun, bir satırın gözüne gidip dönmenin
+ortalama uzunluğu:
+
+| Yerleşim | Gidip dönme (m) | Yer katı | İkinci kat | Üçüncü kat | En üst kat |
+|---|---:|---:|---:|---:|---:|
+| Yakın | 38,2 | %24,9 | %25,0 | %25,1 | %25,1 |
+| Yakın ve alçak, tek tek | 39,6 | %39,0 | %29,9 | %19,8 | %11,3 |
+| Yakın ve alçak, dolu araba | 43,8 | %54,8 | %31,7 | %11,3 | %2,2 |
+
+Dolu arabada satırların yarısından fazlası artık yer katından alınıyor. En üst
+kata pek az istenen ürünler kalmış. Bunun karşılığı ilk sütunda: gözler yakın
+yerleşimdekinden biraz daha uzak. Yine de Lumoda'nın yerleşimindeki 66,0
+metrenin çok altında.
+
+Alçağa bakmanın bir yararı daha var. Üçüncü yazıda çok istenen ürünler bir araya
+gelince en yoğun koridorun payı artmıştı. Alçak gözler bütün koridorlarda var.
+Dolu arabada çok istenen ürünler daha çok koridora yayılıyor ve bu pay
+Lumoda'dakine yaklaşıyor. Tek tek toplamada azalma daha küçük.
+
+## Kaç saat?
+
+Kata da bakmak, tek tek toplamada yakın yerleşimin kazancına 2.956 saat ekliyor.
+Bu, Lumoda'nın iki yıllık saatinin %2,2'si. Dolu arabada eklenen 5.708 saat,
+yani %6,6. Aynı yöntemde yakınlık 5.927 saat kazandırmıştı. Demek ki dolu
+arabada alçak rafın payı, neredeyse yakınlığınki kadar büyük.
+
+İki adımın toplamı tek tek toplamada 41.994 saat, dolu arabada 11.611 saat.
+Ürünleri yeni gözlerine taşımanın saati bu kazançlardan düşüldü. Taşıma iki
+yılda tek tek toplamada 316,1 saat, dolu arabada 318,6 saat tutuyor. Yakın
+yerleşimde de aşağı yukarı bu kadardı. Raflar zaten baştan dizilirken ürünü
+alçak bir göze koymak ayrıca iş çıkarmıyor.
+
+Şansın payını görmek için aynı günleri beş kez, her seferinde başka bir şansla
+yaşatıyoruz ve bunlara beş dünya diyoruz. Ek kazanç beş dünyanın hepsinde ve iki
+yılın her birinde var. Geç kalan işle ilgili koşulumuz da tutuyor: hiçbir
+dünyada geç kalan online sipariş de geç kalan mağaza emri de Lumoda'nın
+yerleşimindekini aşmıyor. Geç kalmak, o gün yola çıkmak için toplanmış olması
+gereken saati kaçırmak demek. Mağaza emri de bir mağazaya gidecek malın toplama
+listesi. Dolu arabada geç kalan online sipariş yakın yerleşimdekinden biraz
+fazla, ama Lumoda'dakinin yarısından az.
+
+## Yürüyüşten geri verilen
+
+Alçak göz biraz daha uzakta olduğu için toplayıcı yakın yerleşimdekinden daha
+çok yürüyor. Tek tek toplamada arama 3.046 saat kısalırken yürüme 1.677 saat
+uzuyor. Dolu arabada arama 5.728 saat kısalıyor, yürüme 2.828 saat uzuyor.
+Aramada kazanılanın yarısı kadarı yolda geri veriliyor. Kalan yarıya, sıkışıklık
+yüzünden kaybedilen saatteki azalma ekleniyor. Sıkışıklık, koridorları aynı anda
+paylaşmanın işe eklediği süre.
+
+İki yöntemde de oran benzer, ama dolu arabada iki sayı da büyük. Kural orada çok
+daha fazla satırı aşağı indiriyor.
+
+## Yalnız kat değişirse
+
+Yüksekliğin tek başına ne ettiğini görmek için bir yerleşim daha kurduk. Bunda
+her ürün Lumoda'nın koyduğu koridorda ve rafta kalıyor. Yalnız aynı rafın sekiz
+gözü arasında yer değiştiriyor: çok istenen aşağıya, az istenen yukarıya.
+Toplayıcı yine aynı rafa gittiği için yürüyüş neredeyse aynı kalıyor.
+
+Bu küçük değişiklik tek tek toplamada 4.271 saat, dolu arabada 4.074 saat
+kazandırıyor. Taşıması iki yöntemde de 272,9 saat ve kazançtan düşüldü. Aramadan
+gelen parça iki yöntemde neredeyse eşit: 2.517 ve 2.522 saat. Bu beklenen bir
+sonuç. İki yöntemde de aynı satırlar toplanıyor ve her satır aramasını kendi
+ödüyor.
+
+Ürünlerin koridorunu değiştiremeyen bir depo için de bir haber var burada.
+Kategoriler yerinde kalsın, yalnız rafın içi düzelsin; o bile kazandırıyor.
+
+## Mesafe mi, yükseklik mi?
+
+Dizide denediğimiz en iyi yerleşimin kazancını adımlarına ayırdık. Tek tek
+toplamada kazancın %89,8'i yakınlıktan, %6,8'i alçak raftan geliyor. Dolu
+arabada paylar %49,3 ve %47,5. İş neredeyse yarı yarıya bölünüyor.
+
+Paylar, adımları hangi sırayla attığımıza da bağlı. Biz önce yakınlığı, sonra
+katı ekledik. Tek tek toplamada yalnız rafın içini düzeltmek, katı yakınlığın
+üstüne eklemekten daha çok kazandırmıştı. Çünkü orada alçak göz için yoldan
+vermek gerekmiyordu.
+
+Siparişleri tek tek topluyorsanız önce uzaklığa bakın, alçak raf üstüne gelen
+küçük bir ek olur. Dolu arabayla topluyorsanız ikisini baştan birlikte
+hesaplayın.
+
+Buraya kadar her sezon başında bütün rafları yeniden dizdik. Beşinci yazıda
+bunun gerekip gerekmediğine bakıyoruz.
+
+## Sizin verinizde zor olan
+
+Bizim depoda en kolay kat yer katı. Sizde olmayabilir. Eğilmek de zaman alır ve
+yorar; birçok depoda en rahat göz bel ile omuz arasındadır. Katların sırasını
+bizden almayın, kendi raflarınızda sınayın.
+
+Bazı ürünlerin katını siz seçemezsiniz. Ağır koli güvenlik için aşağıda durur,
+kırılacak mal belki hep aynı rafta. Hesap bunu bilmezse ağır koliyi yukarı
+yollayabilir. Yeri değişemeyecek ürünleri baştan ayırın.
+
+Alçak gözler boş da olmayabilir. Birçok depoda yer katını yedek mal ya da palet
+tutar. O zaman asıl karar, yedek malın yerini değiştirip değiştirmemek.
+
+Üst kata tek bir merdivenle çıkılıyorsa kayıttaki sürenin bir bölümü merdiveni
+beklemektir. Çok istenen ürünler aşağı inince o bekleme de değişir, eski
+kayıttan bulduğunuz saniyeler tutmaz.
+
+Son zorluk toplamanın karışık olması. Aynı depoda bir sipariş tek başına,
+yirmisi birlikte toplanabilir. Yolun ne kadarını bir satıra yazacağınız bu
+karışıma bağlı. Kampanya haftasında arabalar dolar ve pay düşer.

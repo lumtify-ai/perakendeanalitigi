@@ -4,8 +4,177 @@ tip: teknik
 sira: 5
 ozet: >-
   Bir ürünü yeni gözüne taşımanın süresi, kazandıracağı saate ne zaman değer?
+  Taşıma beklenenden uzun sürerse ne değişir?
 yazar: Sabri Suyunu
-durum: hazirlaniyor
+durum: yayinda
 ---
 
-Bu yazı hazırlanıyor.
+Bir ürünü daha iyi bir göze taşımak da iştir. Kazandıracağı saat bu işe ne zaman
+değer? Göz, ürünün raftaki yeri. Önceki iki yazıda her sezon başında bütün
+rafları baştan dizdik ve taşımanın saatini kazançtan düştük. Şimdi taşımanın
+kendisine bakıyoruz: hangi ürün yerinde kalmalı, sezon içinde de taşımalı mı,
+Lumoda her sezon rafları boşuna mı diziyor?
+
+## Altı satırlık iş
+
+Bir taşımaya iki dakika yazıyoruz, iki göz arasındaki yürüyüşü de ekliyoruz. Bu
+iki dakika bir varsayım, depoda ölçülmedi.
+
+Birinci yazının tişörtünü alalım. En üst kattaki gözünde, dolu arabayla toplanan
+her satırı 27,7 saniye tutuyor. Satır, bir siparişteki tek bir ürün. Dolu araba
+da yirmiye kadar siparişi aynı turda toplamak. Sevk alanına, yani malın depodan
+çıktığı yere en yakın yer katı gözünde aynı satır 7,6 saniye tutardı. Fark yirmi
+saniye. O göz boş olsaydı iki dakikalık taşıma altı satırda karşılanır, yürüyüşü
+için birkaç satır daha gerekirdi. Tişört günde otuz kez kadar isteniyor, yani
+taşıma ilk gün bitmeden kendini öder.
+
+Sezon sonuna kadar iki kez istenecek bir ürün için aynı taşıma zarardır.
+
+Kuralımız her ürüne bu hesabı yapıyor:
+
+```python
+# yerlesim_opt/degeni.py, _kazanc (sadeleştirildi: hedef göz boş)
+def kazanc(urun, eski, yeni):
+    fark = goz_bedeli(eski) - goz_bedeli(yeni)      # satır başına saniye
+    return urun.beklenen_satir * fark - IKI_DAKIKA - yuruyus(eski, yeni)
+```
+
+Hedef göz doluysa iki ürün yer değiştirir. Biri önce boş bir gözde bekler, bu da
+iki dakika daha demek. Kural en kazançlı değişiklikten başlıyor, artıda kalan
+değişiklik bitince duruyor.
+
+## Yalnız değeni taşımak
+
+Dördüncü yazının yerleşimi, Lumoda'nın düzeninden kendi düzenine geçtiği ilk
+gecede iki binden fazla ürünü taşıyordu. Yalnız değeni taşıyınca bu sayı, her
+siparişin ayrı turla toplandığı tek tek toplamada 1.106'ya, dolu arabada 891'e
+iniyor. Üçüncü yazıda sormuştuk, hepsini taşımak gerekmiyormuş.
+
+Ama saatte beklediğimiz fark çıkmadı. Tabloda eksi sayı kazanç. İlk iki satır
+dördüncü yazının yerleşimine göre, sonraki iki satır yalnız değeni taşıyan
+yerleşime göre, son iki satır Lumoda'ya göre:
+
+| Değişiklik | Yöntem | Toplama | Taşıma | Toplam |
+|---|---|---:|---:|---:|
+| Sezon başında yalnız değeni taşımak | Tek tek | +139 | −77 | +62 |
+| | Dolu araba | +29 | −113 | −84 |
+| Üstüne her hafta da taşımak | Tek tek | −2.271 | +721 | −1.551 |
+| | Dolu araba | −714 | +411 | −303 |
+| Hiç taşımamak | Tek tek | −2.603 | −200 | −2.803 |
+| | Dolu araba | +639 | −200 | +439 |
+
+Beş ölçümün ortadaki sonucu her sütunda ayrı alındı. Bu yüzden satırlarda bir
+iki saatlik uyumsuzluk görebilirsiniz.
+
+İlk iki satırda taşımadan kazanılan, toplamada kısmen ya da tamamen geri
+gidiyor. Tek tek toplamada küçük bir kayıp, dolu arabada küçük bir kazanç
+kalıyor. On binlerce saatlik bir işin yanında ikisi de sıfıra yakın.
+
+Nedenlerden biri kuralın kendisi olabilir. Kural her taşımayı tek başına
+fiyatlıyor. Aynı gece bir ürünü iki kez oynatırsa iki taşıma yazıyor, oysa
+depoda ürün son yerine bir kez götürülür. Kural kendi taşımasını olduğundan
+pahalı görüyor ve değecek bazı taşımalardan vazgeçiyor olabilir. Bu yüzden bu
+iki satırı, değmeyen ürünü yerinde bırakmanın kesin karşılığı diye okumayın.
+
+## Sezon içinde her hafta
+
+Sezon başında kurduğumuz yerleşim o günkü tahmine dayanıyor. Haftalar geçtikçe
+yeni bir ürün öne çıkar, bir başkası durulur, ama gözleri aynı kalır. Aynı
+kuralı haftada bir gece daha çalıştırdık, önündeki dört haftaya bakarak. Tek tek
+toplamada haftada yüz elli kadar, dolu arabada doksan kadar taşıma yapıyor.
+
+Sonuç tablonun ortadaki iki satırında. Toplamada kazanılan, taşımaya harcanandan
+fazla. Bu, beş dünyanın hepsinde ve iki yılın her birinde böyle. Beş dünya, aynı
+günleri başka şanslarla beş kez ölçmek demek. Yine de kazanç küçük, dolu arabada
+daha da küçük.
+
+Taşımanın ne sıklıkta yapılacağını, ölçtüğümüz iki yıldan önceki birkaç ayda
+seçtik. Haftada bir, denediğimiz en sık aralıktı ve o seçildi. Daha sık taşımak
+belki daha iyi, bunu sınamadık.
+
+## İki dakika yanlışsa
+
+— Bizim ekip iki dakikada taşıyamaz, diyor Deniz. Etiketi var, sayımı var.
+
+— Üç dakika diyelim, diyor Pars. Dolu arabada her hafta taşımanın kazancı 303
+saatten 120 saate iner.
+
+— Beş dersem?
+
+— O zaman taşımak zarar.
+
+Aynı taşımaları başka sürelerle hesapladık. Her hafta taşımanın kazancı tek tek
+toplamada bir taşıma 6,8 dakikayı geçince bitiyor, dolu arabada 3,7 dakikayı
+geçince. İkincisi varsaydığımız iki dakikaya epey yakın. Haftalık taşımaya
+başlamadan önce kronometreyi alın.
+
+Yerleşimin asıl kazancı ise buna bağlı değil. Bir taşıma on dakika sürse bile
+her hafta taşıyan yerleşim Lumoda'dan tek tek toplamada 40.713, dolu arabada
+10.489 saat az tutuyor. Bu sayılardan taşımanın saati düşüldü.
+
+## Lumoda boşuna mı diziyor?
+
+Lumoda her sezon başında rafları kategori ve ürün kodu sırasıyla yeniden
+diziyor. Hangi ürünün çok istendiğine bakmadığına göre bu 200 saatlik taşıma
+boşuna olabilir. Denedik: ürünler yerinde kaldı, yeni gelenler boş gözlere
+Lumoda'nın sırasıyla girdi.
+
+Tek tek toplamada gerçekten boşuna görünüyor. Hiç taşımamak taşımanın saatini
+kurtarıyor, toplamayı da kısaltıyor. O geceleri çok istenen ürünleri öne ve
+aşağıya almaya ayırmak ise bundan kat kat fazlasını kazandırıyor. Dolu arabada
+ise tersi oldu. Toplayıcılar daha çok yürüdü, toplam az da olsa arttı. Nedenini
+ayrıca ölçmedik.
+
+Dolu arabada koşulumuz da bozuldu. Koşul, geç kalan online siparişin de geç
+kalan mağaza emrinin de Lumoda'dakini aşmaması. Geç kalan iş, yola çıkması
+gereken saate kadar toplanamamış iş. Mağaza emri, bir mağazaya gidecek malın
+toplama listesi. Beş dünyanın dördünde geç kalan emir arttı. Birinde geç kalan
+online sipariş de arttı. Artış küçük, mağaza tarafında en çok on bir emir. Ama
+dolu arabayla toplayan bir depoya "bırakın, hiç dizmeyin" diyemeyiz.
+
+## Talebi önceden bilseydik
+
+Yerleşimi kurarken bir ürünün ne kadar isteneceğini tahmin ediyoruz. Tahmin
+kusursuz olsa ne değişirdi? Bunu ölçmek için sezonun gerçek satırlarını baştan
+bilen bir yerleşim kurduk. Gerçek hayatta kimse bunu yapamaz. Yakın ve alçak
+yerleşime göre tek tek toplamada 2.337, dolu arabada 1.080 saat daha
+kazandırıyor. Taşıması neredeyse aynı. Yerleşimin Lumoda'ya göre bütün
+kazancının yanında küçük bir ek.
+
+Bu ekin bir bölümü de bizim seçimimizden geliyor olabilir. Son iki haftaya
+bakıyoruz, çünkü sonraki dört haftayı en iyi bilen oydu. Bütün bir sezonu
+öngörürken daha uzun geçmiş daha az hata veriyordu. Kuralı baştan yazdığımız
+için değiştirmedik. Daha uzun geçmişe bakan basit bir tahmin farkı biraz
+kapatabilir.
+
+## Az taşımak kazandırmıyor
+
+Geleceği bilen yerleşimi saymazsak, buraya kadar denediklerimizin en iyisi iki
+yöntemde de her hafta taşıyan yerleşim. Tek tek toplamada Lumoda'dan 43.467
+saat, dolu arabada 11.997 saat az tutuyor. Bunun için iki yılda 19.696 ve 12.710
+taşıma yapıyor, bu da 959,8 ve 616,9 saat. Lumoda yalnız 5.161 taşıma yapıyordu.
+
+Yani en iyi yerleşim, Lumoda'dan çok daha fazla taşıyor. Kazancın hepsi
+toplamadan geliyor. Taşıma listesini kısaltmakla uğraşmadan önce listenin
+başındaki ürünlerin doğru ürünler olduğuna bakın.
+
+Son yazıda bir fikir daha deniyoruz: birlikte istenen ürünleri yan yana koymak.
+Sonra dizinin başından beri bekleyen soruya geçiyoruz. Bir depo önce toplama
+yöntemini mi düzeltmeli, yerleşimini mi?
+
+## Sizin verinizde zor olan
+
+Taşınan ürünün adresi sistemde aynı gece değişmeli. Sabahın ilk turu eski adrese
+giderse toplayıcı boş gözün önünde kalır. Küçük bir listeyle başlayın ve ertesi
+sabah o ürünlerin turlarına bakın.
+
+Bizim depoda en kalabalık sezonda bile gözlerin dörtte biri kadarı boştu. Dolu
+bir depoda neredeyse her taşıma bir takas olur, bekletecek boş göz bulmak da
+ayrı iş. Bu hesabı kendi doluluğunuzla yapın.
+
+Gece ekibiniz yoksa ürünler gündüz taşınır ve toplayıcıların yoluna çıkar. Bizim
+ölçümümüz bunu görmüyor, taşımayı gece bitmiş sayıyor.
+
+En zoru da ürünün daha ne kadar isteneceği. Haftaya indirime girecek ya da
+raftan kalkacak ürünü planlama ekibi bilir, depo çoğu zaman bilmez. O liste
+depoya gelmiyorsa geçen haftanın yıldızını tam sönerken en iyi göze taşırsınız.
