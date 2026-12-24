@@ -10,11 +10,11 @@ durum: yayinda
 ---
 
 Çok istenen ürünü sevk alanının yanına koymak kaç saat kazandırır? Deniz'in ilk
-fikri buydu ve kulağa tartışmasız geliyor. Başlıktaki kapı da sevk alanı, yani
-malın depodan çıktığı yer. Bu yazıda fikri iki kez ölçüyoruz. Bir kez tek tek
-toplamayla, yani her online siparişe ayrı bir tur yaparak. Bir kez de dolu
-arabayla, yani yirmiye kadar siparişi aynı turda toplayarak. Aynı yerleşim iki
-yöntemde çok farklı kazandırıyor.
+fikri buydu, ilk bakışta itiraz edecek bir yanı da yok. Başlıktaki kapı da sevk
+alanı, yani malın depodan çıktığı yer. Bu yazıda fikri iki kez ölçüyoruz. Bir
+kez tek tek toplamayla, yani her online siparişe ayrı bir tur yaparak. Bir kez
+de dolu arabayla, yani yirmiye kadar siparişi aynı turda toplayarak. Aynı
+yerleşim iki yöntemde çok farklı kazandırıyor.
 
 ## Kural
 
@@ -30,9 +30,9 @@ def yakin_yerlesim(urunler, gozler):
     return dict(zip(urunler, gozler))     # her ürüne bir göz
 ```
 
-Neden bu sıra? Toplayıcı çok istenen ürüne çok kez gider, kısa yolu ona vermek
-en çok işi orada görür. Her ürünün tek bir gözü varsa ve beklenen istek doğru
-çıkarsa, satırların gözlerine uzaklığını toplamda en aza indiren diziliş budur.
+Neden bu sıra? Toplayıcı en çok istenen ürüne en çok kez gider; kısa yol en çok
+orada işe yarar. Her ürünün tek bir gözü varsa ve beklenen istek doğru çıkarsa,
+satırların gözlerine uzaklığını toplamda en aza indiren diziliş budur.
 
 Beklenen istek son iki haftadan geliyor. Ürünün günde kaç toplama satırı
 getirdiğine bakıyor, bunu sezonun kalan günleriyle çarpıyoruz. Satır, bir
@@ -40,9 +40,11 @@ siparişteki tek bir üründür; mağazalara giden mal da sayılır. Yeni çıka
 geçmişi yok. Onun yerine bir önceki sezon çıkan benzer ürünlerin nasıl
 istendiğini kullanıyoruz.
 
-Bu tahmin kaba. Denediğimiz pencereler içinde sonraki dört haftayı en az hatayla
-bilen iki haftaydı, onun hatası bile satırların %35,6'sı kadar. Daha iyi bir
-tahminin ne ekleyeceğine beşinci yazıda bakacağız.
+Bu tahmin kaba. Kaç haftaya bakacağımızı, sonraki dört haftayı en az hatayla
+bilene göre seçtik. İki hafta çıktı; onun hatası bile satırların %35,6'sı
+kadardı. Sezon başında aylar sonrasını öngörürken daha uzun bir geçmişe bakmak
+daha az hata veriyordu, ama kuralı baştan yazdığımız için değiştirmedik. Daha
+iyi bir tahminin ne ekleyeceğine beşinci yazıda bakacağız.
 
 Bir raftaki bütün gözler sevk alanına eşit uzakta. Kural bunların arasında seçim
 yapmıyor, ürün hangi kata denk gelirse orada kalıyor. Bunu bilerek yaptık: bu
@@ -84,7 +86,7 @@ arabada az.
 
 Deniz tablonun ilk iki satırına bakıyor.
 
-— Otuza yakın, diyor. Kalemi ver.
+— Yüzde otuza yakın, diyor. Kırmızı kalemim nerede?
 
 — O satırlar senin değil, diyor Pars. Sen dolu arabayla topluyorsun.
 
@@ -112,9 +114,9 @@ ortalama 34,2 metre yürünüyordu, şimdi 19,9. Dolu arabada 8,8 metreydi, şim
 6,6. Araba yolu zaten yirmiden fazla satıra bölmüştü. Kısaltılacak az yol
 kalmıştı.
 
-Kalan yol da gözler kadar kısalmıyor. Gözler iki yöntemde de beşte ikiden biraz
-fazla yaklaştı. Tek tek toplamada yürünen yol aynı oranda azaldı. Dolu arabada
-ise ancak dörtte bir azaldı.
+Dolu arabada yürünen yol, gözlerin yaklaştığı kadar da kısalmıyor. Gözler iki
+yöntemde de beşte ikiden biraz fazla yaklaştı. Tek tek toplamada yol da aynı
+oranda azaldı, dolu arabada ancak dörtte bir.
 
 Bir turu gözünüzün önüne getirin. Tek siparişle çıkan toplayıcının ürünü
 yaklaşınca turu da kısalır. Dolu arabada ise turun boyunu bütün gözler birlikte
@@ -122,9 +124,10 @@ belirler. Tişört sevk alanının yanına gelse de arabada uzak bir gözden al�
 başka bir ürün varsa toplayıcı yine oraya gider.
 
 İki yöntemde de toplama kazancının onda yedisi kadarı doğrudan daha az
-yürümekten geliyor. Kalanı sıkışıklıktan: iş azalınca depoda aynı anda daha az
-kişi oluyor ve herkes biraz hızlanıyor. Arama süresi neredeyse hiç değişmiyor.
-Kural kata bakmadığı için bu beklenen bir şey.
+yürümekten geliyor. Kalanı sıkışıklıktan, yani depoyu aynı anda paylaşmanın
+eklediği süreden. Bir saatlik işin üstüne binen sıkışıklık azalmadı. Azalan işin
+kendisi; iş azalınca üstüne binen süre de azaldı. Arama süresi neredeyse hiç
+değişmiyor. Kural kata bakmadığı için bu beklenen bir şey.
 
 Buradan dolu arabada mesafenin önemsiz olduğu sonucu çıkmasın. Dizide
 denediğimiz en iyi yerleşimin dolu arabadaki kazancının %49,3'ü bu adımdan
@@ -143,8 +146,8 @@ toplanır. Lumoda'da bütün satırların %14,1'i en yoğun koridordan alınıyo
 yerleşimde bu %18,0. Satırlar koridorlara eşit dağılsa her birine %6,3 düşerdi.
 
 Ölçüm motorumuz kalabalığı bütün depoda sayıyor. İki arabanın aynı koridorda
-birbirini beklediğini bilmiyor. Bu yüzden yukarıdaki kazançlar bu yönden
-iyimser. Kazancın onda üçü kadarı sıkışıklığın azalmasından geliyordu; koridor
+birbirini beklediğini bilmiyor. Yukarıdaki kazançlar bu yönden iyimser. Kazancın
+onda üçü kadarı, azalan işin üstünden kalkan sıkışıklıktı. Kalabalık koridor
 koridor sayılsaydı bu parça daha küçük çıkabilirdi. Ne kadar küçüleceğini bu
 ölçümle söyleyemiyoruz.
 
