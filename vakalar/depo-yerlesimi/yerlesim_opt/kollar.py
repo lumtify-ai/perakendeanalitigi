@@ -1,0 +1,218 @@
+"""Kollar: her biri bir pencerenin yerleşim tablosunu kurar (spec §4.1).
+
+- **Y0** Lumoda'nın yayımlanan yerleşimi: alt kategori, sonra ürün kodu; her sezon başında hepsi yeniden.
+- **Y1** en çok satır beklenen ürün sevk alanına en yakın göze. **Y2** aynı ürün bedeli en düşük göze (`bedel`).
+
+Karşılaştırma kolları, manşet adayı değildir:
+
+- **tasimasiz** kalan ürün yerinde durur, yeni ürün Lumoda'nın sırasıyla boş gözlere girer;
+- **yalniz_seviye** her ürün Lumoda'nın o dönemdeki koridor ve rafında kalır, rafın sekiz gözü beklenen satıra göre en
+  hızlı seviyeden dolar;
+- **bilen** Y2'nin, beklenen yerine dönemin gerçek satırını okuyan hali. Geleceği gören tek koldur.
+
+**Karar geceleri** pencerenin ilk günü ve penceredeki sezon sınırlarıdır; ufuk, pencere daha önce bitse de dönemin
+sonuna kadardır. Dönemin ürün listesi yayımlanan `yerlesim`'dendir, bütün kollarda aynıdır.
+
+**Geleceği görmeme.** Kollar talebi yalnız `Baglam.beklenen`'den alır; o da karar gününden önceki günleri keser.
+`Baglam.gercek` yalnız `bilen` içindir.
+
+Her tablo pencereden önceki günü Lumoda'nın o günkü yerleşiminin **tamamıyla** taşır (`tablo`): ilk gecenin taşıması
+ondan sayılır, eksik ürünün taşıması bedava kalırdı.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+from .arama import Kestirim
+from .bedel import goz_bedeli, ucuzdan
+from .beklenen import beklenen
+from .dizilis import BIR_GUN, SUTUNLAR, lumoda
+from .gecmis import Gunluk, gunluk_satir, urunler
+from .sabitler import GECMIS, YONTEMLER
+from .tasima import _gunun
+
+
+@dataclass(frozen=True)
+class YerlesimAyari:
+    """`alfa`: gidip dönmenin satıra düşen payı (Y2'den başlayarak). `p`: sezon içinde kaç haftada bir taşınır, `h`: o
+    gecelerin ufku (gün, 0 dönem sonuna kadar); ikisini de yalnız sezon içinde taşıyan kollar okur."""
+    alfa: float = 1.0
+    p: int = 0
+    h: int = 0
+
+    def __post_init__(self):
+        object.__setattr__(self, "alfa", float(self.alfa))  # 1 ve 1.0 aynı kimlik
+        if not (math.isfinite(self.alfa) and min(self.alfa, self.p, self.h) >= 0):
+            raise ValueError(f"eksi ya da sonsuz ayar: {self}")
+
+    @property
+    def kimlik(self) -> str:
+        return f"a{self.alfa!r}-p{self.p}-h{self.h}"
+
+
+@dataclass(frozen=True, eq=False)
+class Baglam:
+    """Bir pencerede kolların gördüğü her şey (`baglam`). `araliklar[i]`: karar gecesinin günü ve dönemin son günü,
+    `listeler[i]`: o dönemin ürünleri, kod sırasında."""
+    pencere: tuple[pd.Timestamp, pd.Timestamp]
+    araliklar: tuple[tuple[pd.Timestamp, pd.Timestamp], ...]
+    listeler: tuple[pd.Index, ...]
+    gunluk: Gunluk
+    urun: pd.DataFrame      # `gecmis.urunler`
+    lokasyon: pd.DataFrame  # yalnız toplama gözleri, `lokasyon_no` sırasında
+    lumoda: pd.DataFrame    # `dizilis.lumoda`
+    onceki: pd.Series       # pencereden önceki günün yerleşimi, ürün -> göz
+    kestirim: Kestirim
+    w: int
+    yontem: str             # "T" ya da "D"; yalnız turlara bakan kol okur
+
+    def beklenen(self, gun, son_gun, liste) -> pd.Series:
+        """Ürünlerin `[gun, son_gun]`'de beklenen satırı; yalnız `gun`'den önceki satırlardan."""
+        return beklenen(self.gunluk.once(gun), self.urun, liste, gun, son_gun, self.w)
+
+    def gercek(self, gun, son_gun, liste) -> pd.Series:
+        """Ürünlerin `[gun, son_gun]`'deki gerçek satırı: **geleceği okur**, yalnız `bilen` içindir. Verinin bittiği günde
+        biter."""
+        a, b = self.gunluk.gunler.searchsorted([pd.Timestamp(gun), pd.Timestamp(son_gun) + BIR_GUN])
+        if a >= b:
+            raise ValueError(f"gerçek satır yok: {pd.Timestamp(gun).date()} … {pd.Timestamp(son_gun).date()}")
+        return pd.Series(self.gunluk.satir[self.gunluk.yer(liste), a:b].sum(axis=1), index=pd.Index(liste), name="gercek")
+
+
+def baglam(veri, pencere, kestirim: Kestirim, w: int, yontem: str, veri_bas=GECMIS[0]) -> Baglam:
+    """`veri`: verinin başından (`veri_bas`) en az pencerenin son gününden önceki güne kadar okunmuş `toplama_emri` ve
+    `toplama_satiri`, depo tabloları, yayımlanan `yerlesim` ve `urun` (`gecmis.urun_oku`). Kısa okunan tablo `ValueError`
+    verir: ürünler sessizce 0 satır alırdı. `bilen`'in gerçeği okunan yerde biter; onun için dönem sonuna kadar
+    okunmalıdır."""
+    if yontem not in YONTEMLER:
+        raise ValueError(f"bilinmeyen toplama yöntemi: {yontem!r}")
+    bas, bit = map(pd.Timestamp, pencere)
+    gunluk = gunluk_satir(veri)
+    if gunluk.gunler[0] != pd.Timestamp(veri_bas):
+        raise ValueError(f"günlük satırlar verinin başında ({pd.Timestamp(veri_bas).date()}) başlamıyor: {gunluk.gunler[0].date()}")
+    # okunan son tarihten sonraki toplama gününde yalnız o gecenin siparişleri vardır: karar ondan önceki güne dayanamaz
+    if (son := veri.tablolar["toplama_emri"].tarih.max()) < bit - BIR_GUN:
+        raise ValueError(f"günlük satırlar {(bit - BIR_GUN).date()} gününe kadar okunmamış, sonrası eksik: {son.date()}")
+
+    lum = lumoda(veri, pencere)
+    onceki = _gunun(lum, bas - BIR_GUN)
+    if onceki.empty:
+        raise ValueError(f"yayımlanan yerleşimde pencereden önceki gün yok: {(bas - BIR_GUN).date()}")
+    donem = lum[lum.gecerli_bit >= bas][["gecerli_bas", "gecerli_bit"]].drop_duplicates().sort_values("gecerli_bas")
+    araliklar = tuple((max(a, bas), b) for a, b in donem.itertuples(index=False))
+    lok = veri.tablolar["depo_lokasyon"]
+    return Baglam(pencere=(bas, bit), araliklar=araliklar, listeler=tuple(_gunun(lum, a).index for a, _ in araliklar),
+                  gunluk=gunluk, urun=urunler(veri),
+                  lokasyon=lok[lok.bolge == "toplama"].sort_values("lokasyon_no", ignore_index=True),
+                  lumoda=lum, onceki=onceki, kestirim=kestirim, w=w, yontem=yontem)
+
+
+# ---------------------------------------------------------------------------
+# Ortak parçalar
+# ---------------------------------------------------------------------------
+
+
+def tablo(b: Baglam, dizilisler: Sequence[tuple[pd.Timestamp, pd.Series]]) -> pd.DataFrame:
+    """Yerleşim tablosu: önceki gün Lumoda'nın tamamı, sonra her (gün, ürün -> göz) dizilişi bir sonrakine kadar;
+    sonuncusu dönemin sonuna kadar. Günler artan sıradadır, ilki pencerenin ilk günüdür."""
+    gunler = [gun for gun, _ in dizilisler]
+    bitisler = [*(gun - BIR_GUN for gun in gunler[1:]), b.araliklar[-1][1]]
+    onceki_gun = b.pencere[0] - BIR_GUN
+    satirlar = [(onceki_gun, onceki_gun, b.onceki), *((g, bit, y) for (g, y), bit in zip(dizilisler, bitisler, strict=True))]
+    return pd.concat([pd.DataFrame({"urun_id": y.index.to_numpy(object), "gecerli_bas": g, "gecerli_bit": bit,
+                                    "lokasyon_id": y.to_numpy(object)}) for g, bit, y in satirlar], ignore_index=True)[SUTUNLAR]
+
+
+def coktan(satir: pd.Series) -> pd.Index:
+    """Ürünler, satırı çok olandan başlayarak; eşitlikte ürün kodu."""
+    satir = satir.sort_index()
+    return satir.index[np.argsort(-satir.to_numpy(float), kind="stable")]
+
+
+def yerlestir(sirali, gozler: np.ndarray) -> pd.Series:
+    """Sıradaki ürün sıradaki göze; ürün -> göz. Göz yetmezse `ValueError`."""
+    if len(sirali) > len(gozler):
+        raise ValueError(f"göz yetmiyor: {len(sirali)} ürün, {len(gozler)} göz")
+    return pd.Series(gozler[:len(sirali)], index=pd.Index(sirali, dtype=object), dtype=object)
+
+
+def bos(gozler: np.ndarray, dolu: pd.Series) -> np.ndarray:
+    """`gozler`'den, `dolu`'nun (ürün -> göz) tutmadıkları; sıra korunur."""
+    return gozler[~pd.Index(gozler).isin(dolu)]
+
+
+def lumoda_sirasi(urun: pd.DataFrame, liste) -> pd.Index:
+    """Lumoda'nın dizme sırası: alt kategori, sonra ürün kodu."""
+    u = urun[urun.urun_id.isin(liste)]
+    return pd.Index(u.sort_values(["alt_kategori", "urun_id"]).urun_id.to_numpy(object))
+
+
+# ---------------------------------------------------------------------------
+# Kollar
+# ---------------------------------------------------------------------------
+
+
+def _bastan(b: Baglam, bedel: np.ndarray, satir: Callable[..., pd.Series]) -> pd.DataFrame:
+    """Her karar gecesi hepsi yeniden: satırı çok olan ürün ucuz göze. Ürün başına bir göz varken Σ satır × bedeli en aza
+    indiren diziliş budur."""
+    gozler = ucuzdan(b.lokasyon, bedel)
+    return tablo(b, [(gun, yerlestir(coktan(satir(gun, son, liste)), gozler))
+                     for (gun, son), liste in zip(b.araliklar, b.listeler, strict=True)])
+
+
+def _y0(b: Baglam, ayar: YerlesimAyari) -> pd.DataFrame:
+    return b.lumoda.copy()
+
+
+def _y1(b: Baglam, ayar: YerlesimAyari) -> pd.DataFrame:
+    return _bastan(b, goz_bedeli(b.lokasyon, b.kestirim, 1.0, arama=False), b.beklenen)
+
+
+def _y2(b: Baglam, ayar: YerlesimAyari) -> pd.DataFrame:
+    return _bastan(b, goz_bedeli(b.lokasyon, b.kestirim, ayar.alfa), b.beklenen)
+
+
+def _bilen(b: Baglam, ayar: YerlesimAyari) -> pd.DataFrame:
+    return _bastan(b, goz_bedeli(b.lokasyon, b.kestirim, ayar.alfa), b.gercek)
+
+
+def _tasimasiz(b: Baglam, ayar: YerlesimAyari) -> pd.DataFrame:
+    yer, dizilisler = b.onceki, []
+    for (gun, _), liste in zip(b.araliklar, b.listeler, strict=True):
+        kalan = yer[yer.index.isin(liste)]
+        yeni = lumoda_sirasi(b.urun, liste.difference(kalan.index))
+        yer = pd.concat([kalan, yerlestir(yeni, bos(b.lokasyon.lokasyon_id.to_numpy(object), kalan))])
+        dizilisler.append((gun, yer))
+    return tablo(b, dizilisler)
+
+
+def _yalniz_seviye(b: Baglam, ayar: YerlesimAyari) -> pd.DataFrame:
+    raf = pd.Series(list(zip(b.lokasyon.koridor, b.lokasyon.raf)), index=b.lokasyon.lokasyon_id)
+    # rafın sıradaki en hızlı gözü, rafın sıradaki en çok satan ürününe
+    goz = pd.DataFrame({"lokasyon_id": ucuzdan(b.lokasyon, goz_bedeli(b.lokasyon, b.kestirim, 0.0))})
+    goz["raf"] = raf.loc[goz.lokasyon_id].to_numpy()
+    goz["sira"] = goz.groupby("raf").cumcount()
+    dizilisler = []
+    for (gun, son), liste in zip(b.araliklar, b.listeler, strict=True):
+        u = pd.DataFrame({"urun_id": coktan(b.beklenen(gun, son, liste))})
+        u["raf"] = raf.loc[_gunun(b.lumoda, gun).loc[u.urun_id]].to_numpy()
+        u["sira"] = u.groupby("raf").cumcount()
+        u = u.merge(goz, how="left", on=["raf", "sira"], validate="1:1")
+        dizilisler.append((gun, u.set_index("urun_id").lokasyon_id))
+    return tablo(b, dizilisler)
+
+
+@dataclass(frozen=True)
+class Kol:
+    ad: str
+    kur: Callable[[Baglam, YerlesimAyari], pd.DataFrame]
+
+
+KOLLAR = {k.ad: k for k in (Kol("Y0", _y0), Kol("Y1", _y1), Kol("Y2", _y2), Kol("tasimasiz", _tasimasiz),
+                            Kol("yalniz_seviye", _yalniz_seviye), Kol("bilen", _bilen))}

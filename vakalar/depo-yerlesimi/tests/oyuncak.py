@@ -8,6 +8,9 @@ yayımlanan katmandaki gibi, ürünün emrin tarihindeki gözüdür.
 Her günün emirleri: 30 rastgele online sipariş, bir mağaza emri ve iki elle yazılmış gece siparişi (22:30):
 son vardiya 22:00'de bittiğinden doğal toplama günleri ertesi gündür. Biri (`gece_emri`) yalnız `ORTAK`'ı, öbürü (`O-H…`)
 dönemin son ürününü de taşır: sınırdan önceki gece o, ertesi sabah gözü olmayan, çıkan bir üründür.
+
+Ürün tablosu v4'ünkinin okunan sütunlarıdır: `KALAN`'ın ilk 28'i devamlı, 12'si 14 Ağustos'ta lansman görmüştür (yeni
+ürün profilini onlar verir); `CIKAN` Şubat'ın, `GIREN` sınırın lansmanıdır.
 """
 
 from __future__ import annotations
@@ -42,6 +45,15 @@ def _vardiya() -> pd.DataFrame:
     return pd.DataFrame([(g, ad, bas, bit, 2) for g in range(7)
                          for ad, bas, bit in (("sabah", 360, 840), ("aksam", 840, 1320))],
                         columns=["haftanin_gunu", "vardiya", "bas_dk", "bit_dk", "kisi"])
+
+
+def _urun() -> pd.DataFrame:
+    """Alt kategoriler ürün koduyla aynı sırada değildir."""
+    kume = [(u, "DEVAMLI", "2022-07-04", None) for u in KALAN[:28]] + [(u, "AW23", "2023-08-14", "2024-02-26") for u in KALAN[28:]]
+    kume += [(u, "SS23", "2023-02-13", "2023-08-28") for u in CIKAN] + [(u, "AW23", "2023-08-21", "2024-02-26") for u in GIREN]
+    u = pd.DataFrame(kume, columns=["urun_id", "sezon_kodu", "lansman_tarihi", "cikis_tarihi"])
+    return u.assign(alt_kategori=[("Tişört", "Bluz", "Jean")[i % 3] for i in range(len(u))], cinsiyet="Kadın", beden="M",
+                    lansman_tarihi=pd.to_datetime(u.lansman_tarihi), cikis_tarihi=pd.to_datetime(u.cikis_tarihi))
 
 
 def oyuncak_veri(tohum: int = 11) -> LojistikVeri:
@@ -79,6 +91,6 @@ def oyuncak_veri(tohum: int = 11) -> LojistikVeri:
     return LojistikVeri({
         "toplama_emri": e.sort_values("emir_id", kind="stable").reset_index(drop=True),
         "toplama_satiri": s.sort_values("emir_id", kind="stable").reset_index(drop=True),
-        "depo_lokasyon": lok, "yerlesim": yerlesim, "urun_fizik": fizik, "vardiya": vardiya,
+        "depo_lokasyon": lok, "yerlesim": yerlesim, "urun_fizik": fizik, "urun": _urun(), "vardiya": vardiya,
         "toplayici": toplayici_tablosu(vardiya),
     }, ls.LOJ_TOHUM)

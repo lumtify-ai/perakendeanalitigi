@@ -21,6 +21,9 @@ YAYIMLANAN_SAAT = {"T": 136365, "D": 85765}
 # başka değerlerle yeniden fiyatlar.
 TASIMA_DK = 2.0
 TASIMA_IZGARA = (0, 1, 2, 3, 5, 10)
+# Mağazaların ilk dağıtımı lansmandan bu kadar gün önce toplanır: ürünün malı o gün depodadır, yeni ürün profili o gün
+# başlar.
+MAL_ONCE_GUN = 3
 
 # --- Kollar --------------------------------------------------------------------
 KOL_SIRASI = ("Y0", "Y1", "Y2", "Y3", "Y4", "Y5")

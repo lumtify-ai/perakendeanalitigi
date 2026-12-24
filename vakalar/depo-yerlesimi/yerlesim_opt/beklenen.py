@@ -30,10 +30,10 @@ import pandas as pd
 
 from .dizilis import ARALIK_BASLARI, _gun_no, _ornek
 from .gecmis import Gunluk
-from .sabitler import KAL
+from .sabitler import KAL, MAL_ONCE_GUN
 
 GECMIS_GUN = 14        # ilk satırı bu kadar gün önce olan ürünün geçmişi vardır
-YAS_BAS = -3           # mağazaların ilk dağıtımı (`tasima.MAL_ONCE`)
+YAS_BAS = -MAL_ONCE_GUN  # profil mağazaların ilk dağıtımıyla başlar
 HUCRE_EN_AZ = 5
 KUYRUK_GUN = 7         # görülmemiş son yaşlar bu kadar son yaşın ortalamasıdır; bir hafta, haftanın günleri dengeli
 W_IZGARA = (1, 2, 4, 8, 13)  # hafta

@@ -22,10 +22,7 @@ from perakende_veri.lojistik.sabitler import YURUME_HIZI
 
 from .dizilis import BIR_GUN
 from .mesafe import goz_arasi_m
-from .sabitler import TASIMA_DK
-
-# Mağazaların ilk dağıtımı lansmandan 3 gün önce toplanır: ürünün malı o gün depodadır
-MAL_ONCE = 3 * BIR_GUN
+from .sabitler import MAL_ONCE_GUN, TASIMA_DK
 
 
 class Gece(NamedTuple):
@@ -40,7 +37,7 @@ def malli(gun, satir_ilk_gun: pd.Series, lansman: pd.Series) -> np.ndarray:
     `satir_ilk_gun` (ürün -> ilk satırının iş günü) verinin başından hesaplanır, pencerenin başından değil. `gun` ve
     sonrasının satırları sonucu değiştirmez."""
     gun = pd.Timestamp(gun)
-    return satir_ilk_gun.index[satir_ilk_gun < gun].union(lansman.index[lansman <= gun + MAL_ONCE]).to_numpy(object)
+    return satir_ilk_gun.index[satir_ilk_gun < gun].union(lansman.index[lansman <= gun + MAL_ONCE_GUN * BIR_GUN]).to_numpy(object)
 
 
 def _kapali_zincir(eski: np.ndarray, yeni: np.ndarray) -> int:
