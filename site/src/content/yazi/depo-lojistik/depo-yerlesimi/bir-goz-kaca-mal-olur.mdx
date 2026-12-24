@@ -1,0 +1,187 @@
+---
+baslik: Bir Göz Kaça Mal Olur?
+tip: anlatici
+sira: 2
+ozet: >-
+  Bir ürünü uzak ya da yüksek bir gözde tutmak her satırda kaç saniye tutar ve
+  bunu deponun kendi kayıtlarından nasıl buluruz?
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+Bir ürünü depoda belli bir yerde tutmak, o ürün her istendiğinde kaç saniyeye
+mal olur? Ürünün raftaki yerine göz diyoruz. Birinci yazıda çok istenen bir
+tişört en üst kattaki bir gözde duruyordu, Deniz de onu sevk alanının yanına
+almak istiyordu. Bu yazıda her göze bir bedel biçiyoruz. Sonra Lumoda'nın
+bugünkü yerleşimine bakıyor ve yeni yerleşimleri hangi ölçüyle
+karşılaştıracağımızı anlatıyoruz.
+
+## Yol ve arama
+
+Bir gözün bedeli iki parçadan oluşuyor. Toplayıcı sevk alanından göze yürür ve
+geri döner. Rafın önüne gelince de doğru gözü bulup ürüne uzanır. İlk parça
+gözün uzaklığına bağlı, ikincisi yüksekliğine. Ürünü alıp arabaya koymak da
+zaman ister, ama o süre her gözde aynı. Bu yüzden bedele katmıyoruz.
+
+Lumoda'nın deposunda 3.328 göz var: 16 koridor, her koridorda 26 raf, her rafta
+dört kat, her katta iki göz. Sevk alanından en yakın göze gidip dönmek 18,4
+metre, en uzağına 130,4 metre.
+
+Yolu hesaplamak için deponun haritası yetiyor. Arama süresi ise depo
+kayıtlarında yazmıyor. Depo Toplama dizisinde onu ölçüm için biz seçmiştik;
+gerçek bir depoda kimse size bu sayıyı vermez. Burada seçtiğimiz sayıya
+bakmadan, yalnız kayıttan bulmaya çalışıyoruz.
+
+## Aramayı kayıttan bulmak
+
+Deponun kaydı her turun kaç dakika sürdüğünü, kaç metre yüründüğünü ve kaç adet
+ürün alındığını söylüyor. Hangi katta kaç saniye arandığını söylemiyor. Turun
+hangi gözlere uğradığını da o günlerin toplama kuralından çıkarabiliyoruz. Bu
+kadarı yetiyor.
+
+İki tur düşünün. Aynı yol yürünmüş, aynı sayıda ürün alınmış. Birinin ürünleri
+yer katında, öbürününkiler en üst katta. İkinci tur daha uzun sürdüyse fark
+büyük olasılıkla yükseklikten geliyor. Birbirine bu kadar benzeyen iki tur kolay
+bulunmaz. Regresyon denen yöntem aynı karşılaştırmayı binlerce turla birden
+yapar. Her turun süresini üç şeye paylaştırır: yürünen metre, alınan adet ve her
+kattan alınan satır. Satır, bir siparişteki tek bir üründür. Yöntem, bütün
+turların süresine en iyi uyan payları arar.
+
+Bunu 58.091 turla yaptık. Hepsi, yerleşimleri karşılaştıracağımız iki yıldan
+önce toplanmış turlar. Kalabalıkta herkes yavaşladığı için yalnız depoda az kişi
+varken başlayanları aldık. Bir satırın araması yer katında 3,6 saniye çıktı,
+ikinci katta 5,9, üçüncü katta 9,6, en üst katta 13,7. Yani ürünü en üst katta
+bulmak, yer katında bulmanın neredeyse dört katı sürüyor. Bizim seçtiğimiz
+süreler yer katında 4, en üst katta 14 saniyeydi; kayıttan bulduğumuz onlara
+yakın çıktı. Yürüyüş de metre başına bir saniyeden biraz uzun.
+
+Bu saniyeleri kendi deponuza taşımayın. Lumoda kurgusal bir zincir, deposunun
+kayıtları da üretilmiş kayıtlar. Sizin raflarınızın yüksekliği, etiketleriniz,
+merdiveniniz başka. Yöntemi kullanabilirsiniz, saniyeleri kendi turlarınızdan
+bulmanız gerekir.
+
+## Yolu kaç satır paylaşıyor?
+
+Toplayıcı bir göze tek bir ürün için gidiyorsa o ürün yolun tamamını öder. Aynı
+turda başka ürünler de varsa yol aralarında bölünür. Aynı raftan bir tişörtle
+bir kemer alan toplayıcı oraya iki kez değil, bir kez yürümüştür. Bu yüzden
+gözün bedeli siparişlerin nasıl toplandığına bağlı. Dizide iki yöntem var:
+
+- **Tek tek toplama:** her online sipariş kendi turunda toplanır. Deniz'in
+  deposunun eski düzeni buydu, elimizdeki kayıtlar da o düzenden. Mağaza malı da
+  sayılınca bir turda ortalama 2,6 satır var.
+- **Dolu araba:** online siparişler geliş sırasıyla, yirmiye kadar bir arabaya
+  biner. [Depo Toplama](/depo-lojistik/depo-toplama/) dizisinin sonunda önce
+  bunun kurulmasını önermiştik. Kesim saatine, yani siparişin en geç toplanmış
+  olması gereken saate az kaldıysa sipariş beklemeden, tek başına çıkıyor.
+  Mağaza malıyla birlikte bir turda ortalama 23,0 satır var.
+
+Lumoda'nın yerleşiminde iki uzunluğu karşılaştırdık. Biri, bir satırın gözüne
+gidip dönmek. Öbürü, toplayıcının satır başına gerçekte yürüdüğü yol. Tek tek
+toplamada yürünen yol, gidip dönmenin %51,9'u. Dolu arabada %13,3'ü. Arama ise
+bölünmüyor. Arabada kaç sipariş olursa olsun her satırın kendi araması var.
+
+Tek tek toplamada da bir satır yolun tamamını ödemiyor. Birçok online siparişte
+birden çok ürün var, mağaza malı da uzun listelerle toplanıyor. Yolun tamamını
+yalnız tek satırlık turlar ödüyor.
+
+Bedel hesabı bu düşüncenin kısa hali:
+
+```python
+# yerlesim_opt/bedel.py, goz_bedeli (sadeleştirildi)
+def goz_bedeli(goz, yol_payi):
+    yol = goz.gidip_donme_m * SANIYE_METRE
+    return yol_payi * yol + ARAMA_SN[goz.kat]     # satır başına saniye
+```
+
+Hesaba koyduğumuz yol payı, ölçtüğümüz pay değil. Onu bir ayar olarak seçtik.
+Karşılaştırma yaptığımız iki yıldan önce, dört aydan biraz uzun bir dönemde
+sekiz ayrı pay denedik. Geç kalan işi artırmayanlardan en az saat tutanı aldık.
+Tek tek toplamada bu %50 oldu, dolu arabada %20. İlki ölçülen paya yakın.
+İkincisi ondan büyük; nedenini ayrıca ölçmedik.
+
+En yakın ve en uzak rafta, yer katında ve en üst katta bir satırın bedeli,
+saniye olarak şöyle:
+
+| Göz | Tek satırlık tur | Tek tek toplama | Dolu araba |
+|---|---:|---:|---:|
+| En yakın, yer katı | 23,8 | 13,7 | 7,6 |
+| En yakın, en üst kat | 33,9 | 23,8 | 17,7 |
+| En uzak, yer katı | 147,2 | 75,4 | 32,3 |
+| En uzak, en üst kat | 157,3 | 85,5 | 42,4 |
+
+İlk sütun yolun tamamını ödeyen satır, öbür ikisi seçtiğimiz paylarla
+hesaplandı. Tablonun her sütununda en üst kat on saniye ekliyor. En uzak gözün
+eklediği ise soldan sağa küçülüyor: tek tek toplamada bir dakika kadar, dolu
+arabada yirmi beş saniye kadar. Yani araba doldukça mesafenin bedeli azalıyor,
+yüksekliğinki aynı kalıyor.
+
+Bu tablo yalnız uçtaki gözleri gösteriyor. Bir yerleşimin kaç saat
+kazandıracağını buradan okuyamayız, onu ölçmek gerekiyor.
+
+## Lumoda'nın yerleşimi
+
+Lumoda ürünleri her sezon başında raflara baştan diziyor. Sıra, kategori ve ürün
+kodu sırası. Kural ürünün ne kadar istendiğine de gözün bedeline de bakmıyor.
+
+Oysa ürünler eşit istenmiyor. Her sezon satırların onda yedisinden fazlası
+ürünlerin beşte birinden geliyor. Lumoda'da bu çok istenen ürünlerin satırları
+dört kata aşağı yukarı eşit dağılmış. Bir satırın gözüne gidip dönmek de
+ortalama 66,0 metre. Sevk alanının yanındaki gözlerle alçak katlar, onlara en
+çok ihtiyacı olan ürünlere ayrılmamış.
+
+## Ölçü
+
+Her yerleşimi iki yılın 729 gününde ölçüyoruz. Siparişler, vardiyalar ve
+toplayıcılar aynı kalıyor, yalnız ürünlerin gözü değişiyor. Turların süresini
+Depo Toplama dizisindeki ölçüm motoru, yani deponun günlerini bilgisayarda
+baştan yaşatan program hesaplıyor. Motor, toplayıcıların hızında ve aramalarda
+şansın payını görmek için aynı günleri beş kez yaşatıyor. Bunlara beş dünya
+diyoruz ve ortadaki sonucu yazıyoruz.
+
+Toplama saatine bir şey daha ekliyoruz: ürünleri yeni gözlerine taşımak. Bir
+taşımaya iki dakika ve iki göz arasındaki yürüyüşü yazıyoruz. Taşıma gece
+yapılıyor, toplayıcıları yavaşlatmıyor.
+
+— İki dakikayı da varsaydın, değil mi? diyor Deniz.
+
+— Varsaydım, diyor Pars. Kayıtta ürün taşımanın süresi yok. Yanlışsa ne
+değişeceğine beşinci yazıda bakacağız.
+
+Lumoda da bu bedeli ödüyor, çünkü her sezon başında rafları yeniden diziyor. İki
+yılda 5.161 taşıma yapıyor, bu da 200 saat ediyor. Denediğimiz her yerleşim
+Lumoda'nın bugünkü düzeninden başlıyor ve ilk gece kendi düzenine geçmenin
+saatini de ödüyor.
+
+Toplama ve taşıma birlikte, Lumoda'nın yerleşimi tek tek toplamada 136.565 saat
+tutuyor, dolu arabada 85.965 saat. Her yerleşimi aynı toplama yöntemindeki
+Lumoda'yla karşılaştıracağız. İki yöntemin kazancını birbirine eklemeyeceğiz,
+çünkü bir depo aynı siparişi iki yöntemle birden toplamaz.
+
+Koşul da Depo Toplama'dakiyle aynı: geç kalan iş artmayacak. Mağaza emri, bir
+mağazaya gidecek malın toplama listesi. Beş dünyanın her birinde geç kalan
+mağaza emri de geç kalan online sipariş de Lumoda'nın yerleşimindekini
+aşmayacak. Saat kazandıran ama daha çok iş geciktiren yerleşim kazanmış
+sayılmıyor.
+
+Üçüncü yazıda ilk yerleşimi deniyoruz: çok istenen ürünü sevk alanına en yakın
+göze koymak.
+
+## Sizin verinizde zor olan
+
+Raf yüksekliğinin bedeli çoğu depoda ölçülmemiştir. Bizim yöntemimiz için her
+turun süresini, yolunu ve hangi gözlere uğradığını bilmek gerekir. El
+terminalinde yalnız okutma saati varsa yol ile arama birbirine karışır. O zaman
+birkaç gün kronometre tutmak daha kısa yoldur.
+
+Göz adresleri de her zaman güvenilir değildir. Ürün başka göze konmuş, kayıt
+eski adreste kalmış olabilir. Böyle turlar arama süresini olduğundan uzun
+gösterir.
+
+Kalabalık bir başka tuzak. Çok istenen ürünler hep aynı kattaysa ve o koridorlar
+hep doluysa, kalabalığın yavaşlığını yüksekliğe yazarsınız. Sakin saatlerin
+turlarıyla başlamak bu yüzden önemli.
+
+Taşımanın süresini ise büyük olasılıkla hiç kaydetmediniz. Bir sonraki yerleşim
+gecesinde kaç ürünün kaç saatte taşındığını not edin. İki dakika bizim
+varsayımımız, sizin sayınız o gece çıkacak.

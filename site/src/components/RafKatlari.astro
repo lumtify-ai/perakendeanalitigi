@@ -1,0 +1,66 @@
+---
+// site/src/components/RafKatlari.astro
+//
+// Rafın dört katı, en üst kat önce: her biri depoya üstten bakan küçük bir plan, gözler
+// ürünün ne kadar istendiğine göre boyalı. Derleme anında SVG, JavaScript yok. Çizim ve
+// metinler src/lib/rafKatlari.ts'te; yalnız kat taşıyan depo planı (Depo Yerleşimi) basar.
+
+import {
+  anahtarBasligi,
+  esikAraligi,
+  katAdi,
+  katBasligi,
+  katBolmesi,
+  katKutusu,
+  katYolu,
+  katZemini,
+  type Boya,
+  type Kat,
+} from '../lib/rafKatlari'
+
+interface Props {
+  katlar: Kat[]
+  boya: Boya
+  koridor: number
+  raf: number
+}
+
+const { katlar, boya, koridor, raf } = Astro.props
+const zemin = katZemini(koridor, raf)
+const bolme = katBolmesi(koridor, raf)
+const siniflar = boya.esikler.map((_, i) => i + 1)
+---
+
+<p class="kat-anahtar">
+  <span>{anahtarBasligi(boya)}</span>
+  {
+    siniflar.map((sinif) => (
+      <span>
+        <svg viewBox="0 0 5 9" aria-hidden="true"><path class={`kat-${sinif}`} d="M2.5 0V9" /></svg>
+        {esikAraligi(boya, sinif)}
+      </span>
+    ))
+  }
+</p>
+<div class="katlar">
+  {
+    katlar
+      .map((kat, sira) => (
+        <figure class="kat">
+          <figcaption>
+            <strong>{katAdi(sira)}</strong>bu saatte {kat.satir.toLocaleString('tr-TR')} satır alındı
+          </figcaption>
+          <svg viewBox={katKutusu(koridor, raf)} role="img" xmlns="http://www.w3.org/2000/svg">
+            <title>{katBasligi(sira, kat, boya)}</title>
+            <path class="kat-raf" d={zemin.d} stroke-width={zemin.kalinlik} />
+            {siniflar.map((sinif) => (
+              <path class={`kat-${sinif}`} d={katYolu(kat.siniflar, raf, sinif)} />
+            ))}
+            <path class="kat-bolme" d={bolme.d} stroke-width={bolme.kalinlik} />
+            <rect class="kat-sevk" x={koridor * 6 - 3} y={raf * 5 + 4} width="6" height="6" />
+          </svg>
+        </figure>
+      ))
+      .reverse()
+  }
+</div>
