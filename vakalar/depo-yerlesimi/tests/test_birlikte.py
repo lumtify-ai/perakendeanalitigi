@@ -6,16 +6,16 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import pytest
-from gelecek import KESTIRIM, W, boz, gelecek_testi, oyuncak_baglam
-from oyuncak import CIKAN, GUNLER, KALAN, PENCERE, SINIR
+from gelecek import KESTIRIM, W, gelecek_testi, oyuncak_baglam
+from oyuncak import SINIR
 from test_degeni import (AYAR, PAZARTESILER, UZUN, UZUN_BAS, UZUN_PENCERE, _elle_gece, _elle_kazanc, _gunler, _orta,
                          _sinifli, _uygula, uzun)  # noqa: F401  (uzun fikstürdür)
-from test_kollar import BAS, _elle, _gunun, lok  # noqa: F401  (lok fikstürdür)
+from test_kollar import _gunun, lok  # noqa: F401  (lok fikstürdür)
 
 from toplama_opt import olcu
 from toplama_opt.girdi import kol_girdisi
 from yerlesim_opt import bedel as bedel_mod
-from yerlesim_opt import birlikte, degeni, dizilis, gecmis, kollar, parca
+from yerlesim_opt import degeni, dizilis, gecmis, kollar, parca
 from yerlesim_opt import sabitler as s
 from yerlesim_opt.birlikte import cift_agirligi, takaslar, yan_yana
 from yerlesim_opt.kollar import KOLLAR, Kol, YerlesimAyari
@@ -52,6 +52,13 @@ def _gun_turlari(t: gecmis.Turlar, gun) -> list[tuple]:
     return sorted(tuple(sorted(g)) for _, g in pd.Series(x.urun_no).groupby(x.tur))
 
 
+def _plan_turlari(plan: pd.DataFrame, veri, gun) -> list[tuple]:
+    """`_gun_turlari`'nın planın kendisinden kurulan karşılığı."""
+    g = plan[plan.tarih == gun]
+    no = pd.Index(veri.tablolar["urun_fizik"].urun_id).get_indexer(g.urun_id.astype(object))
+    return sorted(tuple(sorted(x)) for _, x in pd.Series(no).groupby(g.tur_no.to_numpy()))
+
+
 @pytest.mark.parametrize("yontem", s.YONTEMLER)
 def test_turlar_yontemin_plani(uzun, yontem):
     """Her günün turları, ölçümün kurduğu planın (`parca.yontem_kolu`) turlarıdır; mağaza ve online, her satır bir kez.
@@ -60,11 +67,9 @@ def test_turlar_yontemin_plani(uzun, yontem):
     t = gecmis.turlar(yontem, (bas, bit), uzun)
     kol, ayar = parca.yontem_kolu(yontem)
     plan = kol.planla(kol_girdisi(uzun, bas, bit), ayar)
-    no = pd.Index(uzun.tablolar["urun_fizik"].urun_id).get_indexer(plan.urun_id.astype(object))
     assert len(UZUN) > gecmis.TUR_BLOK_GUN and len(t.tur) == len(plan)
     for gun in t.gunler:
-        g = (plan.tarih == gun).to_numpy()
-        beklenen = sorted(tuple(sorted(x)) for _, x in pd.Series(no[g]).groupby(plan.tur_no.to_numpy()[g]))
+        beklenen = _plan_turlari(plan, uzun, gun)
         assert _gun_turlari(t, gun) == beklenen and beklenen, gun
     assert plan.emir_id.astype(str).str.startswith("M-").any()
     # tur numaraları bloklar arasında yinelenmez
@@ -436,12 +441,14 @@ def test_kalibrasyon_penceresinde(yayimlanan_yerlesim, yontem):
     kol, ayar = parca.yontem_kolu(yontem)
     plan = kol.planla(kol_girdisi(veri, bas - 14 * GUN, bas - GUN), ayar)
     x = b.gecmis_turlar(bas)
-    assert len(x.tur) == len(plan) and len(np.unique(x.tur)) == len(plan.drop_duplicates(["tarih", "tur_no"]))
+    assert list(x.gunler) == list(pd.date_range(bas - 14 * GUN, bas - GUN)) and len(x.tur) == len(plan)
+    for gun in x.gunler:
+        beklenen = _plan_turlari(plan, veri, gun)
+        assert _gun_turlari(x, gun) == beklenen and beklenen, gun
 
     ayar = YerlesimAyari(0.1, 4, 28)
     y4, y5 = (KOLLAR[ad].kur(b, ayar) for ad in ("Y4", "Y5"))
     dizilis.denetle(y5, veri.tablolar["depo_lokasyon"])
     seviye = b.lokasyon.set_index("lokasyon_id").seviye
     a, c = _gunun(y4, bas), _gunun(y5, bas)
-    print(yontem, int((a != c).sum()))
     assert (a != c).any() and (seviye[a].to_numpy() == seviye[c].to_numpy()).all()
