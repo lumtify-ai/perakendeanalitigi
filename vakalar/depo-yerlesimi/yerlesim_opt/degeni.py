@@ -4,9 +4,10 @@ Hareket, bir ürünü boş göze taşımak ya da iki ürünü takas etmektir:
 
     kazanç (sn) = Σ beklenen satır × gözün bedelindeki düşüş − hareketin süresi
 
-Süre ölçümünkidir (`tasima.gece`, `saat`): taşınan her ürün `tasima_sn` ve iki göz arası yürüyüş; iki ürünün takası bir
-kapalı zincirdir, bir `tasima_sn` daha ister. **Malsız** ürünün hareketi bedavadır ve gözü fiziksel olarak boştur:
-mallı ürünle takası, mallı olanın tek taşımasıdır.
+Süre **tek bir hareket için** ölçümünkidir (`tasima.gece`, `saat`): taşınan her ürün `tasima_sn` ve iki göz arası yürüyüş;
+iki ürünün takası bir kapalı zincirdir, bir `tasima_sn` daha ister. Bir gecenin hareketlerinin toplamı ise ölçülenin üst
+sınırıdır: ölçüm gecenin yalnız net değişimini görür, iki kez oynayan ürünü bir kez, birleşen takasları bir zincir sayar.
+**Malsız** ürünün hareketi bedavadır ve gözü fiziksel olarak boştur: mallı ürünle takası, mallı olanın tek taşımasıdır.
 
 Her adımda en kazançlı hareket yapılır, kazançlar yeniden hesaplanır, kazandıran hareket kalmayınca durulur. Kazançlar
 `bedel.HANE` haneye yuvarlanır; eşitlikte ürün numarası, sonra göz numarası küçük olan seçilir. Takas, numarası küçük
