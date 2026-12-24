@@ -195,8 +195,7 @@ def test_ayar_kimligi():
 
 # --- Bütün kollar --------------------------------------------------------------------------
 def test_kol_kaydi():
-    assert all(ad == k.ad for ad, k in KOLLAR.items()) and set(KOLLAR) <= set(s.KOL_SIRASI + s.KARSILASTIRMA)
-    assert {"Y0", "Y1", "Y2", "Y3", "Y4", *s.KARSILASTIRMA} <= set(KOLLAR)
+    assert all(ad == k.ad for ad, k in KOLLAR.items()) and set(KOLLAR) == set(s.KOL_SIRASI + s.KARSILASTIRMA)
 
 
 @pytest.mark.parametrize("pencere", PENCERELER, ids=("donem_ortasi", "sinirda"))
@@ -397,7 +396,7 @@ def test_kalibrasyon_penceresi_yerlesimleri(yayimlanan_yerlesim):
     burada koşulmaz: tablolar dönem sonuna okunmaz."""
     veri = olcu.pencere_oku(KATMAN[0], s.KAL[1])
     veri.tablolar.update(urun=gecmis.urun_oku(), yerlesim=yayimlanan_yerlesim)
-    b = kollar.baglam(veri, s.KAL, KESTIRIM, W, "T")
+    b = kollar.baglam(veri, s.KAL, KESTIRIM, W, "T", turlar=True)
     y, bas, lok = veri.tablolar["yerlesim"], pd.Timestamp(s.KAL[0]), veri.tablolar["depo_lokasyon"]
     assert (len(b.onceki), len(b.listeler), len(b.listeler[0])) == (2477, 1, 2467)
     lansman = b.urun.set_index("urun_id").lansman

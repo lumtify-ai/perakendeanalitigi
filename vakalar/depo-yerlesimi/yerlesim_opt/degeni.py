@@ -56,14 +56,18 @@ def _kazanc(satir, bedel, malli, goz_satir, goz_bedel, goz_malli, uzaklik, tasim
     return np.round((satir - goz_satir) * (bedel - goz_bedel) - sure, HANE)
 
 
+def _yer_denetle(yer: np.ndarray, goz_sayisi: int) -> None:
+    if ((yer < 0) | (yer >= goz_sayisi)).any():
+        raise ValueError("olmayan göz")
+    if len(np.unique(yer)) != len(yer):
+        raise ValueError("bir gözde iki ürün")
+
+
 def _yurut(yer: np.ndarray, satir, bedel, malli, uzaklik, tasima_sn) -> Iterator[Hareket]:
     """Hareketleri `yer`'e yazarak yürütür."""
     satir, bedel = np.asarray(satir, float), np.asarray(bedel, float)
     n, m = len(yer), len(bedel)
-    if ((yer < 0) | (yer >= m)).any():
-        raise ValueError("olmayan göz")
-    if len(np.unique(yer)) != n:
-        raise ValueError("bir gözde iki ürün")
+    _yer_denetle(yer, m)
     if not n:
         return
     malli = np.asarray(malli, bool).astype(float)

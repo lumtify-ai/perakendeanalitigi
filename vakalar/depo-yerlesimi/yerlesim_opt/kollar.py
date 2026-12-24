@@ -3,7 +3,8 @@
 - **Y0** Lumoda'nın yayımlanan yerleşimi: alt kategori, sonra ürün kodu; her sezon başında hepsi yeniden.
 - **Y1** en çok satır beklenen ürün sevk alanına en yakın göze. **Y2** aynı ürün bedeli en düşük göze (`bedel`).
 - **Y3** Y2'nin bedeli, ama kalan ürün yalnız kazancı taşımasını geçerse yer değiştirir (`degeni`). **Y4** Y3, ayrıca
-  sezon içinde `p` haftada bir pazartesi geçerli aynı kural.
+  sezon içinde `p` haftada bir pazartesi geçerli aynı kural. **Y5** Y4, ayrıca her karar gecesinin sonunda birlikte
+  istenen ürünler aynı seviyede yan yana (`birlikte`).
 
 Karşılaştırma kolları, manşet adayı değildir:
 
@@ -13,10 +14,11 @@ Karşılaştırma kolları, manşet adayı değildir:
 - **bilen** Y2'nin, beklenen yerine dönemin gerçek satırını okuyan hali. Geleceği gören tek koldur.
 
 **Karar geceleri** pencerenin ilk günü ve penceredeki sezon sınırlarıdır (sezon başı); ufuk, pencere daha önce bitse de
-dönemin sonuna kadardır. Yalnız Y4'ün sezon içi geceleri de vardır, onların ufku en çok `h` gündür. Dönemin
+dönemin sonuna kadardır. Yalnız Y4 ve Y5'in sezon içi geceleri de vardır, onların ufku en çok `h` gündür. Dönemin
 ürün listesi yayımlanan `yerlesim`'dendir, bütün kollarda aynıdır.
 
-**Geleceği görmeme.** Kollar talebi yalnız `Baglam.beklenen`'den alır; o da karar gününden önceki günleri keser.
+**Geleceği görmeme.** Kollar talebi yalnız `Baglam.beklenen` ve `Baglam.gecmis_turlar`'dan alır; ikisi de karar
+gününden önceki günleri keser.
 `Baglam.gercek` yalnız `bilen` içindir.
 
 Her tablo pencereden önceki günü Lumoda'nın o günkü yerleşiminin **tamamıyla** taşır (`tablo`): ilk gecenin taşıması
@@ -35,9 +37,10 @@ import pandas as pd
 from .arama import Kestirim
 from .bedel import goz_bedeli, ucuzdan
 from .beklenen import beklenen
+from .birlikte import cift_agirligi, yan_yana
 from .degeni import iyilestir, uzakliklar
 from .dizilis import BIR_GUN, SUTUNLAR, _ornek, lumoda
-from .gecmis import Gunluk, gunluk_satir, urunler
+from .gecmis import Gunluk, Turlar, gunluk_satir, turlar as turlari_kur, urunler
 from .sabitler import GECMIS, YONTEMLER
 from .tasima import _gunun, malli
 
@@ -74,12 +77,19 @@ class Baglam:
     onceki: pd.Series       # pencereden önceki günün yerleşimi, ürün -> göz
     kestirim: Kestirim
     w: int
-    yontem: str             # "T" ya da "D"; yalnız turlara bakan kol okur
+    yontem: str             # "T" ya da "D"; `turlar`'ın yöntemi
     son_okunan: pd.Timestamp  # okunan son emir tarihi; `gunluk`'te bundan sonra yalnız o gecenin siparişleri olabilir
+    turlar: Turlar | None = None  # Lumoda yerleşimindeki turlar; yalnız Y5 ister
 
     def beklenen(self, gun, son_gun, liste) -> pd.Series:
         """Ürünlerin `[gun, son_gun]`'de beklenen satırı; yalnız `gun`'den önceki satırlardan."""
         return beklenen(self.gunluk.once(gun), self.urun, liste, gun, son_gun, self.w)
+
+    def gecmis_turlar(self, gun) -> Turlar:
+        """`gun`'den önceki `w` haftanın turları (veri daha geç başlıyorsa olan günler)."""
+        if self.turlar is None:
+            raise ValueError("bağlamda turlar yok: `baglam(…, turlar=True)`")
+        return self.turlar.arasi(max(gun - 7 * self.w * BIR_GUN, self.gunluk.gunler[0]), gun - BIR_GUN)
 
     def gercek(self, gun, son_gun, liste) -> pd.Series:
         """Ürünlerin `[gun, son_gun]`'deki gerçek satırı: **geleceği okur**, yalnız `bilen` içindir. `son_gun` okunan son
@@ -93,10 +103,11 @@ class Baglam:
         return pd.Series(self.gunluk.satir[self.gunluk.yer(liste), a:b].sum(axis=1), index=pd.Index(liste), name="gercek")
 
 
-def baglam(veri, pencere, kestirim: Kestirim, w: int, yontem: str, veri_bas=GECMIS[0]) -> Baglam:
+def baglam(veri, pencere, kestirim: Kestirim, w: int, yontem: str, veri_bas=GECMIS[0], turlar: bool = False) -> Baglam:
     """`veri`: verinin başından (`veri_bas`) en az pencerenin son gününden önceki güne kadar okunmuş `toplama_emri` ve
     `toplama_satiri`, depo tabloları, yayımlanan `yerlesim` ve `urun` (`gecmis.urun_oku`). Kısa okunan tablo `ValueError`
-    verir: ürünler sessizce 0 satır alırdı. `bilen` için tablolar dönem sonuna kadar okunmalıdır."""
+    verir: ürünler sessizce 0 satır alırdı. `bilen` için tablolar dönem sonuna kadar okunmalıdır. `turlar`: Y5'in okuduğu
+    turlar da kurulsun; öbür kollara gerekmez, uzun pencerede dakika sürebilir."""
     if yontem not in YONTEMLER:
         raise ValueError(f"bilinmeyen toplama yöntemi: {yontem!r}")
     bas, bit = map(pd.Timestamp, pencere)
@@ -117,7 +128,8 @@ def baglam(veri, pencere, kestirim: Kestirim, w: int, yontem: str, veri_bas=GECM
     return Baglam(pencere=(bas, bit), araliklar=araliklar, listeler=tuple(_gunun(lum, a).index for a, _ in araliklar),
                   gunluk=gunluk, urun=urunler(veri),
                   lokasyon=lok[lok.bolge == "toplama"].sort_values("lokasyon_no", ignore_index=True),
-                  lumoda=lum, onceki=onceki, kestirim=kestirim, w=w, yontem=yontem, son_okunan=son)
+                  lumoda=lum, onceki=onceki, kestirim=kestirim, w=w, yontem=yontem, son_okunan=son,
+                  turlar=turlari_kur(yontem, (max(bas - 7 * w * BIR_GUN, gunluk.gunler[0]), bit - BIR_GUN), veri) if turlar else None)
 
 
 # ---------------------------------------------------------------------------
@@ -224,11 +236,14 @@ def sezon_ici(bas: pd.Timestamp, son: pd.Timestamp, p: int) -> pd.DatetimeIndex:
     return pd.date_range(bas + 7 * p * BIR_GUN, son, freq="W-MON")[::p]
 
 
-def _degeni(b: Baglam, ayar: YerlesimAyari, arada: bool) -> pd.DataFrame:
-    """Y3 ve Y4. Sezon başında kalan ürün yerindedir, yeni ürün ucuz boş göze girer; her karar gecesi `iyilestir`."""
+def _degeni(b: Baglam, ayar: YerlesimAyari, arada: bool, birlikte: bool = False) -> pd.DataFrame:
+    """Y3, Y4 ve Y5. Sezon başında kalan ürün yerindedir, yeni ürün ucuz boş göze girer; her karar gecesi `iyilestir`,
+    Y5'te ardından `yan_yana`."""
+    if arada and ayar.p < 1:
+        raise ValueError(f"sezon içinde taşıyan kol en az 1 hafta ister (p): {ayar}")
     bedel = goz_bedeli(b.lokasyon, b.kestirim, ayar.alfa)
     ucuz, uzaklik = ucuzdan(b.lokasyon, bedel), uzakliklar(b.lokasyon)
-    kimlik = b.lokasyon.lokasyon_id.to_numpy(object)
+    kimlik, seviye = b.lokasyon.lokasyon_id.to_numpy(object), b.lokasyon.seviye.to_numpy()
     lansman = b.urun.set_index("urun_id").lansman
 
     def gece(gun: pd.Timestamp, son: pd.Timestamp, onceki: pd.Series, liste: pd.Index) -> pd.Series:
@@ -239,6 +254,11 @@ def _degeni(b: Baglam, ayar: YerlesimAyari, arada: bool) -> pd.DataFrame:
         # yeni ürünün ilk yerleşmesi, malı gelmiş olsa da, taşıma değildir (spec §3): gözü bu gece fiziksel olarak boştur
         tasinir = liste.isin(malli(gun, b.gunluk.once(gun).satir_ilk_gun, lansman)) & liste.isin(kalan.index)
         i = iyilestir(pd.Index(kimlik).get_indexer(yer), satir.to_numpy(), bedel, tasinir, uzaklik)
+        if birlikte:
+            t = b.gecmis_turlar(gun)
+            # son `w` haftanın çiftleri, gecenin ufkuna ölçekli; metre başına saniyeyle
+            sn_m = b.kestirim.yurume_sn_m * ((son - gun).days + 1) / len(t.gunler)
+            i = yan_yana(i, satir.to_numpy(), bedel, tasinir, sn_m * cift_agirligi(t, b.gunluk.yer(liste)), uzaklik, seviye)
         return pd.Series(kimlik[i], index=liste)
 
     yer, dizilisler = b.onceki, []
@@ -257,9 +277,11 @@ def _y3(b: Baglam, ayar: YerlesimAyari) -> pd.DataFrame:
 
 
 def _y4(b: Baglam, ayar: YerlesimAyari) -> pd.DataFrame:
-    if ayar.p < 1:
-        raise ValueError(f"sezon içinde taşıyan kol en az 1 hafta ister (p): {ayar}")
     return _degeni(b, ayar, arada=True)
+
+
+def _y5(b: Baglam, ayar: YerlesimAyari) -> pd.DataFrame:
+    return _degeni(b, ayar, arada=True, birlikte=True)
 
 
 @dataclass(frozen=True)
@@ -268,5 +290,5 @@ class Kol:
     kur: Callable[[Baglam, YerlesimAyari], pd.DataFrame]
 
 
-KOLLAR = {k.ad: k for k in (Kol("Y0", _y0), Kol("Y1", _y1), Kol("Y2", _y2), Kol("Y3", _y3), Kol("Y4", _y4),
+KOLLAR = {k.ad: k for k in (Kol("Y0", _y0), Kol("Y1", _y1), Kol("Y2", _y2), Kol("Y3", _y3), Kol("Y4", _y4), Kol("Y5", _y5),
                             Kol("tasimasiz", _tasimasiz), Kol("yalniz_seviye", _yalniz_seviye), Kol("bilen", _bilen))}

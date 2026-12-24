@@ -20,7 +20,7 @@ W = 2
 
 
 def oyuncak_baglam(veri, pencere, yontem: str = "T", veri_bas=GUNLER[0]) -> kollar.Baglam:
-    return kollar.baglam(veri, pencere, KESTIRIM, W, yontem, veri_bas=veri_bas)
+    return kollar.baglam(veri, pencere, KESTIRIM, W, yontem, veri_bas=veri_bas, turlar=True)
 
 
 def boz(veri, gun, tohum: int = 5):
