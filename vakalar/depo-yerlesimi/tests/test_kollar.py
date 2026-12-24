@@ -22,6 +22,7 @@ GUN = pd.Timedelta(1, "D")
 SINIRDAN = ("2023-08-21", "2023-08-23")  # kalibrasyon gibi: pencere sezon sınırında başlar
 PENCERELER = (PENCERE, SINIRDAN)
 GELECEGI_GOREN = "bilen"
+DONEM_SONU = GUNLER[-1]  # `dar`'da son dönem verinin sonunda biter: `bilen` dönem sonuna kadar okur
 BAS, BIT = pd.Timestamp("2023-09-04"), pd.Timestamp("2023-10-01")
 AYAR = YerlesimAyari(alfa=0.3)
 
@@ -34,8 +35,10 @@ def lok():
 
 @pytest.fixture(scope="module")
 def dar(oyuncak):
-    """Oyuncak depo, Lumoda ürünleri ilk yedi rafa sıkışık dizmiş: bir rafta birden çok ürün vardır."""
+    """Oyuncak depo, Lumoda ürünleri ilk yedi rafa sıkışık dizmiş: bir rafta birden çok ürün vardır. Son dönem verinin
+    son gününde biter."""
     y, r = oyuncak.tablolar["yerlesim"], np.random.default_rng(13)
+    y = y.assign(gecerli_bit=y.gecerli_bit.clip(upper=DONEM_SONU))
     ilk = oyuncak.tablolar["depo_lokasyon"].lokasyon_id.to_numpy(object)[:56]
     goz = np.concatenate([r.permutation(ilk)[:len(g)] for _, g in y.groupby("gecerli_bas")])
     return dataclasses.replace(oyuncak, tablolar={**oyuncak.tablolar, "yerlesim": y.assign(lokasyon_id=goz)})
@@ -61,7 +64,7 @@ def _elle(hiz, lok, gelecek=None) -> kollar.Baglam:
     lumoda = pd.DataFrame({"urun_id": urunler, "gecerli_bas": BAS - 28 * GUN, "gecerli_bit": BIT, "lokasyon_id": yer.to_numpy()})
     return kollar.Baglam(pencere=(BAS, BIT), araliklar=((BAS, BIT),), listeler=(urunler,),
                          gunluk=gecmis.Gunluk(urunler, gunler, m, m * 1.0), urun=urun, lokasyon=lok, lumoda=lumoda,
-                         onceki=yer, kestirim=KESTIRIM, w=W, yontem="T")
+                         onceki=yer, kestirim=KESTIRIM, w=W, yontem="T", son_okunan=BIT)
 
 
 def _ilk_gece(b, ad, ayar=AYAR) -> pd.Series:
@@ -108,11 +111,11 @@ def test_ucuzdan_kayan_nokta(lok):
 def test_baglam(dar):
     b = oyuncak_baglam(dar, PENCERE, "D")
     # ufuk pencerenin değil dönemin sonuna kadardır
-    assert b.araliklar == ((pd.Timestamp(PENCERE[0]), SINIR - GUN), (SINIR, pd.Timestamp("2024-02-11")))
+    assert b.araliklar == ((pd.Timestamp(PENCERE[0]), SINIR - GUN), (SINIR, DONEM_SONU)) and DONEM_SONU > b.pencere[1]
     assert [list(x) for x in b.listeler] == [sorted(KALAN + CIKAN), sorted(KALAN + GIREN)]
     assert (b.lokasyon.bolge == "toplama").all() and len(b.lokasyon) == 3328 and (b.w, b.yontem) == (W, "D")
     b = oyuncak_baglam(dar, SINIRDAN)
-    assert b.araliklar == ((SINIR, pd.Timestamp("2024-02-11")),)
+    assert b.araliklar == ((SINIR, DONEM_SONU),)
     assert list(b.onceki.index) == sorted(KALAN + CIKAN) and list(b.listeler[0]) == sorted(KALAN + GIREN)
 
 
@@ -150,15 +153,35 @@ def test_baglam_beklenen_gelecegi_kesip_verir(dar):
     x = [b.beklenen(SINIR, SINIR + 9 * GUN, b.listeler[1]) for b in (a, c)]
     pd.testing.assert_series_equal(*x)
     assert x[0].sum() > 0 and x[0][GIREN].sum() > 0
-    assert (a.gercek(SINIR, SINIR + 9 * GUN, a.listeler[1]) != c.gercek(SINIR, SINIR + 9 * GUN, a.listeler[1])).any()
+    assert (a.gercek(SINIR, DONEM_SONU, a.listeler[1]) != c.gercek(SINIR, DONEM_SONU, a.listeler[1])).any()
 
 
-def test_gercek_verinin_sonunda_biter(lok):
+def test_gercek_verinin_sonunu_asmaz(lok):
+    """Okunan son günden sonrası istenirse hata: kırpılsaydı `bilen` dönemin sonunu sessizce bilmezdi."""
     b = _elle([1, 1], lok, gelecek=[3, 5])
     assert b.gercek(BAS, BAS + GUN, b.listeler[0]).tolist() == [6, 10]
-    assert b.gercek(BIT, BIT + 100 * GUN, b.listeler[0]).tolist() == [3, 5]
-    with pytest.raises(ValueError, match="gerçek satır yok"):
-        b.gercek(BIT + GUN, BIT + 9 * GUN, b.listeler[0])
+    assert b.gercek(BIT, BIT, b.listeler[0]).tolist() == [3, 5]
+    for bas in (BAS, BIT, BIT + GUN):
+        with pytest.raises(ValueError, match="gerçek satırlar okunmamış.*2023-10-02"):
+            b.gercek(bas, BIT + GUN, b.listeler[0])
+    with pytest.raises(ValueError, match="ters ufuk"):
+        b.gercek(BIT, BIT - GUN, b.listeler[0])
+
+
+def test_bilen_donem_sonuna_kadar_okur(oyuncak):
+    """Dönemi verinin sonunu aşan bağlamda `bilen` kurulmaz, öbür kollar kurulur."""
+    b = oyuncak_baglam(oyuncak, PENCERE)
+    with pytest.raises(ValueError, match="gerçek satırlar okunmamış.*2024-02-11"):
+        KOLLAR["bilen"].kur(b, AYAR)
+    KOLLAR["Y2"].kur(b, AYAR)
+
+
+def test_lumoda_sirasi_eksik_urun(dar):
+    """Ürün tablosunda olmayan ürün sessizce gözsüz kalmaz."""
+    u = gecmis.urunler(dar)
+    assert sorted(kollar.lumoda_sirasi(u, pd.Index(GIREN))) == GIREN
+    with pytest.raises(ValueError, match=f"ürün tablosunda olmayan.*{GIREN[3]}"):
+        kollar.lumoda_sirasi(u[u.urun_id != GIREN[3]], pd.Index(GIREN))
 
 
 def test_ayar_kimligi():
@@ -203,7 +226,7 @@ def test_karar_geceleri(dar, ad):
     d = KOLLAR[ad].kur(oyuncak_baglam(dar, PENCERE), AYAR)
     baslar = d.gecerli_bas[d.gecerli_bas >= PENCERE[0]].unique()
     assert set(baslar) == ({SINIR} if ad == "Y0" else {pd.Timestamp(PENCERE[0]), SINIR})
-    assert d.gecerli_bit.max() == pd.Timestamp("2024-02-11")
+    assert d.gecerli_bit.max() == DONEM_SONU
 
 
 @pytest.mark.parametrize("ad", KOLLAR)
@@ -370,7 +393,8 @@ def test_lumoda_sirasi_yayimlananla_ayni(yayimlanan_yerlesim, lok):
 
 @pytest.mark.veri
 def test_kalibrasyon_penceresi_yerlesimleri(yayimlanan_yerlesim):
-    """Bütün kollar kalibrasyon penceresinde: denetimden geçer, her gün listenin tamamı, önceki gün Lumoda'nın tamamı."""
+    """Kollar kalibrasyon penceresinde: denetimden geçer, her gün listenin tamamı, önceki gün Lumoda'nın tamamı. `bilen`
+    burada koşulmaz: tablolar dönem sonuna okunmaz."""
     veri = olcu.pencere_oku(KATMAN[0], s.KAL[1])
     veri.tablolar.update(urun=gecmis.urun_oku(), yerlesim=yayimlanan_yerlesim)
     b = kollar.baglam(veri, s.KAL, KESTIRIM, W, "T")
@@ -378,8 +402,8 @@ def test_kalibrasyon_penceresi_yerlesimleri(yayimlanan_yerlesim):
     assert (len(b.onceki), len(b.listeler), len(b.listeler[0])) == (2477, 1, 2467)
     lansman = b.urun.set_index("urun_id").lansman
     tasinan = {}
-    for ad, kol in KOLLAR.items():
-        d = kol.kur(b, AYAR)
+    for ad in [ad for ad in KOLLAR if ad != GELECEGI_GOREN]:
+        d = KOLLAR[ad].kur(b, AYAR)
         dizilis.denetle(d, lok)
         for gun in (bas - GUN, bas, pd.Timestamp(s.KAL[1])):
             assert _gunun(d, gun).index.equals(_gunun(y, gun).index), (ad, gun)

@@ -32,7 +32,7 @@ import pandas as pd
 from .arama import Kestirim
 from .bedel import goz_bedeli, ucuzdan
 from .beklenen import beklenen
-from .dizilis import BIR_GUN, SUTUNLAR, lumoda
+from .dizilis import BIR_GUN, SUTUNLAR, _ornek, lumoda
 from .gecmis import Gunluk, gunluk_satir, urunler
 from .sabitler import GECMIS, YONTEMLER
 from .tasima import _gunun
@@ -71,25 +71,28 @@ class Baglam:
     kestirim: Kestirim
     w: int
     yontem: str             # "T" ya da "D"; yalnız turlara bakan kol okur
+    son_okunan: pd.Timestamp  # okunan son emir tarihi; `gunluk`'te bundan sonra yalnız o gecenin siparişleri olabilir
 
     def beklenen(self, gun, son_gun, liste) -> pd.Series:
         """Ürünlerin `[gun, son_gun]`'de beklenen satırı; yalnız `gun`'den önceki satırlardan."""
         return beklenen(self.gunluk.once(gun), self.urun, liste, gun, son_gun, self.w)
 
     def gercek(self, gun, son_gun, liste) -> pd.Series:
-        """Ürünlerin `[gun, son_gun]`'deki gerçek satırı: **geleceği okur**, yalnız `bilen` içindir. Verinin bittiği günde
-        biter."""
-        a, b = self.gunluk.gunler.searchsorted([pd.Timestamp(gun), pd.Timestamp(son_gun) + BIR_GUN])
-        if a >= b:
-            raise ValueError(f"gerçek satır yok: {pd.Timestamp(gun).date()} … {pd.Timestamp(son_gun).date()}")
+        """Ürünlerin `[gun, son_gun]`'deki gerçek satırı: **geleceği okur**, yalnız `bilen` içindir. `son_gun` okunan son
+        günü aşarsa `ValueError`: kırpılan toplam sessizce eksik kalırdı."""
+        gun, son_gun = map(pd.Timestamp, (gun, son_gun))
+        if son_gun < gun:
+            raise ValueError(f"ters ufuk: {gun.date()} … {son_gun.date()}")
+        if son_gun > self.son_okunan:
+            raise ValueError(f"gerçek satırlar okunmamış: {self.son_okunan.date()} gününden sonrası, istenen {son_gun.date()}")
+        a, b = self.gunluk.gunler.searchsorted([gun, son_gun + BIR_GUN])
         return pd.Series(self.gunluk.satir[self.gunluk.yer(liste), a:b].sum(axis=1), index=pd.Index(liste), name="gercek")
 
 
 def baglam(veri, pencere, kestirim: Kestirim, w: int, yontem: str, veri_bas=GECMIS[0]) -> Baglam:
     """`veri`: verinin başından (`veri_bas`) en az pencerenin son gününden önceki güne kadar okunmuş `toplama_emri` ve
     `toplama_satiri`, depo tabloları, yayımlanan `yerlesim` ve `urun` (`gecmis.urun_oku`). Kısa okunan tablo `ValueError`
-    verir: ürünler sessizce 0 satır alırdı. `bilen`'in gerçeği okunan yerde biter; onun için dönem sonuna kadar
-    okunmalıdır."""
+    verir: ürünler sessizce 0 satır alırdı. `bilen` için tablolar dönem sonuna kadar okunmalıdır."""
     if yontem not in YONTEMLER:
         raise ValueError(f"bilinmeyen toplama yöntemi: {yontem!r}")
     bas, bit = map(pd.Timestamp, pencere)
@@ -110,7 +113,7 @@ def baglam(veri, pencere, kestirim: Kestirim, w: int, yontem: str, veri_bas=GECM
     return Baglam(pencere=(bas, bit), araliklar=araliklar, listeler=tuple(_gunun(lum, a).index for a, _ in araliklar),
                   gunluk=gunluk, urun=urunler(veri),
                   lokasyon=lok[lok.bolge == "toplama"].sort_values("lokasyon_no", ignore_index=True),
-                  lumoda=lum, onceki=onceki, kestirim=kestirim, w=w, yontem=yontem)
+                  lumoda=lum, onceki=onceki, kestirim=kestirim, w=w, yontem=yontem, son_okunan=son)
 
 
 # ---------------------------------------------------------------------------
@@ -148,7 +151,10 @@ def bos(gozler: np.ndarray, dolu: pd.Series) -> np.ndarray:
 
 
 def lumoda_sirasi(urun: pd.DataFrame, liste) -> pd.Index:
-    """Lumoda'nın dizme sırası: alt kategori, sonra ürün kodu."""
+    """Lumoda'nın dizme sırası: alt kategori, sonra ürün kodu. Ürün tablosunda olmayan ürün `ValueError`."""
+    liste = pd.Index(liste)
+    if len(eksik := liste[~liste.isin(urun.urun_id)]):
+        raise ValueError(f"ürün tablosunda olmayan ürün: {_ornek(eksik)}")
     u = urun[urun.urun_id.isin(liste)]
     return pd.Index(u.sort_values(["alt_kategori", "urun_id"]).urun_id.to_numpy(object))
 
