@@ -20,13 +20,13 @@ Lumoda her sezon rafları boşuna mı diziyor?
 Bir taşımaya iki dakika yazıyoruz, iki göz arasındaki yürüyüşü de ekliyoruz. Bu
 iki dakika bir varsayım, depoda ölçülmedi.
 
-Birinci yazının tişörtünü alalım. En üst kattaki gözünde, dolu arabayla toplanan
-her satırı 27,7 saniye tutuyor. Satır, bir siparişteki tek bir ürün. Dolu araba
-da yirmiye kadar siparişi aynı turda toplamak. Sevk alanına, yani malın depodan
-çıktığı yere en yakın yer katı gözünde aynı satır 7,6 saniye tutardı. Fark yirmi
-saniye. O göz boş olsaydı iki dakikalık taşıma altı satırda karşılanır, yürüyüşü
-için birkaç satır daha gerekirdi. Tişört günde otuz kez kadar isteniyor, yani
-taşıma ilk gün bitmeden kendini öder.
+Birinci yazının tişörtünü alalım. Satır, bir siparişteki tek bir ürün; dolu
+araba da yirmiye kadar siparişi aynı turda toplamak. Tişört en üst kattaki
+gözündeyken dolu arabada her satırının bedeli 27,7 saniye. Sevk alanına, yani
+malın depodan çıktığı yere en yakın yer katı gözünde bu bedel 7,6 saniye olurdu.
+Fark yirmi saniye. O göz boş olsaydı iki dakikalık taşıma altı satırda
+karşılanır, yürüyüşü için bir iki satır daha gerekirdi. Tişört günde otuz kez
+kadar isteniyor, yani taşıma ilk gün bitmeden kendini öder.
 
 Sezon sonuna kadar iki kez istenecek bir ürün için aynı taşıma zarardır.
 
@@ -34,8 +34,9 @@ Kuralımız her ürüne bu hesabı yapıyor:
 
 ```python
 # yerlesim_opt/degeni.py, _kazanc (sadeleştirildi: hedef göz boş)
-def kazanc(urun, eski, yeni):
-    fark = goz_bedeli(eski) - goz_bedeli(yeni)      # satır başına saniye
+def kazanc(urun, eski, yeni, yol_payi):
+    # satır başına saniye
+    fark = goz_bedeli(eski, yol_payi) - goz_bedeli(yeni, yol_payi)
     return urun.beklenen_satir * fark - IKI_DAKIKA - yuruyus(eski, yeni)
 ```
 
@@ -50,9 +51,9 @@ gecede iki binden fazla ürünü taşıyordu. Yalnız değeni taşıyınca bu sa
 siparişin ayrı turla toplandığı tek tek toplamada 1.106'ya, dolu arabada 891'e
 iniyor. Üçüncü yazıda sormuştuk, hepsini taşımak gerekmiyormuş.
 
-Ama saatte beklediğimiz fark çıkmadı. Tabloda eksi sayı kazanç. İlk iki satır
-dördüncü yazının yerleşimine göre, sonraki iki satır yalnız değeni taşıyan
-yerleşime göre, son iki satır Lumoda'ya göre:
+Ama saatte beklediğimiz fark çıkmadı. Tablodaki sayılar iki yılın saatleri; eksi
+sayı kazanç. İlk iki satır dördüncü yazının yerleşimine göre, sonraki iki satır
+yalnız değeni taşıyan yerleşime göre, son iki satır Lumoda'ya göre:
 
 | Değişiklik | Yöntem | Toplama | Taşıma | Toplam |
 |---|---|---:|---:|---:|
@@ -63,12 +64,14 @@ yerleşime göre, son iki satır Lumoda'ya göre:
 | Hiç taşımamak | Tek tek | −2.603 | −200 | −2.803 |
 | | Dolu araba | +639 | −200 | +439 |
 
-Beş ölçümün ortadaki sonucu her sütunda ayrı alındı. Bu yüzden satırlarda bir
-iki saatlik uyumsuzluk görebilirsiniz.
+Aynı günleri başka şanslarla beş kez ölçüyor, ortadaki sonucu yazıyoruz. Bu beş
+ölçüme beş dünya diyoruz. Ortadaki sonuç her sütunda ayrı alındığı için
+satırlarda bir iki saatlik uyumsuzluk görebilirsiniz.
 
-İlk iki satırda taşımadan kazanılan, toplamada kısmen ya da tamamen geri
-gidiyor. Tek tek toplamada küçük bir kayıp, dolu arabada küçük bir kazanç
-kalıyor. On binlerce saatlik bir işin yanında ikisi de sıfıra yakın.
+İlk iki satırda taşımadan kazanılan, toplamada geri veriliyor: dolu arabada bir
+bölümü, tek tek toplamada fazlasıyla. Geriye tek tek toplamada küçük bir kayıp,
+dolu arabada küçük bir kazanç kalıyor. On binlerce saatlik bir işin yanında
+ikisi de sıfıra yakın.
 
 Nedenlerden biri kuralın kendisi olabilir. Kural her taşımayı tek başına
 fiyatlıyor. Aynı gece bir ürünü iki kez oynatırsa iki taşıma yazıyor, oysa
@@ -80,13 +83,13 @@ iki satırı, değmeyen ürünü yerinde bırakmanın kesin karşılığı diye 
 
 Sezon başında kurduğumuz yerleşim o günkü tahmine dayanıyor. Haftalar geçtikçe
 yeni bir ürün öne çıkar, bir başkası durulur, ama gözleri aynı kalır. Aynı
-kuralı haftada bir gece daha çalıştırdık, önündeki dört haftaya bakarak. Tek tek
-toplamada haftada yüz elli kadar, dolu arabada doksan kadar taşıma yapıyor.
+kuralı sezon içinde haftada bir gece daha, önündeki dört hafta için beklenen
+isteğe bakarak çalıştırdık. Tek tek toplamada haftada yüz elli kadar, dolu
+arabada doksan kadar taşıma yapıyor.
 
 Sonuç tablonun ortadaki iki satırında. Toplamada kazanılan, taşımaya harcanandan
-fazla. Bu, beş dünyanın hepsinde ve iki yılın her birinde böyle. Beş dünya, aynı
-günleri başka şanslarla beş kez ölçmek demek. Yine de kazanç küçük, dolu arabada
-daha da küçük.
+fazla. Bu, beş dünyanın hepsinde ve iki yılın her birinde böyle. Yine de kazanç
+küçük, dolu arabada daha da küçük.
 
 Taşımanın ne sıklıkta yapılacağını, ölçtüğümüz iki yıldan önceki birkaç ayda
 seçtik. Haftada bir, denediğimiz en sık aralıktı ve o seçildi. Daha sık taşımak
@@ -101,23 +104,23 @@ saatten 120 saate iner.
 
 — Beş dersem?
 
-— O zaman taşımak zarar.
+— O zaman her hafta taşımak zarar.
 
 Aynı taşımaları başka sürelerle hesapladık. Her hafta taşımanın kazancı tek tek
 toplamada bir taşıma 6,8 dakikayı geçince bitiyor, dolu arabada 3,7 dakikayı
 geçince. İkincisi varsaydığımız iki dakikaya epey yakın. Haftalık taşımaya
 başlamadan önce kronometreyi alın.
 
-Yerleşimin asıl kazancı ise buna bağlı değil. Bir taşıma on dakika sürse bile
-her hafta taşıyan yerleşim Lumoda'dan tek tek toplamada 40.713, dolu arabada
-10.489 saat az tutuyor. Bu sayılardan taşımanın saati düşüldü.
+Yerleşimin asıl kazancı ise buna çok daha az bağlı. Bir taşıma on dakika sürse
+bile her hafta taşıyan yerleşim Lumoda'dan tek tek toplamada 40.713, dolu
+arabada 10.489 saat az tutuyor. Bu sayılardan taşımanın saati düşüldü.
 
 ## Lumoda boşuna mı diziyor?
 
 Lumoda her sezon başında rafları kategori ve ürün kodu sırasıyla yeniden
-diziyor. Hangi ürünün çok istendiğine bakmadığına göre bu 200 saatlik taşıma
-boşuna olabilir. Denedik: ürünler yerinde kaldı, yeni gelenler boş gözlere
-Lumoda'nın sırasıyla girdi.
+diziyor. Hangi ürünün çok istendiğine bakmadığına göre iki yılda 200 saat tutan
+bu taşıma boşuna olabilir. Denedik: ürünler yerinde kaldı, yeni gelenler boş
+gözlere Lumoda'nın sırasıyla girdi.
 
 Tek tek toplamada gerçekten boşuna görünüyor. Hiç taşımamak taşımanın saatini
 kurtarıyor, toplamayı da kısaltıyor. O geceleri çok istenen ürünleri öne ve
@@ -142,12 +145,12 @@ kazandırıyor. Taşıması neredeyse aynı. Yerleşimin Lumoda'ya göre bütün
 kazancının yanında küçük bir ek.
 
 Bu ekin bir bölümü de bizim seçimimizden geliyor olabilir. Son iki haftaya
-bakıyoruz, çünkü sonraki dört haftayı en iyi bilen oydu. Bütün bir sezonu
-öngörürken daha uzun geçmiş daha az hata veriyordu. Kuralı baştan yazdığımız
-için değiştirmedik. Daha uzun geçmişe bakan basit bir tahmin farkı biraz
-kapatabilir.
+bakıyoruz, çünkü sonraki dört haftayı en iyi bilen oydu. Sezon başında aylar
+sonrasını öngörürken daha uzun bir geçmişe bakmak daha az hata veriyordu. Kuralı
+baştan yazdığımız için değiştirmedik. Belki yalnız bunu değiştirmek bile farkı
+biraz kapatır.
 
-## Az taşımak kazandırmıyor
+## Kazanç toplamadan geliyor
 
 Geleceği bilen yerleşimi saymazsak, buraya kadar denediklerimizin en iyisi iki
 yöntemde de her hafta taşıyan yerleşim. Tek tek toplamada Lumoda'dan 43.467
@@ -155,8 +158,8 @@ saat, dolu arabada 11.997 saat az tutuyor. Bunun için iki yılda 19.696 ve 12.7
 taşıma yapıyor, bu da 959,8 ve 616,9 saat. Lumoda yalnız 5.161 taşıma yapıyordu.
 
 Yani en iyi yerleşim, Lumoda'dan çok daha fazla taşıyor. Kazancın hepsi
-toplamadan geliyor. Taşıma listesini kısaltmakla uğraşmadan önce listenin
-başındaki ürünlerin doğru ürünler olduğuna bakın.
+toplamanın kısalmasından. Taşıma sayısını azaltmak tek başına hedef olmasın. Her
+taşımada, kazandıracağı saatin taşımanın saatini geçip geçmediğine bakın.
 
 Son yazıda bir fikir daha deniyoruz: birlikte istenen ürünleri yan yana koymak.
 Sonra dizinin başından beri bekleyen soruya geçiyoruz. Bir depo önce toplama
