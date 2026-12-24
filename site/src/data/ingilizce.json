@@ -99,6 +99,14 @@
       "en": "/warehousing/warehouse-picking/demo/"
     },
     {
+      "tr": "/depo-lojistik/depo-yerlesimi/",
+      "en": "/warehousing/warehouse-slotting/"
+    },
+    {
+      "tr": "/depo-lojistik/depo-yerlesimi/demo/",
+      "en": "/warehousing/warehouse-slotting/demo/"
+    },
+    {
       "tr": "/indirim/indirim-takvimi/",
       "en": "/markdown/markdown-calendar/"
     },
@@ -521,6 +529,30 @@
     {
       "tr": "/depo-lojistik/depo-toplama/kac-siparis-beklemeli/",
       "en": "/warehousing/warehouse-picking/how-many-orders-to-wait-for/"
+    },
+    {
+      "tr": "/depo-lojistik/depo-yerlesimi/en-ust-raftaki-tisort/",
+      "en": "/warehousing/warehouse-slotting/the-t-shirt-on-the-top-shelf/"
+    },
+    {
+      "tr": "/depo-lojistik/depo-yerlesimi/bir-goz-kaca-mal-olur/",
+      "en": "/warehousing/warehouse-slotting/what-a-slot-costs/"
+    },
+    {
+      "tr": "/depo-lojistik/depo-yerlesimi/cok-satan-kapiya/",
+      "en": "/warehousing/warehouse-slotting/best-sellers-to-the-door/"
+    },
+    {
+      "tr": "/depo-lojistik/depo-yerlesimi/alcak-raf/",
+      "en": "/warehousing/warehouse-slotting/the-low-shelf/"
+    },
+    {
+      "tr": "/depo-lojistik/depo-yerlesimi/tasimaya-deger-mi/",
+      "en": "/warehousing/warehouse-slotting/is-it-worth-moving/"
+    },
+    {
+      "tr": "/depo-lojistik/depo-yerlesimi/hangisi-once/",
+      "en": "/warehousing/warehouse-slotting/which-first/"
     },
     {
       "tr": "/sozluk/asorti/",
