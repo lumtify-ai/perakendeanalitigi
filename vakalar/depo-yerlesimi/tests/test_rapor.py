@@ -270,6 +270,49 @@ def test_alfa_agirliktir_olculen_ayri(kosu, kos):
     assert satir.endswith(rapor.yd(100 * olculen))
 
 
+def _donemler(k, gun, satirsiz, pay):
+    """Oyuncak pencere tek dönemdir; dönem listesi elle kurulur."""
+    asil = k["depo"]["donemler"][0]
+    k["depo"]["donemler"] = [asil | {"gun": g} for g in gun]
+    k["sahne"]["ilk_pay"] |= {"satirsiz": satirsiz, "donemler": pay}
+
+
+@pytest.mark.parametrize("gun, satirsiz, pay, kisa, buyutur", [
+    ([42, 189, 175], [9, 0, 3], [0.85, 0.77, 0.80], True, True),
+    ([190, 189, 175], [9, 0, 3], [0.85, 0.77, 0.80], False, True),  # ilk dönem kısa değil
+    ([42, 189, 175], [9, 0, 3], [0.75, 0.77, 0.80], True, False),  # ilk pay en büyük değil
+    ([42, 189, 175], [0, 0, 3], [0.85, 0.77, 0.80], True, False),  # satırı olmayan ürün yok
+    ([42], [9], [0.85], False, False),  # karşılaştırılacak dönem yok
+])
+def test_ilk_donem_cumlesi_sayilardan(kosu, kos, gun, satirsiz, pay, kisa, buyutur):
+    """"Kısa dönem" ve "payı büyütür" sonuçtur: ancak dönem günleri, satırı olmayan ürün ve paylar gösteriyorsa yazılır."""
+    _donemler(kosu, gun, satirsiz, pay)
+    kod, out, err = kos(kosu)
+    assert kod == 0, err
+    b = _bolum(out, "LUMODA")
+    assert ("kısa bir dönemden" in b) == kisa
+    assert ("payı büyütür" in b) == buyutur
+    assert f"{gun[0]} gün; listesindeki" in b and "Satırı olmayan ürün, dönem sırasıyla: " + ", ".join(map(str, satirsiz)) in b
+
+
+@pytest.mark.parametrize("seviye, tek, gostermez", [
+    ([30, 20, 26, 24], [25, 20, 21, 20], True),
+    ([25, 25, 25, 25], [20, 20, 20, 20], True),  # tam eşit pay da göstermez
+    ([20, 20, 20, 40], [20, 20, 20, 10], False),  # bütün günlerde en üst raf önde
+    ([30, 20, 26, 24], [10, 10, 10, 20], False),  # tek birincisi olan günlerde en üst raf önde
+    ([30, 20, 26, 24], [0, 0, 0, 0], True),  # tek birincisi olan gün yok
+])
+def test_en_ust_raf_cumlesi_sayilardan(kosu, kos, seviye, tek, gostermez):
+    """"Göstermez" sonucu ancak en üst seviyenin payı eşit dağılımın payını aşmıyorsa yazılır; aşıyorsa yalnız paylar basılır."""
+    kosu["sahne"]["gunun_birincisi"] |= {"gun": sum(seviye), "seviye": seviye, "tek": tek, "esit": sum(seviye) - sum(tek)}
+    kod, out, err = kos(kosu)
+    assert kod == 0, err
+    b = _bolum(out, "SAHNE")
+    assert ("en üst rafa koyduğunu göstermez" in b) == gostermez
+    assert ("en üst seviyenin payı bundan büyük" in b) == (not gostermez)
+    assert "eşit dağılsa her seviyeye %25 düşerdi" in b and "kuralı satışa da seviyeye de bakmaz" in b
+
+
 def test_sayi_denetimi_yazi_yoksa(tmp_path, monkeypatch, capsys):
     """Denetim bu dizinin yazılarına bakar; yazı yokken uyarır, çıkış 0."""
     assert sayi_denetimi.YAZI_DIZINI.parts[-2:] == ("depo-lojistik", "depo-yerlesimi") and sayi_denetimi.RAPOR.parent == rapor.KOSU.parent

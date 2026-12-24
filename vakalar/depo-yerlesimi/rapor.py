@@ -284,8 +284,11 @@ def lumoda(v: Veri) -> None:
     pay = v.o["T"]["Y0"].x["dagilim"]["seviye"]
     print("  Lumoda'da satırların raf seviyesine payı: " + ", ".join(f"{i}. seviye {yd(100 * a)}" for i, a in enumerate(pay, 1)) + " (1 yer, 4 en üst raf)")
     print(f"  en çok istenen %{s(100 * hikaye.ILK_PAY)} ürünün satır payı, dönem sırasıyla: " + ", ".join(yd(100 * a) for a in ip["donemler"]))
-    ilk, urun = v.k["depo"]["donemler"][0], v.k["depo"]["donemler"][0]["urun"]
-    print(f"  bu paylardan ilki kısa bir dönemden: {s(ilk['gun'])} gün; listesindeki {s(urun)} ürünün {s(ip['satirsiz'][0])} tanesinin o günlerde hiç satırı yok, bu da payı büyütür. "
+    ilk, *oteki = v.k["depo"]["donemler"]
+    kisa = bool(oteki) and ilk["gun"] < min(a["gun"] for a in oteki)
+    buyutur = bool(oteki) and ip["satirsiz"][0] > 0 and ip["donemler"][0] > max(ip["donemler"][1:])
+    print(f"  bu paylardan ilki {'kısa bir dönemden' if kisa else 'pencerenin ilk döneminden'}: {s(ilk['gun'])} gün; "
+          f"listesindeki {s(ilk['urun'])} ürünün {s(ip['satirsiz'][0])} tanesinin o günlerde hiç satırı yok{', bu da payı büyütür' if buyutur else ''}. "
           "Satırı olmayan ürün, dönem sırasıyla: " + ", ".join(map(s, ip["satirsiz"])))
     print(f"  en çok istenen %{s(100 * hikaye.ILK_PAY)} ürünün bütün penceredeki satır payı: {yd(100 * ip['pencere'])}")
     print(f"  en çok istenen %{s(100 * hikaye.ILK_PAY)} ürünün satırları Lumoda'da hangi seviyede: " + ", ".join(f"{i}. seviye {yd(100 * a)}" for i, a in enumerate(ip["seviye"], 1)))
@@ -704,7 +707,10 @@ def sahne(v: Veri) -> None:
         f"{i}. seviye {s(n)} gün ({yd(100 * n / b1['gun'])})" for i, n in enumerate(b1["seviye"], 1)))
     print(f"  bu günlerin {s(b1['esit'])} tanesinde birinciliği birden çok ürün paylaşıyor, orada ürün kodu küçük olan sayıldı; tek birincisi olan {s(sum(b1['tek']))} günde: " + ", ".join(
         f"{i}. seviye {s(n)} gün" for i, n in enumerate(b1["tek"], 1)))
-    print(f"  eşit dağılsa her seviyeye {yd(100 / len(b1['seviye']), 0)} düşerdi: bu sayılar Lumoda'nın çok satanı özellikle en üst rafa koyduğunu göstermez; kuralı satışa da seviyeye de bakmaz")
+    ust = max(x[-1] / sum(x) for x in (b1["seviye"], b1["tek"]) if sum(x))  # iki sayımdan en üst seviyeye en çok pay vereni
+    print(f"  eşit dağılsa her seviyeye {yd(100 / len(b1['seviye']), 0)} düşerdi: " + (
+        "bu sayılar Lumoda'nın çok satanı özellikle en üst rafa koyduğunu göstermez" if ust <= 1 / len(b1["seviye"])
+        else f"en üst seviyenin payı bundan büyük, {yd(100 * ust)}") + "; kuralı satışa da seviyeye de bakmaz")
     print("  Lumoda'da satırların seviye payları ve en çok istenen %20 ürünün satır payı LUMODA bölümündedir")
 
 
