@@ -224,6 +224,19 @@ def test_yan_yana_en_cok(lok):
     assert s.BIRLIKTE_EN_COK == 300 and len(hepsi) < 300
 
 
+def test_takasin_sayilan_suresi(lok):
+    """`sure`, takasın kazancından düşülen taşımadır; `kayit` sonucu değiştirmez."""
+    yer, *girdi = _orta_girdi(lok)
+    satir, c, malli, _, u, _ = girdi
+    yurur, kayit = yer.copy(), []
+    assert (yan_yana(yer, *girdi, 120.0, kayit=kayit) == yan_yana(yer, *girdi, 120.0)).all()
+    assert kayit == list(takaslar(yer, *girdi, 120.0)) and kayit
+    for t in kayit:
+        x = t.urun, yurur[t.oteki], yurur, satir, c, malli
+        assert t.sure == pytest.approx(_elle_kazanc(*x, 0 * u, 0.0) - _elle_kazanc(*x, u, 120.0), abs=1e-6)
+        yurur = _uygula(yurur, t.urun, yurur[t.oteki])
+
+
 def test_yan_yana_elle():
     """Bir koridorda dört ürün; 0 ile 3 birlikte istenir. 0, 3'ün komşusuyla (2) takas edilir. Taşıma kazancı geçerse
     ya da göz başka seviyedeyse takas yoktur."""
@@ -334,6 +347,21 @@ def test_iliski_yoksa_y4(uzun, yontem):
     y5 = KOLLAR["Y5"].kur(b, UZAK)
     assert not y5.equals(y4) and set(_gunler(y5)) <= set(GECELER)
     dizilis.denetle(y5, uzun.tablolar["depo_lokasyon"])
+
+
+def test_y5_karar_kaydi_ve_sinirsiz(uzun, monkeypatch):
+    """Kayıtta takaslar ayrı durur. Sınırsız Y5, sınırın bağlamadığı yerde Y5'in kendisidir; bağladığında ondan çok
+    takas yapar."""
+    b, kayit, sinirsiz = _baglam(uzun, "D"), [], []
+    y5 = KOLLAR["Y5"].kur(b, UZAK, kayit)
+    assert y5.equals(KOLLAR["Y5"].kur(b, UZAK)) and y5.equals(kollar.Y5_SINIRSIZ.kur(b, UZAK, sinirsiz))
+    assert kayit == sinirsiz and [k.tarih for k in kayit] == GECELER
+    assert sum(k.takas for k in kayit) > 3 and all((k.takas > 0) == (k.takas_sn > 0) for k in kayit)
+    assert kollar.Y5_SINIRSIZ.ad not in KOLLAR
+    monkeypatch.setattr(kollar, "BIRLIKTE_EN_COK", 1)
+    dar = []
+    KOLLAR["Y5"].kur(b, UZAK, dar)
+    assert max(k.takas for k in dar) == 1
 
 
 def test_y5_tur_ister(uzun):

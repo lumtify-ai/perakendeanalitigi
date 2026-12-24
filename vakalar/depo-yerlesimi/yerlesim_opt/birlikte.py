@@ -27,7 +27,7 @@ from typing import NamedTuple
 import numpy as np
 
 from .bedel import HANE
-from .degeni import TASIMA_SN, _kazanc, _yer_denetle
+from .degeni import TASIMA_SN, _kazanc, _sure, _yer_denetle
 from .sabitler import BIRLIKTE_EN_COK
 
 BLOK_SATIR = 32  # kazanç matrisi önbelleğe sığan bloklarla yenilenir
@@ -39,6 +39,7 @@ class Takas(NamedTuple):
     urun: int  # küçük numaralı ürün
     oteki: int
     kazanc: float  # sn
+    sure: float  # kazançtan düşülen taşıma, sn
 
 
 def cift_agirligi(turlar, urunler) -> np.ndarray:
@@ -134,8 +135,9 @@ def takaslar(yer: np.ndarray, satir: np.ndarray, bedel: np.ndarray, malli: np.nd
         eksi, i, j = min(s.en_iyi() for s in seviyeler)
         if eksi >= 0:
             return
-        yield Takas(i, j, -eksi)
-        i, j = ic[i], ic[j]
+        a, b = ic[i], ic[j]
+        yield Takas(i, j, -eksi, float(_sure(malli[a], malli[b], mesafe[a, b], tasima_sn)))
+        i, j = a, b
         c, d = cift[i] - cift[j], mesafe[j] - mesafe[i]
         yer[[i, j]] = yer[[j, i]]
         mesafe[[i, j]] = mesafe[[j, i]]
@@ -150,12 +152,15 @@ def takaslar(yer: np.ndarray, satir: np.ndarray, bedel: np.ndarray, malli: np.nd
 
 
 def yan_yana(yer: np.ndarray, satir: np.ndarray, bedel: np.ndarray, malli: np.ndarray, cift: np.ndarray, uzaklik: np.ndarray,
-             seviye: np.ndarray, tasima_sn: float = TASIMA_SN, en_cok: int = BIRLIKTE_EN_COK) -> np.ndarray:
-    """Takaslar bitince ürün -> göz numarası; `yer` değişmez, ürünler seviyelerinde kalır.
+             seviye: np.ndarray, tasima_sn: float = TASIMA_SN, en_cok: int = BIRLIKTE_EN_COK, kayit: list | None = None) -> np.ndarray:
+    """Takaslar bitince ürün -> göz numarası; `yer` değişmez, ürünler seviyelerinde kalır. `kayit` verilirse takaslar
+    sırayla ona eklenir.
 
     Girdiler `degeni.iyilestir`'inkilerdir; ayrıca ürün × ürün `cift` (iki göz arası metre başına sn, bütün ufukta;
     `cift_agirligi`'nden ölçeklenir) ve göz başına `seviye`."""
     sonuc = np.array(yer, np.int64)
     for t in takaslar(yer, satir, bedel, malli, cift, uzaklik, seviye, tasima_sn, en_cok):
         sonuc[[t.urun, t.oteki]] = sonuc[[t.oteki, t.urun]]
+        if kayit is not None:
+            kayit.append(t)
     return sonuc

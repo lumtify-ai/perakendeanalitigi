@@ -28,8 +28,10 @@ ondan sayılır, eksik ürünün taşıması bedava kalırdı.
 from __future__ import annotations
 
 import math
+import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -41,7 +43,7 @@ from .birlikte import cift_agirligi, yan_yana
 from .degeni import iyilestir, uzakliklar
 from .dizilis import BIR_GUN, SUTUNLAR, _ornek, lumoda
 from .gecmis import Gunluk, Turlar, gunluk_satir, turlar as turlari_kur, urunler
-from .sabitler import GECMIS, YONTEMLER
+from .sabitler import BIRLIKTE_EN_COK, GECMIS, YONTEMLER
 from .tasima import _gunun, malli
 
 
@@ -236,9 +238,20 @@ def sezon_ici(bas: pd.Timestamp, son: pd.Timestamp, p: int) -> pd.DatetimeIndex:
     return pd.date_range(bas + 7 * p * BIR_GUN, son, freq="W-MON")[::p]
 
 
-def _degeni(b: Baglam, ayar: YerlesimAyari, arada: bool, birlikte: bool = False) -> pd.DataFrame:
+class Karar(NamedTuple):
+    """Bir karar gecesinin kendi hesabında saydığı taşıma. Ölçülenin üst sınırıdır: ölçüm yalnız gecenin net değişimini
+    görür (`degeni`)."""
+    tarih: pd.Timestamp
+    hareket: int       # `iyilestir`
+    hareket_sn: float
+    takas: int         # `yan_yana`, yalnız Y5
+    takas_sn: float
+
+
+def _degeni(b: Baglam, ayar: YerlesimAyari, arada: bool, en_cok_takas: int = 0, kayit: list[Karar] | None = None) -> pd.DataFrame:
     """Y3, Y4 ve Y5. Sezon başında kalan ürün yerindedir, yeni ürün ucuz boş göze girer; her karar gecesi `iyilestir`,
-    Y5'te ardından `yan_yana`."""
+    Y5'te ardından en çok `en_cok_takas` takasla `yan_yana`. `kayit` verilirse her karar gecesi ona bir `Karar` ekler;
+    yerleşim aynıdır."""
     if arada and ayar.p < 1:
         raise ValueError(f"sezon içinde taşıyan kol en az 1 hafta ister (p): {ayar}")
     bedel = goz_bedeli(b.lokasyon, b.kestirim, ayar.alfa)
@@ -253,12 +266,16 @@ def _degeni(b: Baglam, ayar: YerlesimAyari, arada: bool, birlikte: bool = False)
         yer = pd.concat([kalan, yerlestir(yeni, bos(ucuz, kalan))]).loc[liste]
         # yeni ürünün ilk yerleşmesi, malı gelmiş olsa da, taşıma değildir (spec §3): gözü bu gece fiziksel olarak boştur
         tasinir = liste.isin(malli(gun, b.gunluk.once(gun).satir_ilk_gun, lansman)) & liste.isin(kalan.index)
-        i = iyilestir(pd.Index(kimlik).get_indexer(yer), satir.to_numpy(), bedel, tasinir, uzaklik)
-        if birlikte:
+        hareket, takas = [], []
+        i = iyilestir(pd.Index(kimlik).get_indexer(yer), satir.to_numpy(), bedel, tasinir, uzaklik, kayit=hareket)
+        if en_cok_takas:
             t = b.gecmis_turlar(gun)
             # son `w` haftanın çiftleri, gecenin ufkuna ölçekli; metre başına saniyeyle
             sn_m = b.kestirim.yurume_sn_m * ((son - gun).days + 1) / len(t.gunler)
-            i = yan_yana(i, satir.to_numpy(), bedel, tasinir, sn_m * cift_agirligi(t, b.gunluk.yer(liste)), uzaklik, seviye)
+            i = yan_yana(i, satir.to_numpy(), bedel, tasinir, sn_m * cift_agirligi(t, b.gunluk.yer(liste)), uzaklik, seviye,
+                         en_cok=en_cok_takas, kayit=takas)
+        if kayit is not None:
+            kayit.append(Karar(gun, len(hareket), math.fsum(h.sure for h in hareket), len(takas), math.fsum(t.sure for t in takas)))
         return pd.Series(kimlik[i], index=liste)
 
     yer, dizilisler = b.onceki, []
@@ -272,23 +289,31 @@ def _degeni(b: Baglam, ayar: YerlesimAyari, arada: bool, birlikte: bool = False)
     return tablo(b, dizilisler)
 
 
-def _y3(b: Baglam, ayar: YerlesimAyari) -> pd.DataFrame:
-    return _degeni(b, ayar, arada=False)
+def _y3(b: Baglam, ayar: YerlesimAyari, kayit: list[Karar] | None = None) -> pd.DataFrame:
+    return _degeni(b, ayar, arada=False, kayit=kayit)
 
 
-def _y4(b: Baglam, ayar: YerlesimAyari) -> pd.DataFrame:
-    return _degeni(b, ayar, arada=True)
+def _y4(b: Baglam, ayar: YerlesimAyari, kayit: list[Karar] | None = None) -> pd.DataFrame:
+    return _degeni(b, ayar, arada=True, kayit=kayit)
 
 
-def _y5(b: Baglam, ayar: YerlesimAyari) -> pd.DataFrame:
-    return _degeni(b, ayar, arada=True, birlikte=True)
+def _y5(b: Baglam, ayar: YerlesimAyari, kayit: list[Karar] | None = None) -> pd.DataFrame:
+    return _degeni(b, ayar, arada=True, en_cok_takas=BIRLIKTE_EN_COK, kayit=kayit)
+
+
+def _y5_sinirsiz(b: Baglam, ayar: YerlesimAyari, kayit: list[Karar] | None = None) -> pd.DataFrame:
+    return _degeni(b, ayar, arada=True, en_cok_takas=sys.maxsize, kayit=kayit)
 
 
 @dataclass(frozen=True)
 class Kol:
+    """`kur(baglam, ayar)`; taşımayı fiyatlayan kollar (`TASIYAN`) üçüncü olarak bir `Karar` listesi de alır."""
     ad: str
-    kur: Callable[[Baglam, YerlesimAyari], pd.DataFrame]
+    kur: Callable[..., pd.DataFrame]
 
 
 KOLLAR = {k.ad: k for k in (Kol("Y0", _y0), Kol("Y1", _y1), Kol("Y2", _y2), Kol("Y3", _y3), Kol("Y4", _y4), Kol("Y5", _y5),
                             Kol("tasimasiz", _tasimasiz), Kol("yalniz_seviye", _yalniz_seviye), Kol("bilen", _bilen))}
+# Merdivende ve karşılaştırmada yoktur: Y5'in takas sınırının (`BIRLIKTE_EN_COK`) sonucu gizleyip gizlemediğini ölçer
+Y5_SINIRSIZ = Kol("Y5_sinirsiz", _y5_sinirsiz)
+TASIYAN = ("Y3", "Y4", "Y5", Y5_SINIRSIZ.ad)

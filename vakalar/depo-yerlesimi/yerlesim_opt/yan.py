@@ -26,6 +26,25 @@ def koridor_payi(satir_sayisi_goz: pd.Series) -> dict:
     return {"en_yogun": float(pay.iloc[0]), "en_yogun_uc": float(pay.iloc[:3].sum())}
 
 
+def _gozlu(d: pd.DataFrame, urun_gun: pd.DataFrame) -> pd.DataFrame:
+    """`urun_gun` (ürün × iş günü başına tek satır) tarih sırasında, `lokasyon_id`'siyle. Göz o günün gözüdür; o gün
+    yerleşimde olmayan ürün bir önceki günün gözünden alınır (çıkış gecesi düşen sipariş). O da yoksa `ValueError`."""
+    h = urun_gun.astype({"urun_id": object, "tarih": "datetime64[ns]"}).sort_values("tarih")
+    if (yinelenen := h.duplicated(["urun_id", "tarih"])).any():
+        raise ValueError(f"birden çok satırı olan ürün-gün: {sorted(set(h.urun_id[yinelenen]))[:5]}")
+    y = d.astype({"urun_id": object, "lokasyon_id": object, "gecerli_bas": "datetime64[ns]"}).sort_values("gecerli_bas")
+    h = pd.merge_asof(h, y, left_on="tarih", right_on="gecerli_bas", by="urun_id")
+    if (yok := ~(h.gecerli_bit >= h.tarih - BIR_GUN)).any():
+        raise ValueError(f"yerleşimde gözü olmayan {int(yok.sum())} ürün-gün: {sorted(set(h.urun_id[yok]))[:5]}")
+    return h
+
+
+def goz_satiri(d: pd.DataFrame, gunluk_satir: pd.DataFrame) -> pd.Series:
+    """Göz -> toplama satırı (`koridor_payi`'nin girdisi). `gunluk_satir`: ürün × iş günü başına `urun_id, tarih, satir`.
+    Sezon sınırının sabahında motor önceki gecenin siparişini eski gözden toplar; burada yalnız çıkan ürününki öyledir."""
+    return _gozlu(d, gunluk_satir[["urun_id", "tarih", "satir"]]).groupby("lokasyon_id").satir.sum()
+
+
 def _orta(lokasyon: pd.DataFrame, bolge: str) -> tuple[float, float]:
     b = lokasyon[lokasyon.bolge == bolge]
     return (b.x.min() + b.x.max()) / 2, (b.y.min() + b.y.max()) / 2
@@ -34,16 +53,8 @@ def _orta(lokasyon: pd.DataFrame, bolge: str) -> tuple[float, float]:
 def dolum(d: pd.DataFrame, gunluk_hacim: pd.DataFrame, lokasyon: pd.DataFrame) -> dict:
     """`dolum` (sayı) ve `km`: ürün-gün başına ceil(hacim / 280) − 1 dolum, eksi olmaz.
 
-    `gunluk_hacim`: ürün × iş günü başına tek satır (`urun_id, tarih, hacim_dm3`), yinelenirse `ValueError`. Göz o günün
-    gözüdür; o gün yerleşimde olmayan ürün bir önceki günün gözünden alınır (çıkış gecesi düşen sipariş). O da yoksa
-    `ValueError`."""
-    h = gunluk_hacim[["urun_id", "tarih", "hacim_dm3"]].astype({"urun_id": object, "tarih": "datetime64[ns]"}).sort_values("tarih")
-    if (yinelenen := h.duplicated(["urun_id", "tarih"])).any():
-        raise ValueError(f"birden çok satırı olan ürün-gün: {sorted(set(h.urun_id[yinelenen]))[:5]}")
-    y = d.astype({"urun_id": object, "lokasyon_id": object, "gecerli_bas": "datetime64[ns]"}).sort_values("gecerli_bas")
-    h = pd.merge_asof(h, y, left_on="tarih", right_on="gecerli_bas", by="urun_id")
-    if (yok := ~(h.gecerli_bit >= h.tarih - BIR_GUN)).any():
-        raise ValueError(f"yerleşimde gözü olmayan {int(yok.sum())} ürün-gün: {sorted(set(h.urun_id[yok]))[:5]}")
+    `gunluk_hacim`: ürün × iş günü başına `urun_id, tarih, hacim_dm3`; gözler ve hatalar `_gozlu`'nunkilerdir."""
+    h = _gozlu(d, gunluk_hacim[["urun_id", "tarih", "hacim_dm3"]])
     # hacim toplamının kayan nokta gürültüsü dolum doğurmasın
     n = np.maximum(np.ceil(np.round(h.hacim_dm3.to_numpy() / TOPLAMA_GOZ_DM3, 9)) - 1, 0)
     goz = lokasyon.set_index("lokasyon_id")[["x", "y"]].loc[h.lokasyon_id]

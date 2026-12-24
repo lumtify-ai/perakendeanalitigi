@@ -101,7 +101,25 @@ def test_esitlikte_kucuk_numara():
     # 0. ürün 0. gözden 1.'ye geçer; 1. ürünün 2. göze olan kazancı, boşalan 0. göze olanla eşittir
     u[1, 3] = u[3, 1] = 1000.0
     girdi = np.array([100.0, 10.0]), np.array([5.0, 1.0, 5.0, 9.0]), np.ones(2, bool)
-    assert [tuple(h) for h in hareketler(np.array([0, 3]), *girdi, u, 1.0)] == [(0, 1, 399.0), (1, 0, 39.0)]
+    assert [h[:3] for h in hareketler(np.array([0, 3]), *girdi, u, 1.0)] == [(0, 1, 399.0), (1, 0, 39.0)]
+
+
+def test_hareketin_sayilan_suresi():
+    """`sure`, kazançtan düşülen taşımadır: taşıma bedavayken çıkan kazançla aradaki fark. `kayit` hareketleri yapıldıkları
+    sırayla toplar, sonucu değiştirmez."""
+    r, sureli = np.random.default_rng(32), 0
+    for k in range(60):
+        yer, satir, bedel, malli, uzaklik, tasima_sn = _ornek(r, tam=k % 2 == 0)
+        yurur, kayit = yer.copy(), []
+        sonuc = iyilestir(yer, satir, bedel, malli, uzaklik, tasima_sn, kayit=kayit)
+        assert (sonuc == iyilestir(yer, satir, bedel, malli, uzaklik, tasima_sn)).all()
+        assert kayit == list(hareketler(yer, satir, bedel, malli, uzaklik, tasima_sn))
+        for h in kayit:
+            bedava = _elle_kazanc(h.urun, h.goz, yurur, satir, bedel, malli, 0 * uzaklik, 0.0)
+            sure = bedava - _elle_kazanc(h.urun, h.goz, yurur, satir, bedel, malli, uzaklik, tasima_sn)
+            assert h.sure == pytest.approx(sure, abs=1e-6)
+            yurur, sureli = _uygula(yurur, h.urun, h.goz), sureli + (h.sure > 0)
+    assert sureli > 30
 
 
 def test_iyilestir_bedel_artmaz():
@@ -334,6 +352,21 @@ def test_y4_degismeyen_gece_satir_vermez(lok):
     """Hızlar aynı kaldıkça sezon içi gecede hareket yoktur, tabloya yeni diziliş yazılmaz."""
     d = KOLLAR["Y4"].kur(_elle([9, 5, 1], lok), YerlesimAyari(0.3, 1, 0))
     assert _gunler(d, BAS) == [BAS] and d.gecerli_bit.max() == BIT
+
+
+@pytest.mark.parametrize("ad, geceler", [("Y3", [UZUN_BAS, SINIR]), ("Y4", sorted([UZUN_BAS, SINIR, *PAZARTESILER]))])
+def test_karar_kaydi(uzun, ad, geceler):
+    """`kayit` her karar gecesinin saydığı taşımayı yazar, yerleşimi değiştirmez. Kararın saydığı, gecenin net
+    değişiminden ölçülenin üst sınırıdır."""
+    b, kayit = _baglam(uzun), []
+    d = KOLLAR[ad].kur(b, AYAR, kayit)
+    assert d.equals(KOLLAR[ad].kur(b, AYAR))
+    assert [k.tarih for k in kayit] == geceler and all(k.takas == k.takas_sn == 0 for k in kayit)
+    g = tasima.geceler(d, UZUN_PENCERE, b.gunluk.satir_ilk_gun, b.urun.set_index("urun_id").lansman, b.lokasyon).set_index("tarih")
+    for k in kayit:
+        olculen = tasima.saat(g.loc[[k.tarih]]) * 3600 if k.tarih in g.index else 0.0
+        assert (k.hareket > 0) == (k.hareket_sn > 0) and k.hareket_sn >= olculen - 1e-6, k
+    assert kayit[0].hareket_sn > 0
 
 
 def test_y4_p_ister(lok):

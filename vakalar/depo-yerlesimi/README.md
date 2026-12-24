@@ -24,6 +24,15 @@ python -m venv .venv
 
 Katman `veri/cikti/v4_lojistik/` altındadır (`python -m perakende_veri.lojistik.uret`, tohum 2027).
 
+## Koşu
+
+```
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m yerlesim_opt.kosucu arama kalibre  # ayarları seçer, manşet penceresini okumaz
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m yerlesim_opt.kosucu manset olc     # 2024–2025, cikti/kosu.json
+```
+
+Öldürülen koşu aynı komutla kaldığı yerden sürer; günlük `cikti/kosu.log`'dadır. Bellek yetmezse `--isci` azaltılır.
+
 ## Testler
 
 ```

@@ -39,6 +39,7 @@ class Hareket(NamedTuple):
     urun: int
     goz: int  # doluysa oradaki ürün `urun`'ün eski gözüne geçer
     kazanc: float  # sn
+    sure: float  # kazançtan düşülen taşıma, sn
 
 
 def uzakliklar(lokasyon: pd.DataFrame) -> np.ndarray:
@@ -50,11 +51,15 @@ def uzakliklar(lokasyon: pd.DataFrame) -> np.ndarray:
     return u
 
 
+def _sure(malli, goz_malli, uzaklik, tasima_sn) -> np.ndarray:
+    """Hareketin süresi: mallı ürün başına taşıma ve yürüyüş, iki mallının takasında bir taşıma daha."""
+    tasinan = malli + goz_malli
+    return (tasinan + malli * goz_malli) * tasima_sn + tasinan * uzaklik / YURUME_HIZI
+
+
 def _kazanc(satir, bedel, malli, goz_satir, goz_bedel, goz_malli, uzaklik, tasima_sn) -> np.ndarray:
     """Ürünün (ilk üçü) göze (sonraki üçü: sahibinin satırı ve malı, gözün bedeli) geçmesi. İki yönden bit bit aynıdır."""
-    tasinan = malli + goz_malli
-    sure = (tasinan + malli * goz_malli) * tasima_sn + tasinan * uzaklik / YURUME_HIZI
-    return np.round((satir - goz_satir) * (bedel - goz_bedel) - sure, HANE)
+    return np.round((satir - goz_satir) * (bedel - goz_bedel) - _sure(malli, goz_malli, uzaklik, tasima_sn), HANE)
 
 
 def _yer_denetle(yer: np.ndarray, goz_sayisi: int) -> None:
@@ -96,7 +101,7 @@ def _yurut(yer: np.ndarray, satir, bedel, malli, uzaklik, tasima_sn) -> Iterator
             continue
         a, g = int(yer[i]), int(en_goz[i])
         j = int(sahip[g])
-        yield Hareket(i, g, float(en[i]))
+        yield Hareket(i, g, float(en[i]), float(_sure(malli[i], goz_malli[g], uzaklik[a, g], tasima_sn)))
         yer[i], sahip[g], sahip[a] = g, i, j
         if j >= 0:
             yer[j] = a
@@ -122,11 +127,12 @@ def hareketler(yer: np.ndarray, satir: np.ndarray, bedel: np.ndarray, malli: np.
 
 
 def iyilestir(yer: np.ndarray, satir: np.ndarray, bedel: np.ndarray, malli: np.ndarray, uzaklik: np.ndarray,
-              tasima_sn: float = TASIMA_SN) -> np.ndarray:
-    """Hareketler bitince ürün -> göz numarası; `yer` değişmez.
+              tasima_sn: float = TASIMA_SN, kayit: list | None = None) -> np.ndarray:
+    """Hareketler bitince ürün -> göz numarası; `yer` değişmez. `kayit` verilirse hareketler sırayla ona eklenir.
 
     Ürün başına `yer`, beklenen `satir` ve `malli`; göz başına `bedel` (sn/satır); göz × göz `uzaklik` (m, simetrik)."""
     sonuc = np.array(yer, np.int64)
-    for _ in _yurut(sonuc, satir, bedel, malli, uzaklik, tasima_sn):
-        pass
+    for h in _yurut(sonuc, satir, bedel, malli, uzaklik, tasima_sn):
+        if kayit is not None:
+            kayit.append(h)
     return sonuc
