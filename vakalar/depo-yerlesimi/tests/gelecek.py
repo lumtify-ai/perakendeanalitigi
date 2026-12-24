@@ -19,8 +19,8 @@ KESTIRIM = Kestirim((3.5, 6.0, 9.5, 13.5), 1.1, 2.7, 1000, 0.95)  # yuvarlak, uy
 W = 2
 
 
-def oyuncak_baglam(veri, pencere, yontem: str = "T") -> kollar.Baglam:
-    return kollar.baglam(veri, pencere, KESTIRIM, W, yontem, veri_bas=GUNLER[0])
+def oyuncak_baglam(veri, pencere, yontem: str = "T", veri_bas=GUNLER[0]) -> kollar.Baglam:
+    return kollar.baglam(veri, pencere, KESTIRIM, W, yontem, veri_bas=veri_bas)
 
 
 def boz(veri, gun, tohum: int = 5):
@@ -39,12 +39,15 @@ def boz(veri, gun, tohum: int = 5):
 
 
 def _gune_kadar(d: pd.DataFrame, gun) -> pd.DataFrame:
-    return d[d.gecerli_bas <= pd.Timestamp(gun)].sort_values(["gecerli_bas", "urun_id"], ignore_index=True)
+    """`gun`'e kadar geçerli yerleşimler. Son dizilişin bitişi `gun`'de kesilir: bir sonraki taşımanın hangi gece olacağı
+    sonraki satırlara bağlıdır, `gun`'ün yerleşimi değildir."""
+    d = d[d.gecerli_bas <= pd.Timestamp(gun)].sort_values(["gecerli_bas", "urun_id"], ignore_index=True)
+    return d.assign(gecerli_bit=d.gecerli_bit.clip(upper=pd.Timestamp(gun)))
 
 
-def gelecek_testi(kol, veri, pencere, ayar, gunler, yontem: str = "T") -> None:
+def gelecek_testi(kol, veri, pencere, ayar, gunler, yontem: str = "T", veri_bas=GUNLER[0]) -> None:
     """Her `gun` için: o günün satırları ve sonrası bozulunca kolun `gun`'e kadar (dahil) kurduğu yerleşim aynıdır."""
-    kur = lambda v: kol.kur(oyuncak_baglam(v, pencere, yontem), ayar)  # noqa: E731
+    kur = lambda v: kol.kur(oyuncak_baglam(v, pencere, yontem, veri_bas), ayar)  # noqa: E731
     d = kur(veri)
     for gun in gunler:
         pd.testing.assert_frame_equal(_gune_kadar(d, gun), _gune_kadar(kur(boz(veri, gun)), gun), obj=f"{kol.ad} {gun}")

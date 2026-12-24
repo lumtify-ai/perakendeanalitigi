@@ -2,6 +2,8 @@
 
 - **Y0** Lumoda'nın yayımlanan yerleşimi: alt kategori, sonra ürün kodu; her sezon başında hepsi yeniden.
 - **Y1** en çok satır beklenen ürün sevk alanına en yakın göze. **Y2** aynı ürün bedeli en düşük göze (`bedel`).
+- **Y3** Y2'nin bedeli, ama kalan ürün yalnız kazancı taşımasını geçerse yer değiştirir (`degeni`). **Y4** Y3, ayrıca
+  sezon içinde `p` haftada bir pazartesi geçerli aynı kural.
 
 Karşılaştırma kolları, manşet adayı değildir:
 
@@ -10,8 +12,9 @@ Karşılaştırma kolları, manşet adayı değildir:
   hızlı seviyeden dolar;
 - **bilen** Y2'nin, beklenen yerine dönemin gerçek satırını okuyan hali. Geleceği gören tek koldur.
 
-**Karar geceleri** pencerenin ilk günü ve penceredeki sezon sınırlarıdır; ufuk, pencere daha önce bitse de dönemin
-sonuna kadardır. Dönemin ürün listesi yayımlanan `yerlesim`'dendir, bütün kollarda aynıdır.
+**Karar geceleri** pencerenin ilk günü ve penceredeki sezon sınırlarıdır (sezon başı); ufuk, pencere daha önce bitse de
+dönemin sonuna kadardır. Yalnız Y4'ün sezon içi geceleri de vardır, onların ufku en çok `h` gündür. Dönemin
+ürün listesi yayımlanan `yerlesim`'dendir, bütün kollarda aynıdır.
 
 **Geleceği görmeme.** Kollar talebi yalnız `Baglam.beklenen`'den alır; o da karar gününden önceki günleri keser.
 `Baglam.gercek` yalnız `bilen` içindir.
@@ -32,10 +35,11 @@ import pandas as pd
 from .arama import Kestirim
 from .bedel import goz_bedeli, ucuzdan
 from .beklenen import beklenen
+from .degeni import iyilestir, uzakliklar
 from .dizilis import BIR_GUN, SUTUNLAR, _ornek, lumoda
 from .gecmis import Gunluk, gunluk_satir, urunler
 from .sabitler import GECMIS, YONTEMLER
-from .tasima import _gunun
+from .tasima import _gunun, malli
 
 
 @dataclass(frozen=True)
@@ -214,11 +218,55 @@ def _yalniz_seviye(b: Baglam, ayar: YerlesimAyari) -> pd.DataFrame:
     return tablo(b, dizilisler)
 
 
+def sezon_ici(bas: pd.Timestamp, son: pd.Timestamp, p: int) -> pd.DatetimeIndex:
+    """`bas`'ta başlayan dönemin sezon içi karar günleri, `son` dahil: `p` haftada bir pazartesi, ilki `bas`'tan en az
+    `p` hafta sonra."""
+    return pd.date_range(bas + 7 * p * BIR_GUN, son, freq="W-MON")[::p]
+
+
+def _degeni(b: Baglam, ayar: YerlesimAyari, arada: bool) -> pd.DataFrame:
+    """Y3 ve Y4. Sezon başında kalan ürün yerindedir, yeni ürün ucuz boş göze girer; her karar gecesi `iyilestir`."""
+    bedel = goz_bedeli(b.lokasyon, b.kestirim, ayar.alfa)
+    ucuz, uzaklik = ucuzdan(b.lokasyon, bedel), uzakliklar(b.lokasyon)
+    kimlik = b.lokasyon.lokasyon_id.to_numpy(object)
+    lansman = b.urun.set_index("urun_id").lansman
+
+    def gece(gun: pd.Timestamp, son: pd.Timestamp, onceki: pd.Series, liste: pd.Index) -> pd.Series:
+        satir = b.beklenen(gun, son, liste)
+        kalan = onceki[onceki.index.isin(liste)]
+        yeni = coktan(satir[~liste.isin(kalan.index)])
+        yer = pd.concat([kalan, yerlestir(yeni, bos(ucuz, kalan))]).loc[liste]
+        # yeni ürünün ilk yerleşmesi, malı gelmiş olsa da, taşıma değildir (spec §3): gözü bu gece fiziksel olarak boştur
+        tasinir = liste.isin(malli(gun, b.gunluk.once(gun).satir_ilk_gun, lansman)) & liste.isin(kalan.index)
+        i = iyilestir(pd.Index(kimlik).get_indexer(yer), satir.to_numpy(), bedel, tasinir, uzaklik)
+        return pd.Series(kimlik[i], index=liste)
+
+    yer, dizilisler = b.onceki, []
+    for (bas, son), liste in zip(b.araliklar, b.listeler, strict=True):
+        yer = gece(bas, son, yer, liste)
+        dizilisler.append((bas, yer))
+        for gun in sezon_ici(bas, min(son, b.pencere[1]), ayar.p) if arada else ():
+            yeni = gece(gun, min(son, gun + (ayar.h - 1) * BIR_GUN) if ayar.h else son, yer, liste)
+            if not yeni.equals(yer):
+                dizilisler.append((gun, yer := yeni))
+    return tablo(b, dizilisler)
+
+
+def _y3(b: Baglam, ayar: YerlesimAyari) -> pd.DataFrame:
+    return _degeni(b, ayar, arada=False)
+
+
+def _y4(b: Baglam, ayar: YerlesimAyari) -> pd.DataFrame:
+    if ayar.p < 1:
+        raise ValueError(f"sezon içinde taşıyan kol en az 1 hafta ister (p): {ayar}")
+    return _degeni(b, ayar, arada=True)
+
+
 @dataclass(frozen=True)
 class Kol:
     ad: str
     kur: Callable[[Baglam, YerlesimAyari], pd.DataFrame]
 
 
-KOLLAR = {k.ad: k for k in (Kol("Y0", _y0), Kol("Y1", _y1), Kol("Y2", _y2), Kol("tasimasiz", _tasimasiz),
-                            Kol("yalniz_seviye", _yalniz_seviye), Kol("bilen", _bilen))}
+KOLLAR = {k.ad: k for k in (Kol("Y0", _y0), Kol("Y1", _y1), Kol("Y2", _y2), Kol("Y3", _y3), Kol("Y4", _y4),
+                            Kol("tasimasiz", _tasimasiz), Kol("yalniz_seviye", _yalniz_seviye), Kol("bilen", _bilen))}

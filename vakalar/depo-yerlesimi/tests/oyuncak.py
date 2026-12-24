@@ -56,7 +56,7 @@ def _urun() -> pd.DataFrame:
                     lansman_tarihi=pd.to_datetime(u.lansman_tarihi), cikis_tarihi=pd.to_datetime(u.cikis_tarihi))
 
 
-def oyuncak_veri(tohum: int = 11) -> LojistikVeri:
+def oyuncak_veri(tohum: int = 11, gunler: pd.DatetimeIndex = GUNLER) -> LojistikVeri:
     r = np.random.default_rng(tohum)
     lok = depo_lokasyon_uret()
     toplama = lok.lokasyon_id[lok.bolge == "toplama"].to_numpy(object)
@@ -73,7 +73,7 @@ def oyuncak_veri(tohum: int = 11) -> LojistikVeri:
         satir.extend((emir_id, u, int(r.integers(1, 4)), goz[u]) for u in urunler)
 
     fis = iter(r.permutation(10_000).tolist())
-    for gun in GUNLER:
+    for gun in gunler:
         bas, _, urunler = DONEMLER[gun >= SINIR]
         goz = yerlesim[yerlesim.gecerli_bas == bas].set_index("urun_id").lokasyon_id
         ekle(f"M-T{gun:%Y%m%d}", "magaza", "M001", gun, ls.MAGAZA_EMIR_DUSME_DK, r.choice(urunler, 25, replace=False), goz)

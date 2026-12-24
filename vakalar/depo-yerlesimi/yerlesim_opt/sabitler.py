@@ -28,6 +28,10 @@ MAL_ONCE_GUN = 3
 # --- Kollar --------------------------------------------------------------------
 KOL_SIRASI = ("Y0", "Y1", "Y2", "Y3", "Y4", "Y5")
 KARSILASTIRMA = ("tasimasiz", "yalniz_seviye", "bilen")  # manşet adayı değildir
+# Kalibrasyon ızgaraları: ilk kalibrasyon koşusundan önce yazıldı, sonra değişmez.
+ALFA_IZGARA = (0.0, 0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0)
+P_IZGARA = (1, 2, 4, 8)    # hafta
+H_IZGARA = (14, 28, 56, 0)  # gün; 0 dönem sonuna kadar
 
 # --- Sızıntı kilidi (tests/test_sizinti.py) ---------------------------------------
 # Yerleşim kuran taraf (kilitli) ve ölçen taraf. Paketteki her modül tam birindedir; henüz yazılmamış modüller de

@@ -24,7 +24,7 @@ PENCERELER = (PENCERE, SINIRDAN)
 GELECEGI_GOREN = "bilen"
 DONEM_SONU = GUNLER[-1]  # `dar`'da son dönem verinin sonunda biter: `bilen` dönem sonuna kadar okur
 BAS, BIT = pd.Timestamp("2023-09-04"), pd.Timestamp("2023-10-01")
-AYAR = YerlesimAyari(alfa=0.3)
+AYAR = YerlesimAyari(alfa=0.3, p=1, h=14)  # p ve h'yi yalnız sezon içinde taşıyan kollar okur
 
 
 @pytest.fixture(scope="module")
@@ -196,7 +196,7 @@ def test_ayar_kimligi():
 # --- Bütün kollar --------------------------------------------------------------------------
 def test_kol_kaydi():
     assert all(ad == k.ad for ad, k in KOLLAR.items()) and set(KOLLAR) <= set(s.KOL_SIRASI + s.KARSILASTIRMA)
-    assert {"Y0", "Y1", "Y2", *s.KARSILASTIRMA} <= set(KOLLAR)
+    assert {"Y0", "Y1", "Y2", "Y3", "Y4", *s.KARSILASTIRMA} <= set(KOLLAR)
 
 
 @pytest.mark.parametrize("pencere", PENCERELER, ids=("donem_ortasi", "sinirda"))
