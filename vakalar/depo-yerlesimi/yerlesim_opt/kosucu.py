@@ -12,7 +12,8 @@ Bloklar, bu sırayla:
   `cikti/kalibrasyon.json`. Manşet penceresini okumaz.
 - `manset`: 2024–2025, Y0–Y5 ve üç karşılaştırma kolu, kalibrasyonun ayarlarıyla, yollar 0–4. Y0 yan vakanın yayımladığı
   saati vermezse koşu durur.
-- `olc`: yerleşim kurmaz, ölçmez; saklananları toplar, koridor payını ve dolum yürüyüşünü sayar → `cikti/kosu.json`.
+- `olc`: yerleşim kurmaz, kol ölçmez; saklananları toplar, koridor payını ve dolum yürüyüşünü sayar, sahneyi ve demoyu
+  (`hikaye`) kurar → `cikti/kosu.json`, `cikti/demo.json`. Demo gününü seçmek için Y0'ı yol 0'da gün gün yeniden koşar.
 
 **İki iş, iki önbellek.**
 
@@ -56,7 +57,7 @@ from toplama_opt import olcu as tolcu
 from toplama_opt import parca as tparca
 from toplama_opt.ayristir import topla as calisma_topla
 
-from . import arama, dizilis, gecmis, kalibrasyon, kollar, olcu, parca, tasima, yan
+from . import arama, dizilis, gecmis, hikaye, kalibrasyon, kollar, olcu, parca, tasima, yan
 from . import beklenen as bk
 from . import sabitler as s
 from .kollar import YerlesimAyari
@@ -74,7 +75,7 @@ OKUNAN = {"Y2": ("alfa",), "Y3": ("alfa",), "bilen": ("alfa",),
           **dict.fromkeys(("Y4", "Y5", SINIRSIZ), ("alfa", "p", "h"))}
 YONTEM_OKUYAN = ("Y5", SINIRSIZ)  # çift sıklığı yöntemin turlarındandır
 # Ne yerleşimi ne ölçümü eskiten, ama `cikti/*.json`'ları yazan modüller
-KOSU_MODULLERI = ("yan", "olcu", "kalibrasyon", "kosucu")
+KOSU_MODULLERI = ("yan", "olcu", "kalibrasyon", "kosucu", "hikaye")
 
 
 # ---------------------------------------------------------------------------
@@ -202,10 +203,20 @@ def parca_isi(p: tparca.Parca, isler: Sequence[tuple[str, str, Path, tuple[int, 
 
 
 def yan_isi(baglam_yolu: Path, dosya: Path) -> dict:
-    """Bir yerleşimin saate girmeyen ölçüleri (`yan`), penceredeki satırlarla."""
+    """Bir yerleşimin saate girmeyen ölçüleri (`yan`; `hikaye`'den dağılım ve geçiş gecesi), penceredeki satırlarla."""
     (b, depo), d = _baglam(baglam_yolu), pd.read_parquet(dosya)
     x = olcu.pencere_gunluk(b.gunluk, b.pencere)
-    return {"koridor": yan.koridor_payi(yan.goz_satiri(d, x)), "dolum": yan.dolum(d, x, depo)}
+    return {"koridor": yan.koridor_payi(yan.goz_satiri(d, x)), "dolum": yan.dolum(d, x, depo),
+            "dagilim": hikaye.dagilim(b, d), "gecis": hikaye.gecis(b, d)}
+
+
+def hikaye_isi(baglam_yolu: Path, dosyalar: dict[str, dict[str, Path]], saatler: pd.Series, adlar, oku) -> dict:
+    """Depo, sahne ve demo (`hikaye`). `dosyalar`: yöntem -> kol -> yerleşim; `saatler`: gün -> Y0'ın dolu arabadaki saati."""
+    b, _ = _baglam(baglam_yolu)
+    d = {y: {ad: pd.read_parquet(yol) for ad, yol in x.items()} for y, x in dosyalar.items()}
+    dosya, ozet = hikaye.demo(b, saatler, {y: {ad: x[ad] for ad in hikaye.DEMO_KOLLARI} for y, x in d.items()}, functools.lru_cache(maxsize=1)(oku))
+    return {"depo": hikaye.depo(b), "sahne": hikaye.sahne(b, adlar(), {y: {ad: t for ad, t in x.items() if ad != "Y0"} for y, x in d.items()}),
+            "demo": (dosya, ozet | {"saatler_toplami": float(saatler.sum())})}
 
 
 # ---------------------------------------------------------------------------
@@ -215,12 +226,14 @@ def yan_isi(baglam_yolu: Path, dosya: Path) -> dict:
 
 class Kosucu:
     """`isci` 0 ise işler bu süreçte koşar (testler). `oku` parçaların, `butun` kolların tablolarını okur; `gecmis`'in ilk
-    günü verinin başıdır. `yayim`: Y0'ın yöntem başına vermesi gereken manşet saati, `None` ise karşılaştırılmaz."""
+    günü verinin başıdır. `yayim`: Y0'ın yöntem başına vermesi gereken manşet saati, `None` ise karşılaştırılmaz. `adlar`
+    ürünlerin okura söylenen adlarını okur."""
 
     def __init__(self, dizin: Path = CIKTI, isci: int = ISCI, oku: tparca.Oku = tolcu.pencere_oku, butun: tparca.Oku = butun_oku,
                  veri_kimligi: str | None = None, pencereler: dict | None = None, gecmis: tuple = s.GECMIS,
-                 yayim: dict | None = s.YAYIMLANAN_SAAT, gunluk: Callable[[str], None] = lambda metin: None):
-        self.dizin, self.isci, self.oku, self.butun, self.gunluk = Path(dizin), isci, oku, butun, gunluk
+                 yayim: dict | None = s.YAYIMLANAN_SAAT, gunluk: Callable[[str], None] = lambda metin: None,
+                 adlar: Callable[[], pd.DataFrame] = hikaye.urun_adlari):
+        self.dizin, self.isci, self.oku, self.butun, self.gunluk, self.adlar = Path(dizin), isci, oku, butun, gunluk, adlar
         self.pencereler, self.gecmis, self.yayim = pencereler or PENCERELER, gecmis, yayim
         self.parcalar = {ad: tparca.parcalar(p) for ad, p in self.pencereler.items()}
         self.veri_kimligi, self.anahtarlar = veri_kimligi, anahtarlar(veri_kimligi)
@@ -266,10 +279,12 @@ class Kosucu:
         return self.dizin / "olcum" / self.anahtarlar["olcum"] / pencere / p.ad
 
     def _json_anahtari(self, ad: str) -> str:
-        """Hepsi kol kodunun, `olcu`'nün ve koşucunun; `kalibrasyon.json` ölçümün ve seçim kuralının da özetini taşır."""
+        """Hepsi kol kodunun, `olcu`'nün ve koşucunun; `kalibrasyon.json` ölçümün ve seçim kuralının, `kosu.json`
+        `KOSU_MODULLERI`'nin hepsinin de özetini taşır."""
         if ad == "arama":
             return tk._birlesik(self.anahtarlar["yerlesim"], tk._ozet("yerlesim_opt", ["olcu", "kosucu"]))
-        return tk._birlesik(self.anahtarlar["yerlesim"], self.anahtarlar["olcum"], tk._ozet("yerlesim_opt", ["olcu", "kosucu", ad]))
+        return tk._birlesik(self.anahtarlar["yerlesim"], self.anahtarlar["olcum"],
+                            tk._ozet("yerlesim_opt", KOSU_MODULLERI if ad == "kosu" else ["olcu", "kosucu", ad]))
 
     def _json(self, ad: str) -> dict:
         """`cikti/<ad>.json`; yoksa ya da başka kodla yazılmışsa hata, yeniden koşulacak bloğu söyler."""
@@ -501,21 +516,34 @@ def blok_olc(k: Kosucu) -> None:
         for i in x.values():
             k._butunluk("manset", i)
     dosyalar = {i.yerlesim: k._yerlesim("manset", i) for x in isler.values() for i in x.values()}
-    yanlar = k._kos("olc yan", [(ad, 1.0, (yan_isi, k._baglam_yolu("manset", None), y)) for ad, y in dosyalar.items()])
+    baglam_yolu = k._baglam_yolu("manset", None)
+    yanlar = k._kos("olc yan", [(ad, 1.0, (yan_isi, baglam_yolu, y)) for ad, y in dosyalar.items()])
     manset = {}
     for y, x in sonuc.items():
         kol, gecen = olcu.manset_kolu(x)
         manset[y] = {"kol": kol, "gecen": gecen, "kosul": {ad: dataclasses.asdict(olcu.kosul(a.kirilim, x["Y0"].kirilim)) for ad, a in x.items()}}
-    tparca.yaz_json({
+    parcalar = k.parcalar["manset"]
+    gunluk = k._kos("olc gün", [(p.ad, float(len(p.gunler)), (hikaye.gun_saatleri, p, dosyalar[isler["D"]["Y0"].yerlesim], "D", k.oku)) for p in parcalar])
+    saatler = pd.Series([x for p in parcalar for x in gunluk[p.ad]], index=pd.DatetimeIndex([g for p in parcalar for g in p.gunler]))
+    anlatilan = {y: dict.fromkeys((*hikaye.DEMO_KOLLARI, manset[y]["kol"] or "Y4")) for y in isler}
+    h = k._kos("olc hikâye", [("hikâye", 1.0, (hikaye_isi, baglam_yolu, {y: {ad: dosyalar[isler[y][ad].yerlesim] for ad in x} for y, x in anlatilan.items()},
+                                                saatler, k.adlar, k.oku))])["hikâye"]
+    demo, demo_ozeti = h.pop("demo")
+    for y, x in demo["kollar"].items():
+        for ad, z in x.items():
+            r = sonuc[y][ad].kirilim[0]
+            z |= {"manset_gec": {"magaza": r["kesimi_kacan_magaza"], "online": r["kesimi_kacan_online"]}, "gecti": ad == "Y0" or ad in manset[y]["gecen"]}
+    tparca.yaz_json(demo, k.dizin / "demo.json", girinti=None)
+    k._json_yaz("kosu", {
         "anahtarlar": k.anahtarlar,
         "parametreler": {ad: getattr(s, ad) for ad in PARAMETRELER},
         "pencere": {"manset": {"gun": k._gun("manset"), **k.satirlar("manset")}},
         "arama": k._json("arama"), "kalibrasyon": k.kalibrasyon(),
         "kollar": {y: {ad: _kol_kaydi(k, i, yanlar[i.yerlesim]) for ad, i in x.items()} for y, x in isler.items()},
         "manset": manset,
-        "yayimlanan": yayimlanan,
-    }, k.dizin / "kosu.json")
-    k.gunluk("[olc] kosu.json yazıldı; manşet kolu " + ", ".join(f"{y}: {x['kol']}" for y, x in manset.items()))
+        "yayimlanan": yayimlanan, **h, "demo": demo_ozeti,
+    })
+    k.gunluk(f"[olc] kosu.json ve demo.json ({(k.dizin / 'demo.json').stat().st_size / 1024:.0f} KB) yazıldı; manşet kolu " + ", ".join(f"{y}: {x['kol']}" for y, x in manset.items()))
 
 
 BLOKLAR = {"arama": blok_arama, "kalibre": blok_kalibre, "manset": blok_manset, "olc": blok_olc}

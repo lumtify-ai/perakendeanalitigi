@@ -28,10 +28,13 @@ Katman `veri/cikti/v4_lojistik/` altındadır (`python -m perakende_veri.lojisti
 
 ```
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m yerlesim_opt.kosucu arama kalibre  # ayarları seçer, manşet penceresini okumaz
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -m yerlesim_opt.kosucu manset olc     # 2024–2025, cikti/kosu.json
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m yerlesim_opt.kosucu manset olc     # 2024–2025, cikti/kosu.json ve demo.json
+PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py > cikti/rapor.txt                 # yazılardaki bütün sayılar
+PYTHONIOENCODING=utf-8 .venv/Scripts/python sayi_denetimi.py                           # yazılardaki sayılar raporda var mı
 ```
 
-Öldürülen koşu aynı komutla kaldığı yerden sürer; günlük `cikti/kosu.log`'dadır. Bellek yetmezse `--isci` azaltılır.
+Öldürülen koşu aynı komutla kaldığı yerden sürer; koşu sürerken kod değişirse durur. Kod değişince rapor eski `kosu.json`'u reddeder:
+dört blok yeniden verilir, saklanan yerleşim ve ölçümler kullanılır; günlük `cikti/kosu.log`'dadır. Bellek yetmezse `--isci` azaltılır.
 
 ## Testler
 

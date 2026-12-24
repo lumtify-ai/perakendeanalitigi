@@ -14,7 +14,7 @@ from oyuncak import oyuncak_veri
 from toplama_opt import olcu as tolcu
 from toplama_opt.girdi import kol_girdisi
 from toplama_opt.kollar import k0_lumoda
-from yerlesim_opt import arama, kosucu, olcu
+from yerlesim_opt import arama, hikaye, kosucu, olcu
 from yerlesim_opt import sabitler as s
 
 GUN = pd.Timedelta(1, "D")
@@ -73,8 +73,29 @@ def _gozlu(v, r) -> pd.DataFrame:
 @pytest.fixture
 def kisa_izgara(monkeypatch):
     """İkişer değerli ızgaralar: uçtan uca koşu saniyeler sürsün."""
+    _kisalt(monkeypatch)
+
+
+def _kisalt(monkeypatch) -> None:
     for ad, x in SAYILAR.items():
         monkeypatch.setattr(s, f"{ad.upper()}_IZGARA", x)
+
+
+@pytest.fixture(scope="session")
+def kosulmus(uzun_veri, tmp_path_factory):
+    """Bütün blokları koşmuş dizin: `kosu.json` ve `demo.json` (yalnız okunur; testler kopyasını değiştirir)."""
+    dizin = tmp_path_factory.mktemp("kosulmus")
+    with pytest.MonkeyPatch.context() as m:
+        _kisalt(m)
+        k = kur(uzun_veri, dizin)
+        for blok in kosucu.BLOKLAR.values():
+            blok(k)
+    return dizin
+
+
+def urun_adlari(veri) -> pd.DataFrame:
+    """Oyuncak ürünlerin adları (`hikaye.urun_adlari` gibi)."""
+    return veri.tablolar["urun"].set_index("urun_id").assign(model_adi="Örnek Model", renk="Siyah", line="NOS")[hikaye.AD_SUTUNLARI]
 
 
 def kur(veri, dizin, **ek) -> kosucu.Kosucu:
@@ -86,6 +107,6 @@ def kur(veri, dizin, **ek) -> kosucu.Kosucu:
         return kes(veri, bas, bit)
 
     k = kosucu.Kosucu(dizin, **{"isci": 0, "oku": oku, "butun": oku, "veri_kimligi": "x", "pencereler": KISA, "gecmis": GECMIS,
-                                "yayim": None, "gunluk": yazilan.append} | ek)
+                                "yayim": None, "gunluk": yazilan.append, "adlar": lambda: urun_adlari(veri)} | ek)
     k.istenen, k.yazilan = istenen, yazilan
     return k

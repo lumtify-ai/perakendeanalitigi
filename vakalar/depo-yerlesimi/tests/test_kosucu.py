@@ -56,7 +56,7 @@ def test_onbellek_anahtari(monkeypatch):
     for ad in ("yerlesim_opt.parca", "toplama_opt.olcu", "toplama_opt.parca", "toplama_opt.birlesim", "toplama_opt.ayristir",
                "perakende_veri.lojistik.toplama", "perakende_veri.lojistik.gizli"):
         assert degisen(ad) == {"olcum"}, ad
-    for ad in ("yerlesim_opt.kosucu", "yerlesim_opt.olcu", "yerlesim_opt.yan"):
+    for ad in ("yerlesim_opt.kosucu", "yerlesim_opt.olcu", "yerlesim_opt.yan", "yerlesim_opt.hikaye"):
         assert degisen(ad) == set(), ad
 
 
@@ -273,7 +273,12 @@ def test_bloklar_uctan_uca(uzun_veri, kisa_izgara, tmp_path):  # noqa: F811
             assert x["tasima_saat"] == pytest.approx(saat) and (x["karar_saat"] is None or x["karar_saat"] >= saat - 1e-6)
         assert kollar["Y0"]["geceler"] == [] and kollar["Y1"]["geceler"][0]["gecis"]
         assert (d["manset"][y]["kol"] is None) == (not d["manset"][y]["gecen"])
-    assert d["yayimlanan"] is None
+        assert all(x["gecis"]["tasinan"] == sum(g["urun"] for g in x["geceler"] if g["gecis"]) for x in kollar.values())
+        assert set(d["sahne"]["kollar"][y]) == {"Y1", "Y2", d["manset"][y]["kol"] or "Y4"}
+    assert d["yayimlanan"] is None and d["anahtar"] == k._json_anahtari("kosu")
+    demo = json.loads((tmp_path / "demo.json").read_text(encoding="utf-8"))
+    assert (demo["gun"], demo["saat"]) == (d["demo"]["gun"], d["demo"]["saat"])
+    assert d["demo"]["saatler_toplami"] == pytest.approx(d["kollar"]["D"]["Y0"]["kirilim"]["0"]["toplayici_saat"])
     # yayımlanan saat verilince tutmayan Y0 iki bloğu da durdurur; `manset` öbür kolları kurmadan önce
     (tmp_path / "kosu.json").unlink()
     k = kur(uzun_veri, tmp_path, yayim=s.YAYIMLANAN_SAAT)
