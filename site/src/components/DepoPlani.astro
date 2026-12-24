@@ -3,18 +3,22 @@
 //
 // Bir demo sonucunun depo planı: derleme anında SVG, JavaScript yok. Sonuçta plan
 // yoksa hiçbir şey basmaz; öteki demoların HTML'i değişmez. Sözleşme, ölçek ve
-// metinler src/lib/depoPlani.ts'te.
+// metinler src/lib/depoPlani.ts'te. Plan kat da taşıyorsa (Depo Yerleşimi) önce katlar
+// basılır ve turlar daha kısa yazılır (altı sonuç tek sayfada); taşımayan planın HTML'i değişmez.
 
 import {
+  gozNoktalari,
   gozYolu,
   planBasligi,
   planNoktasi,
   planOlcusu,
   rafYolu,
   turSaydamligi,
+  turYolu,
   yolNoktalari,
   type Plan,
 } from '../lib/depoPlani'
+import RafKatlari from './RafKatlari.astro'
 
 interface Props {
   plan?: Plan
@@ -32,17 +36,34 @@ const [sevkX, sevkY] = plan ? planNoktasi(plan, plan.sevk).map(Number) : [0, 0]
     <>
       <p class="plan-yontem">{plan.yontem}</p>
       {plan.kosul && <p class="plan-kosul">{plan.kosul}</p>}
+      {plan.katlar && plan.boya && (
+        <RafKatlari katlar={plan.katlar} boya={plan.boya} koridor={plan.koridorlar.length} raf={plan.raflar.length} />
+      )}
       <svg class="plan" viewBox={`0 0 ${olcu.genislik} ${olcu.yukseklik}`} role="img" xmlns="http://www.w3.org/2000/svg">
         <title>{planBasligi(plan, siparis)}</title>
         <path class="plan-raf" d={rafYolu(plan)} />
         <path class="plan-bolme" d={gozYolu(plan)} />
-        {plan.turlar.map((tur) => (
-          <polyline class="plan-tur" points={yolNoktalari(plan, tur.yol)} opacity={turSaydamligi(plan.turlar.length)} />
-        ))}
-        {plan.turlar.flatMap((tur) => tur.gozler).map((goz) => {
-          const [x, y] = planNoktasi(plan, goz)
-          return <circle class="plan-goz" cx={x} cy={y} r="3" />
-        })}
+        {plan.katlar ? (
+          <>
+            <g class="plan-tur" stroke-opacity={turSaydamligi(plan.turlar.length)}>
+              {plan.turlar.map((tur) => (
+                <path d={turYolu(plan, tur.yol)} />
+              ))}
+            </g>
+            <path class="plan-gozler" d={gozNoktalari(plan)} />
+            <path class="plan-gozler ic" d={gozNoktalari(plan)} />
+          </>
+        ) : (
+          <>
+            {plan.turlar.map((tur) => (
+              <polyline class="plan-tur" points={yolNoktalari(plan, tur.yol)} opacity={turSaydamligi(plan.turlar.length)} />
+            ))}
+            {plan.turlar.flatMap((tur) => tur.gozler).map((goz) => {
+              const [x, y] = planNoktasi(plan, goz)
+              return <circle class="plan-goz" cx={x} cy={y} r="3" />
+            })}
+          </>
+        )}
         <polyline class="plan-ornek" points={yolNoktalari(plan, ornek.yol)} />
         {ornek.gozler.map((goz) => {
           const [x, y] = planNoktasi(plan, goz)

@@ -31,6 +31,7 @@ PYTHONIOENCODING=utf-8 .venv/Scripts/python -m yerlesim_opt.kosucu arama kalibre
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m yerlesim_opt.kosucu manset olc     # 2024–2025, cikti/kosu.json ve demo.json
 PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py > cikti/rapor.txt                 # yazılardaki bütün sayılar
 PYTHONIOENCODING=utf-8 .venv/Scripts/python sayi_denetimi.py                           # yazılardaki sayılar raporda var mı
+PYTHONIOENCODING=utf-8 .venv/Scripts/python senaryolar.py                               # site/src/data/senaryolar/depo-yerlesimi.json (demo)
 ```
 
 Öldürülen koşu aynı komutla kaldığı yerden sürer; koşu sürerken kod değişirse durur. Kod değişince rapor eski `kosu.json`'u reddeder:

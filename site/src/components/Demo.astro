@@ -14,6 +14,7 @@
 import { demoDegeri } from '../lib/demoBicim'
 import { PLAN_STILI, planAciklamasi, type Plan } from '../lib/depoPlani'
 import { HARITA_ACIKLAMASI, HARITA_STILI, type Harita } from '../lib/demoHaritasi'
+import { KAT_STILI } from '../lib/rafKatlari'
 import DemoHaritasi from './DemoHaritasi.astro'
 import DepoPlani from './DepoPlani.astro'
 
@@ -167,6 +168,7 @@ const demoStil = [
   '}',
   ...(haritaVar ? HARITA_STILI : []),
   ...(plan ? PLAN_STILI : []),
+  ...(plan?.katlar ? KAT_STILI : []),
 ].join('\n')
 ---
 
@@ -221,8 +223,12 @@ const demoStil = [
   }
 
   {
+    plan?.katlar && aciklama.map((paragraf) => <p class="plan-acik">{paragraf}</p>)
+  }
+
+  {
     plan && (
-      <p class="plan-acik">{[...aciklama, planAciklamasi(plan)].join(' ')}</p>
+      <p class="plan-acik">{[...(plan.katlar ? [] : aciklama), planAciklamasi(plan)].join(' ')}</p>
     )
   }
 

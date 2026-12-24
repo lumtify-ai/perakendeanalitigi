@@ -1,11 +1,13 @@
 // site/src/lib/depoPlani.ts
 //
-// Demo depo planının (Depo Toplama) sözleşmesi, ölçeği ve metinleri. Çizim
+// Demo depo planının (Depo Toplama, Depo Yerleşimi) sözleşmesi, ölçeği ve metinleri. Çizim
 // src/components/DepoPlani.astro'da, derleme anında; JavaScript yok. Üreteci
-// vakalar/depo-toplama/senaryolar.py: çizilen her yolun boyu ölçülen metredir.
+// vakaların senaryolar.py'si: çizilen her yolun boyu ölçülen metredir.
 //
 // Tailwind bu dosyayı da tarar: yeni bir yardımcı sınıf adı geçerse site CSS'i ve
 // onu bağlayan her sayfa değişir (bkz. demoHaritasi.ts).
+
+import type { Boya, Kat } from './rafKatlari'
 
 /** Depo koordinatı, metre: [x, y]. y = 0 ön ara koridor, sevk alanı onun önünde (y < 0). */
 export type Konum = number[]
@@ -22,6 +24,9 @@ export type Plan = {
   turlar: { yol: Konum[]; gozler: Konum[] }[]
   /** Öne çıkarılan turun sırası: uzunluğu ortada olan. */
   ornek: number
+  /** Yalnız Depo Yerleşimi demosunda: rafın katları, yerden yukarı, ve gözlerin boyası (src/lib/rafKatlari.ts). */
+  katlar?: Kat[]
+  boya?: Boya
 }
 
 const BIRIM = 12.5 // bir metre
@@ -78,6 +83,28 @@ export function turSaydamligi(tur: number): number {
 
 export function yolNoktalari(plan: Plan, yol: Konum[]): string {
   return yol.map((nokta) => planNoktasi(plan, nokta).join(',')).join(' ')
+}
+
+/**
+ * Bir turun yolu, <path> olarak: tur yalnız koridor ve ara koridor boyunca yürüdüğü için her
+ * köşe tek sayıdır. Çok sonuçlu demoda (Depo Yerleşimi) sayfayı küçültür.
+ */
+export function turYolu(plan: Plan, yol: Konum[]): string {
+  const [[x0, y0], ...kalan] = yol.map((nokta) => planNoktasi(plan, nokta).map(Number))
+  let [x, y] = [x0, y0]
+  let d = `M${x} ${y}`
+  for (const [x1, y1] of kalan) {
+    if (x1 !== x && y1 !== y) throw new Error(`tur köşeden geçiyor: ${x} ${y} → ${x1} ${y1}`)
+    d += x1 === x ? `V${y1}` : `H${x1}`
+    ;[x, y] = [x1, y1]
+  }
+  return d
+}
+
+/** Bütün turların durduğu yerler, tekrarsız, tek yol: yuvarlak uçlu sıfır boylu çizgiler. */
+export function gozNoktalari(plan: Plan): string {
+  const noktalar = plan.turlar.flatMap((tur) => tur.gozler).map((goz) => planNoktasi(plan, goz).map(Number))
+  return [...new Set(noktalar.map(([x, y]) => `M${x} ${y}h0`))].join('')
 }
 
 const sayi = (x: number) => x.toLocaleString('tr-TR')
