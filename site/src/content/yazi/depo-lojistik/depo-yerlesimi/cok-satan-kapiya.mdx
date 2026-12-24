@@ -3,9 +3,185 @@ baslik: Çok Satan Kapıya
 tip: teknik
 sira: 3
 ozet: >-
-  Çok istenen ürünü sevk alanına yakın göze koymak kaç saat kazandırır; tek tek toplamada ve dolu arabada aynı mı?
+  Çok istenen ürünü sevk alanına yakın göze koymak kaç saat kazandırır; tek tek
+  toplamada ve dolu arabada aynı mı?
 yazar: Sabri Suyunu
-durum: hazirlaniyor
+durum: yayinda
 ---
 
-Bu yazı hazırlanıyor.
+Çok istenen ürünü sevk alanının yanına koymak kaç saat kazandırır? Deniz'in ilk
+fikri buydu ve kulağa tartışmasız geliyor. Başlıktaki kapı da sevk alanı, yani
+malın depodan çıktığı yer. Bu yazıda fikri iki kez ölçüyoruz. Bir kez tek tek
+toplamayla, yani her online siparişe ayrı bir tur yaparak. Bir kez de dolu
+arabayla, yani yirmiye kadar siparişi aynı turda toplayarak. Aynı yerleşim iki
+yöntemde çok farklı kazandırıyor.
+
+## Kural
+
+Kuralın iki listesi var. Birincisi ürünler, en çok istenmesi beklenen başta.
+İkincisi gözler, yani raflardaki yerler, sevk alanına en yakın olan başta.
+Birinci ürün birinci göze gidiyor, ikinci ürün ikinci göze.
+
+```python
+# yerlesim_opt/kollar.py, _bastan (sadeleştirildi)
+def yakin_yerlesim(urunler, gozler):
+    urunler = sorted(urunler, key=lambda u: -u.beklenen_satir)
+    gozler = sorted(gozler, key=lambda g: g.gidip_donme_m)
+    return dict(zip(urunler, gozler))     # her ürüne bir göz
+```
+
+Neden bu sıra? Toplayıcı çok istenen ürüne çok kez gider, kısa yolu ona vermek
+en çok işi orada görür. Her ürünün tek bir gözü varsa ve beklenen istek doğru
+çıkarsa, satırların gözlerine uzaklığını toplamda en aza indiren diziliş budur.
+
+Beklenen istek son iki haftadan geliyor. Ürünün günde kaç toplama satırı
+getirdiğine bakıyor, bunu sezonun kalan günleriyle çarpıyoruz. Satır, bir
+siparişteki tek bir üründür; mağazalara giden mal da sayılır. Yeni çıkan ürünün
+geçmişi yok. Onun yerine bir önceki sezon çıkan benzer ürünlerin nasıl
+istendiğini kullanıyoruz.
+
+Bu tahmin kaba. Denediğimiz pencereler içinde sonraki dört haftayı en az hatayla
+bilen iki haftaydı, onun hatası bile satırların %35,6'sı kadar. Daha iyi bir
+tahminin ne ekleyeceğine beşinci yazıda bakacağız.
+
+Bir raftaki bütün gözler sevk alanına eşit uzakta. Kural bunların arasında seçim
+yapmıyor, ürün hangi kata denk gelirse orada kalıyor. Bunu bilerek yaptık: bu
+yazıda yalnız mesafenin ne verdiğini görmek istiyoruz. Yüksekliği dördüncü
+yazıda ekleyeceğiz.
+
+Birinci yazının tişörtü bu kuralla sevk alanına çok yaklaşıyor. Lumoda'da gözüne
+gidip dönmek 63,6 metreydi, yeni gözüne 21,2 metre. En üst kattan da ikinci kata
+iniyor, ama bu yalnız denk gelmiş. Başka bir çok satan aynı kuralla en üst kata
+çıkabilir.
+
+Yerleşim her sezon başında baştan kuruluyor, Lumoda'da olduğu gibi. Sezon içinde
+hiçbir ürün yer değiştirmiyor. Lumoda'yla aradaki asıl fark, ürünlerin hangi
+sıraya göre dizildiği.
+
+## Sonuç
+
+Yerleşim kurulurken siparişlerin nasıl toplanacağı sorulmuyor. Yani iki yöntemde
+de her ürün aynı gözde duruyor, taşınan ürünler de aynı. İki yılın saatleri:
+
+| Yöntem ve yerleşim | Toplama | Taşıma | Toplam |
+|---|---:|---:|---:|
+| Tek tek, Lumoda | 136.365 | 200,0 | 136.565 |
+| Tek tek, yakın | 97.210 | 316,1 | 97.526 |
+| Dolu araba, Lumoda | 85.765 | 200,0 | 85.965 |
+| Dolu araba, yakın | 79.722 | 316,1 | 80.038 |
+
+Taşıma düşüldükten sonra yakın yerleşim tek tek toplamada 39.039 saat
+kazandırıyor. Bu, Lumoda'nın saatinin %28,6'sı. Dolu arabada kazanç 5.927 saat,
+yani %6,9. İki kazanç birbirine eklenmez; bir depo ya birini görür ya öbürünü.
+
+Sonuç iki yılın her birinde ve beş dünyanın hepsinde aynı yönde. Beş dünya, aynı
+günleri şansı değiştirerek beş kez ölçmek demek; tabloda ortadaki sonuç var.
+Koşul da tutuyor. Geç kalan online sipariş tek tek toplamada 19.443'ten 3.930'a,
+dolu arabada 2.781'den 1.146'ya iniyor. Geç kalan mağaza emri de iki yöntemde
+azalıyor. Turlar kısalınca büyük olasılıkla sıradaki iş daha erken başlıyor. Son
+vardiya bittikten sonra çalışılan saat de düşüyor: tek tek toplamada çok, dolu
+arabada az.
+
+Deniz tablonun ilk iki satırına bakıyor.
+
+— Otuza yakın, diyor. Kalemi ver.
+
+— O satırlar senin değil, diyor Pars. Sen dolu arabayla topluyorsun.
+
+Deniz aşağıdaki iki satıra iniyor.
+
+— Yüzde yedi mi?
+
+— Yüzde yedi.
+
+— Eski düzende kalsaydım daha çok kazanacaktım yani.
+
+— Yerleşimden evet. Ama üçüncü satıra bak. Dolu araba, Lumoda'nın yerleşimiyle
+bile, tek tek toplamanın yakın yerleşiminden daha az saat tutuyor.
+
+Hangisini önce düzeltmek gerektiğine son yazıda döneceğiz.
+
+## Fark nereden geliyor?
+
+Yakın yerleşim istenen ürünleri gerçekten yaklaştırıyor. Bir satırın gözüne
+gidip dönmek Lumoda'da ortalama 66,0 metre, burada 38,2. Bu iki sayı iki
+yöntemde de aynı, çünkü gözler aynı.
+
+Toplayıcının yürüdüğü yol ise aynı değil. Tek tek toplamada bir satır için
+ortalama 34,2 metre yürünüyordu, şimdi 19,9. Dolu arabada 8,8 metreydi, şimdi
+6,6. Araba yolu zaten yirmiden fazla satıra bölmüştü. Kısaltılacak az yol
+kalmıştı.
+
+Kalan yol da gözler kadar kısalmıyor. Gözler iki yöntemde de beşte ikiden biraz
+fazla yaklaştı. Tek tek toplamada yürünen yol aynı oranda azaldı. Dolu arabada
+ise ancak dörtte bir azaldı.
+
+Bir turu gözünüzün önüne getirin. Tek siparişle çıkan toplayıcının ürünü
+yaklaşınca turu da kısalır. Dolu arabada ise turun boyunu bütün gözler birlikte
+belirler. Tişört sevk alanının yanına gelse de arabada uzak bir gözden alınacak
+başka bir ürün varsa toplayıcı yine oraya gider.
+
+İki yöntemde de toplama kazancının onda yedisi kadarı doğrudan daha az
+yürümekten geliyor. Kalanı sıkışıklıktan: iş azalınca depoda aynı anda daha az
+kişi oluyor ve herkes biraz hızlanıyor. Arama süresi neredeyse hiç değişmiyor.
+Kural kata bakmadığı için bu beklenen bir şey.
+
+Buradan dolu arabada mesafenin önemsiz olduğu sonucu çıkmasın. Dizide
+denediğimiz en iyi yerleşimin dolu arabadaki kazancının %49,3'ü bu adımdan
+geliyor; kalanın neredeyse hepsi, dördüncü yazının konusu olan raf katlarından.
+Tek tek toplamada bu adımın payı %89,8.
+
+Kendi deponuz için şöyle okuyabilirsiniz. Siparişleri tek tek topluyorsanız ve
+ürünleriniz istenme sırasına göre dizilmemişse, yerleşimde ilk bakılacak yer
+mesafe. Dolu arabayla topluyorsanız mesafe yine kazandırıyor, ama bizim depoda
+işin yarısı kadarı. Yakın gözleri dağıtırken rafın katına da bakmanız gerekiyor.
+
+## Ölçümün görmediği kalabalık
+
+Çok istenen ürünleri bir araya toplamanın bir bedeli var: toplayıcılar da orada
+toplanır. Lumoda'da bütün satırların %14,1'i en yoğun koridordan alınıyor. Yakın
+yerleşimde bu %18,0. Satırlar koridorlara eşit dağılsa her birine %6,3 düşerdi.
+
+Ölçüm motorumuz kalabalığı bütün depoda sayıyor. İki arabanın aynı koridorda
+birbirini beklediğini bilmiyor. Bu yüzden yukarıdaki kazançlar bu yönden
+iyimser. Kazancın onda üçü kadarı sıkışıklığın azalmasından geliyordu; koridor
+koridor sayılsaydı bu parça daha küçük çıkabilirdi. Ne kadar küçüleceğini bu
+ölçümle söyleyemiyoruz.
+
+## Bir gecede kaç ürün?
+
+Taşıma tabloda küçük görünüyor. İki yılda Lumoda'dan 116 saat fazla, kazancın
+yanında az. Ama eşit dağılmıyor. Yeni düzene geçilen ilk gece 2.159 ürün yer
+değiştiriyor ve bu 94 saatlik iş. Kaç kişinin yapacağını hesaba katmadık, yalnız
+saatini saydık.
+
+Üstelik o gece taşınan ürünlerin yarısına yakınının sezon sonuna kadar hiç
+istenmesi beklenmiyor. Geçiş, sezonun bitmesine altı hafta kala yapılıyor ve
+listedeki birçok ürün artık istenmiyor. Kural rafları baştan dizdiği için onlar
+da yer değiştiriyor. Bir kısmı çok istenen ürünlere yer açıyor. Ama hepsinin
+taşınması gerekiyor mu? Beşinci yazıda yalnız taşımaya değen ürünü taşıyan bir
+kural deneyeceğiz.
+
+## Sizin verinizde zor olan
+
+İlk zorluk neyi sayacağınız. Satış raporu adet verir, toplayıcıyı yoran ise
+satırdır. Mağazaya tek seferde kırk adet giden ürün bir satırdır, kırk ayrı
+müşteriye giden ürün kırk satır. Sıralamayı satış raporuyla değil, toplama
+listeleriyle yapın.
+
+Yeni ürün de zor. Bizde benzer ürünlerin geçen sezonu kayıtlıydı. Sizde benzerin
+ne olduğunu birinin söylemesi gerekebilir: aynı kategori mi, aynı fiyat mı, aynı
+kampanya mı? Sezon başında rafların bir bölümü bu cevaba göre dolacak.
+
+Stoku biten ürün üçüncü zorluk. Son iki hafta depoda yoktuysa hiç istenmemiş
+görünür ve en uzak göze gider. Mal geldiğinde herkes oraya yürür. Listenin
+sonundaki ürünlere bir kez de stokla birlikte bakın.
+
+Bizde bütün gözler aynı boyda, her ürün de tek gözde duruyor. Sizde mont rafıyla
+kemer rafı aynı olmayabilir. En yakın göz ürüne küçük geliyorsa gün içinde daha
+sık doldurulması gerekir. Gözleri doldurmanın yürüyüşü bizim saatlerimizde yok;
+sizin hesabınızda olmalı.
+
+Koridorlardaki kalabalık da raporda görünmez. Yeni yerleşimin ilk haftasında
+sevk alanına en yakın koridorun başında durun ve arabaların birbirini kaç kez
+beklediğini sayın.
