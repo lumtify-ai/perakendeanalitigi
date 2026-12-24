@@ -241,13 +241,15 @@ def oku(yol: Path) -> Veri:
     for y in (yol, demo_yolu):
         if not y.exists():
             raise Eksik(f"{y} yok; önce: python -m yerlesim_opt.kosucu {' '.join(kosucu.BLOKLAR)}")
-    k = json.loads(yol.read_text(encoding="utf-8"))
+    k, d = (json.loads(y.read_text(encoding="utf-8")) for y in (yol, demo_yolu))
     kos = kosucu.Kosucu(yol.parent)
     eski = [ad for ad, x in kos.anahtarlar.items() if k["anahtarlar"].get(ad) != x]
     eski += [ad for ad, x in (("kosu", k), ("arama", k["arama"]), ("kalibrasyon", k["kalibrasyon"])) if x["anahtar"] != kos._json_anahtari(ad)]
+    if d.get("anahtar") != k["anahtar"]:
+        eski.append("demo")
     if eski:
         raise Eksik(f"{yol} eski: {', '.join(eski)} anahtarı bugünkünden farklı")
-    return Veri(k, json.loads(demo_yolu.read_text(encoding="utf-8")))
+    return Veri(k, d)
 
 
 def yontemler(v: Veri):
@@ -270,7 +272,7 @@ def kesif(v: Veri) -> None:
     print(f"  pencerede {s(x['emir'])} emir ({s(x['emir_online'])} online sipariş, {s(x['emir_magaza'])} mağaza emri), {s(p['satir'])} toplama satırı; "
           f"günde {s(x['emir_online'] / p['gun'])} online sipariş, {s(p['satir'] / p['gun'])} satır")
     print(f"  toplama satırlarında online siparişlerin payı {yd(online)}, mağaza emirlerinin payı {yd(100 - online)}")
-    print(f"  depoda {s(d['goz'])} toplama gözü: {s(d['koridor'])} koridor, koridorda {s(d['raf'])} raf, rafta {s(d['seviye'])} seviye; bir gözde bir ürün, bir ürün bir gözde")
+    print(f"  depoda {s(d['goz'])} toplama gözü: {s(d['koridor'])} koridor, koridorda {s(d['raf'])} raf, rafta {s(d['seviye'])} seviye, seviyede {s(d['seviyede_goz'])} göz; bir gözde bir ürün, bir ürün bir gözde")
     print(f"  kalibrasyon penceresi {sb.KAL[0]} … {sb.KAL[1]}, yalnız yol 0; geçmiş penceresi {sb.GECMIS[0]} … {sb.GECMIS[1]}, yalnız okunur")
     tablo(["dönem", "gün", "yerleşimdeki ürün"], [[f"{tarih(a['bas'])} … {tarih(a['bit'])}", s(a["gun"]), s(a["urun"])] for a in d["donemler"]])
 
@@ -282,6 +284,9 @@ def lumoda(v: Veri) -> None:
     pay = v.o["T"]["Y0"].x["dagilim"]["seviye"]
     print("  Lumoda'da satırların raf seviyesine payı: " + ", ".join(f"{i}. seviye {yd(100 * a)}" for i, a in enumerate(pay, 1)) + " (1 yer, 4 en üst raf)")
     print(f"  en çok istenen %{s(100 * hikaye.ILK_PAY)} ürünün satır payı, dönem sırasıyla: " + ", ".join(yd(100 * a) for a in ip["donemler"]))
+    ilk, urun = v.k["depo"]["donemler"][0], v.k["depo"]["donemler"][0]["urun"]
+    print(f"  bu paylardan ilki kısa bir dönemden: {s(ilk['gun'])} gün; listesindeki {s(urun)} ürünün {s(ip['satirsiz'][0])} tanesinin o günlerde hiç satırı yok, bu da payı büyütür. "
+          "Satırı olmayan ürün, dönem sırasıyla: " + ", ".join(map(s, ip["satirsiz"])))
     print(f"  en çok istenen %{s(100 * hikaye.ILK_PAY)} ürünün bütün penceredeki satır payı: {yd(100 * ip['pencere'])}")
     print(f"  en çok istenen %{s(100 * hikaye.ILK_PAY)} ürünün satırları Lumoda'da hangi seviyede: " + ", ".join(f"{i}. seviye {yd(100 * a)}" for i, a in enumerate(ip["seviye"], 1)))
     print(f"  Lumoda pencerede {len(g)} sezon başında ürünleri yeniden diziyor, taşınan ürün: " + "; ".join(f"{t:%Y-%m-%d} {s(n)}" for t, n in zip(g.tarih, g.urun))
@@ -315,16 +320,26 @@ def goz_bedeli(v: Veri) -> None:
         aralik = a * (yol["en_cok"] - yol["en_az"])
         satir.append([ad, s(a, 2), *(s(a * yol[u] + sn[i], 1) for u, i in (("en_az", 0), ("en_az", 3), ("en_cok", 0), ("en_cok", 3))),
                       s(aralik, 1), s(sn[3] - sn[0], 1), s(aralik / (sn[3] - sn[0]), 1)])
-    print("  bir satırın bedeli (sn) dört uç gözde, mesafenin ve yüksekliğin satır başına en çok ne kadar değiştirdiği (sn) ve ikisinin oranı:")
+    print("  bir satırın bedeli (sn) dört uç gözde, mesafenin ve yüksekliğin satır başına en çok ne kadar değiştirdiği (sn) ve ikisinin oranı. "
+          "Oran formülün uç değerlerinin oranıdır, ölçülen kazancın değil:")
     tablo(["", "alfa", "en yakın, yer", "en yakın, en üst", "en uzak, yer", "en uzak, en üst", "mesafenin aralığı", "yüksekliğin aralığı", "mesafe / yükseklik"], satir)
     for y in sb.YONTEMLER:
         x = v.o[y]["Y0"].sonuc.kirilim[0]
-        print(f"  {YONTEM[y]}: seçilen alfa {s(alfa[y], 1)}, bir satır gidip dönmenin %{s(100 * alfa[y])} kadarını öder; Lumoda yerleşiminde bir turda ortalama {s(x['satir'] / x['tur'], 1)} satır var")
+        print(f"  {YONTEM[y]}: seçilen alfa {s(alfa[y], 1)}, bedel formülü bir satıra gidip dönmenin %{s(100 * alfa[y])} kadarını sayar. Bu ağırlığı kalibrasyon seçti, ölçüm değildir; "
+              f"Lumoda yerleşiminde ölçülen pay {yd(olculen_pay(v.o[y]['Y0']))}. Orada bir turda ortalama {s(x['satir'] / x['tur'], 1)} satır var")
     alt("Satırların kapıya uzaklığı ve seviyesi, kol başına")
     print("  satır başına ortalama gidip dönme: ürünün durduğu gözün sevk alanına uzaklığı (m), satır sayısıyla ağırlıklı; seviye sütunları satırların payı")
     tablo(["yöntem", "kol", "ortalama gidip dönme m", *(f"{i}. seviye" for i in range(1, 5))],
           [[y, ADLAR[ad], s(d["gidis_donus_m"], 1), *(yd(100 * a) for a in d["seviye"])] for y in sb.YONTEMLER for ad, o in v.o[y].items()
            for d in (o.x["dagilim"],)])
+    print("  bir satırın gidip dönmenin ne kadarını yürüdüğü, ölçülen pay = satır başına yürünen metre / satır başına ortalama gidip dönme (yol medyanı):")
+    tablo(["yöntem", "kol", "satır başına yürünen m", "ölçülen pay"],
+          [[y, ADLAR[ad], s(o.med(lambda k: k["yurume_m"] / k["satir"]), 1), yd(olculen_pay(o))] for y in sb.YONTEMLER for ad, o in v.o[y].items()])
+
+
+def olculen_pay(o: Olcum) -> float:
+    """Satır başına yürünen metre / satır başına ortalama gidip dönme, yüzde, yol medyanı."""
+    return 100 * o.med(lambda k: k["yurume_m"] / k["satir"]) / o.x["dagilim"]["gidis_donus_m"]
 
 
 def _deger(x) -> str:
@@ -479,14 +494,14 @@ BASAMAK_SOZU = {"Y1": "çok satanı kapıya yaklaştırmak", "Y2": "raf yüksekl
 def basamaklar(v: Veri) -> None:
     baslik("Y1–Y5")
     print("  basamak farkı: kol eksi bir önceki kol, yol başına eşlenir, sonra medyan; taşıma saati içindedir. Pay, basamağın manşet kolunun Lumoda'dan farkına oranı: "
-          "eksi pay, basamağın kazancı azalttığını söyler. Medyan paylar tam 100'e toplanmayabilir")
+          "eksi pay, basamağın kazancı azalttığını söyler; manşet kolundan sonraki basamak onun kazancının parçası değildir (—). Medyan paylar tam 100'e toplanmayabilir")
     for y, x, y0 in yontemler(v):
         kol = v.anlatilan[y]
         kazanc, satir = saat_farki(x[kol], y0), []
         for a, b in BASAMAKLAR:
             f = saat_farki(x[b], x[a])
             satir.append([f"{b} − {a}", isaretli(orta(f)), iyd(oran(f, y0.toplam())), isaretli(alan_farki(x[b], x[a], SAAT)), isaretli(x[b].tasima - x[a].tasima),
-                          yd(oran(f, kazanc)), *(isaretli(f[i]) for i in f)])
+                          yd(oran(f, kazanc)) if MERDIVEN.index(b) <= MERDIVEN.index(kol) else "—", *(isaretli(f[i]) for i in f)])
         tablo(["basamak", "fark saat", "Lumoda'nın yüzdesi", "toplama farkı", "taşıma farkı", f"{kol} kazancındaki payı", *(f"yol {i}" for i in sb.YOLLAR)], satir)
         for a, b in BASAMAKLAR:
             print(f"  {y}, {b} − {a} ({BASAMAK_SOZU[b]}): {fark_metni(x[b], x[a], y0)}; {yon(saat_farki(x[b], x[a]))}")
@@ -518,7 +533,7 @@ def karsilastirma(v: Veri) -> None:
           "sayılarını önceden bilen hali; üst sınır değildir")
     for y, x, y0 in yontemler(v):
         kol = v.anlatilan[y]
-        for soz, a, b in (("her sezon yeniden dizmemek, taşımasız − Lumoda", "tasimasiz", "Y0"), (f"hız bilgisiyle dizmek, {ADLAR[kol]} − taşımasız", kol, "tasimasiz"),
+        for soz, a, b in (("her sezon yeniden dizmemek, taşımasız − Lumoda", "tasimasiz", "Y0"), (f"hıza göre dizmek ve taşımak, {ADLAR[kol]} − taşımasız", kol, "tasimasiz"),
                           ("sezon başında daha iyi tahmin, bilen − Y2", "bilen", "Y2"), ("bilen − Lumoda", "bilen", "Y0"), (f"{ADLAR[kol]} − bilen", kol, "bilen"),
                           ("yalnız seviye − Lumoda", "yalniz_seviye", "Y0")):
             print(f"  {y}, {soz}: {fark_metni(x[a], x[b], y0)}; {yon(saat_farki(x[a], x[b]))}")
@@ -615,9 +630,10 @@ def dolum(v: Veri) -> None:
         tablo(["kol", "dolum km", "Lumoda'dan fark km", "saat karşılığı", "taşıma farkı", "toplam fark saat (dolumsuz)", "dolum farkı / toplam fark"],
               [[ADLAR[ad], s(x[ad].x["dolum"]["km"]), isaretli(x[ad].x["dolum"]["km"] - y0.x["dolum"]["km"]), isaretli(a), isaretli(x[ad].tasima - y0.tasima),
                 isaretli(orta(saat_farki(x[ad], y0))), iyd(p)] for ad, (a, p) in pay.items()])
+        print("  son sütun: artı, dolum farkı toplam farkla aynı yönde (kazancı ya da kaybı büyütür); eksi, ters yönde (o kadarını geri alır)")
         kol = v.anlatilan[y]
         a, p = pay[kol]
-        asan = [ADLAR[ad] for ad, (_, q) in pay.items() if abs(q) > DOLUM_ESIGI]
+        asan = [f"{ADLAR[ad]} (dolumu Lumoda'dan {'az, kazanç' if b < 0 else 'çok, kayıp'} yönünde)" for ad, (b, q) in pay.items() if abs(q) > DOLUM_ESIGI]
         print(f"  {y}, {ADLAR[kol]}: dolum yürüyüşü Lumoda'dan {isaretli(a)} saat, toplam farkın (taşıma dahil) {yd(abs(p))} kadarı; "
               + ("%5 eşiğini aşıyor" if abs(p) > DOLUM_ESIGI else "%5 eşiğini aşmıyor") + ("; dolum da kazancı büyütür" if p > 0 else "; kazancın o kadarını geri alır"))
         print(f"  {y}, %{DOLUM_ESIGI} eşiğini aşan kollar: {', '.join(asan) or 'yok'}")
@@ -637,15 +653,20 @@ def vardiya(v: Veri) -> None:
 def hangisi_once(v: Veri) -> None:
     baslik("HANGİSİ ÖNCE")
     t0, d0, t, d = v.o["T"]["Y0"], v.o["D"]["Y0"], v.o["T"][v.anlatilan["T"]], v.o["D"][v.anlatilan["D"]]
-    print("  hepsi aynı tabandan ölçülür: Lumoda'nın yerleşimi, tek tek toplama. Ayrı durumlardır; kazançları birbirine eklenmez")
+    print("  hepsi aynı tabandan ölçülür: Lumoda'nın yerleşimi, tek tek toplama. Ayrı durumlardır; kazançları birbirine eklenmez. "
+          "Buradaki koşul da bu tabana göredir: geçler tek tek toplamadaki Lumoda'nınkini aşmıyor mu")
     print(f"  taban: toplam {s(orta(t0.toplam()))} saat (toplama {s(t0.med(SAAT))}, taşıma {s(t0.tasima, 1)})")
     for ad, o in (("yalnız toplama düzelirse (Lumoda yerleşimi, dolu araba)", d0), (f"yalnız yerleşim düzelirse (tek tek toplama, {ADLAR[v.anlatilan['T']]})", t),
                   (f"ikisi birden (dolu araba, {ADLAR[v.anlatilan['D']]})", d)):
         print(f"  {ad}: toplam {s(orta(o.toplam()))} saat; tabandan fark {fark_metni(o, t0)}; {kosul_metni(kosulu(o, t0))}")
     print(f"  yalnız yerleşim − yalnız toplama: {fark_metni(t, d0, t0)}; "
           + ("tek başına toplamayı düzeltmek daha çok kazandırıyor" if orta(saat_farki(t, d0)) > 0 else "tek başına yerleşimi düzeltmek daha çok kazandırıyor"))
-    print(f"  dolu araba kurulduktan sonra yerleşimin kazandıracağı: {fark_metni(d, d0)}; yüzdesi dolu arabadaki Lumoda yerleşiminin toplamına göre")
-    print(f"  yerleşim düzeldikten sonra dolu arabanın kazandıracağı (yerleşim dolu arabaya göre yeniden seçilir): {fark_metni(d, t, t0)}; yüzdesi tabana göre")
+    print("  ikinci adımın kazancı iki paydayla yazılır; yalnız aynı paydalı yüzdeler karşılaştırılır:")
+    for ad, once, baslangic in (("dolu araba kurulduktan sonra yerleşimin kazandıracağı", d0, "dolu arabadaki Lumoda yerleşimi"),
+                                ("yerleşim düzeldikten sonra dolu arabanın kazandıracağı (yerleşim dolu arabaya göre yeniden seçilir)", t, f"tek tek toplamadaki {ADLAR[v.anlatilan['T']]}")):
+        f = saat_farki(d, once)
+        print(f"  {ad}: {isaretli(orta(f))} saat, toplama {isaretli(alan_farki(d, once, SAAT))}, taşıma {isaretli(d.tasima - once.tasima)}; "
+              f"ortak tabana göre {iyd(oran(f, t0.toplam()))}, kendi başlangıcına göre {iyd(oran(f, once.toplam()))} ({baslangic}, {s(orta(once.toplam()))} saat)")
 
 
 def _yer(g: Mapping) -> str:
@@ -681,6 +702,9 @@ def sahne(v: Veri) -> None:
     b1 = d["gunun_birincisi"]
     print(f"  Lumoda'da günün en çok istenen ürünü hangi seviyede duruyor ({s(b1['gun'])} gün): " + ", ".join(
         f"{i}. seviye {s(n)} gün ({yd(100 * n / b1['gun'])})" for i, n in enumerate(b1["seviye"], 1)))
+    print(f"  bu günlerin {s(b1['esit'])} tanesinde birinciliği birden çok ürün paylaşıyor, orada ürün kodu küçük olan sayıldı; tek birincisi olan {s(sum(b1['tek']))} günde: " + ", ".join(
+        f"{i}. seviye {s(n)} gün" for i, n in enumerate(b1["tek"], 1)))
+    print(f"  eşit dağılsa her seviyeye {yd(100 / len(b1['seviye']), 0)} düşerdi: bu sayılar Lumoda'nın çok satanı özellikle en üst rafa koyduğunu göstermez; kuralı satışa da seviyeye de bakmaz")
     print("  Lumoda'da satırların seviye payları ve en çok istenen %20 ürünün satır payı LUMODA bölümündedir")
 
 
@@ -689,7 +713,8 @@ def demo(v: Veri) -> None:
     d = v.k["demo"]
     print(f"  gün {tarih(d['gun'])} ({GUN_ADI[pd.Timestamp(d['gun']).dayofweek]}), yol 0: penceredeki {s(d['gun_sayisi'])} günden, Lumoda yerleşiminde dolu arabanın toplama saati medyana en yakını ({s(d['gun_saat'], 1)}; medyan {s(d['medyan_saat'], 1)})")
     print(f"  saat {d['saat']:02d}:00–{d['saat']:02d}:59: 10:00–15:00 arasında o gün en çok online sipariş düşen saat (" + ", ".join(
-        f"{h}:00 {s(n)}" for h, n in d["saatlik"].items()) + f"); günün bütün online siparişi {s(d['online'])}")
+        f"{h}:00 {s(n)}" for h, n in d["saatlik"].items()) + f"); o gün düşen bütün online sipariş {s(d['online_dusen'])}, o gün toplanan {s(d['online_toplanan'])} "
+          "(son vardiyadan sonra düşen ertesi gün toplanır, önceki gecenin siparişi o gün)")
     print("  turlar, o saat içinde serbest kalan online turlardır; bir yöntemin içinde siparişler üç yerleşimde de aynıdır, iki yöntem arasında aynı değildir. "
           "Yalnız toplamadır, bir saatlik örnekte taşıma yoktur; kazanç diye okunmaz")
     for y in sb.YONTEMLER:
@@ -765,6 +790,8 @@ def denetimler(v: Veri) -> list[tuple[str, bool]]:
         ("ayar ve yöntem okumayan kolların yerleşimi iki yöntemde aynıdır", all(v.o["T"][ad].sonuc.ozet == v.o["D"][ad].sonuc.ozet for ad in KOLLAR if ad not in kosucu.OKUNAN)),
         ("dolum sayısı bütün kollarda aynıdır; seviye payları her kolda bire toplanır",
          len({o.x["dolum"]["dolum"] for _, _, o in hepsi}) == 1 and all(_yakin(sum(o.x["dagilim"]["seviye"]), 1) for _, _, o in hepsi)),
+        ("göz sayısı koridor × raf × seviye × seviyedeki gözdür",
+         k["depo"]["goz"] == math.prod(k["depo"][a] for a in ("koridor", "raf", "seviye", "seviyede_goz"))),
         ("geçiş gecesinde taşınan ürün sayısı ölçülen gecenindir",
          all(int(o.geceler.urun[o.geceler.gecis].sum()) == o.x["gecis"]["tasinan"] for _, _, o in hepsi)),
         ("demo dosyasındaki turların toplamı DEMO satırlarıdır; bir yöntemde sipariş sayısı üç yerleşimde aynıdır",

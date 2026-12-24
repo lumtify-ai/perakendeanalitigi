@@ -98,7 +98,7 @@ def test_manset_en_az_saatli_gecen(kosu, kos):
     assert "az olandan: Y3 Değeni taşı, Y4 Arada da taşı, Y1 Yakın, Y5 Birlikte" in m
 
 
-FARK = re.compile(r"[+−]?[\d.]+ saat \([+−]?%")
+FARK = re.compile(r"[+−]?[\d.]+ saat \([+−]?%|tabana göre [+−]?%")
 
 
 def test_tasimasiz_kazanc_yazilmaz(kosu, kos):
@@ -152,7 +152,7 @@ def test_fark_yol_basina_eslenir(kosu, kos):
     assert f"D, Y1 Yakın: Lumoda'dan fark {rapor.isaretli(rapor.orta(f))} saat" in _bolum(out, "ANA TABLO")
 
 
-def test_eski_kosu_reddedilir(kosu, kos, tmp_path, capsys):
+def test_eski_kosu_reddedilir(kosu, kos, kosulmus, tmp_path, capsys):  # noqa: F811
     """Yok, başka kodla ya da veriyle yazılmış girdide stdout boş, çıkış 1."""
     assert rapor.main(["--kosu", str(tmp_path / "yok.json")]) == 1
     c = capsys.readouterr()
@@ -164,6 +164,11 @@ def test_eski_kosu_reddedilir(kosu, kos, tmp_path, capsys):
         kod, out, err = kos(k)
         assert kod == 1 and not out and err
     assert kos(kosu)[0] == 0
+    # demo.json da koşunun anahtarını taşır
+    demo = json.loads((kosulmus / "demo.json").read_text(encoding="utf-8"))
+    for eski in (demo | {"anahtar": "eski"}, {a: x for a, x in demo.items() if a != "anahtar"}):
+        kod, out, err = kos(kosu, eski)
+        assert kod == 1 and not out and "demo" in err
 
 
 def test_korunum_dusunce_rapor_yok(kosu, kos, kosulmus):  # noqa: F811
@@ -181,6 +186,7 @@ def test_korunum_dusunce_rapor_yok(kosu, kos, kosulmus):  # noqa: F811
     bozuk("saydığı taşıma", lambda k: k["kollar"]["T"]["Y4"].update(karar_saat=0.0))
     bozuk("dolum sayısı", lambda k: k["kollar"]["T"]["Y4"]["dolum"].update(dolum=-1))
     bozuk("geçiş gecesinde taşınan", lambda k: k["kollar"]["T"]["Y4"]["gecis"].update(tasinan=-1))
+    bozuk("göz sayısı", lambda k: k["depo"].update(seviyede_goz=1))
     bozuk("gün gün saatler", lambda k: k["demo"].update(saatler_toplami=1.0))
     demo = json.loads((kosulmus / "demo.json").read_text(encoding="utf-8"))
     demo["kollar"]["T"]["Y1"]["turlar"].pop()
@@ -222,6 +228,46 @@ def test_sahne_ve_demo_satirlari(kosu, kos):
             assert rapor.s(z["metre"], 1) in _bolum(out, "DEMO")
     kosu["sahne"]["tisort"] = False
     assert "en üst seviyede duran tişört yok" in kos(kosu)[1]
+
+
+def test_manset_sonrasi_basamagin_payi_yok(kosu, kos):
+    """Manşet kolundan sonra gelen basamak onun kazancının parçası değildir: payı yazılmaz."""
+    for ad, eksi in (("Y1", 5), ("Y2", 6), ("Y3", 9), ("Y4", 8), ("Y5", 7)):
+        _gec(kosu, "D", ad, 0)
+        k = kosu["kollar"]["D"]
+        for yol, x in k[ad]["kirilim"].items():
+            f = k["Y0"]["kirilim"][yol]["toplayici_saat"] + k["Y0"]["tasima_saat"] - k[ad]["tasima_saat"] - eksi - x["toplayici_saat"]
+            for alan in ("toplayici_saat", "sikisiksiz_saat", "yurume_saat", "saat_online"):
+                x[alan] += f
+    kod, out, err = kos(kosu)
+    assert kod == 0, err
+    b = _bolum(out, "Y1–Y5").split("--- D, dolu araba ---")[1].splitlines()
+    sutun = re.split(r"\s{2,}", b[1].strip()).index("Y3 kazancındaki payı")
+    pay = {x[0]: x[sutun] for x in (re.split(r"\s{2,}", a.strip()) for a in b[2:7])}
+    assert pay["Y4 − Y3"] == pay["Y5 − Y4"] == "—" and pay["Y3 − Y2"] == "%33,3"
+
+
+def test_hangisi_once_paydalari(kosu, kos):
+    """Kalan iki kazanç hem ortak tabana hem kendi tabanına oranla, paydasıyla birlikte yazılır."""
+    kod, out, err = kos(kosu)
+    assert kod == 0, err
+    v, b = rapor.Veri(kosu, {}), _bolum(out, "HANGİSİ ÖNCE")
+    t0, d0, t, d = v.o["T"]["Y0"], v.o["D"]["Y0"], v.o["T"][v.anlatilan["T"]], v.o["D"][v.anlatilan["D"]]
+    for taban in (d0, t):
+        f = rapor.saat_farki(d, taban)
+        ortak, kendi = rapor.iyd(rapor.oran(f, t0.toplam())), rapor.iyd(rapor.oran(f, taban.toplam()))
+        assert any(f"ortak tabana göre {ortak}" in x and f"kendi başlangıcına göre {kendi}" in x for x in b.splitlines())
+
+
+def test_alfa_agirliktir_olculen_ayri(kosu, kos):
+    """Alfa formülün ağırlığı diye yazılır; ölçülen pay satır başına yürünen metreden gelir."""
+    kod, out, err = kos(kosu)
+    assert kod == 0, err
+    b, x = _bolum(out, "BİR GÖZÜN BEDELİ"), kosu["kollar"]["D"]["Y0"]
+    assert "kadarını öder" not in b and "ölçüm değil" in b
+    olculen = statistics.median(k["yurume_m"] / k["satir"] for k in x["kirilim"].values()) / x["dagilim"]["gidis_donus_m"]
+    satir = next(a for a in b.split("ölçülen pay")[-1].splitlines() if re.match(r"  D\s+Y0 Lumoda", a))
+    assert satir.endswith(rapor.yd(100 * olculen))
 
 
 def test_sayi_denetimi_yazi_yoksa(tmp_path, monkeypatch, capsys):

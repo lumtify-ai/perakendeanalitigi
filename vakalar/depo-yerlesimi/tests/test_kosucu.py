@@ -277,7 +277,7 @@ def test_bloklar_uctan_uca(uzun_veri, kisa_izgara, tmp_path):  # noqa: F811
         assert set(d["sahne"]["kollar"][y]) == {"Y1", "Y2", d["manset"][y]["kol"] or "Y4"}
     assert d["yayimlanan"] is None and d["anahtar"] == k._json_anahtari("kosu")
     demo = json.loads((tmp_path / "demo.json").read_text(encoding="utf-8"))
-    assert (demo["gun"], demo["saat"]) == (d["demo"]["gun"], d["demo"]["saat"])
+    assert (demo["gun"], demo["saat"]) == (d["demo"]["gun"], d["demo"]["saat"]) and demo["anahtar"] == d["anahtar"]
     assert d["demo"]["saatler_toplami"] == pytest.approx(d["kollar"]["D"]["Y0"]["kirilim"]["0"]["toplayici_saat"])
     # yayımlanan saat verilince tutmayan Y0 iki bloğu da durdurur; `manset` öbür kolları kurmadan önce
     (tmp_path / "kosu.json").unlink()

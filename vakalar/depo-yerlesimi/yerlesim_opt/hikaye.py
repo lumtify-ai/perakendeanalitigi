@@ -79,7 +79,7 @@ def depo(b: Baglam) -> dict:
     """Toplama gözleri ve sevk alanından gidip dönme mesafeleri; koridor başına ortalama."""
     g = _gozler(b)
     m = g.gidis_donus_m
-    return {"goz": len(g), "koridor": int(g.koridor.nunique()), "raf": int(g.raf.nunique()), "seviye": int(g.seviye.nunique()),
+    return {"goz": len(g), "koridor": int(g.koridor.nunique()), "raf": int(g.raf.nunique()), "seviye": int(g.seviye.nunique()), "seviyede_goz": int(g.goz.nunique()),
             "gidis_donus_m": {"en_az": float(m.min()), "medyan": float(m.median()), "en_cok": float(m.max())},
             "donemler": [{"bas": _gun(bas), "bit": _gun(son), "gun": (son - bas).days + 1, "urun": len(liste)} for bas, son, liste in donemler(b)]}
 
@@ -116,7 +116,7 @@ def _goz_kaydi(g: pd.DataFrame, goz: str) -> dict:
 
 def sahne(b: Baglam, adlar: pd.DataFrame, yerlesimler: Mapping[str, Mapping[str, pd.DataFrame]] | None = None) -> dict:
     """Modül belgesindeki kural. `yerlesimler`: yöntem -> kol -> tablo; seçilen ürünün o dönemin ilk günündeki gözü yazılır."""
-    g, x, pay, gunler, birinci = _gozler(b), [], [], 0, np.zeros(UST_SEVIYE, int)
+    g, x, pay, satirsiz, gunler, birinci, tek = _gozler(b), [], [], [], 0, np.zeros(UST_SEVIYE, int), np.zeros(UST_SEVIYE, int)
     ust_satir = np.zeros(UST_SEVIYE)  # her dönemin en çok istenen beşte birinin satırları, seviyeye göre
     for i, (bas, son, liste) in enumerate(donemler(b)):
         gunluk, goz = _satir(b, bas, son, liste), tasima._gunun(b.lumoda, bas).loc[liste]
@@ -128,9 +128,12 @@ def sahne(b: Baglam, adlar: pd.DataFrame, yerlesimler: Mapping[str, Mapping[str,
         ilk = t[:round(len(t) * ILK_PAY)]
         ust_satir += np.bincount(ilk.seviye - 1, weights=ilk.satir, minlength=UST_SEVIYE)
         pay.append(_ilk_pay(satir))
+        satirsiz.append(int((satir == 0).sum()))
         dolu = gunluk.sum(axis=0) > 0
         gunler += int(dolu.sum())
-        birinci += np.bincount(seviye[gunluk[:, dolu].argmax(axis=0)] - 1, minlength=UST_SEVIYE)
+        ilk_yer, tek_mi = gunluk[:, dolu].argmax(axis=0), (gunluk[:, dolu] == gunluk[:, dolu].max(axis=0)).sum(axis=0) == 1
+        birinci += np.bincount(seviye[ilk_yer] - 1, minlength=UST_SEVIYE)  # eşitlikte ürün kodu küçük olan
+        tek += np.bincount(seviye[ilk_yer[tek_mi]] - 1, minlength=UST_SEVIYE)
     x = pd.concat(x, ignore_index=True)
     ust = x[x.seviye == UST_SEVIYE]
     tisort = ust[ust.urun.map(adlar.alt_kategori) == TISORT]
@@ -154,8 +157,8 @@ def sahne(b: Baglam, adlar: pd.DataFrame, yerlesimler: Mapping[str, Mapping[str,
         "pencere": {"satir": int(butun[r.urun]), "sira": int((butun > butun[r.urun]).sum()) + 1, "urun": len(butun),
                     "seviyeler": x[x.urun == r.urun].seviye.tolist()},
         "kollar": {y: {ad: _goz_kaydi(g, tasima._gunun(d, bas).loc[r.urun]) for ad, d in x.items()} for y, x in (yerlesimler or {}).items()},
-        "ilk_pay": {"donemler": pay, "pencere": _ilk_pay(butun.to_numpy()), "seviye": (ust_satir / ust_satir.sum()).tolist()},
-        "gunun_birincisi": {"gun": gunler, "seviye": birinci.tolist()},
+        "ilk_pay": {"donemler": pay, "satirsiz": satirsiz, "pencere": _ilk_pay(butun.to_numpy()), "seviye": (ust_satir / ust_satir.sum()).tolist()},
+        "gunun_birincisi": {"gun": gunler, "seviye": birinci.tolist(), "esit": gunler - int(tek.sum()), "tek": tek.tolist()},
     }
 
 
@@ -222,7 +225,9 @@ def demo(b: Baglam, saatler: pd.Series, yerlesimler: Mapping[str, Mapping[str, p
     gun, medyan = demo_gunu(saatler)
     p = tparca.Parca(gun, gun, b.pencere)
     olculer = {y: {ad: _ayrintili(p, d, y, oku) for ad, d in x.items()} for y, x in yerlesimler.items()}
-    e = next(iter(olculer["D"].values()))[0].emir
+    toplanan = next(iter(olculer["D"].values()))[0].emir
+    # günün siparişleri emir tablosundan: vardiyadan sonra düşen ertesi gün toplanır, o günün planında yoktur
+    e = oku(gun, gun).tablolar["toplama_emri"]
     e = e[(e.tip == "online") & (e.tarih == gun)]
     saatlik = {h: int((e.dusme_dk // 60 == h).sum()) for h in DEMO_SAATLERI}
     saat = max(DEMO_SAATLERI, key=lambda h: (saatlik[h], -h))
@@ -243,4 +248,4 @@ def demo(b: Baglam, saatler: pd.Series, yerlesimler: Mapping[str, Mapping[str, p
             "goz_duzeni": duzen}
     return ({"gun": _gun(gun), "saat": saat, "hafta": b.w, "depo": plan, "kollar": veri},
             {"gun": _gun(gun), "saat": saat, "gun_sayisi": len(saatler), "gun_saat": float(saatler[gun]), "medyan_saat": medyan,
-             "online": len(e), "saatlik": {str(h): n for h, n in saatlik.items()}, "kollar": ozet})
+             "online_dusen": len(e), "online_toplanan": int((toplanan.tip == "online").sum()), "saatlik": {str(h): n for h, n in saatlik.items()}, "kollar": ozet})

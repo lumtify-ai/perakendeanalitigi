@@ -67,6 +67,7 @@ def test_sahne_kurali(b, adlar, yerlesimler, uzun_veri):  # noqa: F811
     for i, pay in enumerate(d["ilk_pay"]["donemler"]):
         s = x[x.donem == i].satir.nlargest(round((x.donem == i).sum() * 0.2))
         assert pay == pytest.approx(s.sum() / x[x.donem == i].satir.sum())
+    assert d["ilk_pay"]["satirsiz"] == x[x.satir == 0].groupby("donem").size().reindex([0, 1], fill_value=0).tolist()
     assert sum(d["ilk_pay"]["seviye"]) == pytest.approx(1) and sum(d["gunun_birincisi"]["seviye"]) == d["gunun_birincisi"]["gun"]
     bas = pd.Timestamp(d["donem"]["bas"])
     for y, kollar_ in yerlesimler.items():
@@ -84,6 +85,29 @@ def test_sahnede_gunun_sirasi(b, adlar):
     assert d["gun"]["birinci"] == (k.sira == 1).sum() and d["gun"]["ilk_on"] == (k.sira <= 10).sum() and d["gun"]["en_iyi_sira"] == k.sira.min()
     yogun = k.sort_values(["satir", "tarih"], ascending=[False, True]).iloc[0]
     assert (d["gun"]["yogun_gun"], d["gun"]["yogun_satir"], d["gun"]["yogun_sira"]) == (f"{yogun.tarih:%Y%m%d}", yogun.satir, yogun.sira)
+
+
+def test_gunun_birincisi_esitlikler(b, adlar):
+    """Birinciliği birden çok ürünün paylaştığı gün `esit`tir; `tek` yalnız tek birincisi olan günlerin seviyeleridir."""
+    b = dataclasses.replace(b, gunluk=dataclasses.replace(b.gunluk, satir=np.minimum(b.gunluk.satir, 7)))  # eşitlik doğsun
+    d, g = hikaye.sahne(b, adlar)["gunun_birincisi"], olcu.pencere_gunluk(b.gunluk, b.pencere)
+    seviye = b.lokasyon.set_index("lokasyon_id").seviye
+    esit, tek = 0, [0] * 4
+    for gun, x in g.groupby("tarih"):
+        y = tasima._gunun(b.lumoda, gun)
+        x = x[x.urun_id.isin(y.index)]
+        ilk = x.urun_id[x.satir == x.satir.max()]
+        if len(ilk) > 1:
+            esit += 1
+        else:
+            tek[seviye[y[ilk.iloc[0]]] - 1] += 1
+    assert (d["esit"], d["tek"]) == (esit, tek) and esit > 0 < sum(tek) and sum(tek) + esit == d["gun"]
+
+
+def test_depo_gozleri(b):
+    """Göz sayısı koridor × raf × seviye × seviyedeki gözdür."""
+    d = hikaye.depo(b)
+    assert d["goz"] == d["koridor"] * d["raf"] * d["seviye"] * d["seviyede_goz"] == len(b.lokasyon) and d["seviyede_goz"] == 2
 
 
 def test_sahnede_tisort_yoksa(b, adlar, uzun_veri):  # noqa: F811
@@ -133,6 +157,10 @@ def test_demo_gunu_ve_saati(b, yerlesimler, saatler, uzun_veri):  # noqa: F811
     assert abs(saatler[gun] - saatler.median()) == (saatler - saatler.median()).abs().min() and o["gun_sayisi"] == 14
     e = uzun_veri.tablolar["toplama_emri"]
     h = (e.dusme_dk[(e.tip == "online") & (e.tarih == gun)] // 60).value_counts().reindex(range(10, 15), fill_value=0)
+    # günün bütün siparişleri: vardiyadan sonra düşüp ertesi sabah toplananlar da; toplanan, önceki geceninkilerle
+    dusen, gece = (e.tip == "online") & (e.tarih == gun), (e.tip == "online") & (e.dusme_dk >= 1320)
+    assert o["online_dusen"] == dusen.sum() > (dusen & ~gece).sum() > 0
+    assert o["online_toplanan"] == (dusen & ~gece).sum() + (gece & (e.tarih == gun - GUN)).sum()
     assert o["saatlik"] == {str(i): n for i, n in h.items()} and o["saat"] == h.idxmax() and (d["gun"], d["saat"]) == (o["gun"], o["saat"])
 
 

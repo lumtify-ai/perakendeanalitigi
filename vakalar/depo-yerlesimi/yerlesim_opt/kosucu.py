@@ -533,7 +533,8 @@ def blok_olc(k: Kosucu) -> None:
         for ad, z in x.items():
             r = sonuc[y][ad].kirilim[0]
             z |= {"manset_gec": {"magaza": r["kesimi_kacan_magaza"], "online": r["kesimi_kacan_online"]}, "gecti": ad == "Y0" or ad in manset[y]["gecen"]}
-    tparca.yaz_json(demo, k.dizin / "demo.json", girinti=None)
+    k.tazelik()
+    tparca.yaz_json({**demo, "anahtar": k._json_anahtari("kosu")}, k.dizin / "demo.json", girinti=None)  # rapor iki dosyayı da sınar
     k._json_yaz("kosu", {
         "anahtarlar": k.anahtarlar,
         "parametreler": {ad: getattr(s, ad) for ad in PARAMETRELER},
