@@ -12,7 +12,7 @@ from yerlesim_opt import dizilis, tasima
 from yerlesim_opt import sabitler as s
 from yerlesim_opt.tasima import Gece
 
-GUN = pd.Timedelta(days=1)
+GUN = pd.Timedelta(1, "D")
 A, B, C, D, BOS = "T01-01-1-1", "T02-05-3-2", "T07-20-1-1", "T16-26-4-2", "T03-03-1-1"
 
 

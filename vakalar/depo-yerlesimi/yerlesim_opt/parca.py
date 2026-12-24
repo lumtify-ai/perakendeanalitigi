@@ -37,9 +37,16 @@ def yontem_kolu(yontem: str) -> tuple[Kol, Ayar]:
 
 def olc_parca(p: tparca.Parca, d: pd.DataFrame, yontem: str, yollar: Sequence[int], oku: tparca.Oku) -> dict:
     """`d` yerleşimiyle parçanın planı ve ölçümü: `plan` (özet), `satir`, `satir_ozeti` ve yol başına `kirilim`
-    (`toplama_opt.olcu`) ile `calisma` (`toplama_opt.ayristir`). Taşıma saati burada yoktur."""
+    (`toplama_opt.olcu`) ile `calisma` (`toplama_opt.ayristir`). Taşıma saati burada yoktur. `d` önce denetlenir
+    (`dizilis.denetle`): çakışan yerleşim `ValueError`."""
     kol, ayar = yontem_kolu(yontem)
-    veri, g = tparca.parca_girdisi(p, lambda bas, bit: dizilis.uygula(olcu.pencere_verisi(oku(bas, bit), bas, bit, AYIRMA_SN), d))
+
+    def yerlestir(bas, bit):
+        veri = olcu.pencere_verisi(oku(bas, bit), bas, bit, AYIRMA_SN)
+        dizilis.denetle(d, veri.tablolar["depo_lokasyon"])
+        return dizilis.uygula(veri, d)
+
+    veri, g = tparca.parca_girdisi(p, yerlestir)
     plan = tparca.parca_plani(kol, ayar, p, g, {})
     pv = tparca.plan_verisi(veri, plan, p, AYIRMA_SN)
     serbest = plan.drop_duplicates(["tarih", "tur_no"])[["tarih", "tur_no", "serbest_dk"]] if "serbest_dk" in plan else None

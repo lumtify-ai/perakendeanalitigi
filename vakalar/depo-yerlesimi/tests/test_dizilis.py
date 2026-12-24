@@ -11,7 +11,7 @@ from toplama_opt import olcu
 from yerlesim_opt import dizilis
 from yerlesim_opt import sabitler as s
 
-GUN = pd.Timedelta(days=1)
+GUN = pd.Timedelta(1, "D")
 
 
 @pytest.fixture(scope="module")

@@ -5,7 +5,7 @@ import pytest
 
 from yerlesim_opt import yan
 
-GUN = pd.Timedelta(days=1)
+GUN = pd.Timedelta(1, "D")
 BAS, BIT = pd.Timestamp("2023-09-04"), pd.Timestamp("2023-09-10")
 
 

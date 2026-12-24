@@ -24,7 +24,7 @@ from perakende_veri.lojistik.sabitler import YERLESIM_ARALIK_BASLARI
 from toplama_opt.girdi import is_gunu
 
 SUTUNLAR = ["urun_id", "gecerli_bas", "gecerli_bit", "lokasyon_id"]
-BIR_GUN = pd.Timedelta(days=1)
+BIR_GUN = pd.Timedelta(1, "D")  # `days=1` NumPy 2.5'te uyarı verir
 ARALIK_BASLARI = np.array(YERLESIM_ARALIK_BASLARI, dtype="datetime64[D]")
 GUN_TAVANI = 1 << 20  # 1970'ten bu yana gün sayısından büyük: (ürün, gün) tek tamsayıda sıralanır
 
@@ -65,6 +65,7 @@ def denetle(d: pd.DataFrame, lokasyon: pd.DataFrame) -> None:
 
 def _yer(anahtar, deger: pd.Series) -> np.ndarray:
     """`deger`'in `anahtar`'daki yerleri (yoksa −1); kategorik sütunda yalnız kategoriler aranır."""
+    # `toplama_opt.olcu._yer`'in kopyası: o modül motoru yükler, sızıntı kilidi içe aktarmaya izin vermez
     if isinstance(deger.dtype, pd.CategoricalDtype):
         return pd.Index(anahtar).get_indexer(deger.cat.categories)[deger.cat.codes.to_numpy()]
     return pd.Index(anahtar).get_indexer(deger)

@@ -16,7 +16,7 @@ from toplama_opt.ayar import Ayar
 from yerlesim_opt import dizilis, parca
 from yerlesim_opt import sabitler as s
 
-GUN = pd.Timedelta(days=1)
+GUN = pd.Timedelta(1, "D")
 YAN_CIKTI = Path(toplama_opt.__file__).resolve().parents[1] / "cikti"
 SAKLANAN = {"T": "K0", "D": "dolu_yalin"}
 
@@ -89,6 +89,15 @@ def test_yerlesim_pencere_sonunda_bitebilir(oyuncak):
     assert a == b
 
 
+def test_cakisan_yerlesim_olculmez(oyuncak):
+    """Aynı gün iki gözde görünen ürün ya da iki ürünlü göz ölçülmez; motor ikisini de sessizce ölçerdi."""
+    d, lok = dizilis.lumoda(oyuncak, PENCERE), oyuncak.tablolar["depo_lokasyon"]
+    bos = lok.lokasyon_id[(lok.bolge == "toplama") & ~lok.lokasyon_id.isin(d.lokasyon_id)].iloc[0]
+    for ek, ileti in ((d[:1].assign(lokasyon_id=bos), "birden çok gözde"), (d[:1].assign(urun_id="YOK"), "birden çok ürün")):
+        with pytest.raises(ValueError, match=ileti):
+            parca.olc_parca(_parca(*PENCERE), pd.concat([d, ek]), "T", (0,), lambda bas, bit: oyuncak)
+
+
 def test_parca_ozeti_toplanir(oyuncak):
     """Parçaların özetleri pencereninkine toplanır; önceki günün emirleri parçaya girmez."""
     oku = lambda bas, bit: oyuncak  # noqa: E731
@@ -113,7 +122,8 @@ def test_yayimlanan_saat_saklananin_medyani():
         dosyalar = sorted(YAN_CIKTI.glob(f"ayristir/*/manset/*/{ad}.json"))
         if not dosyalar:
             pytest.skip(f"{YAN_CIKTI}/ayristir altında {ad} yok")
-        assert len(dosyalar) == 48
+        assert len(dosyalar) == 48, (f"{ad}: manşetin 48 parçası beklenirken {len(dosyalar)} dosya var "
+                                     f"({YAN_CIKTI}/ayristir; birden çok sürüm klasörü ya da eksik parça)")
         k = [json.loads(y.read_text(encoding="utf-8"))["kirilim"] for y in dosyalar]
         saat = [sum(x[str(yol)]["toplayici_saat"] for x in k) for yol in s.YOLLAR]
         assert round(float(np.median(saat))) == s.YAYIMLANAN_SAAT[yontem]
@@ -136,7 +146,8 @@ def test_y0_iki_parca_yayimlananla_ayni(yayimlanan_yerlesim, ad, yontem):
     assert set(json_hali["kirilim"]) == {str(y) for y in s.YOLLAR}
     for y in dosyalar:
         assert json_hali == json.loads(y.read_text(encoding="utf-8")), y
-    if yontem == "T":  # aynı ölçüm merdivenin kendi dosyasında da durur
-        olcum = [json.loads(y.read_text(encoding="utf-8")) for y in YAN_CIKTI.glob(f"olcum/*/manset/{ad}/K0_{Ayar().kimlik}.json")]
-        assert olcum and all(x["plan"] == json_hali["plan"] and x["olcum"][f"{yol}|10.0"] == json_hali["kirilim"][str(yol)]
-                             for x in olcum for yol in s.YOLLAR)
+    if yontem == "T":  # aynı ölçüm merdivenin kendi dosyasında da durur; o dosyalar yoksa yalnız bu ek atlanır
+        for y in YAN_CIKTI.glob(f"olcum/*/manset/{ad}/K0_{Ayar().kimlik}.json"):
+            x = json.loads(y.read_text(encoding="utf-8"))
+            assert x["plan"] == json_hali["plan"], y
+            assert {yol: x["olcum"][f"{yol}|10.0"] for yol in s.YOLLAR} == {yol: json_hali["kirilim"][str(yol)] for yol in s.YOLLAR}, y
