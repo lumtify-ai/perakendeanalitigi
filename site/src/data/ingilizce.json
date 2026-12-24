@@ -91,6 +91,14 @@
       "en": "/warehousing/route-optimisation/demo/"
     },
     {
+      "tr": "/depo-lojistik/depo-toplama/",
+      "en": "/warehousing/warehouse-picking/"
+    },
+    {
+      "tr": "/depo-lojistik/depo-toplama/demo/",
+      "en": "/warehousing/warehouse-picking/demo/"
+    },
+    {
       "tr": "/indirim/indirim-takvimi/",
       "en": "/markdown/markdown-calendar/"
     },
@@ -489,6 +497,30 @@
     {
       "tr": "/depo-lojistik/rota-optimizasyonu/karari-kim-verir/",
       "en": "/warehousing/route-optimisation/who-makes-the-decision/"
+    },
+    {
+      "tr": "/depo-lojistik/depo-toplama/denizin-sabahi/",
+      "en": "/warehousing/warehouse-picking/denizs-morning/"
+    },
+    {
+      "tr": "/depo-lojistik/depo-toplama/bir-turun-suresi/",
+      "en": "/warehousing/warehouse-picking/how-long-a-tour-takes/"
+    },
+    {
+      "tr": "/depo-lojistik/depo-toplama/sira-ve-gruplama/",
+      "en": "/warehousing/warehouse-picking/sequence-and-batching/"
+    },
+    {
+      "tr": "/depo-lojistik/depo-toplama/yakin-gozler/",
+      "en": "/warehousing/warehouse-picking/nearby-slots/"
+    },
+    {
+      "tr": "/depo-lojistik/depo-toplama/kesim-saati/",
+      "en": "/warehousing/warehouse-picking/the-cutoff-time/"
+    },
+    {
+      "tr": "/depo-lojistik/depo-toplama/kac-siparis-beklemeli/",
+      "en": "/warehousing/warehouse-picking/how-many-orders-to-wait-for/"
     },
     {
       "tr": "/sozluk/asorti/",
