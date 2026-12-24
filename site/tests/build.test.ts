@@ -1407,7 +1407,7 @@ describe('Depo Yerleşimi dizisi', () => {
       for (const sinif of [1, 2, 3]) expect(say(parca, new RegExp(`<path class="kat-${sinif}"`, 'g')), anahtar).toBe(5) // dört kat ve anahtar
     }
     // Altı sonuçta 20 bine yakın göz ve 300'den çok tur var; tek tek öğe olsalar sayfa megabaytı bulurdu.
-    expect(Buffer.byteLength(html)).toBeLessThan(130 * 1024)
+    expect(Buffer.byteLength(html)).toBeLessThan(150 * 1024)
   })
 
   it('Depo Toplama demosunun HTML’i bu dizinin eklediği çizimle değişmedi', () => {

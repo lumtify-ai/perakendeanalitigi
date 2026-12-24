@@ -145,7 +145,7 @@ def aciklama(demo: dict) -> list[str]:
             "Bir toplama yönteminin içinde üç yerleşim aynı siparişleri toplar; bu yüzden yerleşimleri aynı yöntemin içinde karşılaştırın. İki "
             "yöntemin siparişleri ise aynı değildir: dolu arabada sipariş, arabası kapanınca toplanmaya hazır olur.",
             "Dört küçük plan, rafın dört katını ayrı ayrı gösterir; sevk alanı altta, küçük karededir. Çizgi, gözdeki ürün "
-            f"önceki {hafta} haftada ne kadar çok istendiyse o kadar kalın ve koyudur. Mağazalara giden mal da sayılır. Satır, bir siparişteki "
+            f"önceki {hafta} haftada ne kadar çok istendiyse o kadar kalın ve belirgindir. Mağazalara giden mal da sayılır. Satır, bir siparişteki "
             "tek bir üründür. Yerleşim sezon başında o güne kadar bilinenlerle kurulur, renkler ise "
             f"önceki {hafta} haftadır; istenmesi sonradan değişen ürün bu yüzden beklenmedik bir yerde görünebilir."]
 

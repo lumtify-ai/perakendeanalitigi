@@ -117,14 +117,18 @@ export function planBasligi(plan: Plan, siparis: number): string {
   )
 }
 
-/** Planın altındaki açıklama; senaryo dosyasının cümleleri buna eklenir. */
+/**
+ * Planın altındaki açıklama; senaryo dosyasının cümleleri buna eklenir. Kat planı taşıyan demoda tur
+ * planı "büyük plan"dır (üstünde dört küçük plan var) ve süreye giren kalabalık da söylenir.
+ */
 export function planAciklamasi(plan: Plan): string {
   return (
-    `Plan, depoya üstten bakıştır: ${plan.koridorlar.length} koridor ve aralarındaki raflar. Her nokta bir malın raftaki yeri, yani gözü. ` +
+    `${plan.katlar ? 'Büyük plan' : 'Plan'}, depoya üstten bakıştır: ${plan.koridorlar.length} koridor ve aralarındaki raflar. Her nokta bir malın raftaki yeri, yani gözü. ` +
     'Her geniş soluk çizgi bir tur: toplayıcı sevk alanından çıkar, malı gözlerden alır ve aynı yere döner. ' +
     'Aynı yerden ne kadar çok tur geçerse çizgi o kadar belirginleşir; toplam tur azsa her çizgi daha belirgin çizilir. ' +
     'İnce keskin çizgi örnek bir turdur: turlar uzunluğa göre dizilince ortada kalan (ortada iki tur varsa kısası). ' +
-    'Süre yürümeyi, gözü bulmayı, malı almayı ve gruptaki siparişleri ayırmayı kapsar. ' +
+    'Süre yürümeyi, gözü bulmayı, malı almayı ve gruptaki siparişleri ayırmayı kapsar' +
+    (plan.katlar ? '; depo kalabalıkken herkesin yavaşlaması da içindedir. ' : '. ') +
     'Geç kalan sipariş kesim saatini, yani o gün yola çıkmak için toplanmış olması gereken son saati kaçırandır.'
   )
 }
