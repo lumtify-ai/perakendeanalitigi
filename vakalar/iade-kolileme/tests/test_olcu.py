@@ -43,6 +43,30 @@ def test_i0_motorla_ayni(oyuncak, g, olcumler):
     assert olcu.toplam(o) == pytest.approx(m["iscilik_saat"], rel=1e-12)
 
 
+def test_calisirken_capa(oyuncak, g, monkeypatch):
+    """Tek kolilik rezervli turun yürüyüşü motorunkinden ayrılırsa ölçü verilmez."""
+    asil = olcu.tur
+    monkeypatch.setattr(olcu, "tur", lambda *a, **k: (t := asil(*a, **k))._replace(m=t.m + 0.01))
+    with pytest.raises(AssertionError, match="motorunkinden"):
+        olcu.olc(KOLLAR["I0"], oyuncak, g, None, GUNLER)
+
+
+def test_kapasite_ihlali(oyuncak, g, olcumler):
+    """Gözüne sığmayan koliler motorun sayımıdır; masadan doğrudan rafa giden koli rezerve uğramaz, sayım ona uygulanmaz.
+    Oyuncakta göz taşmadığından rezerv gözleri küçültülerek de bakılır."""
+    lok = oyuncak.tablolar["depo_lokasyon"]
+    dar = LojistikVeri({**oyuncak.tablolar, "depo_lokasyon": lok.assign(hacim_dm3=lok.hacim_dm3.where(lok.bolge != "rezerv", 1.0))}, oyuncak.tohum)
+    gd = girdi.hazirla(dar, GUNLER)
+    for ad, kol in KOLLAR.items():
+        if kol.rezerv:
+            m = iade_olc(kollar.plan(kol, g), oyuncak, 0, GUNLER).ozet
+            assert olcumler[ad].kapasite_ihlali == m["kapasite_ihlali"], ad
+            o = olcu.olc(kol, dar, gd, None, GUNLER)
+            assert o.kapasite_ihlali == o.koli > 0, ad
+        else:
+            assert olcumler[ad].kapasite_ihlali is None, ad
+
+
 def test_dilimde_rezerv_imleci_korunur(oyuncak, g, olcumler):
     """İ0 ve İ1 bütün pencerede planlanıp kesilir: dilimin ölçüsü, bütün ölçümün o haftalarıdır. Öbür kollar da öyle."""
     for ad in (*MERDIVEN, "I4_gun", "sirali", "yogunluk"):
@@ -153,12 +177,16 @@ def test_bekleyen_adet(oyuncak, g, olcumler):
 def test_acik_koli(oyuncak, g, olcumler):
     """Parti biterken masada açık duran koli: bölge başına bir. Gün kapanışında önceki partilerin bölgeleri de açıktır."""
     for ad in ("I0", "I1", "I2", "I3", "sirali"):
-        assert (olcumler[ad].acik_koli_ort, olcumler[ad].acik_koli_ust) == (1, 1)
+        assert (olcumler[ad].acik_koli_ort, olcumler[ad].acik_koli_adet_ort, olcumler[ad].acik_koli_ust) == (1, 1, 1)
     b = kollar.plan(KOLLAR["I4"], g, 16)
     b["gelis"] = b.iade_id.map(g.iade.set_index("iade_id").parti)
     n = b.groupby(["tarih", "gelis"]).bolge.nunique()
     o = olcu.olc(KOLLAR["I4"], oyuncak, g, 16, GUNLER)
     assert (o.acik_koli_ort, o.acik_koli_ust) == (pytest.approx(n.mean()), n.max())
+    # adetle ağırlıklı ortalama: her adet kendi partisinin açık kolisini görür
+    adet = b.groupby(["tarih", "gelis"]).adet.sum()
+    assert o.acik_koli_adet_ort == pytest.approx((n * adet).sum() / adet.sum())
+    assert o.acik_koli_adet_ort != pytest.approx(o.acik_koli_ort, rel=1e-3)
     gun = kollar.plan(KOLLAR["I4_gun"], g, 16)
     gun["gelis"] = gun.iade_id.map(g.iade.set_index("iade_id").parti)
     elle = [gun[(gun.tarih == d) & (gun.gelis <= p)].bolge.nunique() for d, p in n.index]

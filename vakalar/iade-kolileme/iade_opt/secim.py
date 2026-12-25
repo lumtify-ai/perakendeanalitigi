@@ -32,9 +32,9 @@ def kol_sec(tablo: Mapping[str, float]) -> str:
 
 
 def artan_ayirma_sn(o: Olcum) -> float:
-    """Açık koliyle artan ayırma süresi, masada gerçekten açık duran koli sayısının ortalamasıyla."""
+    """Açık koliyle artan ayırma süresi, bir adedin gördüğü ortalama açık koliyle (açılan bölge, K değil)."""
     sabit, koli_basina = s.ARTAN_AYIRMA
-    return sabit + koli_basina * o.acik_koli_ort
+    return sabit + koli_basina * o.acik_koli_adet_ort
 
 
 def duyarliliklar(olcumler: Mapping[str, Olcum]) -> dict[str, dict[str, float]]:

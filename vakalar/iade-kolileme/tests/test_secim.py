@@ -11,7 +11,8 @@ def _olcum(saat=1000.0, koli=0, ayirma_adet=0, arama_adet=0, durak=0, acik=1.0, 
     sabit = saat - (koli * 45 + (ayirma_adet + arama_adet) * 10) / 3600
     return olcu.Olcum(isleme_saat=sabit, kapama_saat=koli * 45 / 3600, yurume_saat=0.0, adet=1000, ayirma_adet=ayirma_adet,
                       arama_adet=arama_adet, koli=koli, tur=1, durak=durak, km=0.0, rezerv=rezerv, koli_tl=0.0, doluluk=0.9,
-                      kg_medyan=1.0, kg_p95=2.0, acik_koli_ort=acik, acik_koli_ust=int(acik), bekleyen_adet=0, haftalik={}, yillik={})
+                      kg_medyan=1.0, kg_p95=2.0, acik_koli_ort=1.0, acik_koli_adet_ort=acik, acik_koli_ust=int(acik), bekleyen_adet=0,
+                      kapasite_ihlali=None, haftalik={}, yillik={})
 
 
 def test_k_sec_esitlikte_kucuk():
@@ -63,7 +64,7 @@ def test_her_duyarlilik_kendi_adiyla(ad, i4):
 
 
 def test_duyarliliklar_acik_koliyi_okur():
-    """Artan ayırma, K'yı değil gerçekten açık koliyi sayar; 12 açık kolide 9 saniyedir."""
+    """Artan ayırma K'yı değil gerçekten açık koliyi, adet başına sayar; 12 açık kolide 9 saniyedir."""
     o = _olcum(1000, ayirma_adet=3600, acik=12.0)
     d = secim.duyarliliklar({"I2": _olcum(1000), "I4": o})
     assert secim.artan_ayirma_sn(o) == 9.0

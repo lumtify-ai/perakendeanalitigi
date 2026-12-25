@@ -49,15 +49,19 @@ class Olcum(Bilesen):
     """Bütün günlerin ölçüsü; alanları JSON'a yazılabilir (`Olcum(**kayit)` geri kurar).
 
     `koli_tl` her koli yeni alınırsa gideridir. `acik_koli_ort`/`_ust`: iadesi olan bir parti biterken masada açık duran
-    koli sayısının ortalaması ve en çoğu. `bekleyen_adet`: geldiği partide masadan çıkmayan adet. `haftalik` haftanın
-    pazartesisi, `yillik` yıl -> `Bilesen` alanları (`toplam(Bilesen(**x))`)."""
+    koli sayısının ortalaması ve en çoğu; `acik_koli_adet_ort` partiyi adediyle ağırlıklar (adet başına ödenen süre için).
+    `bekleyen_adet`: geldiği partide masadan çıkmayan adet. `kapasite_ihlali`: aynı gün aynı rezerv gözüne sığmayan koliler
+    (motorun sayımı), rezerve uğramayan kolda `None`. `haftalik` haftanın pazartesisi, `yillik` yıl -> `Bilesen`
+    alanları (`toplam(Bilesen(**x))`)."""
     koli_tl: float
     doluluk: float
     kg_medyan: float
     kg_p95: float
     acik_koli_ort: float
+    acik_koli_adet_ort: float
     acik_koli_ust: int
     bekleyen_adet: int
+    kapasite_ihlali: int | None
     haftalik: dict[str, dict]
     yillik: dict[str, dict]
 
@@ -134,11 +138,14 @@ def olc(kol: Kol, veri: LojistikVeri, g: Girdi, K: int | None, gunler: pd.Dateti
     gun = gunluk.index
     gelis = g.iade.parti.to_numpy()[pd.Index(g.iade.iade_id).get_indexer(p.iade_id)]
     acik = _acik_koli(kol, p, gelis)
+    parti_adet = p.adet.groupby([p.tarih, gelis]).sum()  # `acik` ile aynı sırada: (gün, parti)
     return Olcum(
         **_bilesen(gunluk, kol.rezerv, ayirir),
         koli_tl=ozet["koli_tl"], doluluk=ozet["koli_dolulugu"],
         kg_medyan=float(k.agirlik.median()), kg_p95=float(k.agirlik.quantile(0.95)),
-        acik_koli_ort=float(acik.mean()), acik_koli_ust=int(acik.max()), bekleyen_adet=_bekleyen(p, gelis, tt),
+        acik_koli_ort=float(acik.mean()), acik_koli_adet_ort=float(np.average(acik, weights=parti_adet)),
+        acik_koli_ust=int(acik.max()), bekleyen_adet=_bekleyen(p, gelis, tt),
+        kapasite_ihlali=ozet["kapasite_ihlali"] if kol.rezerv else None,
         haftalik=donemler((gun - pd.to_timedelta(gun.dayofweek, "D")).strftime("%Y-%m-%d")),
         yillik=donemler(gun.strftime("%Y")))
 
