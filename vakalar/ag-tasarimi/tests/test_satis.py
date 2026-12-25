@@ -53,7 +53,7 @@ def test_senaryo_sirasi(dunya):
     assert satis.senaryo("x", dunya, pd.Series({"M077": 1, "M001": 2}), pd.Series({"M021": 1})) == sen
 
 
-@pytest.mark.parametrize("gun, gec", [({"M001": 4}, None), ({"M001": 0}, None), ({"M001": 1.5}, None), ({"YOK": 1}, None),
+@pytest.mark.parametrize("gun, gec", [({"M001": 6}, None), ({"M001": 0}, None), ({"M001": 1.5}, None), ({"YOK": 1}, None),
                                       (None, {"M001": -1}), (None, {"YOK": 1})])
 def test_bozuk_senaryo_reddedilir(dunya, gun, gec):
     with pytest.raises(ValueError):
@@ -101,6 +101,26 @@ def test_teslim_gunu_motora_gecer(dunya):
     assert (sure["min"] == beklenen[sure.index]).all() and (sure["max"] == beklenen[sure.index]).all()
 
 
+def test_dort_gunluk_teslim(dunya):
+    """Aktarmadan geçen mağaza 4 günde alır. Motor yolu bilir: mal 4 günde varır, lansmana yetişsin diye 3 günlükten bir gün
+    önce çıkar; habersiz gecikme üstüne eklenir ve çıkışı değiştirmez."""
+    i = dunya.magazalar.magaza_id.tolist().index("M004")
+    def sevk(gun, gec=None):
+        s = satis.simule(satis.senaryo("x", dunya, {"M004": gun}, gec), dunya, SON, 0)["sevkiyat"]
+        return s[(s.kaynak < 0) & (s.hedef == i) & s.tip.isin(["ilk_dagitim", "replenishment"])]
+    uc, dort, gec = sevk(3), sevk(4), sevk(4, {"M004": 1})
+    assert [set(x.varis_gun - x.gun) for x in (uc, dort, gec)] == [{3}, {4}, {5}]
+    # ilk dağıtım lansmandan 4 gün önce çıkar; malı depoya daha geç giren, girdiği gün
+    lansman = dunya.optionlar["lansman_gun"].to_numpy()
+    giris = pd.DataFrame(dunya.ilk_siparisler).groupby("option").gerceklesen_gun.last()
+    for yol, x in ((3, uc), (4, dort), (4, gec)):
+        x = x[x.tip == "ilk_dagitim"].drop_duplicates("hedef_hucre")
+        o = dunya.hucre_option[x.hedef_hucre]
+        cikis = lansman[o] - yol
+        assert len(x) > 20 and (x.gun == cikis).mean() > 0.4
+        np.testing.assert_array_equal(x.gun, np.maximum(cikis, giris[o]))
+
+
 def test_gecikme_yoksa_asil_motor(dunya, bugun, monkeypatch):
     def olmaz():
         raise AssertionError("gecikme yokken motorun kopyası kuruldu")
@@ -108,6 +128,8 @@ def test_gecikme_yoksa_asil_motor(dunya, bugun, monkeypatch):
     assert satis.kos(satis.senaryo("x", dunya, None, {"M001": 0}), dunya, SON, 0) == bugun
     with pytest.raises(AssertionError, match="kopyası"):
         satis.kos(satis.senaryo("x", dunya, None, {"M001": 1}), dunya, SON, 0)
+    with pytest.raises(AssertionError, match="kopyası"):
+        satis.kos(satis.senaryo("x", dunya, {"M001": 4}, None), dunya, SON, 0)
 
 
 def test_yol_talep_tohumudur(dunya, monkeypatch):

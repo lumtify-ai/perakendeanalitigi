@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import dataclasses
 import hashlib
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 import numpy as np
@@ -23,13 +23,14 @@ from perakende_veri.v4.takvim import gun_indisi
 from . import gecikme as _gecikme
 from . import sabitler as s
 
-GUN_KM = {1: 100.0, 2: 500.0, 3: 1000.0}  # motor teslim gününü depo uzaklığından okur (`yolda_gun`)
+GUN_KM = {1: 100.0, 2: 500.0, 3: 1000.0}  # motor teslim gününü depo uzaklığından okur (`yolda_gun`), en çok 3
+EN_COK_GUN = 5  # aktarmadan geçen en uzun yol: 3 + 3 − 1. Motorun takvimi ufkun 8 gün ötesine uzanır
 KANALLAR = ("mağaza", "online")
 
 
 @dataclass(frozen=True)
 class Senaryo:
-    """Mağaza başına teslim günü (1–3) ve habersiz gecikme (gün); dünyanın mağaza sırasıyla, online dahil."""
+    """Mağaza başına teslim günü (1–`EN_COK_GUN`) ve habersiz gecikme (gün); dünyanın mağaza sırasıyla, online dahil."""
 
     ad: str
     gun: tuple[int, ...]
@@ -41,6 +42,15 @@ class Senaryo:
         return hashlib.sha256(repr((self.gun, self.gecikme)).encode()).hexdigest()[:16]
 
 
+def denetle(gun: Iterable, gecikme: Iterable) -> None:
+    """Koşulamayacak günlerde `ValueError`. Dünya istemez: koşucu bütün vektörleri ölçümden önce bununla dener."""
+    gun, gecikme = list(gun), list(gecikme)
+    if any(int(x) != x for x in (*gun, *gecikme)):
+        raise ValueError("gün tam sayı olmalı")
+    if not all(1 <= g <= EN_COK_GUN for g in gun) or any(e < 0 for e in gecikme):
+        raise ValueError(f"teslim günü 1–{EN_COK_GUN} olmalı, gecikme eksi olamaz")
+
+
 def senaryo(ad: str, dunya: Dunya, gun: Mapping[str, int] | None, gecikme: Mapping[str, int] | None) -> Senaryo:
     """Verilmeyen mağaza yayımlanan gününde ve zamanındadır. Online depodan satar: günü verilse de değişmez."""
     gun, gecikme = ({} if x is None else dict(x) for x in (gun, gecikme))  # `olcu.gun_vektoru` Series döner
@@ -48,29 +58,27 @@ def senaryo(ad: str, dunya: Dunya, gun: Mapping[str, int] | None, gecikme: Mappi
         raise ValueError("dünyada olmayan mağaza")
     g = _vektor(dunya, yolda_gun(dunya.depo_mesafe_km), gun)
     e = _vektor(dunya, np.zeros(len(dunya.magazalar)), gecikme)
-    if not set(g) <= set(GUN_KM) or min(e) < 0:
-        raise ValueError("teslim günü 1, 2 ya da 3 olmalı, gecikme eksi olamaz")
-    return Senaryo(ad, g, e)
+    denetle(g, e)
+    return Senaryo(ad, tuple(map(int, g)), tuple(map(int, e)))
 
 
-def _vektor(dunya: Dunya, varsayilan: np.ndarray, verilen: Mapping[str, int]) -> tuple[int, ...]:
+def _vektor(dunya: Dunya, varsayilan: np.ndarray, verilen: Mapping[str, int]) -> list:
     m = dunya.magazalar
-    deger = [v if tip == "Online" else verilen.get(kimlik, v)
-             for kimlik, tip, v in zip(m.magaza_id, m.tip, varsayilan)]
-    if any(int(x) != x for x in deger):
-        raise ValueError("gün tam sayı olmalı")
-    return tuple(int(x) for x in deger)
+    return [v if tip == "Online" else verilen.get(kimlik, v) for kimlik, tip, v in zip(m.magaza_id, m.tip, varsayilan)]
 
 
 def simule(senaryo: Senaryo, dunya: Dunya, son_gun, yol: int) -> dict:
-    """Senaryonun ham motor çıktısı, `son_gun` dahil. `dunya` değişmez. Yol 0 yayımlanan talep, yol p `taban + p` tohumudur."""
+    """Senaryonun ham motor çıktısı, `son_gun` dahil. `dunya` değişmez. Yol 0 yayımlanan talep, yol p `taban + p` tohumudur.
+    Motorun kendisi koşar; kopyası (`gecikme`) yalnız üç günden uzun teslimde ya da habersiz gecikmede."""
     n = gun_indisi(son_gun) + 1
     if not gun_indisi(BASLANGIC) < n <= dunya.gun_sayisi:
         raise ValueError(f"son gün simülasyonun dışında: {son_gun}")
-    w = dataclasses.replace(dunya, depo_mesafe_km=np.array([GUN_KM[g] for g in senaryo.gun]))
+    kisa = [min(g, max(GUN_KM)) for g in senaryo.gun]
+    yol_eki = np.array(senaryo.gun) - kisa
+    w = dataclasses.replace(dunya, depo_mesafe_km=np.array([GUN_KM[g] for g in kisa]))
     ayar = {"gun_sayisi": n, "talep_tohumu": s.TALEP_TOHUM_TABANI + yol if yol else None}
-    if any(senaryo.gecikme):
-        return _gecikme.gecikmeli_simule_et()(w, np.array(senaryo.gecikme), **ayar)
+    if any(senaryo.gecikme) or yol_eki.any():
+        return _gecikme.gecikmeli_simule_et()(w, np.array(senaryo.gecikme), yol_eki, **ayar)
     return simule_et(w, **ayar)
 
 

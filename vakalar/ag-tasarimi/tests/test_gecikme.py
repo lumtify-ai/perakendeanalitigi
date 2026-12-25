@@ -1,4 +1,6 @@
-"""Habersiz gecikme: motorun kopyası yalnız varışı kaydırır (KÜÇÜK dünya)."""
+"""Motorun kopyası (KÜÇÜK dünya): habersiz gecikme yalnız varışı kaydırır, bilinen ek gün çıkışı da."""
+
+import dataclasses
 
 import numpy as np
 import pandas as pd
@@ -72,16 +74,43 @@ def test_gecikme_cikisi_degistirmez(dunya, asil, gec, ek):
     pd.testing.assert_frame_equal(*once)
 
 
+@pytest.mark.parametrize("ek", [None, 0])
+def test_sifir_ek_motorla_ayni(dunya, asil, ek):
+    m = len(dunya.magazalar)
+    kopya = gecikme.gecikmeli_simule_et()(dunya, np.zeros(m, dtype=np.int64), None if ek is None else np.zeros(m, dtype=np.int64), gun_sayisi=GUN)
+    for ad in TABLOLAR:
+        pd.testing.assert_frame_equal(kopya[ad], asil[ad], obj=ad)
+
+
+@pytest.mark.parametrize("km, uzun_km", [(100.0, 500.0), (500.0, 1000.0)], ids=["1+1=2", "2+1=3"])
+def test_bilinen_ek_gun_uzun_yoldur(dunya, asil, km, uzun_km):
+    """Kısa yol + 1 bilinen gün, motorun bir gün uzun yoluyla satır satır aynıdır: ilk dağıtımın karar ve çıkış günü, açılış
+    aktarımı, outlet ve dönüş dahil. Yalnız bazı mağazalar uzar; ötekiler yayımlanan yolundadır."""
+    m = len(dunya.magazalar)
+    uzak = np.isin(np.arange(m), [0, 3, 7, 12, 18]) | (dunya.magazalar.magaza_id == "M033").to_numpy()  # M033 martta açılır
+
+    def yolu(x):
+        return dataclasses.replace(dunya, depo_mesafe_km=np.where(uzak, x, dunya.depo_mesafe_km))
+    a = gecikme.gecikmeli_simule_et()(yolu(km), np.zeros(m, dtype=np.int64), uzak.astype(np.int64), gun_sayisi=GUN)
+    b = simule_et(yolu(uzun_km), gun_sayisi=GUN)
+    for ad in TABLOLAR:
+        pd.testing.assert_frame_equal(a[ad], b[ad], obj=ad)
+    s = a["sevkiyat"]
+    depodan, depoya = ((s.kaynak < 0) & s.hedef.isin(np.flatnonzero(uzak)), (s.hedef < 0) & s.kaynak.isin(np.flatnonzero(uzak)))
+    assert {"ilk_dagitim", "replenishment", "acilis_transferi", "outlet_akisi"} <= set(s.tip[depodan]) and "stok_devri" in set(s.tip[depoya])
+    assert not simule_et(yolu(km), gun_sayisi=GUN)["sevkiyat"].equals(s)
+
+
 def test_gecikme_satisi_degistirir(asil, gec):
     assert not asil["satis"].equals(gec["satis"])
 
 
-@pytest.mark.parametrize("bozuk", [lambda k: k.replace(gecikme.SATIR, "varis = d + yol[m]"),
-                                   lambda k: k.replace(gecikme.SATIR, f"{gecikme.SATIR}\n        {gecikme.SATIR}")])
-def test_kaynak_degisirse_durur(tmp_path, monkeypatch, bozuk):
+@pytest.mark.parametrize("satir", [gecikme.SATIR, gecikme.YOL_SATIRI])
+@pytest.mark.parametrize("bozuk", [lambda k, x: k.replace(x, "pass"), lambda k, x: k.replace(x, f"{x}; {x}")], ids=["yok", "iki kez"])
+def test_kaynak_degisirse_durur(tmp_path, monkeypatch, bozuk, satir):
     """Aranan satır yoksa ya da birden çoksa yanlış yeri kaydırmaktansa durur."""
     yol = tmp_path / "dongu.py"
-    yol.write_text(bozuk(gecikme.KAYNAK.read_text(encoding="utf-8")), encoding="utf-8")
+    yol.write_text(bozuk(gecikme.KAYNAK.read_text(encoding="utf-8"), satir), encoding="utf-8")
     monkeypatch.setattr(gecikme, "KAYNAK", yol)
     with pytest.raises(RuntimeError, match="tam bir kez"):
         gecikme.gecikmeli_simule_et()
@@ -91,3 +120,5 @@ def test_kaynak_degisirse_durur(tmp_path, monkeypatch, bozuk):
 def test_bozuk_gecikme_reddedilir(dunya, ek):
     with pytest.raises(ValueError):
         gecikme.gecikmeli_simule_et()(dunya, np.array(ek), gun_sayisi=1)
+    with pytest.raises(ValueError):
+        gecikme.gecikmeli_simule_et()(dunya, np.zeros(21, dtype=np.int64), np.array(ek), gun_sayisi=1)

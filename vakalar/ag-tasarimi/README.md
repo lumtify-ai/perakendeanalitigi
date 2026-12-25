@@ -36,13 +36,21 @@ sürer. Günlük `cikti/kosu.log`'dadır, sonuçlar `cikti/kosu.json`'da toplan�
 
 | değişen | yeniden koşan |
 |---|---|
-| `sabitler`, `atama`, `kollar`; katmanın motoru ya da `meta.json`'u | ağ ölçümleri: bütün bloklar, satış önbellekten |
-| `girdi`, `tasima`, `isler`, `olcu` | aynısı ve `pazartesi` (`olcu`'da yalnız ölçümü, planlar durur) |
+| `atama`, `kollar` | ağ ölçümleri: `kalibre`, `manset`, `duyarlilik`, `olc`; satış önbellekten |
+| `sabitler` | aynısı ve `pazartesi`, ölçümleri önbellekten |
+| `girdi`, `tasima`, `isler`, `olcu`; katmanın motoru ya da `meta.json`'u | aynısı ve `pazartesi`, ölçümleriyle (`olcu`'da planları durur) |
 | `pazartesi`, `rota_opt` | `pazartesi`, `olc` |
 | `satis`, `gecikme`, `satis_isi`, v4 simülasyonu | satış koşuları: `kalibre`, `manset`, `olc` |
 | `ayrinti` | `olc` |
-| `secim`, `topla`, `kosucu` | `kalibre` ve `olc`, ölçümler önbellekten; seçilenler değişirse `manset`, `duyarlilik` de |
+| `secim`, `topla`, `kosucu` | `kalibre`, `pazartesi` (`topla`'da gerekmez) ve `olc`, ölçümler önbellekten; seçilenler değişirse `manset`, `duyarlilik` de |
 | `altyapi`, testler | koşu gerekmez |
+
+Anahtarın görmedikleri, değişirse `cikti/` silinir:
+
+- katmanın tabloları: `meta.json` katmanın girdilerini boyut ve tarihleriyle tanır; `teslimat`, `tablolar` ya da `girdi`
+  modülü değişip katman aynı girdilerle yeniden üretilirse anahtar aynı kalır;
+- ağ ölçümünde `perakende_veri.v4.sabitler` (`lojistik.sabitler` ondan okur; satışın anahtarında vardır);
+- Python ve kütüphane sürümleri.
 
 Hangi bloğun gerektiği bilinmiyorsa beşi birden verilir: eksik olmayan iş koşmaz.
 

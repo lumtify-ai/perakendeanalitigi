@@ -32,8 +32,8 @@ class Olcum:
 
     `ozet` motorunkine ekler: `donem_kamyon_tl`, `donem_parsiyel_tl`; `repl_gun` (replenishment adediyle ağırlıklı **hedef**
     gün: satış koşusu onu görür, kazanılan gün ondan sayılır); `gun1_pay`, `gun2_pay`, `gun3_pay` (bütün adedin hedefi 1, 2, 3
-    gün olan payı); `repl_gun_gerceklesen` (kamyonun yolda kaldığı günler dahil); `kamyonlu_teslimat`; `gec` ve `gec_rota`
-    (`gecler`). Motorunkiler: `ort_hedef_gun` hedef, `ort_teslim_gun` gerçekleşen gündür.
+    gün olan payı; 1'den eksiği aktarmadan 4 günde alandır); `repl_gun_gerceklesen` (kamyonun yolda kaldığı günler dahil);
+    `kamyonlu_teslimat`; `gec` ve `gec_rota` (`gecler`). Motorunkiler: `ort_hedef_gun` hedef, `ort_teslim_gun` gerçekleşen gündür.
 
     `tesis` motorun tablosudur. `magaza` bütün mağazalardır: `magaza_id, sehir, tesis_id, hedef_gun, teslimat, palet,
     parsiyel_pay` (teslimat sayısıyla; teslimatı yoksa boş), `son_ayak_tl` (sefer bedeli palete bölünür). `haftalik` hafta
@@ -62,7 +62,8 @@ def _atama(kol: Kol, veri: LojistikVeri) -> pd.Series:
 
 
 def gun_vektoru(kol: Kol, veri: LojistikVeri) -> pd.Series:
-    """Mağaza -> çıkıştan sonra kaçıncı gün varması hedeflenir (1–3); motorun hedef günü. Bütün mağazalar."""
+    """Mağaza -> çıkıştan sonra kaçıncı gün varması hedeflenir (1–3, aktarmadan geçen 4 olabilir); motorun hedef günü.
+    Bütün mağazalar."""
     a, t = _atama(kol, veri), veri.tablolar
     hava = t["mesafe"].set_index(["kaynak", "hedef"]).hava_km
     gun = ag._hedef_gun(a.to_numpy(), a.index.to_numpy(), t["aday_tesis"].set_index("tesis_id"), hava)

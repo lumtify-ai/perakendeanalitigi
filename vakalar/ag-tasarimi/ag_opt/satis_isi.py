@@ -19,13 +19,14 @@ from .altyapi import yaz_json
 @dataclass(frozen=True)
 class Vektor:
     """Mağaza başına teslim günü ve habersiz gecikme. `satis.Senaryo`'nun dünya kurulmadan bilinen hali: aynı günler aynı
-    `kimlik`, tek koşu."""
+    `kimlik`, tek koşu. Koşulamayacak günlerle kurulmaz (`satis.denetle`)."""
 
     gun: tuple[tuple[str, int], ...]
     gecikme: tuple[tuple[str, int], ...] = ()
 
     @classmethod
     def kur(cls, gun: Mapping[str, int], gecikme: Mapping[str, int] | None = None) -> Vektor:
+        satis.denetle(gun.values(), (gecikme or {}).values())
         return cls(tuple(sorted((m, int(g)) for m, g in gun.items())), tuple(sorted((m, int(g)) for m, g in (gecikme or {}).items() if g)))
 
     @property

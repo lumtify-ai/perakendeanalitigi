@@ -74,20 +74,23 @@ def test_anahtar_kodla_degisir(monkeypatch):
             _degistir(m, ad, ek)
             return {k for k, v in kosucu.anahtarlar("x").items() if v != a[k]}
 
-    son = {"kalibrasyon", "kosu"}
-    for m in ("sabitler", "atama", "kollar"):
+    son, blok = {"kalibrasyon", "kosu"}, {"pazartesi", "pazartesi_blok"}
+    for m in ("atama", "kollar"):
         assert degisen(f"ag_opt.{m}") == {"olcum", "ayrinti", *son}, m
-    assert degisen("ag_opt.olcu") == {"olcum", "ayrinti", "pazartesi", *son}
+    assert degisen("ag_opt.sabitler") == {"olcum", "ayrinti", "pazartesi_blok", *son}
+    assert degisen("ag_opt.olcu") == {"olcum", "ayrinti", *blok, *son}
     for m in ("girdi", "tasima", "isler"):
-        assert degisen(f"ag_opt.{m}") == {"olcum", "ayrinti", "rota", "pazartesi", *son}, m
+        assert degisen(f"ag_opt.{m}") == {"olcum", "ayrinti", "rota", *blok, *son}, m
     for m in ("ag", "rota", "gizli", "sabitler"):
-        assert degisen(f"perakende_veri.lojistik.{m}") == {"olcum", "ayrinti", "rota", "pazartesi", *son}, m
+        assert degisen(f"perakende_veri.lojistik.{m}") == {"olcum", "ayrinti", "rota", *blok, *son}, m
     for m in ("ag_opt.satis", "ag_opt.gecikme", "ag_opt.satis_isi", "perakende_veri.v4.motor.dongu", "perakende_veri.v4.talep", "perakende_veri.v4.dunya"):
         assert degisen(m) == {"satis", *son}, m
     for m in ("ag_opt.pazartesi", "rota_opt.yerel", "rota_opt.arac"):
-        assert degisen(m) == {"rota", "pazartesi", "kosu"}, m
-    for m in ("secim", "topla", "kosucu"):
-        assert degisen(f"ag_opt.{m}") == son, m
+        assert degisen(m) == {"rota", *blok, "kosu"}, m
+    # sınırı seçen kod `pazartesi.json`'u eskitir, ölçümlerini değil
+    for m in ("secim", "kosucu"):
+        assert degisen(f"ag_opt.{m}") == {"pazartesi_blok", *son}, m
+    assert degisen("ag_opt.topla") == son
     assert degisen("ag_opt.ayrinti") == {"ayrinti", "kosu"}
     # yorum kod değildir; yazım düzeltmesi saatlik koşuyu eskitmez
     assert degisen("ag_opt.satis", "\n# yorum\n") == degisen("perakende_veri.v4.uret") == degisen("ag_opt.altyapi") == set()
@@ -112,6 +115,19 @@ def test_eski_kosu_reddedilir(kalibreli, kur, tmp_path, monkeypatch):
     _degistir(monkeypatch, "ag_opt.secim")
     with pytest.raises(ValueError, match="kalibre.*yeniden"):
         kosucu.blok_manset(kur())
+
+
+def test_eski_pazartesi_reddedilir(kalibreli, kur, monkeypatch):
+    """Sınırı seçen kod değişince `pazartesi.json` okunmaz; blok ölçümlerini önbellekten okuyup dosyayı yeniler."""
+    kosucu.blok_pazartesi(kalibreli)
+    once = _dosyalar(kalibreli)
+    _degistir(monkeypatch, "ag_opt.secim")
+    k = kur()
+    with pytest.raises(ValueError, match="pazartesi.*yeniden"):
+        k.oku_blok("pazartesi", "pazartesi", "pazartesi_blok")
+    kosucu.blok_pazartesi(k)
+    sonra = _dosyalar(k)
+    assert {y for y in sonra if sonra[y] != once.get(y)} == {"pazartesi.json"}
 
 
 def test_eski_olcum_okunmaz(kalibreli, kur, monkeypatch):
@@ -183,8 +199,10 @@ def test_satis_istekleri(kalibreli):
     """Ana vektörler bütün yollarda; aynı vektörlü kontrol de onlarda okunur, başka vektörlüler yol 0'da."""
     k = kalibreli
     sec = k.kalibrasyon()["secilen"]
-    o = {ad: {0: x} for ad, x in zip(kollar.KOLLAR, k.oku_olcum("kal", [kosucu.ag_isi(ad, 0, sec) for ad in kollar.KOLLAR]))}
-    i = kosucu.satis_istekleri(o, ["M004"])
+    gunler = kosucu.gun_vektorleri(k, sec)
+    # ölçmeden kurulan günler, ölçülenlerdir
+    assert gunler == {ad: kosucu._vektor(x) for ad, x in zip(kollar.KOLLAR, k.oku_olcum("kal", [kosucu.ag_isi(ad, 0, sec) for ad in kollar.KOLLAR]))}
+    i = kosucu.satis_istekleri(gunler, ["M004"])
     assert all(i[ad][1] == YOLLAR for ad in (*kollar.MERDIVEN, "bir_gun", "geciken", "geriye", "A6x_hiz")) and i["uc_gun"][1] == i["hepsi_gec"][1] == (0,)
     assert i["A0"][0] == i["A1"][0] == i["A2"][0] == i["geriye"][0] == i["A3_hiz"][0]
     assert dict(i["geciken"][0].gecikme) == {"M004": 1} and i["geciken"][0].gun == i["A0"][0].gun
@@ -218,6 +236,20 @@ def test_kalibrasyon_manseti_goremez(kur, oyuncak, tmp_path, monkeypatch):
     assert not list(tmp_path.glob("*/olcum/*/manset"))
     assert kosucu.PENCERELER == {"kal": ("2023-01-02", "2023-12-31"), "manset": ("2024-01-01", "2025-12-28")}
     assert [len(isler.pazartesiler(p)) for p in kosucu.PENCERELER.values()] == [52, 104]
+
+
+def test_kosulamayan_senaryo_olcumden_once_durur(kalibreli, kur, monkeypatch):
+    """Bütün senaryolar ölçümden önce kurulur: tek bozuk gün hiçbir şey ölçülmeden durdurur. Dört günlük teslim geçerlidir."""
+    asil, gun, satirlar = kosucu.gun_vektoru, [6], []
+    monkeypatch.setattr(kosucu, "gun_vektoru", lambda kol, veri: asil(kol, veri).where(lambda x: (kol.ad != "coklu_uc") | (x.index != "M001"), gun[0]))
+    with pytest.raises(ValueError, match="teslim günü"):
+        kosucu.blok_manset(kur())
+    assert not list(kalibreli.dizin.glob("olcum/*/manset")) and not list(kalibreli.dizin.glob("satis/*/" + KISA["manset"][1]))
+    gun[0] = 4
+    with pytest.raises(RuntimeError, match="aynı değil.*coklu_uc"):  # ölçülen günler başka: satış koşusuna geçilmez
+        kosucu.blok_manset(kur(gunluk=satirlar.append))
+    assert "satış senaryosu geçerli" in satirlar[0] and "4 gün" in satirlar[0] and f"{len(kollar.KOLLAR) + 4} satış" in satirlar[0]
+    assert not list(kalibreli.dizin.glob("satis/*/" + KISA["manset"][1]))
 
 
 def test_capa_tutmazsa_durur(kalibreli, kur):
@@ -266,7 +298,14 @@ def test_kucuk_kosu(kalibreli, kur, oyuncak):
     assert p["gecikince_kazanc"]["yollar"]["0"] == pytest.approx(p["kazanc"]["yollar"]["0"] - 200 * 365 * len(sec["geciken"]))
     b = p["basabas"]
     if b["tarife_carpani"] is not None:
-        assert (b["tarife_carpani"] - 1) * p["yeni_parsiyel_tl"] == pytest.approx(p["kazanc"]["yollar"]["0"])
+        assert (b["tarife_carpani"] - 1) * p["yeni_parsiyel_tl"] == pytest.approx(p["kazanc"]["medyan"])
+    assert p["kamyon_once_tl"] == pytest.approx(np.median([x["donem_kamyon_tl"] for x in d["kollar"]["A0"]["maliyet"]["ozet"].values()]) * 365 / 7)
+    # her mağaza 1 gün: kazanılan mağaza-gün başına yılda 36.500 TL
+    g = d["gun_degeri"]["bir_gun"]
+    assert g["satis_yolu"] == 3 and d["gun_degeri"]["uc_gun"]["satis_yolu"] == 1 and d["gun_degeri"]["uc_gun"]["gun"] < 0
+    assert g["getiri"] * g["gun"] == pytest.approx(g["brut_kar_farki"]["medyan"]) and g["gun"] == d["kollar"]["A0"]["maliyet"]["ozet"]["0"]["repl_gun"] - 1
+    for ad, x in d["karsilastirma"].items():
+        assert (x["berabere"] is None) == (x["satis_yolu"] < 3) and x["satis_yolu"] == len(x["net_farki"]["yollar"]), ad
     assert set(d["duyarlilik"]["tarife"]) == {"1", "1.25", "1.5", "1.75", "2", "2.5", "3"} and set(d["duyarlilik"]["hacim"]) == {"1", "2", "3", "5"}
     assert d["duyarlilik"]["hacim"]["1"]["A2"]["yillik_tl"] == d["kollar"]["A2"]["maliyet"]["ozet"]["0"]["yillik_tl"]
 
