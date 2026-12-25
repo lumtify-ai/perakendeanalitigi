@@ -4,7 +4,8 @@
 // Bir demo sonucunun depo planı: derleme anında SVG, JavaScript yok. Sonuçta plan
 // yoksa hiçbir şey basmaz; öteki demoların HTML'i değişmez. Sözleşme, ölçek ve
 // metinler src/lib/depoPlani.ts'te. Plan kat da taşıyorsa (Depo Yerleşimi) önce katlar
-// basılır ve turlar daha kısa yazılır (altı sonuç tek sayfada); taşımayan planın HTML'i değişmez.
+// basılır ve turlar daha kısa yazılır (altı sonuç tek sayfada). İade masalı plan da (İade Kolileme,
+// otuz iki sonuç) turlarını öyle yazar; öbür planların HTML'i değişmez.
 
 import {
   gozNoktalari,
@@ -13,6 +14,7 @@ import {
   planNoktasi,
   planOlcusu,
   rafYolu,
+  rezervAlani,
   turSaydamligi,
   turYolu,
   yolNoktalari,
@@ -22,11 +24,13 @@ import RafKatlari from './RafKatlari.astro'
 
 interface Props {
   plan?: Plan
-  siparis: number
+  /** Turların topladığı sipariş; başlığını kendi taşıyan planda yok. */
+  siparis?: number
 }
 
-const { plan, siparis } = Astro.props
+const { plan, siparis = 0 } = Astro.props
 const olcu = plan && planOlcusu(plan)
+const rezerv = plan && rezervAlani(plan)
 const ornek = plan?.turlar[plan.ornek]
 const [sevkX, sevkY] = plan ? planNoktasi(plan, plan.sevk).map(Number) : [0, 0]
 ---
@@ -43,7 +47,8 @@ const [sevkX, sevkY] = plan ? planNoktasi(plan, plan.sevk).map(Number) : [0, 0]
         <title>{planBasligi(plan, siparis)}</title>
         <path class="plan-raf" d={rafYolu(plan)} />
         <path class="plan-bolme" d={gozYolu(plan)} />
-        {plan.katlar ? (
+        {rezerv && <path class="plan-rezerv" d={rezerv.d} />}
+        {plan.katlar || plan.masa ? (
           <>
             <g class="plan-tur" stroke-opacity={turSaydamligi(plan.turlar.length)}>
               {plan.turlar.map((tur) => (
@@ -70,7 +75,14 @@ const [sevkX, sevkY] = plan ? planNoktasi(plan, plan.sevk).map(Number) : [0, 0]
           return <circle class="plan-ornek-goz" cx={x} cy={y} r="5" />
         })}
         <rect class="plan-sevk" x={sevkX - 9} y={sevkY - 9} width="18" height="18" />
-        <text class="plan-yazi" x={sevkX + 20} y={sevkY + 8}>Sevk alanı</text>
+        {plan.masa && rezerv ? (
+          <>
+            <text class="plan-yazi masa" x={sevkX - 20} y={sevkY + 9}>{plan.masa.ad}</text>
+            <text class="plan-yazi rezerv" x={rezerv.yazi[0]} y={rezerv.yazi[1]}>Rezerv</text>
+          </>
+        ) : (
+          <text class="plan-yazi" x={sevkX + 20} y={sevkY + 8}>Sevk alanı</text>
+        )}
       </svg>
     </>
   )

@@ -1,6 +1,6 @@
 // site/tests/depoPlani.test.ts
 import { describe, expect, it } from 'vitest'
-import { gozNoktalari, planAciklamasi, turSaydamligi, turYolu, yolNoktalari, type Plan } from '../src/lib/depoPlani'
+import { gozNoktalari, planAciklamasi, planBasligi, planOlcusu, rezervAlani, turSaydamligi, turYolu, yolNoktalari, type Plan } from '../src/lib/depoPlani'
 
 describe('depo planı', () => {
   it('tur azsa her tur daha belirgin çizilir, çoksa üst üste binme okunur', () => {
@@ -37,5 +37,20 @@ describe('depo planı', () => {
     expect(koseler).toEqual(yolNoktalari(plan, yol).split(' ').map((n) => n.split(',').map(Number)))
     expect(() => turYolu(plan, [[0, 0], [1, 1]])).toThrow('köşeden')
     expect(gozNoktalari(plan).match(/M/g)).toHaveLength(2)
+  })
+
+  it('iade masalı plan masayı da içine alır, başlığını kendi taşır; masasız planın ölçüsü ve başlığı eskisidir', () => {
+    const plan = { koridorlar: [1.5, 4.5], raflar: [0.7, 2.1], boy: 2.8, sevk: [3, -7], turlar: [] } as unknown as Plan
+    expect(planOlcusu(plan).genislik).toBe(Math.round((6 + 2.8) * 12.5))
+    expect(rezervAlani(plan)).toBeUndefined()
+    expect(planBasligi(plan, 4)).toContain('4 sipariş')
+    const masali = { ...plan, sevk: [9, -7], masa: { ad: 'İade masası', rezerv_x: 7.5 }, baslik: 'Bir araba' } as Plan
+    const { genislik } = planOlcusu(masali)
+    expect(genislik).toBe(Math.round((12 + 2.8) * 12.5))
+    expect(planBasligi(masali, 0)).toBe('Bir araba')
+    // Çerçevenin sağı resmin kenarında açık kalır; solu son toplama koridorunun rafından sonradır.
+    const [, sag, sol] = rezervAlani(masali)!.d.match(/^M([\d.]+) [\d.]+H([\d.]+)V/)!.map(Number)
+    expect(sag).toBeCloseTo(genislik, 0)
+    expect(sol).toBeGreaterThan((6 + 1.4) * 12.5 - 1)
   })
 })

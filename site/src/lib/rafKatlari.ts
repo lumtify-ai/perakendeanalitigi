@@ -86,6 +86,12 @@ export function katBasligi(sira: number, kat: Kat, boya: Boya): string {
 /** İşaretlerin anahtarının girişi. */
 export const anahtarBasligi = ({ hafta }: Boya) => `Gözdeki üründen önceki ${HAFTA_ADI[hafta]} haftada alınan satır:`
 
+/** Aynı yerdeki gözleri tek yolda çizen iki katman: koyu halka, açık iç. */
+export const GOZ_STILI = [
+  '.plan-gozler { fill: none; stroke: var(--koyu); stroke-width: 7.3; stroke-linecap: round }',
+  '.plan-gozler.ic { stroke: var(--bg); stroke-width: 4.7 }',
+]
+
 /** Demonun <style> bloğuna yalnız kat planı taşıyan demoda eklenir. */
 export const KAT_STILI = [
   '.demo .katlar { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem 1rem; max-width: 38rem; margin: .6rem auto 0 }',
@@ -100,8 +106,7 @@ export const KAT_STILI = [
   '.kat-1 { stroke-width: 1; stroke-opacity: .55 }',
   '.kat-2 { stroke-width: 2.2; stroke-opacity: .75 }',
   '.kat-3 { stroke-width: 4 }',
-  '.plan-gozler { fill: none; stroke: var(--koyu); stroke-width: 7.3; stroke-linecap: round }',
-  '.plan-gozler.ic { stroke: var(--bg); stroke-width: 4.7 }',
+  ...GOZ_STILI,
   '.kat-sevk { fill: var(--koyu) }',
   '.demo .kat-anahtar { font-size: .75rem; line-height: 1.7; color: var(--soluk); max-width: 38rem; margin: 1.1rem auto 0 }',
   '.kat-anahtar span { white-space: nowrap; margin-right: .8rem }',

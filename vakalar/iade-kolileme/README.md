@@ -60,13 +60,14 @@ Veri git dışıdır; `veri/cikti/v4_lojistik/` yoksa nasıl üretileceği `../d
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m iade_opt.kosucu kalibre manset yerlesim olc
 PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py > cikti/rapor.txt
 PYTHONIOENCODING=utf-8 .venv/Scripts/python sayi_denetimi.py
+PYTHONIOENCODING=utf-8 .venv/Scripts/python senaryolar.py      # site/src/data/senaryolar/iade-kolileme.json (demo)
 ```
 
 K ve manşet kol kalibrasyon penceresinde (yol 0) seçilir → `cikti/kalibrasyon.json`; manşet dönemi yalnız ölçülür →
 `cikti/kosu.json`. Ölçümler `cikti/olcum/`'da saklanır, anahtarı kodun, motorun ve verinin özetidir; öldürülen koşu aynı
 komutla kaldığı yerden sürer. Varsayılan 4 işçi (`--isci`), baştan yaklaşık 8 dk.
 
-`rapor.py` yalnız `cikti/kosu.json`'u okur; yazıların bütün sayıları onun çıktısındadır. Koşu eskiyse ya da korunum
+`rapor.py` ve `senaryolar.py` yalnız `cikti/kosu.json`'u okur; yazıların bütün sayıları `rapor.py`'nin çıktısındadır. Koşu eskiyse ya da korunum
 düşerse hiçbir şey basmaz, çıkış 1. `sayi_denetimi.py` yazılardaki her sayıyı `cikti/rapor.txt`'te arar.
 
 ## Testler

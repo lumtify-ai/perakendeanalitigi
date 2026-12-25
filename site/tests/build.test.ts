@@ -1044,6 +1044,7 @@ describe('Rota Optimizasyonu dizisi', () => {
     expect(svgli.map(({ yol }) => yol).sort()).toEqual([
       'depo-lojistik/depo-toplama/demo/index.html',
       'depo-lojistik/depo-yerlesimi/demo/index.html',
+      'depo-lojistik/iade-kolileme/demo/index.html',
       `${KOK}demo/index.html`,
     ])
     expect(oku(KOK + 'demo/index.html')).not.toContain('plan-')
@@ -1438,6 +1439,198 @@ describe('Depo Yerleşimi dizisi', () => {
     expect(html).toContain('kadro-kutusu')
     const baslik = html.indexOf('<h2')
     if (baslik > -1) expect(html.indexOf('kadro-kutusu')).toBeLessThan(baslik)
+  })
+})
+
+describe('İade Kolileme dizisi', () => {
+  const KOK = 'depo-lojistik/iade-kolileme/'
+  const YAZILAR = join(YAZI_KOKU, 'depo-lojistik', 'iade-kolileme')
+  const DIZI_MD = join(__dirname, '..', 'src', 'content', 'dizi', 'depo-lojistik', 'iade-kolileme.md')
+  /** Dizinin beş yazısı, sırayla. */
+  const SIRA = ['dolu-koli-bos-araba', 'bir-iadenin-donus-yolu', 'arabayi-doldurmak', 'masada-mi-rafta-mi', 'once-araba-sonra-koli']
+
+  /** Dizinin var olan yazıları, sıra numarasıyla; klasör yoksa boş. */
+  function yazilar(): { ad: string; slug: string; kaynak: string; tip: string; sira: number; durum: string }[] {
+    if (!existsSync(YAZILAR)) return []
+    return readdirSync(YAZILAR)
+      .filter((ad) => ad.endsWith('.mdx'))
+      .map((ad) => {
+        const kaynak = readFileSync(join(YAZILAR, ad), 'utf-8')
+        const { data } = matter(kaynak)
+        return {
+          ad,
+          slug: ad.replace(/\.mdx$/, ''),
+          kaynak,
+          tip: String(data.tip),
+          sira: Number(data.sira),
+          durum: String(data.durum ?? 'yayinda'),
+        }
+      })
+      .sort((a, b) => a.sira - b.sira)
+  }
+
+  /** Demo sayfasında bir sonucun HTML'i. */
+  function sonucHtml(html: string, anahtar: string): string {
+    const bas = html.indexOf(`<div class="demo-sonuc" data-anahtar="${anahtar}"`)
+    expect(bas, anahtar).toBeGreaterThan(-1)
+    const sonraki = html.indexOf('<div class="demo-sonuc"', bas + 1)
+    return html.slice(bas, sonraki > -1 ? sonraki : html.indexOf('<p class="plan-acik">', bas))
+  }
+  const metni = (html: string) =>
+    html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/\s+/g, ' ')
+  const say = (parca: string, desen: RegExp) => (parca.match(desen) ?? []).length
+
+  it('dizi harita kimliğine bağlı; alan kapağı diziyi listeler, dizi kapağı demoya bağlanır', () => {
+    const { data } = matter(readFileSync(DIZI_MD, 'utf-8'))
+    expect(data).toMatchObject({ baslik: 'İade Kolileme', alan: 'depo-lojistik', algoritmalar: ['iade-kolileme'], demo: true })
+    expect(algoritmaBul('iade-kolileme')?.asama.slug).toBe('depo-lojistik')
+    expect(oku('depo-lojistik/index.html')).toContain(`href="/${KOK}"`)
+    expect(oku(KOK + 'index.html')).toContain(`href="/${KOK}demo/"`)
+  })
+
+  it('dizi sayfası soruyla açılır, Deniz ve Pars’ı anar, komşu dizilere bağlanır; sonuç söylemez, tarih vermez', () => {
+    // Rakam taşımaması, sonuç söylemediğinin denetlenebilir yanıdır; sonuçlar yazılarındır.
+    const kaynak = readFileSync(DIZI_MD, 'utf-8')
+    const { content, data } = matter(kaynak)
+    expect(bloklar(content)[0]).toMatch(/^[^.]+\?/)
+    for (const soz of ['Deniz', 'Pars', '](/depo-lojistik/depo-toplama/)', '](/depo-lojistik/depo-yerlesimi/)']) expect(content).toContain(soz)
+    expect(content + data.ozet).not.toMatch(/\d/)
+    expect(content + data.ozet).not.toMatch(/\b(?:Bey|Hanım|kadın|adam)\b/i)
+    expect(tarihIzleri(kaynak)).toEqual([])
+  })
+
+  it('demo: 4 × 4 × 2 bileşim, 10, 10 ve Orta seçili açılır; kartlar ve hüküm senaryo dosyasından', async () => {
+    const { default: veri } = await import('../src/data/senaryolar/iade-kolileme.json')
+    const html = oku(KOK + 'demo/index.html')
+    const [ayirma, arama, koli] = veri.parametreler
+    expect([ayirma.degerler, arama.degerler, koli.degerler]).toEqual([[0, 5, 10, 15], [0, 5, 10, 15], ['orta', 'buyuk']])
+    expect(Object.keys(veri.sonuclar)).toEqual(
+      ayirma.degerler.flatMap((a) => arama.degerler.flatMap((r) => koli.degerler.map((k) => `${a}|${r}|${k}`))),
+    )
+    const secili = [...html.matchAll(/<input[^>]*\bchecked\b[^>]*>/g)].map(([x]) => [x.match(/name="([^"]+)"/)![1], x.match(/value="([^"]+)"/)![1]])
+    expect(secili).toEqual([
+      ['iade-kolileme-ayirma', '10'],
+      ['iade-kolileme-arama', '10'],
+      ['iade-kolileme-koli', 'orta'],
+    ])
+    // :has() bilmeyen tarayıcıda da seçili görünen bileşimin sonucu durur.
+    expect(html).toContain('.demo-sonuclar > [data-anahtar="10|10|orta"] { display: block }')
+    expect(html).not.toContain('.demo-sonuc:first-of-type')
+    for (const p of [ayirma, arama]) {
+      expect(p.etiket).toMatch(/ek süresi/)
+      expect(p.etiket).toContain('tek açık koli')
+      expect(html).toContain(`<legend>${p.etiket}</legend>`)
+    }
+    const tam = (x: number) => x.toLocaleString('tr-TR')
+    for (const [anahtar, { ozet, hukum, plan }] of Object.entries(veri.sonuclar)) {
+      const parca = sonucHtml(html, anahtar).replace(/&#39;/g, "'")
+      const kartlar = [
+        ['Ayırmadan taşıyarak (saat)', tam(ozet.ayirmadan_saat)],
+        ['Rafta arayarak (saat)', tam(ozet.rafta_ara_saat)],
+        ['Masada ayırarak (saat)', tam(ozet.masada_ayir_saat)],
+        ["En az saatlinin Lumoda'dan farkı (saat)", tam(ozet.lumoda_fark_saat)],
+        ['En az saatlinin yalnız arabadan farkı (saat)', tam(ozet.araba_fark_saat)],
+      ]
+      for (const [etiket, deger] of kartlar) expect(parca, `${anahtar}: ${etiket}`).toContain(`<dt>${etiket}</dt><dd>${deger}</dd>`)
+      expect(say(parca, /<dt>/g), anahtar).toBe(kartlar.length)
+      expect(metni(parca), anahtar).toContain(`${hukum.soz}: ${hukum.ad}. ${hukum.not}`)
+      expect(metni(parca), anahtar).toContain(plan.yontem)
+      expect(metni(parca), anahtar).toContain(plan.kosul)
+      // Hükmün en az saatlisi kartlardaki en küçük sayıdır.
+      const adlar = ['ayırmadan taşımak', 'rafta aramak', 'masada ayırmak']
+      const saatler = [ozet.ayirmadan_saat, ozet.rafta_ara_saat, ozet.masada_ayir_saat]
+      expect(hukum.ad.startsWith(adlar[saatler.indexOf(Math.min(...saatler))]), anahtar).toBe(true)
+      const [bir, iki] = [...saatler].sort((a, b) => a - b)
+      expect(hukum.soz, anahtar).toBe(iki - bir < 0.02 * bir ? 'Berabere' : 'En az saatli düzen')
+    }
+  })
+
+  it('demo: açıklama büyük kolinin sınırını söyler; script, kol kodu ve tarih yok', async () => {
+    const { default: veri } = await import('../src/data/senaryolar/iade-kolileme.json')
+    const html = oku(KOK + 'demo/index.html')
+    expect(say(html, /<p class="plan-acik">/g)).toBe(veri.aciklama.length)
+    const aciklama = metni(html.slice(html.indexOf('<p class="plan-acik">')))
+    for (const paragraf of veri.aciklama) expect(aciklama).toContain(paragraf)
+    for (const soz of ['Bu uzama saatlerde sayılmaz', 'saniye uzarsa biter', 'ölçüm değil, varsayımdır', "Büyük'ü seçin"]) {
+      expect(aciklama).toContain(soz)
+    }
+    // Depo Toplama planının cümleleri buraya geçmez.
+    for (const soz of ['Geç kalan', 'sevk alanı', 'Sevk alanı', 'sipariş']) expect(metni(html.slice(html.indexOf('<div class="demo"'))).split('Bütün kombinasyonlar')[0]).not.toContain(soz)
+    expect(html).not.toMatch(SCRIPT_DESENI)
+    expect(tarihIzleri(metni(html))).toEqual([])
+    expect(metni(html)).not.toMatch(/[İI][0-4]\b|\bK\s*=/)
+    expect(JSON.stringify(veri)).not.toContain('"tarih"')
+  })
+
+  it('demo planları: sonuç başına başlıklı tek resim, koli başına bir çizgi; sayfa 400 KB’ı aşmaz', async () => {
+    const { default: veri } = await import('../src/data/senaryolar/iade-kolileme.json')
+    const html = oku(KOK + 'demo/index.html')
+    for (const [anahtar, { plan }] of Object.entries(veri.sonuclar)) {
+      const parca = sonucHtml(html, anahtar)
+      const resimler = [...parca.matchAll(/<svg[^>]*role="img"[^>]*>\s*<title>([^<]+)<\/title>/g)].map(([, baslik]) => baslik)
+      expect(resimler, anahtar).toEqual([plan.baslik])
+      expect(say(parca, /<svg\b/g), anahtar).toBe(1)
+      const turlar = parca.match(/<g class="plan-tur"[^>]*>([\s\S]*?)<\/g>/)![1]
+      expect(say(turlar, /<path d="M/g), anahtar).toBe(plan.turlar.length)
+      expect(say(parca, /class="plan-ornek"/g), anahtar).toBe(1)
+      expect(parca, anahtar).toContain('>İade masası</text>')
+    }
+    expect(Buffer.byteLength(html)).toBeLessThan(400 * 1024)
+  })
+
+  it('öteki dizilerin demo HTML’i bu dizinin eklediği seçenek ve çizimle değişmedi', () => {
+    // Özetler, bu dizinin demosu eklenmeden önceki build'den. Bir demo bilerek değiştirilirse yalnız onun özeti yenilenir.
+    const ONCEKI: Record<string, string> = {
+      'beden-koli': '63eb660223c37fde',
+      'blok-transfer': 'fd2eedfd994a9d5f',
+      'depo-toplama': 'd270ffcdc1406c2f',
+      'depo-yerlesimi': 'a916f3ce3f38648c',
+      'depodan-magazaya': '9153d357e77ccfe5',
+      'ilk-sevkiyat': 'c229ed0d8e89ef2f',
+      'indirim-takvimi': '0903ea39df40a20f',
+      'kiriklik-transferi': 'ff32ff2ee450ae33',
+      'magaza-gruplama': '30e3552f6aecaac5',
+      'rota-optimizasyonu': '6d37e30e459ff92d',
+      'sku-rasyonalizasyonu': '87a0532b38d7cf70',
+      'transfer-getirisi': 'cab21079a81fe6c6',
+      'yasam-egrisi': '31e0826f464cba74',
+    }
+    const bulunan: Record<string, string> = {}
+    for (const { html } of tumSayfalar()) {
+      for (const [, ad] of html.matchAll(/<div class="demo" id="demo-([^"]+)"/g)) {
+        if (!(ad in ONCEKI)) continue
+        const bas = html.indexOf(`<div class="demo" id="demo-${ad}"`)
+        const ozet = createHash('sha256').update(html.slice(bas, html.indexOf('<p class="demo-not">', bas))).digest('hex').slice(0, 16)
+        expect(ozet, ad).toBe(ONCEKI[ad])
+        bulunan[ad] = ozet
+      }
+    }
+    expect(bulunan).toEqual(ONCEKI)
+  })
+
+  it('yazılar: var olanlar sırasında ve yerinde, yayındakiler yazım kurallarına uyar (dosyalar geldikçe etkin)', () => {
+    const y = yazilar()
+    for (const x of y) {
+      expect(x.slug, x.ad).toBe(SIRA[x.sira - 1])
+      expect(x.tip === 'hikaye', x.ad).toBe(x.sira === 1)
+      expect(x.tip === 'sonuc', x.ad).toBe(x.sira === SIRA.length)
+      // Köprü yalnız son yazıda, bir kez.
+      const kopru = (x.kaynak.match(/<Lumtify\b/g) ?? []).length
+      expect(kopru, x.ad).toBe(x.sira === SIRA.length && x.durum === 'yayinda' ? 1 : 0)
+    }
+    expect(y.filter((x) => x.durum === 'yayinda').flatMap((x) => yazimIhlalleri(x.kaynak, x))).toEqual([])
+    // Hazırlanan iskelet de sayfada görünür: tarih kuralı ona da uygulanır.
+    expect(y.flatMap((x) => tarihIzleri(x.kaynak).map((iz) => `${x.ad}: ${iz}`))).toEqual([])
+    const kapak = oku(KOK + 'index.html')
+    const yerler = y.map((x) => kapak.indexOf(`href="/${KOK}${x.slug}/"`))
+    expect(yerler.every((yer) => yer > -1)).toBe(true)
+    expect([...yerler].sort((a, b) => a - b)).toEqual(yerler)
+    for (const x of y.filter((z) => z.tip === 'hikaye' && z.durum === 'yayinda')) {
+      const html = oku(`${KOK}${x.slug}/index.html`)
+      expect(html, x.ad).toContain('kadro-kutusu')
+      const baslik = html.indexOf('<h2')
+      if (baslik > -1) expect(html.indexOf('kadro-kutusu'), x.ad).toBeLessThan(baslik)
+    }
   })
 })
 
