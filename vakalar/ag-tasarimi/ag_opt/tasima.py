@@ -77,10 +77,13 @@ def pahaliyi_cevir(plan: pd.DataFrame, teslimat: pd.DataFrame, tablolar: Mapping
                    ) -> pd.DataFrame:
     """Planlanan kamyon bedeli parsiyelden pahalı olan seferlerin malı parsiyele geçer, eşitlikte kamyon kalır. Bölünmüş bir
     teslimatla birbirine bağlı seferler (`grup`) birlikte karara girer."""
-    b = sefer_bedeli(plan, teslimat, tablolar, kaynak)
-    g = b.groupby("grup")[["kamyon_tl", "parsiyel_tl"]].transform("sum")
-    pahali = b.loc[g.parsiyel_tl < g.kamyon_tl, SEFER]
-    return _parsiyele(plan, frozenset(plan.merge(pahali, on=SEFER).teslimat_id))
+    return _parsiyele(plan, parsiyeli_ucuz(plan, sefer_bedeli(plan, teslimat, tablolar, kaynak)))
+
+
+def parsiyeli_ucuz(plan: pd.DataFrame, bedel: pd.DataFrame) -> frozenset:
+    """Parsiyeli kamyondan ucuz seferlerin teslimatları; `bedel` `sefer_bedeli`'nin sütunlarıyla, seferler `grup`'ça birlikte."""
+    g = bedel.groupby("grup")[["kamyon_tl", "parsiyel_tl"]].transform("sum")
+    return frozenset(plan.merge(bedel.loc[g.parsiyel_tl < g.kamyon_tl, SEFER], on=SEFER).teslimat_id)
 
 
 def _parsiyele(plan: pd.DataFrame, kimlik: frozenset) -> pd.DataFrame:
