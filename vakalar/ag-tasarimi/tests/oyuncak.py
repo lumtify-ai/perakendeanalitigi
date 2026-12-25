@@ -2,7 +2,7 @@
 
 `oyuncak_veri`: Gebze, üç aday tesis ve yedi şehirde on mağaza; tablolar katmanın kendi kurucularıyla. Ölçülen günler
 (`GUNLER`) 2023-01-02 pazartesiden iki hafta. Ankara'nın M004'ü bir gün 40 palet alır (kamyona sığmaz, üç sefere bölünür);
-son parçanın aracı M005'i de götürür. Erzurum 830 km'nin ötesindedir. İzmir'e ve Bursa'ya `GUNLER`'de teslimat yoktur:
+son parçanın aracı M005'i de götürür. Erzurum ve Adana 830 km'nin ötesindedir. İzmir'e ve Bursa'ya `GUNLER`'de teslimat yoktur:
 İzmir'inki sonradan başlar (yeni açılan mağaza), Bursa'nınki hiç yoktur.
 
 `el_tablolari`: elle hesaplanan bedeller için DEPO, ANKARA tesisi ve A, B, C mağazaları; yuvarlak mesafe ve süreler.

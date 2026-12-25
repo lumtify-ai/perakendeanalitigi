@@ -2,8 +2,9 @@
 
 Ölçümü, gizli gerçeği ve Lumoda'nın gerçekleşen kaydını içe aktaramaz, adlarını ad, öznitelik ya da metin olarak
 anamazlar. Taşıma kuralı motorun plan kurucusunu (`rota`) ve onu çağıran modülü (`ag`) içe aktarmak zorundadır; o modüllerden
-yalnız `IZINLI_ZINCIR`'dekileri kullanabilir. Kilidin yakalamadıkları (birleştirilerek kurulan dizge, `exec`) kod
-incelemesine kalır.
+yalnız `IZINLI_ZINCIR`'dekileri kullanabilir. Paketin kendi modüllerinden de yalnız `IZINLI_PAKET`'tekileri içe aktarabilirler;
+yoksa ölçen ya da satışı koşan bir modülü (`olcu`, `satis`, `gecikme`, `pazartesi`) dolaylı olarak okurlardı. Kilidin
+yakalamadıkları (birleştirilerek kurulan dizge, `exec`) kod incelemesine kalır.
 """
 
 import ast
@@ -20,6 +21,7 @@ YASAK_AD = re.compile(r"\w*gizli\w*|GizliGercek|\w*_olc|\w+_olc_cekirdek|yollard
                       r"|lumoda_rota_(durak|maliyet)|olc|olcu|importlib|import_module|__import__", re.IGNORECASE)
 IZINLI_ZINCIR = {"rota": {"lumoda_rota_plani", "surus_suresi", "PARSIYEL"},
                  "ag": {"lumoda_rota_plani", "varsayilan_atama", "tesis_dugumu", "GEBZE", "AKTARMA", "ANA_HAT_ARACI"}}
+IZINLI_PAKET = {"tasima": set(), "atama": {"tasima"}}
 
 
 def _ihlaller(kod: str) -> list[str]:
@@ -46,6 +48,40 @@ def _ihlaller(kod: str) -> list[str]:
             if isinstance(m, str):
                 sonuc |= {w for w in re.findall(r"\w+", m) if YASAK_AD.fullmatch(w)}
     return sorted(sonuc)
+
+
+def _paket_ici(kod: str) -> set[str]:
+    """Kodun içe aktardığı `ag_opt` modülleri, göreli ya da tam adla; paketin kendisi `ag_opt`."""
+    sonuc = set()
+    for d in ast.walk(ast.parse(kod)):
+        if isinstance(d, ast.Import):
+            tam = [a.name for a in d.names]
+        elif isinstance(d, ast.ImportFrom):
+            taban = ".".join(x for x in ("ag_opt" if d.level else "", d.module or "") if x)
+            tam = [f"{taban}.{a.name}" for a in d.names] if taban == "ag_opt" else [taban]
+        else:
+            continue
+        sonuc |= {ad.split(".")[1] if "." in ad else ad for ad in tam if ad.split(".")[0] == "ag_opt"}
+    return sonuc
+
+
+@pytest.mark.parametrize("modul", KILITLI)
+def test_paket_ici_kilidi(modul):
+    assert _paket_ici((PAKET / f"{modul}.py").read_text(encoding="utf-8")) <= IZINLI_PAKET[modul]
+
+
+@pytest.mark.parametrize("kod, beklenen", [
+    ("from . import satis, tasima\n", {"satis", "tasima"}),
+    ("from .gecikme import gecikmeli\n", {"gecikme"}),
+    ("from ag_opt import satis as x\n", {"satis"}),
+    ("from ag_opt.pazartesi import plan\n", {"pazartesi"}),
+    ("import ag_opt.satis\n", {"satis"}),
+    ("def f():\n    from . import girdi\n", {"girdi"}),
+    ("import ag_opt\n", {"ag_opt"}),
+    ("import numpy as np\nfrom perakende_veri.lojistik import ag\n", set()),
+])
+def test_paket_ici_kilidi_yakalar(kod, beklenen):
+    assert _paket_ici(kod) == beklenen
 
 
 @pytest.mark.parametrize("modul", KILITLI)

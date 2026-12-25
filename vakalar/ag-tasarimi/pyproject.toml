@@ -19,7 +19,7 @@ include = ["ag_opt*"]
 pythonpath = ["."]
 # Hizli takim (oyuncak veri) varsayilan; TAM katmani okuyan testler `-m veri` ile
 addopts = ["-m", "not veri"]
-markers = ["veri: yayimlanan TAM lojistik katmanini (cikti/v4_lojistik) okur"]
+markers = ["veri: yayimlanan TAM veriyi okur (v4_lojistik; satis esitligi testi v4, butun donem, yalniz gecti/kaldi)"]
 
 [build-system]
 requires = ["setuptools>=68"]
