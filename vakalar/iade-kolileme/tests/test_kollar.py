@@ -35,7 +35,7 @@ def test_kol_tablosu():
     """Plandaki tablo; kontrol kolları karşılaştırıldıkları basamaktan tek alanda ayrılır (`ikisi` ve büyük koliler dahil)."""
     assert [k.ad for k in KOLLAR.values()] == list(KOLLAR) == [
         "I0", "I1", "I2", "I3", "I4", "I2_gun", "I4_gun", "I2_arabasiz", "I4_arabasiz",
-        "I0_buyuk", "I2_buyuk", "I3_buyuk", "I4_buyuk", "I0_cok_buyuk", "ikisi", "yogunluk", "sirali"]
+        "I0_buyuk", "I1_buyuk", "I2_buyuk", "I3_buyuk", "I4_buyuk", "I0_cok_buyuk", "ikisi", "yogunluk", "sirali"]
     assert dataclasses.astuple(KOLLAR["I0"]) == ("I0", "Orta", "yok", "gun", True, False, False)
 
     def fark(a, b):
@@ -46,7 +46,7 @@ def test_kol_tablosu():
         ("I1", "I0"): {"araba": True}, ("I2", "I1"): {"kapanis": "parti", "rezerv": False}, ("I3", "I2"): {"acik": True},
         ("I4", "I2"): {"ayirma": "koridor"}, ("I2_gun", "I2"): {"kapanis": "gun"}, ("I4_gun", "I4"): {"kapanis": "gun"},
         ("I2_arabasiz", "I2"): {"araba": False}, ("I4_arabasiz", "I4"): {"araba": False},
-        ("I0_buyuk", "I0"): {"koli": "Büyük"}, ("I2_buyuk", "I2"): {"koli": "Büyük"}, ("I3_buyuk", "I3"): {"koli": "Büyük"},
+        ("I0_buyuk", "I0"): {"koli": "Büyük"}, ("I1_buyuk", "I1"): {"koli": "Büyük"}, ("I2_buyuk", "I2"): {"koli": "Büyük"}, ("I3_buyuk", "I3"): {"koli": "Büyük"},
         ("I4_buyuk", "I4"): {"koli": "Büyük"}, ("I0_cok_buyuk", "I0"): {"koli": "Çok Büyük"},
         ("ikisi", "I4"): {"acik": True}, ("yogunluk", "I4"): {"ayirma": "yogunluk"}, ("sirali", "I2"): {"ayirma": "sirali"}}
     assert {ikili: fark(*ikili) for ikili in beklenen} == beklenen

@@ -17,6 +17,7 @@ from toplama_opt import kosucu as tk
 
 KISA = {"kal": ("2023-08-16", "2023-08-20"), "manset": ("2023-08-21", "2023-08-25")}
 MERDIVEN = ("I0", "I1", "I2", "I3", "I4")
+BUYUK = ("I0_buyuk", "I1_buyuk", "I2_buyuk", "I3_buyuk", "I4_buyuk")
 YAN_CIKTI = Path("C:/Claude/perakendeanalitigi/vakalar/depo-yerlesimi/cikti")
 
 
@@ -108,7 +109,7 @@ def test_yarida_kalan_surer(kur, monkeypatch):
     k = kur()
     k.surer = True
     kosucu.blok_kalibre(k)
-    assert len(olculen) == len(set(olculen)) == 4 + len(s.K_IZGARA)
+    assert len(olculen) == len(set(olculen)) == 4 + len(s.K_IZGARA) + len(BUYUK)
     assert {y: z for y, z in _dosyalar(k).items() if y in ilk} == ilk
     olculen.clear()
     onceki = (k.dizin / "kalibrasyon.json").read_bytes()
@@ -136,6 +137,26 @@ def test_kalibrasyon_manseti_goremez(kur, oyuncak, tmp_path, monkeypatch):
     assert cikti[0] == cikti[1] == cikti[2]
     assert max(gorulen) == son
     assert {y.parent.parent.name for y in tmp_path.glob("0/olcum/*/*/*/*.json")} == {"kal"}
+
+
+def test_buyuk_koli_secime_girmez(kur, tmp_path, monkeypatch):
+    """Büyük koli kontrolleri kalibrasyonda seçilen K ile ölçülür ve yazılır; saatleri sıfıra inse de K, manşet kol ve
+    adayların toplamları aynı kalır."""
+    kosucu.blok_kalibre(a := kur(dizin=tmp_path / "a"))
+    asil = olcu.olc
+
+    def bedava(kol, *x):
+        o = asil(kol, *x)
+        return dataclasses.replace(o, isleme_saat=0.0, kapama_saat=0.0, yurume_saat=0.0, koli=0, ayirma_adet=0, arama_adet=0) if kol.ad in BUYUK else o
+
+    monkeypatch.setattr(olcu, "olc", bedava)
+    kosucu.blok_kalibre(b := kur(dizin=tmp_path / "b"))
+    x, y = a.kalibrasyon(), b.kalibrasyon()
+    assert set(x["kontrol"]) == set(x["kontrol_toplam"]) == set(BUYUK) and set(y["kontrol_toplam"].values()) == {0.0}
+    assert {ad: d for ad, d in x.items() if not ad.startswith("kontrol")} == {ad: d for ad, d in y.items() if not ad.startswith("kontrol")}
+    assert set(x["toplam"]) == set(MERDIVEN)
+    K = x["secilen"]["K"]
+    assert [d.stem for d in a.dizin.rglob("I4_buyuk*.json")] == [f"I4_buyuk_K{K}"]
 
 
 def test_tam_haftalar():
@@ -169,7 +190,10 @@ def test_kucuk_kosu(kur, oyuncak):
     assert d["isleme_yollar"]["0"] == pytest.approx(o["I0"].isleme_saat, rel=1e-12) and len(d["isleme_yollar"]) == 5
 
     # başka yerleşim: koliler ve ayıklama aynı iadelerden, yürüyüş başka
-    assert set(d["y2"]["kollar"]) == set(MERDIVEN)
+    assert set(d["y2"]["kollar"]) == {*MERDIVEN, *BUYUK}
+    assert d["bulma_basabas"] == {ad: {b: olcu.bulma_basabas(x["I2_buyuk"], x[b]) for b in ("I4", "I2", "I1")} for ad, x in (
+        ("kal", {ad: olcu.Olcum(**x) for ad, x in (kal["kollar"] | {"I4": kal["K"][str(K)]} | kal["kontrol"]).items()}), ("manset", o),
+        ("y2", {ad: olcu.Olcum(**x) for ad, x in d["y2"]["kollar"].items()}))}
     y = {ad: olcu.Olcum(**x) for ad, x in d["y2"]["kollar"].items()}
     assert (y["I0"].koli, y["I0"].adet) == (o["I0"].koli, o["I0"].adet) and y["I0"].km != o["I0"].km
     assert y["I2"].isleme_saat == pytest.approx(o["I2"].isleme_saat, rel=1e-12)

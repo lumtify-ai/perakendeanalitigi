@@ -191,6 +191,13 @@ def basabas(a: Bilesen, b: Bilesen, degisken: str, **sureler) -> float | None:
     return x if x >= 0 else None
 
 
+def bulma_basabas(buyuk: Bilesen, o: Bilesen, **sureler) -> float | None:
+    """Büyük kolide ürünü bulmak adet başına kaç saniye uzun sürerse `buyuk`'ün `o`'ya üstünlüğü biter? Motor kolinin içinde
+    aramayı saymaz; büyük kolide adet daha çoktur. Zaten geride olan kolda `None`."""
+    x = (toplam(o, **sureler) - toplam(buyuk, **sureler)) * 3600 / buyuk.adet
+    return x if x >= 0 else None
+
+
 def harita(olcumler: Mapping[str, Bilesen], sn: Iterable[float] = range(31)) -> pd.DataFrame:
     """İki ek sürenin her ikilisinde İ2, İ3, İ4'ten en az saatlisi (eşitlikte bu sırayla) ve onun İ0 ile İ1'e farkı (eksi
     kazançtır)."""

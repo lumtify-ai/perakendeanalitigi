@@ -50,6 +50,7 @@ KOLLAR = {k.ad: k for k in (
     Kol("I2_arabasiz", araba=False),
     Kol("I4_arabasiz", ayirma="koridor", araba=False),
     Kol("I0_buyuk", koli="Büyük", kapanis="gun", rezerv=True, araba=False),
+    Kol("I1_buyuk", koli="Büyük", kapanis="gun", rezerv=True),
     Kol("I2_buyuk", koli="Büyük"),
     Kol("I3_buyuk", koli="Büyük", acik=True),
     Kol("I4_buyuk", koli="Büyük", ayirma="koridor"),

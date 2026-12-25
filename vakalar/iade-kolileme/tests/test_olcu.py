@@ -236,6 +236,17 @@ def test_basabas_yok():
         olcu.basabas(a, b, "yuruyus")
 
 
+def test_bulma_basabas():
+    """Büyük kolide her adet x saniye uzun aranırsa üstünlük x'te biter: 3.600 adet, 10 saat fark → 10 sn. Zaten geride
+    olan kolun başabaşı yoktur. Ek süre öbür kolun ek süreleriyle birlikte sayılır."""
+    buyuk, i2 = _elle(yurume_saat=10.0, adet=3600), _elle(yurume_saat=20.0, adet=3600)
+    assert olcu.bulma_basabas(buyuk, i2) == pytest.approx(10.0)
+    assert olcu.bulma_basabas(i2, buyuk) is None
+    i4 = _elle(yurume_saat=2.0, adet=3600, ayirma_adet=3600)
+    assert olcu.bulma_basabas(buyuk, i4) == pytest.approx(2.0)
+    assert olcu.bulma_basabas(buyuk, i4, ayirma_sn=12) == pytest.approx(4.0)
+
+
 def test_harita_toplamla_ayni(olcumler):
     h = olcu.harita(olcumler)
     assert list(h.columns) == ["ayirma_sn", "arama_sn", "kazanan", "fark_I0", "fark_I1"]

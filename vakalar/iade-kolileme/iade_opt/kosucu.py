@@ -6,10 +6,11 @@
 Bloklar, bu sırayla:
 
 - `kalibre`: kalibrasyon penceresi, yol 0. İ0–İ3 ve İ4'ün bütün K ızgarası → `cikti/kalibrasyon.json`: seçilen K, seçilen
-  manşet kol, ayırma açık koliyle artsaydı seçilecek K (bilgi). Manşet döneminin iadelerini görmez.
+  manşet kol, ayırma açık koliyle artsaydı seçilecek K (bilgi). Seçimden sonra, o K ile, büyük koli kontrolleri (`BUYUK`):
+  yazılır, seçime girmez. Manşet döneminin iadelerini görmez.
 - `manset`: önce İ0; yayımlanan kaydın toplamını vermezse koşu durur. Sonra bütün kollar seçilen K ile, İ4 ızgaranın ve
   duyarlılığın bütün K'larıyla, bir kez de yolların ayıklama saati.
-- `yerlesim`: Depo Yerleşimi'nin Y2 dizilişi (`yerlesim_y2`) kurulur, İ0–İ4 o dizilişte ölçülür.
+- `yerlesim`: Depo Yerleşimi'nin Y2 dizilişi (`yerlesim_y2`) kurulur, İ0–İ4 ve büyük koli kontrolleri o dizilişte ölçülür.
 - `olc`: ölçmez; saklananları toplar → `cikti/kosu.json`.
 
 **Saklama.** Kol, K, pencere ve yerleşim başına bir dosya: `cikti/olcum/<anahtar>/<pencere>/<yerlesim>/<kol>_K<k>.json`
@@ -29,7 +30,7 @@ import os
 import sys
 import time
 import traceback
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 import pandas as pd
@@ -50,6 +51,7 @@ ISCI = 4
 PENCERELER = {"kal": s.KAL, "manset": s.MANSET}
 TABLOLAR = ("iade_gelis", "urun_fizik", "koli_tipi", "depo_lokasyon", "yerlesim")  # kolların ve `iade_olc`'nin okuduğu
 MERDIVEN = ("I0", *secim.KOL_ADAYLARI)
+BUYUK = tuple(f"{ad}_buyuk" for ad in MERDIVEN)  # merdiven, Büyük koliyle: her pencerede ve yerleşimde ölçülür, aday değildir
 _MOTOR = ("olc", "iade", "gizli", "rastgele", "depo", "sabitler")
 PARAMETRELER = ("KAL", "MANSET", "K_IZGARA", "K_DUYARLILIK", "YOGUNLUK_GUN", "AYIRMA_SN", "ARAMA_SN", "ARTAN_AYIRMA",
                 "KAPAMA_DOGRUDAN_SN", "DURAK_SN", "BERABERE_PAY")
@@ -200,8 +202,13 @@ class Kosucu:
 # ---------------------------------------------------------------------------
 
 
-def _merdiven(K: int) -> list[Yer]:
-    return [(ad, K) for ad in MERDIVEN]
+def _yerlesim_yerleri(K: int) -> list[Yer]:
+    return [(ad, K) for ad in (*MERDIVEN, *BUYUK)]
+
+
+def _bulma(o: Mapping[str, Olcum]) -> dict[str, float | None]:
+    """Büyük koli ve arabanın (İ2_buyuk) üstünlüğü, ürünü kolide bulmak adet başına kaç saniye uzarsa biter."""
+    return {ad: olcu.bulma_basabas(o["I2_buyuk"], o[ad]) for ad in ("I4", "I2", "I1")}
 
 
 def _k_yerleri() -> list[Yer]:
@@ -225,11 +232,15 @@ def blok_kalibre(k: Kosucu) -> None:
     K = secim.k_sec(K_toplam)
     toplamlar = {ad: toplam(o[ad, K if ad == "I4" else None]) for ad in MERDIVEN}
     secilen = {"K": K, "kol": secim.kol_sec(toplamlar), "K_artan": secim.k_sec(K_artan)}
+    kontrol = {ad: x for (ad, _), x in k.olc("kalibre büyük", "kal", [(ad, K) for ad in BUYUK]).items()}
     k.yaz("kalibrasyon", {"pencere": k.pencereler["kal"], "secilen": secilen, "toplam": toplamlar, "K_toplam": K_toplam,
                           "K_artan_toplam": K_artan, "kollar": {ad: dataclasses.asdict(x) for (ad, _), x in o.items() if ad != "I4"},
-                          "K": {K: dataclasses.asdict(o[ad, K]) for ad, K in izgara}})
+                          "K": {K: dataclasses.asdict(o[ad, K]) for ad, K in izgara},
+                          "kontrol": {ad: dataclasses.asdict(x) for ad, x in kontrol.items()},
+                          "kontrol_toplam": {ad: toplam(x) for ad, x in kontrol.items()}})
     k.gunluk(f"[kalibre] K = {K} (artan ayırmada {secilen['K_artan']}); manşet kol {secilen['kol']}; "
-             + ", ".join(f"{ad} {t:.1f}" for ad, t in toplamlar.items()))
+             + ", ".join(f"{ad} {t:.1f}" for ad, t in toplamlar.items())
+             + "; seçime girmeyen: " + ", ".join(f"{ad} {toplam(x):.1f}" for ad, x in kontrol.items()))
 
 
 def blok_manset(k: Kosucu) -> None:
@@ -244,7 +255,7 @@ def blok_yerlesim(k: Kosucu) -> None:
     K = k.kalibrasyon()["secilen"]["K"]
     y = k.y2_tablosu
     k.kos("yerlesim kur", [(y.with_suffix(".json"), y2_isi, (k.y2, k.oku, k.pencereler["manset"], y))])
-    o = k.olc("yerlesim", "manset", _merdiven(K), y2=True)
+    o = k.olc("yerlesim", "manset", _yerlesim_yerleri(K), y2=True)
     k.gunluk("[yerlesim] " + ", ".join(f"{ad} {toplam(x):.1f}" for (ad, _), x in o.items()))
 
 
@@ -259,8 +270,10 @@ def blok_olc(k: Kosucu) -> None:
     K, pencere = kal["secilen"]["K"], k.pencereler["manset"]
     o = {ad: x for (ad, _), x in k.oku_olcum("manset", [(ad, K) for ad in KOLLAR]).items()}
     izgara = {K_: x for (_, K_), x in k.oku_olcum("manset", _k_yerleri()).items()}
-    y2 = {ad: x for (ad, _), x in k.oku_olcum("manset", _merdiven(K), y2=True).items()}
+    y2 = {ad: x for (ad, _), x in k.oku_olcum("manset", _yerlesim_yerleri(K), y2=True).items()}
     merdiven = {ad: o[ad] for ad in MERDIVEN}
+    kal_o = {ad: Olcum(**x) for ad, x in (kal["kollar"] | {"I4": kal["K"][str(K)]} | kal["kontrol"]).items()}
+    bulma = {"kal": _bulma(kal_o), "manset": _bulma(o), "y2": _bulma(y2)}
     berabere, nedenler = secim.berabere(o)
     kayit = dataclasses.asdict
     k.yaz("kosu", {
@@ -274,6 +287,7 @@ def blok_olc(k: Kosucu) -> None:
         "toplam": {ad: toplam(x) for ad, x in o.items() if x.ayirma_adet is not None},
         "duyarliliklar": secim.duyarliliklar(merdiven),
         "berabere": {"berabere": berabere, "nedenler": nedenler},
+        "bulma_basabas": bulma,
         "kollar": {ad: kayit(x) for ad, x in o.items()},
         "K": {K_: kayit(x) for K_, x in izgara.items()},
         "y2": {**_oku_json(k.y2_tablosu.with_suffix(".json")), "kollar": {ad: kayit(x) for ad, x in y2.items()}},
