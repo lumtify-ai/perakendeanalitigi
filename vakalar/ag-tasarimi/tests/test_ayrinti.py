@@ -37,9 +37,15 @@ def test_toplamlar(d, olcumler):
     assert dilim.parsiyel_tl_palet.tolist() == [900, 1500, 2200, 3000, 3800]
 
 
-def test_yeni_gecen_mal(d, olcumler):
-    """A0'dan A2'ye fark: yeni geçen ve kamyona dönen malın bedel farkı ile kalan seferlerin değişmeyen bedeli."""
+def test_yeni_gecen_mal(d, olcumler, oyuncak):
+    """Yeni geçen mal yalnız 830 km'den yakındakidir: uzaktaki zaten parsiyeldi, tarife başabaşına girmez. A0'dan A2'ye bütün
+    fark yeni geçen ve kamyona dönen malın bedelidir."""
     y = d["yeni_parsiyel"]
+    with tasima.uygula(tasima.yuke_gore(oyuncak.tablolar)):
+        p = ag_olc(["GEBZE"], oyuncak, 0, None, GUNLER).rota.parsiyel
+    assert (p.km > 830).any()
+    yakin = p[p.km <= 830]
+    assert (y["yeni"]["palet"], y["yeni"]["a2_tl"]) == (pytest.approx(yakin.palet.sum() * YIL), pytest.approx(yakin.tl.sum() * YIL))
     fark = sum(y[k]["a0_tl"] - y[k]["a2_tl"] for k in ("yeni", "donen"))
     assert fark == pytest.approx(olcumler["A0"].ozet["yillik_son_ayak_tl"] - olcumler["A2"].ozet["yillik_son_ayak_tl"])
     assert y["yeni"]["palet"] > 0 and y["yeni"]["a2_tl"] < y["yeni"]["a0_tl"]
