@@ -1608,29 +1608,31 @@ describe('İade Kolileme dizisi', () => {
     expect(bulunan).toEqual(ONCEKI)
   })
 
-  it('yazılar: var olanlar sırasında ve yerinde, yayındakiler yazım kurallarına uyar (dosyalar geldikçe etkin)', () => {
+  it('yazılar: beşi de yayında, yazım kurallarına uyar, sırası ve yeri bellidir', () => {
     const y = yazilar()
+    expect(y.map((x) => x.slug)).toEqual(SIRA)
+    expect(y.filter((x) => x.durum !== 'yayinda').map((x) => x.ad)).toEqual([])
+    expect(y.map((x) => x.sira)).toEqual([1, 2, 3, 4, 5])
     for (const x of y) {
-      expect(x.slug, x.ad).toBe(SIRA[x.sira - 1])
       expect(x.tip === 'hikaye', x.ad).toBe(x.sira === 1)
       expect(x.tip === 'sonuc', x.ad).toBe(x.sira === SIRA.length)
       // Köprü yalnız son yazıda, bir kez.
-      const kopru = (x.kaynak.match(/<Lumtify\b/g) ?? []).length
-      expect(kopru, x.ad).toBe(x.sira === SIRA.length && x.durum === 'yayinda' ? 1 : 0)
+      expect((x.kaynak.match(/<Lumtify\b/g) ?? []).length, x.ad).toBe(x.sira === SIRA.length ? 1 : 0)
+      // Kol kodları (İ0–İ4) yazıya geçmez; kod bloğundaki adlar da kendi sözüyledir.
+      expect(x.kaynak, x.ad).not.toMatch(/[İI][0-4](?!\d)/)
     }
-    expect(y.filter((x) => x.durum === 'yayinda').flatMap((x) => yazimIhlalleri(x.kaynak, x))).toEqual([])
-    // Hazırlanan iskelet de sayfada görünür: tarih kuralı ona da uygulanır.
-    expect(y.flatMap((x) => tarihIzleri(x.kaynak).map((iz) => `${x.ad}: ${iz}`))).toEqual([])
+    expect(y.flatMap((x) => yazimIhlalleri(x.kaynak, x))).toEqual([])
     const kapak = oku(KOK + 'index.html')
     const yerler = y.map((x) => kapak.indexOf(`href="/${KOK}${x.slug}/"`))
     expect(yerler.every((yer) => yer > -1)).toBe(true)
     expect([...yerler].sort((a, b) => a - b)).toEqual(yerler)
-    for (const x of y.filter((z) => z.tip === 'hikaye' && z.durum === 'yayinda')) {
-      const html = oku(`${KOK}${x.slug}/index.html`)
-      expect(html, x.ad).toContain('kadro-kutusu')
-      const baslik = html.indexOf('<h2')
-      if (baslik > -1) expect(html.indexOf('kadro-kutusu'), x.ad).toBeLessThan(baslik)
-    }
+    const html = oku(`${KOK}${y[0].slug}/index.html`)
+    expect(html).toContain('kadro-kutusu')
+    const baslik = html.indexOf('<h2')
+    if (baslik > -1) expect(html.indexOf('kadro-kutusu')).toBeLessThan(baslik)
+    // Karar yazısı demoya ve yerleşimi değiştiren diziye bağlanır.
+    const son = oku(`${KOK}${SIRA[SIRA.length - 1]}/index.html`)
+    for (const adres of [`/${KOK}demo/`, '/depo-lojistik/depo-yerlesimi/']) expect(son, adres).toContain(`<a href="${adres}">`)
   })
 })
 
@@ -2144,6 +2146,7 @@ describe('site geneli vaatler', () => {
       'depo-lojistik/rota-optimizasyonu/karari-kim-verir/index.html',
       'depo-lojistik/depo-toplama/kac-siparis-beklemeli/index.html',
       'depo-lojistik/depo-yerlesimi/hangisi-once/index.html',
+      'depo-lojistik/iade-kolileme/once-araba-sonra-koli/index.html',
     ]
 
     const gecenler = tumSayfalar().filter(({ html }) => html.includes('lumtify-koprusu'))

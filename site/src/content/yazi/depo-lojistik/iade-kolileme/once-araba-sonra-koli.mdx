@@ -3,9 +3,208 @@ baslik: Önce Araba, Sonra Koli
 tip: sonuc
 sira: 5
 ozet: >-
-  Bir depo iadelerin dönüş yolunu kısaltmaya nereden başlamalı?
+  Bir depo iadelerin dönüş yolunu kısaltmaya nereden başlamalı, ürünleri ayırmanın
+  sırası ne zaman gelir ve kendi saniyenizi nasıl ölçersiniz?
 yazar: Sabri Suyunu
-durum: hazirlaniyor
+durum: yayinda
 ---
 
-Bu yazı hazırlanıyor.
+import Lumtify from '../../../../components/Lumtify.astro'
+
+Bir depo iadelerin dönüş yolunu kısaltmaya nereden başlamalı? Deniz dizinin
+başında dolu kolileriyle övünüyordu, Pars o kolilerden birinin arabada tek
+başına gittiğini gördü. O günden beri arabayı doldurmayı, koliyi büyütmeyi,
+rezerve uğramamayı ve ürünleri ayırmayı ayrı ayrı denedik. Bu yazıda onları
+sıraya koyuyoruz.
+
+## Sıra
+
+Lumoda'nın bugünkü yolundan başlıyoruz: koliler tek tek rezerve, sonra tek tek
+raflara. Her satır bir öncekinin üstüne tek bir değişiklik ekliyor. Eksi, daha
+az saat demek. Son satırda ürün başına on saniye ek ayırma süresi var:
+
+| Adım | Bir önceki adıma göre, saat | Lumoda'ya göre, % | Dolu arabaya göre, % |
+|---|---:|---:|---:|
+| Arabayı doldurmak | −3.605 | −%14,8 | |
+| Koliyi büyütmek | −1.677 | −%21,7 | −%8,1 |
+| Rezerve uğramamak | −234 | −%22,7 | −%9,2 |
+| Masada ayırmak | +384 | −%21,1 | −%7,4 |
+
+İlk iki adım kazancın neredeyse tamamını getiriyor. İkisi de masadakine yeni bir
+iş vermiyor. Üçüncüsü küçük. Dördüncüsü ise bu sırada, varsaydığımız saniyeyle,
+kazandırmak yerine biraz geri alıyor.
+
+— Yani ayırmayacağız, diyor Deniz.
+
+— Daha değil, diyor Pars. Ekibin bunu dokuz saniyeden kısa sürede yaparsa
+ayıracağız.
+
+Sıranın mantığı şu. Arabayı doldurmak yeni bir malzeme istemiyor: araba var,
+koliler var, masadaki iş aynı. Karşılığında bazı koliler arabanın dolmasını
+bekliyor. Koliyi büyütmek yeni koli ve biraz kas gücü istiyor. Ayırmak ise her
+üründe yeniden ödenen bir iş.
+
+Ayırmanın değeri de ondan önce ne yaptığınıza bağlı. Dördüncü yazıda gördük:
+araba dolmadan ayırmak pek az kazandırıyor, demek ki araba her durumda önce.
+Büyük koli ise yürüyüşün bir bölümünü kendisi kısaltıyor. Ayırmaya kalan yol
+azalıyor, ürün başına bedeli aynı kalıyor. Bu yüzden ayırmayı en sona bıraktık.
+O sırada kazandırıyorsa gerçekten kazandırıyordur.
+
+Önerimiz tablonun üçüncü satırı: **dolu araba, büyük koli, masadan doğrudan
+raflara.** Büyük koli dediğimiz, Lumoda'nınkinin 1,6 katı hacimde. Bu düzen iki
+yılda Lumoda'nın yolundan 5.516, dolu arabadan 1.912 saat az tutuyor.
+
+Bu düzenin nereden çıktığını da bilin. Baştan yazdığımız aday listesinde yoktu,
+onu koli boyunun etkisini görmek için kontrol olarak ölçmüştük. Listeden
+seçtiğimiz düzen, Lumoda'nın bugünkü kolisiyle masada ayırmaktı. O da rafta
+aramakla berabere kaldı. Büyük koliyi ayırmadan taşımak, on saniyelik ek süreyle
+ikisini de geçti. Listeyi sonradan değiştirmedik, ama daha az saat tutan bir
+düzeni okurdan saklamak da doğru olmazdı. Bundan da büyük, yirmi kiloya yakın
+bir koliyi ise ağırlığı yüzünden önermiyoruz.
+
+Önerinin bir şartı var. Büyük kolide bir ürünü bulmak uzayabilir, hesabımız bunu
+saymıyor. Ürün başına 5,2 saniye uzarsa dolu arabaya üstünlüğü biter. Lumoda'nın
+kolisiyle, on saniye ek süreyle masada ayıran düzene üstünlüğü ise 2,3 saniyede
+biter.
+
+## Kendi saniyenizi ölçün
+
+Kararı veren sayılar bizde varsayım, sizde ölçü olabilir. Bir kronometre ve
+birkaç saat yeter. Ölçeceğiniz şey ayırmanın **ek** süresi, işin bütün süresi
+değil.
+
+Masadan başlayın. Aynı kişi, aynı kargodan yirmi koli doldursun. İlk onunda
+önünde tek açık koli dursun. Sonraki onunda kaç bölgeye ayıracaksanız o kadar
+koli açık olsun. İki denemede de ürün başına geçen süreyi bulun ve birini
+öbüründen çıkarın. Kalan, ek sürenizdir.
+
+Diyelim tek koliyle bir ürün kırk saniye tuttu, on iki koliye ayırırken kırk
+altı. Ek süreniz altı saniye. Kırk altı yerine elli üç çıksaydı ek süreniz on üç
+saniye olurdu ve aşağıdaki sınırlara göre karar tersine dönerdi.
+
+Çıkarmayı unutmak en kolay yapılacak hata. Lumoda'da bir ürünü ayıklayıp koliye
+koymak zaten 41,2 saniye. Bu sayıyı ayırmanın süresi sanan biri, ayırmayı daha
+baştan eler.
+
+Raf tarafında da aynısını yapın. İşçi gözün önünde durduğu an başlatın, ürün
+eline geldiği an durdurun. Önce arabada tek koli açıkken, sonra hepsi açıkken.
+Koliyi büyütecekseniz üçüncü bir ölçü daha alın: tek büyük koli açıkken bulmak,
+bugünkü tek kolinizden kaç saniye uzun?
+
+Sonra ek sürenizi sınırla karşılaştırın:
+
+- **Büyük koliyle:** masada ayırmak 9,0, rafta aramak 8,0 saniyeden kısaysa
+  kazandırır.
+- **Lumoda'nın bugünkü kolisiyle:** sınırlar 12,3 ve 11,7 saniye.
+
+İkisi de aynı koliyi hiç ayırmadan doğrudan raflara götürmeye göre. Masadaki
+sınırlar on iki bölge için. Dört bölge daha az yol kazandırıyor, orada sınır
+daha aşağıda.
+
+Bu sayılar Lumoda'nın yürüyüşünden çıkıyor. Sizin deponuz daha küçükse kısalacak
+yol da azdır, sınır büyük olasılıkla aşağı iner. Büyük bir depoda yukarı çıkar.
+Kabaca hesabı şu: ayırınca bir ürüne düşen yürüyüş kaç saniye kısalıyorsa,
+ayırmaya en çok o kadar saniye harcayabilirsiniz.
+
+[Demo sayfasında](/depo-lojistik/iade-kolileme/demo/) iki ek süreyi ve koli
+boyunu kendiniz seçebilirsiniz. Lumoda'nın bugünkü kolisi orada Orta adıyla
+geçiyor. Berabere yazan yerlere dikkat edin. Fark o kadar küçükse kararı saat
+değil, masanın çevresindeki yer ve ekibin alışkanlığı verir.
+
+## Arabanız zaten doluysa
+
+Bugün işçileriniz birkaç koliyi birden alıyorsa birinci satır sizin için
+geçmişte kaldı. İkinci satırdan başlayın: koliyi büyütün, sonra rezervi atlayın.
+
+Koliyi büyütemiyorsanız, mesela ağırlık sınırına takıldıysanız, sırada rezerve
+uğramamak var. Lumoda'nın kolisiyle, dolu arabanın üstüne yalnız 224 saat
+ekliyor. Ondan sonra asıl soru ayırma. Küçük kolide sınırı daha geniş, ama yine
+de önce ölçün.
+
+## Rafları yeni düzenlediyseniz
+
+[Depo Yerleşimi](/depo-lojistik/depo-yerlesimi/) dizisinde çok istenen ürünleri
+sevk alanına yakın ve alçak gözlere almayı önermiştik. O önerinin raflarıyla bu
+dizinin düzenlerini yeniden ölçtük.
+
+Sıranın başı aynı kaldı. Dolu araba, büyük koli, doğrudan rafa orada ölçtüğümüz
+düzenlerin de birincisi. Aynı raflarda Lumoda'nın yolundan 4.818, dolu arabadan
+1.429 saat az. Yalnız büyük kolide bulmanın sınırı daralıyor: 3,9 saniye uzarsa
+dolu arabaya üstünlüğü bitiyor.
+
+Ayırma ise geriye düştü. Lumoda'nın kolisiyle ve on saniyelik ek süreyle masada
+ayırmak dolu arabadan bile 430 saat fazla tuttu, rafta aramak 441 saat. Bölge
+sayısını oradaki koridor sayısına çıkarmak da ayırmayı öne geçirmeye yetmedi.
+Nedeni basit. İyi dizilmiş raflarda hiç ayırmadan da daha az yürünüyor: masadan
+doğrudan raflara giden dolu arabanın yürüyüşü 5.696 saatten 4.376 saate iniyor.
+Ayırmanın kısaltabileceği yol azalıyor, ürün başına ödenen saniye ise aynı
+kalıyor. Orada masada ayırmanın sınırı 8,1 saniye.
+
+Raflarını düzelten depo ayırma için acele etmesin. Yerleşimi düzeltmeye
+niyetiniz varsa ek sürenizin sınırını da yeni raflara göre hesaplayın.
+
+## Ölçümün göremedikleri
+
+Ayırma ve arama saniyeleri varsayım. Gidişte bir koli, Lumoda'nın verisini
+üreten hesabın kuralı. Sizin deponuz öyle çalışmıyorsa Lumoda'ya göre yazdığımız
+kazançlar sizin değil.
+
+Büyük koli ağır. Ortanca koli 7,3 kilodan 11,8 kiloya çıkıyor. Hesabımız
+yorulmayı, bel ağrısını, işçinin öğleden sonra yavaşlamasını bilmiyor.
+
+İade arabası koridorda toplayıcılarla karşılaşır, masada iade birikir. İkisi de
+hesapta yok. Rezerve uğramayan ürün belki daha erken satışa döner, onu da
+ölçemedik. Kazanılan saat de kendiliğinden para olmuyor; o saatle ne
+yapılacağına ayrıca karar vermek gerekiyor.
+
+## Sizin verinizde zor olan
+
+Kronometreyle izlenen insan hızlanır. İlk günün sayısına güvenmeyin. Denemeyi
+birkaç gün sürdürün, sayıyı ayırmaya alışıldıktan sonra alın.
+
+Yanlış koliye giren ürün de ek süredir. Hızlı ayıran ama her kolide birkaç ürünü
+yanlış yere koyan kişi, işi raftakine yollamış olur. Denemede yanlışları da
+sayın.
+
+İki değişikliği aynı hafta yapmayın. Araba dolunca ölçün, koli büyüyünce yeniden
+ölçün. Yoksa hangisinin işe yaradığını bilemezsiniz.
+
+İadenin bir sahibi de olmalı. Masa bir ekipte, raflar başka ekipteyse masanın ek
+saniyesini biri öder, yürüyüşten kazanılanı öbürü görür. İkisini aynı rapora
+yazın.
+
+## Panodaki ikinci satır
+
+Birkaç hafta sonra Pars iade masasına uğruyor. Panonun en üstünde yine kolilerin
+doluluğu yazıyor. Altına elle bir satır eklenmiş: arabada kaç koli vardı?
+
+— Sekiz yazıyor, diyor Pars.
+
+— Dün öyleydi. Bugün büyük koliyi deniyoruz, beş olacak.
+
+— İşçiler ne diyor?
+
+— Koli ağır diyorlar. Ama aynı yolu iki kere yürümekten iyiymiş.
+
+Deniz kronometreyi Pars'a uzatıyor.
+
+— Bu da ayırma için. Sen tutacaktın. 🙂
+
+<Lumtify>
+
+Bu dizinin hesabı yayımlanabilir olması için sadeleştirildi. Lumoda sentetik bir
+zincir olduğu için aynı iadeleri on sekiz ayrı düzenle, tek bir koliye
+dokunmadan baştan taşıyabildik. Gerçek bir depoda kolinin ağırlığı, masanın
+çevresindeki yer ve ayırmanın kaç saniye sürdüğü ancak sahada ölçülerek
+öğrenilir.
+
+<Fragment slot="son">
+
+İade kayıtlarınızı, raflarınızın haritasını ve sahada ölçülmüş saniyelerinizi
+birlikte okur; arabayı doldurmanın, koliyi büyütmenin ve ayırmanın sizin
+deponuzda kaç saat ettiğini ayrı ayrı gösterir. Hangi adımın ne zaman
+atılacağına siz karar verirsiniz.
+
+</Fragment>
+
+</Lumtify>
