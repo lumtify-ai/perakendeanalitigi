@@ -1,0 +1,194 @@
+---
+baslik: Bir İadenin Dönüş Yolu
+tip: anlatici
+sira: 2
+ozet: >-
+  Depoya dönen bir ürünün yeniden rafına girmesi kaç saniye sürüyor, bu
+  saniyelerin hangisi kısalabilir ve bir düzenin kazancını neye göre ölçmeli?
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+Depoya dönen bir ürünün yeniden rafına girmesi kaç saniye sürer, bu saniyeler
+nereye gider? Birinci yazıda Pars dolu bir iade kolisinin peşine takılmış, sekiz
+kolilik arabada tek koli görmüştü. Bu yazıda önce o yolu parçalarına ayırıyoruz.
+Sonra hangi parçanın kısalabileceğine bakıyor ve sonraki yazılarda düzenleri
+neye göre karşılaştıracağımızı anlatıyoruz.
+
+## Masa, rezerv, raf
+
+Yolun üç durağı var. İade masasında ürün ayıklanıp koliye konur. Rezerv, yani
+yedek malın durduğu yer, dolan kolinin dağıtılmayı beklediği duraktır. Son durak
+da ürünün gözü, yani raftaki yeri.
+
+Lumoda'nın kuralı basit. Masada tek açık koli durur ve ürünler geliş sırasıyla
+içine girer:
+
+```python
+# iade_opt/doldur.py, doldur (sadeleştirildi)
+def doldur(iadeler, koli_siniri):
+    koliler, acik = [], []
+    for iade in iadeler:                  # geliş sırasıyla
+        if acik and not sigar(acik, iade, koli_siniri):
+            koliler.append(acik)          # koli kapanır
+            acik = []
+        acik.append(iade)
+    return koliler + [acik]               # gün bitince sonuncusu da kapanır
+```
+
+Koliye sığmayan ilk ürün koliyi kapatıyor, yenisini açıyor. Kural ürünün hangi
+rafa gideceğini sormuyor. Bunun sonucu kolinin içinde görünüyor. Kolileri ürün
+sayısına göre dizince tam ortadakinde 19 ürün var. Uğradıkları koridor sayısına
+göre dizince ortadaki 8 koridora gidiyor. Koliyi dağıtan işçi depoda uzun bir
+yol dolaşıyor. Rezerve götürülmesi de sayılınca bir koli için ortalama 494 metre
+yürünüyor, yani 8,2 dakika.
+
+## Saniyeler nereye gidiyor?
+
+Lumoda'nın deposuna iki yılda 1.327.616 ürün dönmüş. Yayımlanan kayıtta hepsinin
+yerine konması 25.587 saat tutuyor. Bir ürüne düşen süre 69,4 saniye:
+
+| Parça | Ürün başına saniye | İki yılın saati |
+|---|---:|---:|
+| Ayıklama ve koliye koyma | 41,2 | 15.186 |
+| Koliyi kapama | 2,4 | 868 |
+| Yürüyüş | 25,9 | 9.533 |
+
+Saniyeler yuvarlandı; toplayınca 69,4'ten biraz farklı çıkarsa nedeni bu.
+
+En büyük parça masada. Ürünü ayıklayıp koliye koymak sürenin onda altısı kadar.
+Koliyi kapamak ise ürün başına çok az tutuyor, çünkü bir kapamayı kolideki bütün
+ürünler paylaşıyor. Yürüyüşü de paylaşıyorlar, ama yol o kadar uzun ki her
+birine yine yirmi beş saniyeden fazlası düşüyor. Kendiniz de bulabilirsiniz: 8,2
+dakikayı 19 ürüne bölün.
+
+Yürüyüşün 1.509 saati masayla rezerv arasında geçiyor, 8.025 saati raflar
+arasında. Yani koliyi rezerve kaldırmak yolun küçük parçası. Asıl yürüyüş,
+karışık koliyi boşaltırken yapılıyor.
+
+Bu saniyeleri kendi deponuza taşımayın. Lumoda kurgusal bir zincir. Hesap, koli
+kapamaya 45 saniye, bir metre yürüyüşe bir saniye yazıyor. Sizde bant makinesi
+vardır ya da koridorlar daha kalabalıktır, sayılar başka çıkar.
+
+## Dokunmayacağımız parça
+
+— En çok zaman masada geçiyormuş, diyor Deniz. Oraya bir kişi daha versem?
+
+— İş daha erken biter, diyor Pars. Ama her ürün yine tek tek ayıklanacak.
+Harcanan toplam saat bununla azalmaz.
+
+Dizide deneyeceğimiz düzenlerin hiçbiri ayıklamayı kısaltmıyor. Hangi koliye
+girerse girsin, araba nasıl giderse gitsin, her paket açılacak ve her ürün bir
+koliye konacak. Ayıklamayı hızlandırmak da değerli bir iş, ama başka bir konu.
+Bu dizide ürünün hangi koliye girdiğine ve ondan sonrasına bakıyoruz.
+
+Geriye ürün başına 28,2 saniye kalıyor. İki yılda 10.402 saat, toplamın
+%40,7'si. Bunun da %91,7'si yürüyüş. Dizide bulacağımız her kazanç bu parçadan
+çıkacak.
+
+Bu parçanın içinde neyi değiştirebiliriz? Kapamanın süresi yalnız koli sayısına
+bağlı. Masayla rezerv arasındaki yol, kaç kez gidip gelindiğine. Raflar
+arasındaki yol ise deponun kaç kez dolaşıldığına bağlı: kaç koli var, koliler
+tek tek mi boşaltılıyor, araba her koliden sonra geri mi dönüyor, bir kolinin
+ürünleri birbirinden ne kadar uzakta? Deneyeceğimiz düzenler bunlardan birini ya
+da birkaçını değiştiriyor.
+
+Bunu baştan bilmek beklentiyi de ayarlıyor. İşçiler hiç yürümese, koliler
+kendiliğinden kapansa bile iade saati yarıya inmezdi. Biri size kolilemeyi
+değiştirerek iade işini yarıya indireceğini söylerse, ayıklamanın o hesapta olup
+olmadığını sorun.
+
+## Gidişte bir koli
+
+Lumoda'da 69.449 koli için 69.449 gidiş yapılmış. Her koli tek başına yola
+çıkıyor. Bu, arabanın alabileceğinin %12,5'i. Kolilerin kendisi ise ortalama
+%96,1 dolu. Dolu derken, elle doldurulan bir kolinin gerçekten kullanılabilen
+hacmini, yani toplam hacminin %80'ini esas alıyoruz.
+
+Neredeyse boş bir araba ile neredeyse dolu bir koli yan yana duruyor. Kolinin
+doluluğu, işçinin ne kadar yürüdüğünü tek başına anlatmıyor. Koliler dolu
+gidince daha az koli kapatır, daha az yola çıkarsınız. Ama koliler birer birer
+çıkıyorsa ve her birinin içi karışıksa yol yine uzun kalır. Bu yüzden dizide
+düzenleri doluluğa göre değil, harcanan saate göre karşılaştırıyoruz.
+
+Gidişte bir koli, Lumoda'nın verisini üreten hesabın kuralı. Gerçek bir depoda
+işçi belki zaten birkaç koliyi birden alıyordur. Öbür her şey aynıysa o deponun
+iade saati baştan daha azdır, arabayı doldurarak kazanacağı da az kalır. Bu
+yüzden her kazancı iki tabana göre söyleyeceğiz:
+
+- **Lumoda'nın yolu:** koliler tek tek rezerve, sonra tek tek raflara gidiyor.
+- **Dolu araba:** aynı koliler, yine rezerv üzerinden, ama araba sekiz koliye
+  kadar alıyor. Depo Toplama dizisinde dolu araba siparişle doluydu, burada
+  koliyle dolu.
+
+Koliyi bugün tek tek dağıtıyorsanız birinci tabana bakın. Arabanız zaten dolu
+gidiyorsa ikinciye. İkisinin arasındaysanız, mesela işçi çoğu zaman iki üç koli
+alıyorsa, sizin kazancınız da büyük olasılıkla iki sayının arasında bir yerde
+çıkar. İki kazanç toplanmaz; aynı düzenin iki ayrı yerden görünüşüdür.
+
+— Benim tabanım birinci, diyor Deniz.
+
+— Şimdilik, diyor Pars. Arabayı doldurduğun gün ikinciye geçersin. Ondan sonra
+yeni bir düzeni bugünkü halinle karşılaştırıp övme.
+
+## Ölçü
+
+Aynı 729 günü ve aynı iadeleri her düzenle baştan hesaplıyoruz. Değişen, hangi
+ürünün hangi koliye girdiği ve kolinin rafa nasıl gittiği. Ölçü toplam saat:
+ayıklama, kapama ve yürüyüş. Ürünleri ayıran düzenlere geldiğimizde buna
+ayırmanın ek süresini de katacağız. O süre bir varsayım olacak, kazancın yanında
+hep yazacağız.
+
+Depo Toplama ve Depo Yerleşimi dizilerinde her sonucu beş dünyada, yani aynı
+günleri başka şanslarla yaşatarak sınamıştık. Burada beş dünyanın pek yardımı
+yok. Aralarında yalnız ayıklamanın hızı değişiyor, ayıklama da bütün düzenlerde
+aynı. Bu yüzden bir düzenin kazandırdığı saat beşinde de aynı çıkıyor. "Beş
+dünyada da kazandırdı" burada hiçbir şeyin kanıtı olmaz.
+
+Değişen yalnız yüzde, çünkü toplam saat değişiyor. Lumoda'nın toplamı yayımlanan
+kayıtta 25.587 saat, beş dünyanın ortasındakinde 24.288. Sonraki yazılarda
+yüzdeleri hep bu ortadaki dünyadan yazacağız.
+
+Bir düzenin şansla mı kazandırdığını görmek için başka yere bakıyoruz: iki yılın
+her birine ve 104 tam haftanın hepsine ayrı ayrı. İyi bir düzen yalnız toplamda
+değil, haftaların çoğunda da önde olmalı.
+
+## Saymadıklarımız
+
+Hesap, işçinin rafta doğru gözü bulmasını ve ürünü oraya yerleştirmesini
+saymıyor. Masada iade birikmesini ve işçinin koridorda toplayıcılarla
+karşılaşmasını da görmüyor. Gözü bulmak ve ürünü yerleştirmek 69,4 saniyenin
+üstüne gelir. Masada biriken iade ise işçilik değil, bekleme.
+
+Küçük bir eksik de iki tabanın kendisinde. Koliyi dağıtacak işçinin önce rezerve
+kadar gitmesi, iş bitince oradan dönmesi hesaba girmiyor. İki tabanın gerçek
+saati bu yüzden biraz daha fazla olmalı.
+
+Son olarak, saat para değil. Lumoda'nın verisinde depo işçisinin ücreti yok.
+Kazandığımız saati liraya çevirmeyeceğiz.
+
+Üçüncü yazıda en basit değişikliklerle başlıyoruz: arabayı doldurmak ve koliyi
+büyütmek.
+
+## Sizin verinizde zor olan
+
+Çoğu sistem iadenin depoya girdiği anı ve yeniden stoğa yazıldığı anı tutar.
+Aradaki süre saniye değil gündür ve neredeyse hepsi beklemedir. Oradan işçilik
+hesabı çıkmaz. Birkaç koliyi kronometreyle izlemeniz gerekir.
+
+Gidişte kaç koli olduğunu da büyük olasılıkla kimse yazmıyordur. Bir gün
+rezervin çıkışında durup her arabada kaç koli olduğunu sayın. Hangi tabanın
+sizin deponuza yakın olduğunu o sayı söyler.
+
+Ürünün bir kez ayıklanıp bir kez yerine konduğunu varsaydık. Sizde aynı ürün
+masaya iki kez dönüyor olabilir: etiketi kopmuştur, sistemde bulunamamıştır, bir
+kenarda bekletilmiştir. Kronometreyi yalnız düzgün giden iadelerde tutarsanız bu
+işi göremezsiniz.
+
+Ayıklama süresi üründen ürüne değişir. Etiketi üstünde duran bir tişört ile
+katlanması gereken bir gömlek aynı sürmez. Ortalamayı tek bir kategoriden
+almayın.
+
+Bizde dönen her ürünün rafta bir gözü vardı. Sizde sezonu kapanmış, gözü başka
+ürüne verilmiş iadeler olacaktır. Onların gidecek rafı yok. Ayrı koliye
+konmaları gerekir, ama önce ne kadar olduklarını sayın.

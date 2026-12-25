@@ -1,6 +1,6 @@
 // site/src/lib/depoPlani.ts
 //
-// Demo depo planının (Depo Toplama, Depo Yerleşimi) sözleşmesi, ölçeği ve metinleri. Çizim
+// Demo depo planının (Depo Toplama, Depo Yerleşimi, İade Kolileme) sözleşmesi, ölçeği ve metinleri. Çizim
 // src/components/DepoPlani.astro'da, derleme anında; JavaScript yok. Üreteci
 // vakaların senaryolar.py'si: çizilen her yolun boyu ölçülen metredir.
 //
@@ -27,12 +27,21 @@ export type Plan = {
   /** Yalnız Depo Yerleşimi demosunda: rafın katları, yerden yukarı, ve gözlerin boyası (src/lib/rafKatlari.ts). */
   katlar?: Kat[]
   boya?: Boya
+  /**
+   * Yalnız İade Kolileme demosunda: yürüyüş sevk alanından değil iade masasından başlar (`sevk` onun yeridir),
+   * masa toplama koridorlarının sağında, rezervin önündedir. Resmin başlığını ve açıklamasını senaryo dosyası
+   * yazar; `turlar` tek bir arabanın kolileri, uç uca.
+   */
+  masa?: { ad: string; rezerv_x: number }
+  baslik?: string
 }
 
 const BIRIM = 12.5 // bir metre
 const YAN = 1.4 // raf bloğunun dışında kalan pay, metre
 const ALT = 2.2
 const YARIM_KORIDOR = 0.62 // yürünen boşluğun yarısı, metre
+
+const MASA_SAGI = 3 // iade masasının sağında kalan pay, metre
 
 /** Raf bloğunun eni, metre: ilk koridorun solundaki pay sağda da vardır. */
 function planEni({ koridorlar }: Plan): number {
@@ -41,7 +50,7 @@ function planEni({ koridorlar }: Plan): number {
 
 export function planOlcusu(plan: Plan): { genislik: number; yukseklik: number } {
   return {
-    genislik: Math.round((planEni(plan) + 2 * YAN) * BIRIM),
+    genislik: Math.round(((plan.masa ? plan.sevk[0] + MASA_SAGI : planEni(plan)) + 2 * YAN) * BIRIM),
     yukseklik: Math.round((plan.boy - plan.sevk[1] + YAN + ALT) * BIRIM),
   }
 }
@@ -64,6 +73,16 @@ export function rafYolu(plan: Plan): string {
       return `M${x0} ${y0}H${x1}V${y1}H${x0}Z`
     })
     .join('')
+}
+
+/** İade masasının arkasındaki rezervin başı: sağı açık kesikli çerçeve ve yazısının yeri. */
+export function rezervAlani(plan: Plan): { d: string; yazi: [string, string] } | undefined {
+  if (!plan.masa) return undefined
+  const bas = plan.masa.rezerv_x - YARIM_KORIDOR
+  const son = plan.sevk[0] + MASA_SAGI + YAN
+  const [x0, y0] = planNoktasi(plan, [bas, plan.boy - plan.raflar[0]])
+  const [x1, y1] = planNoktasi(plan, [son, plan.raflar[0]])
+  return { d: `M${x1} ${y0}H${x0}V${y1}H${x1}`, yazi: planNoktasi(plan, [(bas + son) / 2, plan.boy / 2]) }
 }
 
 /** Rafları gözlere ayıran ince çizgiler, tek yol. */
@@ -111,6 +130,7 @@ const sayi = (x: number) => x.toLocaleString('tr-TR')
 
 /** SVG'nin <title>'ı. */
 export function planBasligi(plan: Plan, siparis: number): string {
+  if (plan.baslik) return plan.baslik
   return (
     `Depo planında ${sayi(plan.turlar.length)} tur, ${sayi(siparis)} sipariş. ` +
     'Geniş soluk çizgiler bütün turların yürüdüğü yol, noktalar malın alındığı gözler, ince keskin çizgi örnek bir tur.'
@@ -132,6 +152,13 @@ export function planAciklamasi(plan: Plan): string {
     'Geç kalan sipariş kesim saatini, yani o gün yola çıkmak için toplanmış olması gereken son saati kaçırandır.'
   )
 }
+
+/** Yalnız iade masalı planda (İade Kolileme). */
+export const MASA_STILI = [
+  '.plan-rezerv { fill: none; stroke: var(--soluk); stroke-width: 1.5; stroke-dasharray: 7 5 }',
+  '.plan-yazi.masa { font-size: 26px; text-anchor: end }',
+  '.plan-yazi.rezerv { font-size: 26px; text-anchor: middle; fill: var(--soluk) }',
+]
 
 /** Demonun <style> bloğuna yalnız plan taşıyan demoda eklenir. */
 export const PLAN_STILI = [

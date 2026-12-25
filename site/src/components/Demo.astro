@@ -12,9 +12,9 @@
 // yazılamaz — burada, aşağıda, sonuç anahtarlarından üretilir.
 
 import { demoDegeri } from '../lib/demoBicim'
-import { PLAN_STILI, planAciklamasi, type Plan } from '../lib/depoPlani'
+import { MASA_STILI, PLAN_STILI, planAciklamasi, type Plan } from '../lib/depoPlani'
 import { HARITA_ACIKLAMASI, HARITA_STILI, type Harita } from '../lib/demoHaritasi'
-import { KAT_STILI } from '../lib/rafKatlari'
+import { GOZ_STILI, KAT_STILI } from '../lib/rafKatlari'
 import DemoHaritasi from './DemoHaritasi.astro'
 import DepoPlani from './DepoPlani.astro'
 
@@ -24,6 +24,9 @@ interface Props {
 
 const { dizi } = Astro.props
 
+// İsteğe bağlı: sonucun yazıyla hükmü, kartların üstünde.
+type Hukum = { soz: string; ad: string; not: string }
+
 type SenaryoDosyasi = {
   surum: string
   parametreler: {
@@ -31,11 +34,13 @@ type SenaryoDosyasi = {
     etiket: string
     degerler: (number | string)[]
     deger_etiketleri?: Record<string, string>
+    // İsteğe bağlı: sayfa açılınca seçili gelen değer; yoksa ilki.
+    baslangic?: number | string
   }[]
   // İsteğe bağlı: haritanın ya da depo planının altına basılan cümleler.
   aciklama?: string[]
   // İsteğe bağlı harita (src/lib/demoHaritasi.ts) ve depo planı (src/lib/depoPlani.ts).
-  sonuclar: Record<string, { ozet: Record<string, number>; satirlar: object[]; harita?: Harita; plan?: Plan }>
+  sonuclar: Record<string, { ozet: Record<string, number>; satirlar: object[]; harita?: Harita; plan?: Plan; hukum?: Hukum }>
 }
 
 const veriler = import.meta.glob<{ default: SenaryoDosyasi }>('../data/senaryolar/*.json', {
@@ -51,6 +56,8 @@ if (!dosya) {
 const { parametreler, sonuclar, aciklama = [] } = dosya.default
 const kombinasyonlar = Object.keys(sonuclar)
 const ilkAnahtar = kombinasyonlar[0]
+const baslangicDegeri = (p: SenaryoDosyasi['parametreler'][number]) => p.baslangic ?? p.degerler[0]
+const acilisAnahtari = parametreler.map(baslangicDegeri).join('|')
 const olcutler = Object.keys(sonuclar[ilkAnahtar].ozet)
 
 const ETIKETLER: Record<string, string> = {
@@ -118,6 +125,11 @@ const ETIKETLER: Record<string, string> = {
   siparis_basina_metre: 'Sipariş başına yürüyüş (m)',
   siparis_basina_dakika: 'Sipariş başına süre (dk)',
   gec_siparis: 'Geç kalan sipariş',
+  ayirmadan_saat: 'Ayırmadan taşıyarak (saat)',
+  rafta_ara_saat: 'Rafta arayarak (saat)',
+  masada_ayir_saat: 'Masada ayırarak (saat)',
+  lumoda_fark_saat: "En az saatlinin Lumoda'dan farkı (saat)",
+  araba_fark_saat: 'En az saatlinin dolu arabadan farkı (saat)',
 }
 
 /**
@@ -149,6 +161,7 @@ function haslarZinciri(anahtar: string): string {
 
 const haritaVar = kombinasyonlar.some((anahtar) => sonuclar[anahtar].harita)
 const plan = sonuclar[ilkAnahtar].plan
+const hukumVar = kombinasyonlar.some((anahtar) => sonuclar[anahtar].hukum)
 
 // Harita ve plan stili yalnız onları taşıyan demoya eklenir: öteki demoların HTML'i bayt bayt aynı kalır.
 
@@ -161,14 +174,18 @@ const demoStil = [
     (anahtar) => `.demo${haslarZinciri(anahtar)} [data-anahtar="${ozniteligeKac(anahtar)}"] { display: block }`,
   ),
   // :has() desteklenmeyen tarayıcıda hiçbir kural eşleşmez ve demo tamamen
-  // boş kalır; bu yedek ilk kombinasyonu görünür tutarak bozulmadan
-  // geriler.
+  // boş kalır; bu yedek seçili gelen kombinasyonu (başka değer yazılmadıysa
+  // ilkini) görünür tutarak bozulmadan geriler.
   '@supports not selector(:has(*)) {',
-  '  .demo-sonuclar > .demo-sonuc:first-of-type { display: block }',
+  acilisAnahtari === ilkAnahtar
+    ? '  .demo-sonuclar > .demo-sonuc:first-of-type { display: block }'
+    : `  .demo-sonuclar > [data-anahtar="${ozniteligeKac(acilisAnahtari)}"] { display: block }`,
   '}',
   ...(haritaVar ? HARITA_STILI : []),
   ...(plan ? PLAN_STILI : []),
   ...(plan?.katlar ? KAT_STILI : []),
+  ...(plan?.masa ? [...GOZ_STILI, ...MASA_STILI] : []),
+  ...(hukumVar ? ['.demo .demo-hukum { font-size: .9375rem; line-height: 1.55; margin: 0 0 1rem }'] : []),
 ].join('\n')
 ---
 
@@ -180,13 +197,13 @@ const demoStil = [
       parametreler.map((parametre, sutun) => (
         <fieldset>
           <legend>{parametre.etiket}</legend>
-          {parametre.degerler.map((deger, satir) => (
+          {parametre.degerler.map((deger) => (
             <label>
               <input
                 type="radio"
                 name={`${dizi}-${parametre.ad}`}
                 value={String(deger)}
-                checked={satir === 0}
+                checked={deger === baslangicDegeri(parametre)}
                 data-sutun={sutun}
               />
               <span>{parametre.deger_etiketleri?.[String(deger)] ?? deger}</span>
@@ -201,6 +218,9 @@ const demoStil = [
     {
       kombinasyonlar.map((anahtar) => (
         <div class="demo-sonuc" data-anahtar={anahtar}>
+          {sonuclar[anahtar].hukum && (
+            <p class="demo-hukum">{sonuclar[anahtar].hukum.soz}: <strong>{sonuclar[anahtar].hukum.ad}</strong>. {sonuclar[anahtar].hukum.not}</p>
+          )}
           <dl>
             {olcutler.map((olcut) => (
               <div>
@@ -223,11 +243,11 @@ const demoStil = [
   }
 
   {
-    plan?.katlar && aciklama.map((paragraf) => <p class="plan-acik">{paragraf}</p>)
+    (plan?.katlar || plan?.masa) && aciklama.map((paragraf) => <p class="plan-acik">{paragraf}</p>)
   }
 
   {
-    plan && (
+    plan && !plan.masa && (
       <p class="plan-acik">{[...(plan.katlar ? [] : aciklama), planAciklamasi(plan)].join(' ')}</p>
     )
   }
