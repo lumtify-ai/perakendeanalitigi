@@ -28,6 +28,7 @@ import math
 import statistics
 import sys
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import replace
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
@@ -41,6 +42,8 @@ from iade_opt.olcu import ADAYLAR, Bilesen, Olcum, basabas, bulma_basabas, topla
 KOSU = Path(__file__).resolve().parent / "cikti" / "kosu.json"
 MERDIVEN, BUYUK = kosucu.MERDIVEN, kosucu.BUYUK
 KONTROL = tuple(ad for ad in KOLLAR if ad not in MERDIVEN)
+# yalnız arabası farklı olan kol çiftleri: (arabalı, arabasız)
+ARABA_CIFTLERI = tuple((a.ad, b.ad) for a in KOLLAR.values() for b in KOLLAR.values() if a.araba and not b.araba and replace(a, ad=b.ad, araba=False) == b)
 KISA = {ad: ad.replace("I", "İ") for ad in MERDIVEN} | {
     "I2_gun": "İ2 gün sonu", "I4_gun": "İ4 gün sonu", "I2_arabasiz": "İ2 arabasız", "I4_arabasiz": "İ4 arabasız",
     **{ad: f"{ad[:2].replace('I', 'İ')} Büyük koli" for ad in BUYUK}, "I0_cok_buyuk": "İ0 Çok Büyük koli",
@@ -303,6 +306,7 @@ def varsayimlar(v: Veri) -> None:
               "tek açık kolide ikisi de sıfırdır; arabada tek koli varsa arama sayılmaz",
               f"koli kapama koli başına {s(p['KOLI_KAPAMA_SN'])} saniye, yürüyüş saniyede {s(p['YURUME_HIZI'])} metre (katmanın sayıları)",
               f"araba {s(p['ARABA_HACMI_DM3'])} dm³, kolinin dış hacmiyle: " + ", ".join(f"{arabada_koli(ad)} {ad} koli" for ad in OLCULEN_KOLI),
+              f"ölçülen düzen: {len(v.o)}, Lumoda'nın bugünkü yolu (İ0) içinde",
               "koliler: " + ", ".join(f"{ad} {en:g}×{boy:g}×{yuk:g} cm, {s(koli_dm3(ad))} dm³" for ad in OLCULEN_KOLI for en, boy, yuk in (ls.KOLI_TIPLERI[ad][:3],))
               + f"; hacmin %{s(100 * ls.KOLI_KULLANILABILIR_PAY)} kadarı kullanılır",
               "Lumoda koliyi tek tek taşır: motorun kuralıdır. Kolisini zaten arabayla taşıyan depo kazancını İ1'den sayar",
@@ -467,6 +471,8 @@ def basamaklar(v: Veri) -> None:
         once, ek = _ek_haric(o[ad]) - _ek_haric(o["I2"]), sum(ek_saat(o[ad]))
         print(f"  {ADLAR[ad]}: yürüyüş İ2'nin {s(o['I2'].yurume_saat)} saatinden {s(o[ad].yurume_saat)} saate iniyor; ek süre ödenmeden kazanç {s(-once)} saat, ödenen ek süre {s(ek)} saat, "
               f"yani kazancın {yd(yuzde(ek, -once))} kadarı geri veriliyor, kalan {s(-once - ek)} saat [{kosul(ad)}]")
+    kisalan, kapama = o["I2"].yurume_saat - o["I4"].yurume_saat, o["I4"].kapama_saat - o["I2"].kapama_saat
+    print(f"  masada ayırınca kapanacak koli de artıyor: kısalan {s(kisalan)} saat yürüyüşün {s(kapama)} saati fazla kapamaya gidiyor, ek süre ödenmeden {s(kisalan - kapama)} saat kalıyor")
     araba, hepsi = toplam(o["I1"]) - toplam(i0), toplam(o[v.kol]) - toplam(i0)
     print(f"  araba tek başına {isaretli(araba)} saat: manşet kolunun İ0'a göre kazancının ({isaretli(hepsi)} saat) {yd(yuzde(araba, hepsi))} kadarı; İ1'in kazancında ek süre varsayımı yok, manşet kolununkinde var [{kosul(v.kol)}]")
     print(f"  İ1 − İ0: gidiş {s(i0.tur)} yerine {s(o['I1'].tur)}, yürüyüş {s(i0.km)} yerine {s(o['I1'].km)} km; koliler aynı")
@@ -506,6 +512,12 @@ def kontroller(v: Veri) -> None:
     f = {a: toplam(o[a]) - toplam(o["I0"]) for a in ("I2_arabasiz", "I4_arabasiz")}
     print(f"  İ0'a göre İ2 arabasız {isaretli(f['I2_arabasiz'])}, İ4 arabasız {isaretli(f['I4_arabasiz'])} saat: İ4 arabasız farkının {yd(yuzde(f['I2_arabasiz'], f['I4_arabasiz']))} kadarını yalnız rezervi atlamak da verir; İ1'e göre "
           f"{isaretli(toplam(o['I2_arabasiz']) - toplam(o['I1']))} ve {isaretli(toplam(o['I4_arabasiz']) - toplam(o['I1']))} saat [{kosul('I4_arabasiz')}]")
+    print("  " + basabas_cumlesi(o, "I4_arabasiz", "I1", "ayirma_sn", "masada ayırma"))
+    farklar = {yer: [(a, toplam(x[a]) - toplam(x[b])) for a, b in ARABA_CIFTLERI if a in x and b in x] for yer, x in (("manset", o), ("y2", v.y2))}
+    hepsi = [f for x in farklar.values() for _, f in x]
+    print(f"  arabalı ve arabasız ölçülen {s(len(hepsi))} çiftin {s(sum(f < 0 for f in hepsi))} tanesinde araba kazandırıyor, saat farkı: "
+          + "; ".join(f"{YER_ADI[yer]}: " + ", ".join(f"{KISA[a]} {isaretli(f)}" for a, f in x) for yer, x in farklar.items())
+          + ". Çiftin iki yanı aynı ek süreyi öder: fark ek süreye bağlı değildir")
     alt("Hem masada ayırmak hem rafta aramak")
     x = o["ikisi"]
     print(f"  İ4'ün kolileri arabada hepsi açıkken yürüyüş {s(x.yurume_saat)} saate iniyor (İ4'te {s(o['I4'].yurume_saat)}), ama iki ek süre birden ödeniyor: {iki_taban(o, 'ikisi')}")
@@ -526,6 +538,8 @@ def bolge_sayisi(v: Veri) -> None:
             s(o.acik_koli_ort, 1), s(o.acik_koli_ust), s(secim.artan_ayirma_sn(o), 1), s(toplam(o, ayirma_sn=secim.artan_ayirma_sn(o)))] for K, o in v.izgara.items()])
     en = min(v.izgara, key=lambda K: toplam(v.izgara[K]))
     print(f"  bu dönemde toplam saati en az olan K = {s(en)}" + (", seçilenle aynı" if en == v.K else f"; seçilen K = {s(v.K)} ondan {s(toplam(v.izgara[v.K]) - toplam(v.izgara[en]))} saat geride"))
+    print("  bölge sayısına göre sınır: masada ayırma, Orta koliyle ayırmadan doğrudan rafa gidenden (İ2) ancak ek süre adet başına şu kadar saniyeden kısaysa az saatli: "
+          + ", ".join(f"K = {s(K)}: {'ek süre sıfırken de geride' if (x := basabas(o, v.o['I2'], 'ayirma_sn')) is None else s(x, 1)}" for K, o in v.izgara.items()))
     i2, i4, z2, z4 = v.o["I2"], v.o["I4"], v.ozet["I2"]["koli"], v.ozet["I4"]["koli"]
     print(f"  dolu koli mi doğru koli mi: İ2'nin kolisi {yd(100 * i2.doluluk)} dolu ve medyan {s(z2['koridor']['medyan'])} koridora, {s(z2['goz']['medyan'])} göze dağılıyor; İ4'ünki {yd(100 * i4.doluluk)} dolu, medyan "
           f"{s(z4['koridor']['medyan'])} koridor, {s(z4['goz']['medyan'])} göz. İ4 {s(i4.koli - i2.koli)} koli fazla kapatıyor, yürüyüşü {s(i2.yurume_saat - i4.yurume_saat)} saat az [{kosul('I4')}]")
@@ -637,6 +651,13 @@ def iki_saniye(v: Veri) -> None:
     o = v.o
     print(f"  toplam iki ek süreye göre doğrusaldır. Adet başına bir ek saniye: masada ayırmada {s(o['I4'].ayirma_adet / 3600)}, rafta aramada {s(o['I3'].arama_adet / 3600)} saat")
     basabaslar(o)
+    alt("Ayırmanın sınırı ve kısalttığı yürüyüş")
+    print("  her satır aynı boy koliyi ayırmadan doğrudan rafa götürmeye (İ2) karşı; sınır, ek süre bundan uzunsa ayırmanın kazandırmadığı saniyedir. Büyük kolide ürünü bulmanın uzaması iki yanda da sayılmaz")
+    tablo(["yerleşim", "koli", "iş", "kısalan yürüyüş, adet başına sn", "artan kapama, saat", "sınır, ek sn"],
+          [[YER_ADI[yer], koli, soz, s(adet_sn(b.yurume_saat - x.yurume_saat, x), 1), isaretli(x.kapama_saat - b.kapama_saat), s(basabas(x, b, deg), 1)]
+           for yer in ("manset", "y2") for koli, ek in DEMO_KOLI.items() for ad, deg, soz in (("I4", "ayirma_sn", "masada ayırma"), ("I3", "arama_sn", "rafta arama"))
+           for x, b in ((v.yer[yer][ad + ek], v.yer[yer]["I2" + ek]),)])
+    alt("İki sürenin haritası")
     print(f"  harita: her iki sürede İ2, İ3, İ4'ten en az saatlisi, İ0'a göre / İ1'e göre yüzdesi (yol 0). berabere: ilk ikinin farkı toplamın %{s(100 * sb.BERABERE_PAY)}'sinden az; ikisinin adı yazılır, yüzde "
           "az saatli olanındır")
     tablo(["en az saatli (üçünden)", *(f"arama (ek) {s(r)} sn" for r in HARITA_SN)], harita_tablosu(o, HARITA_SN))

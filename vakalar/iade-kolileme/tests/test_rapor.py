@@ -299,6 +299,67 @@ def test_basabas_cumleleri(kosu, kos):
     assert "İ4 ek süre sıfırken de geride" in _bolum(kos(kosu)[1], "İKİ SANİYE")
 
 
+def _alt(metin, ad):
+    m = re.search(rf"--- {re.escape(ad)} ---\n(.*?)(?=\n\n--- |\n\n=== |\Z)", metin, re.S)
+    assert m, ad
+    return m.group(1)
+
+
+def test_ayirma_sinirlari_tablosu(kosu, kos):
+    """Her satır iki yerleşimde ve iki koli boyunda ölçüden yeniden hesaplanır: adet başına kısalan yürüyüş, artan kapama, başabaş."""
+    for nerede in ("kollar", "y2"):
+        _saat(kosu, "I2", 1000.0, nerede), _saat(kosu, "I2_buyuk", 900.0, nerede)
+    kod, out, err = kos(kosu)
+    assert kod == 0, err
+    satirlar = [re.split(r"\s{2,}", x.strip()) for x in _alt(out, "Ayırmanın sınırı ve kısalttığı yürüyüş").splitlines()]
+    n = 0
+    for yer, kollar in (("Lumoda yerleşimi", kosu["kollar"]), ("Depo Yerleşimi'nin dizilişi", kosu["y2"]["kollar"])):
+        o = {ad: olcu.Olcum(**x) for ad, x in kollar.items()}
+        for koli, ek in (("Orta", ""), ("Büyük", "_buyuk")):
+            for ad, soz, deg in (("I4", "masada ayırma", "ayirma_sn"), ("I3", "rafta arama", "arama_sn")):
+                x, b = o[ad + ek], o["I2" + ek]
+                [satir] = [y for y in satirlar if y[:3] == [yer, koli, soz]]
+                assert satir[3:] == [rapor.s((b.yurume_saat - x.yurume_saat) * 3600 / x.adet, 1), rapor.isaretli(x.kapama_saat - b.kapama_saat), rapor.s(olcu.basabas(x, b, deg), 1)]
+                n += 1
+    assert n == 8
+
+
+def test_bolge_sayisina_gore_sinir(kosu, kos):
+    """Her K'nın başabaşı kendi ölçüsünden, ayırmadan doğrudan rafa gidene (Orta koli) karşı."""
+    _saat(kosu, "I2", 1000.0)
+    kod, out, err = kos(kosu)
+    assert kod == 0, err
+    i2 = olcu.Olcum(**kosu["kollar"]["I2"])
+    [x] = [x for x in _bolum(out, "BÖLGE SAYISI").splitlines() if "bölge sayısına göre sınır" in x]
+    for K, y in kosu["K"].items():
+        assert f"K = {K}: {rapor.s(olcu.basabas(olcu.Olcum(**y), i2, 'ayirma_sn'), 1)}" in x
+
+
+def test_araba_ciftleri(kosu, kos):
+    """Yalnız arabası farklı olan bütün kol çiftleri yazılır; "hepsinde kazandırıyor" yalnız hepsi eksiyse."""
+    assert rapor.ARABA_CIFTLERI == (("I1", "I0"), ("I2", "I2_arabasiz"), ("I4", "I4_arabasiz"), ("I1_buyuk", "I0_buyuk"))
+    for a, b in rapor.ARABA_CIFTLERI:
+        for nerede in ("kollar", "y2"):
+            if b in (kosu["kollar"] if nerede == "kollar" else kosu["y2"]["kollar"]):
+                _saat(kosu, a, 900.0, nerede), _saat(kosu, b, 1000.0, nerede)
+    b = _alt(kos(kosu)[1], "Araba yokken")
+    assert "arabalı ve arabasız ölçülen 6 çiftin 6 tanesinde araba kazandırıyor" in b and "İ4 −100" in b
+    _saat(kosu, "I2_arabasiz", 800.0)
+    assert "arabalı ve arabasız ölçülen 6 çiftin 5 tanesinde araba kazandırıyor" in _alt(kos(kosu)[1], "Araba yokken")
+
+
+def test_arabasiz_ayirmanin_siniri(kosu, kos):
+    _saat(kosu, "I1", 1000.0)
+    x = olcu.basabas(olcu.Olcum(**kosu["kollar"]["I4_arabasiz"]), olcu.Olcum(**kosu["kollar"]["I1"]), "ayirma_sn")
+    assert f"masada ayırma, İ4 arabasız ile İ1: adet başına ek {rapor.s(x, 1)} saniyede eşit" in _alt(kos(kosu)[1], "Araba yokken")
+    _saat(kosu, "I1", 0.0)
+    assert "İ4 arabasız ek süre sıfırken de geride" in _alt(kos(kosu)[1], "Araba yokken")
+
+
+def test_olculen_kol_sayisi(kosu, kos):
+    assert f"ölçülen düzen: {len(kosu['kollar'])}, Lumoda'nın bugünkü yolu (İ0) içinde" in _bolum(kos(kosu)[1], "VARSAYIMLAR")
+
+
 def test_sahne(kosu, kos):
     kod, out, err = kos(kosu)
     assert kod == 0, err
