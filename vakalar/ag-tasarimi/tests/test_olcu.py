@@ -1,5 +1,6 @@
 """Ağ ölçümü ve girdinin değiştirilmiş kopyaları."""
 
+import dataclasses
 import json
 
 import numpy as np
@@ -50,6 +51,20 @@ def test_repl_gun_elle(olcumler):
     assert z["repl_gun"] == pytest.approx((11 + 2 * 79 + 3 * 3) / 93)
     assert z["ort_teslim_gun"] == pytest.approx((11 + 2 * 88 + 3 * 9) / 108)
     assert [z[f"gun{g}_pay"] for g in (1, 2, 3)] == pytest.approx([11 / 108, 88 / 108, 9 / 108])
+
+
+def test_gun_hedeften_sayilir(oyuncak):
+    """Replenishment'ın günü ve gün payları hedef günden: satış koşusu onu görür. Gebze'nin kamyonları yolda kalsa da
+    (burada yollar iki buçuk kat uzun sürer) İzmir gün kazandırmış görünmez; gerçekleşen gün ayrıca durur."""
+    m = oyuncak.tablolar["mesafe"]
+    yavas = dataclasses.replace(oyuncak, tablolar=oyuncak.tablolar | {"mesafe": m.assign(plan_dk=2.5 * m.plan_dk)})
+    acik, hep_kamyon = ("GEBZE", "IZMIR"), tasima.secilen(frozenset())
+    a, b = (olcu.olc(k, yavas, 3, GUNLER).ozet for k in (
+        olcu.Kol("a", GEBZE, hep_kamyon), olcu.Kol("b", acik, tasima.sinir(0), atama.hiz(acik, yavas))))
+    assert a["gun_kayan"] > 0 == b["gun_kayan"]
+    assert a["repl_gun_gerceklesen"] > a["repl_gun"] and a["ort_teslim_gun"] > a["ort_hedef_gun"]
+    assert a["repl_gun"] == b["repl_gun"] == b["repl_gun_gerceklesen"] == pytest.approx((11 + 2 * 79 + 3 * 3) / 93)
+    assert sum(g * a[f"gun{g}_pay"] for g in (1, 2, 3)) == pytest.approx(a["ort_hedef_gun"])
 
 
 def test_magaza_tablosu(olcumler):

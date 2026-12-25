@@ -30,9 +30,10 @@ class Kol:
 class Olcum:
     """Bir kolun bir yoldaki ölçümü.
 
-    `ozet` motorunkine ekler: `donem_kamyon_tl`, `donem_parsiyel_tl`; `repl_gun` (replenishment adediyle ağırlıklı teslim
-    günü); `gun1_pay`, `gun2_pay`, `gun3_pay` (bütün adedin 1, 2, 3 ve daha çok günde varan payı); `kamyonlu_teslimat`; `gec`
-    ve `gec_rota` (`gecler`).
+    `ozet` motorunkine ekler: `donem_kamyon_tl`, `donem_parsiyel_tl`; `repl_gun` (replenishment adediyle ağırlıklı **hedef**
+    gün: satış koşusu onu görür, kazanılan gün ondan sayılır); `gun1_pay`, `gun2_pay`, `gun3_pay` (bütün adedin hedefi 1, 2, 3
+    gün olan payı); `repl_gun_gerceklesen` (kamyonun yolda kaldığı günler dahil); `kamyonlu_teslimat`; `gec` ve `gec_rota`
+    (`gecler`). Motorunkiler: `ort_hedef_gun` hedef, `ort_teslim_gun` gerçekleşen gündür.
 
     `tesis` motorun tablosudur. `magaza` bütün mağazalardır: `magaza_id, sehir, tesis_id, hedef_gun, teslimat, palet,
     parsiyel_pay` (teslimat sayısıyla; teslimatı yoksa boş), `son_ayak_tl` (sefer bedeli palete bölünür). `haftalik` hafta
@@ -87,8 +88,9 @@ def _ek_ozet(o: ag.AgOlcumu, t: pd.DataFrame, veri: LojistikVeri) -> dict:
     repl = t.teslimat_id.map(veri.tablolar["teslimat"].set_index("teslimat_id").adet_replenishment)
     return {
         "donem_kamyon_tl": o.rota.ozet["tl_rota"], "donem_parsiyel_tl": o.rota.ozet["tl_parsiyel"],
-        "repl_gun": float((t.teslim_gun * repl).sum() / repl.sum()),
-        **{f"gun{g}_pay": float(adet[t.teslim_gun.clip(upper=3) == g].sum()) for g in (1, 2, 3)},
+        "repl_gun": float((t.hedef_gun_sayisi * repl).sum() / repl.sum()),
+        "repl_gun_gerceklesen": float((t.teslim_gun * repl).sum() / repl.sum()),
+        **{f"gun{g}_pay": float(adet[t.hedef_gun_sayisi == g].sum()) for g in (1, 2, 3)},
         "kamyonlu_teslimat": int((~t.parsiyel).sum()), **gecler(o.rota, veri),
     }
 

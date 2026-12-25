@@ -1,7 +1,9 @@
 """Bir teslim gününün satış karşılığı: aynı v4 simülasyonu, yalnız depodan mağazaya giden malın yolu değişmiş.
 
-Koşu 2022 Temmuz'undan başlar, Lumoda'nın bütün kuralları aynıdır. Bir TAM koşu üç dakikaya, 7 GB belleğe yakındır; motorun
-çıktısı saklanmaz, `kos` küçük bir özet döner.
+Koşu 2022 Temmuz'undan başlar, Lumoda'nın bütün kuralları aynıdır. Motor yolu iki yönde de aynı günden okur: teslim günü
+değişen mağazadan depoya dönen mal da o kadar günde varır. Habersiz gecikme dönüşü değiştirmez (`gecikme`).
+
+Bir TAM koşu üç dakikaya, 7 GB belleğe yakındır; motorun çıktısı saklanmaz, `kos` küçük bir özet döner.
 """
 
 from __future__ import annotations
@@ -82,7 +84,8 @@ def ozetle(ham: Mapping, dunya: Dunya, son_gun) -> dict:
 
     `gunluk`: her gün ve kanal (mağaza, online) için `tutar`, `adet`, `maliyet` (adet × alış fiyatı; üçünde de iade eksi),
     `kayip_adet` (karşılanmayan talep) ve `sevk_adet` (o gün depodan mağazalara çıkan). `magaza`: mağaza ve takvim yılı için
-    `brut_kar`, o yılın koşulan `gun`'ünden 365 güne çevrilmiş.
+    `brut_kar`, o yılın koşulan `gun`'ünden 365 güne çevrilmiş. Yıllar takvim yılıdır, ölçüm penceresi değil: mağazaların
+    toplamı `brut_kar(kayit, KAL)`'ı vermez (KAL 2 Ocak'ta başlar).
     """
     bas = gun_indisi(BASLANGIC)
     tarih = pd.date_range(BASLANGIC, son_gun)

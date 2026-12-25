@@ -2,7 +2,8 @@
 
 Teslim gününü uzatmak bunu ölçmez: motor uzun yolu bilir ve lansman malını erken çıkarır. Burada motorun kaynağı
 (`v4.motor.dongu`) süreç içinde kopyalanır; depodan mağazaya giden ilk dağıtımın ve replenishment'ın varışına mağazanın
-ek günü eklenir. Çıkış günü, politikalar ve öteki akışlar (mağaza açılışı, transfer, depoya dönüş) motorunkidir.
+ek günü eklenir. Çıkış günü ve politikalar motorunkidir. Öteki akışlar zamanında kalır: yeni açılan mağazanın ilk malı
+(açılış aktarımı), depodan outlete giden mal, mağazalar arası transfer ve mağazadan depoya dönüş.
 """
 
 from __future__ import annotations
