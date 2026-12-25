@@ -15,6 +15,7 @@ MANSET = ("2024-01-01", "2025-12-29")
 # İlk kalibrasyon koşusundan önce yazıldı, sonra değişmez. Duyarlılık değerleri seçime girmez.
 K_IZGARA = (2, 4, 8, 12, 16)
 K_DUYARLILIK = (24, 32)
+K_Y2 = 16  # Depo Yerleşimi'nin dizilişindeki dolu koridor sayısı: orada İ4 bir de bununla ölçülür (bilgi)
 YOGUNLUK_GUN = 28  # yoğunluk kolunun sınırları önceki bu kadar günün iadesinden
 
 # --- Süre varsayımları (sn) ------------------------------------------------------
@@ -40,4 +41,4 @@ EPS = 1e-6  # koli sınırında dm³ ve kg payı
 # --- Sızıntı kilidi (tests/test_sizinti.py) ---------------------------------------
 # Kol kuran taraf (kilitli) ve ölçen taraf. Paketteki her modül tam birindedir; henüz yazılmamış modüller de listededir.
 KOL_MODULLERI = ("sabitler", "girdi", "doldur", "bolge", "yuruyus", "kollar")
-OLCUM_MODULLERI = ("olcu", "secim", "kosucu", "yerlesim_y2", "hikaye")
+OLCUM_MODULLERI = ("olcu", "secim", "isler", "kosucu", "yerlesim_y2", "hikaye")

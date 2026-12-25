@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from iade_opt import kosucu, olcu, secim, yerlesim_y2
+from iade_opt import isler, kosucu, olcu, secim, yerlesim_y2
 from iade_opt import sabitler as s
 from iade_opt.kollar import KOLLAR
 from oyuncak import GUNLER, SINIR
@@ -56,11 +56,13 @@ def test_anahtar_kodla_degisir(monkeypatch):
 
     for m in (*s.KOL_MODULLERI, "olcu"):
         assert degisen(f"iade_opt.{m}") == {"olcum", "kalibrasyon", "kosu"}, m
-    for m in ("iade", "gizli", "depo", "sabitler"):
+    # ölçülecek girdiyi ve Y2'nin dosyasını hazırlayan işler
+    assert degisen("iade_opt.isler") == set(a)
+    for m in ("iade", "gizli", "depo", "sabitler", "fizik"):
         assert degisen(f"perakende_veri.lojistik.{m}") >= {"olcum", "kalibrasyon", "kosu"}, m
     for m in ("kosucu", "secim"):
         assert degisen(f"iade_opt.{m}") == {"kalibrasyon", "kosu"}, m
-    for ad in ("iade_opt.yerlesim_y2", "yerlesim_opt.kollar", "yerlesim_opt.beklenen", "toplama_opt.girdi"):
+    for ad in ("iade_opt.yerlesim_y2", "yerlesim_opt.kollar", "yerlesim_opt.beklenen", "yerlesim_opt.kosucu", "toplama_opt.girdi", "toplama_opt.olcu"):
         assert degisen(ad) == {"y2", "kosu"}, ad
 
 
@@ -75,6 +77,24 @@ def test_eski_kosu_reddedilir(kur, monkeypatch):
     monkeypatch.setattr(tk, "_kaynak", lambda m: asil(m) + (b"#" if m.__name__ == "iade_opt.secim" else b""))
     with pytest.raises(ValueError, match="kalibre.*yeniden"):
         kosucu.blok_manset(kur())
+
+
+def test_girdi_kodu_degisince_eski_olcum_okunmaz(kur, tmp_path, monkeypatch):
+    """Ölçülecek günleri hazırlayan kod değişince (son gün düşer) aynı dizinde koşulan kalibrasyon, temiz dizindekiyle
+    aynıdır: saklanan ölçüm yeniden kullanılmaz."""
+    def kos(ad):
+        kosucu.blok_kalibre(k := kur(dizin=tmp_path / ad))
+        return (k.dizin / "kalibrasyon.json").read_bytes()
+
+    ilk, asil_girdi, asil_kaynak = kos("a"), isler._girdi, tk._kaynak
+
+    def yeni(*x):
+        veri, g, gunler = asil_girdi(*x)
+        return veri, g, gunler[:-1]
+
+    monkeypatch.setattr(isler, "_girdi", yeni)
+    monkeypatch.setattr(tk, "_kaynak", lambda m: asil_kaynak(m) + (b"#" if m.__name__ == "iade_opt.isler" else b""))
+    assert kos("a") == kos("temiz") != ilk
 
 
 def test_kosu_surerken_kod_degisirse_durur(kur, monkeypatch):
@@ -182,7 +202,7 @@ def test_kucuk_kosu(kur, oyuncak):
     assert d["K"][str(K)] == d["kollar"]["I4"]
 
     # saklanan ölçüm, doğrudan ölçümle aynı
-    veri, g, gunler = kosucu._girdi(k.oku, KISA["manset"], None)
+    veri, g, gunler = isler._girdi(k.oku, KISA["manset"], None)
     assert olcu.Olcum(**d["kollar"]["ikisi"]) == olcu.olc(KOLLAR["ikisi"], veri, g, K, gunler)
     o = {ad: olcu.Olcum(**x) for ad, x in d["kollar"].items()}
     assert d["toplam"] == {ad: pytest.approx(olcu.toplam(o[ad])) for ad in KOLLAR if ad != "sirali"}
@@ -191,11 +211,14 @@ def test_kucuk_kosu(kur, oyuncak):
 
     # başka yerleşim: koliler ve ayıklama aynı iadelerden, yürüyüş başka
     assert set(d["y2"]["kollar"]) == {*MERDIVEN, *BUYUK}
-    assert d["bulma_basabas"] == {ad: {b: olcu.bulma_basabas(x["I2_buyuk"], x[b]) for b in ("I4", "I2", "I1")} for ad, x in (
+    assert d["bulma_basabas"] == {ad: {b: olcu.bulma_basabas(x["I2_buyuk"], x[b]) for b in ("I1", "I2", "I3", "I4", "I4_gun", "I4_buyuk") if b in x} for ad, x in (
         ("kal", {ad: olcu.Olcum(**x) for ad, x in (kal["kollar"] | {"I4": kal["K"][str(K)]} | kal["kontrol"]).items()}), ("manset", o),
         ("y2", {ad: olcu.Olcum(**x) for ad, x in d["y2"]["kollar"].items()}))}
     y = {ad: olcu.Olcum(**x) for ad, x in d["y2"]["kollar"].items()}
     assert (y["I0"].koli, y["I0"].adet) == (o["I0"].koli, o["I0"].adet) and y["I0"].km != o["I0"].km
+    assert set(d["y2"]["K"]) == {str(s.K_Y2)}
+    if K != s.K_Y2:
+        assert d["y2"]["K"][str(s.K_Y2)] != d["y2"]["kollar"]["I4"]
     assert y["I2"].isleme_saat == pytest.approx(o["I2"].isleme_saat, rel=1e-12)
 
 

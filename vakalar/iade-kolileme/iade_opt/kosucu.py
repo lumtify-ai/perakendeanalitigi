@@ -10,21 +10,21 @@ Bloklar, bu sırayla:
   yazılır, seçime girmez. Manşet döneminin iadelerini görmez.
 - `manset`: önce İ0; yayımlanan kaydın toplamını vermezse koşu durur. Sonra bütün kollar seçilen K ile, İ4 ızgaranın ve
   duyarlılığın bütün K'larıyla, bir kez de yolların ayıklama saati.
-- `yerlesim`: Depo Yerleşimi'nin Y2 dizilişi (`yerlesim_y2`) kurulur, İ0–İ4 ve büyük koli kontrolleri o dizilişte ölçülür.
+- `yerlesim`: Depo Yerleşimi'nin Y2 dizilişi (`yerlesim_y2`) kurulur, İ0–İ4 ve büyük koli kontrolleri o dizilişte ölçülür; İ4 bir
+  kez de oradaki dolu koridor sayısıyla (`K_Y2`).
 - `olc`: ölçmez; saklananları toplar → `cikti/kosu.json`.
 
 **Saklama.** Kol, K, pencere ve yerleşim başına bir dosya: `cikti/olcum/<anahtar>/<pencere>/<yerlesim>/<kol>_K<k>.json`
-(`olcu.Olcum`; K'sı olmayan kolda `<kol>.json`). Anahtar kol ve ölçü kodunun, motorun ve verinin özetidir (`anahtarlar`):
-biri değişince eski dosyalar okunmaz. Dosyalar geçici adla yazılıp yerine konur; öldürülen koşu aynı komutla kaldığı
-yerden sürer. Hata koşuyu durdurur: günlüğe yazılır, çıkış kodu 1. Süreç havuzu, günlük ve özetler yan vakanındır
-(`toplama_opt.kosucu`).
+(`olcu.Olcum`; K'sı olmayan kolda `<kol>.json`). Anahtar kol, ölçü ve iş (`isler`) kodunun, motorun ve verinin özetidir
+(`anahtarlar`): biri değişince eski dosyalar okunmaz. Dosyalar geçici adla yazılıp yerine konur; öldürülen koşu aynı
+komutla kaldığı yerden sürer. Hata koşuyu durdurur: günlüğe yazılır, çıkış kodu 1. Süreç havuzu, günlük ve özetler yan
+vakanındır (`toplama_opt.kosucu`).
 """
 
 from __future__ import annotations
 
 import argparse
 import dataclasses
-import functools
 import json
 import os
 import sys
@@ -36,25 +36,23 @@ from pathlib import Path
 import pandas as pd
 from perakende_veri.lojistik.olc import LojistikVeri
 from perakende_veri.lojistik.sabitler import ARABA_HACMI_DM3, CIKTI_DIZINI, KOLI_KAPAMA_SN, YURUME_HIZI
-from perakende_veri.lojistik.tablolar import KATMAN_SURUMU
 from toplama_opt import kosucu as tk
-from toplama_opt.parca import yaz_json, yerine_koy
+from toplama_opt.parca import yaz_json
 from yerlesim_opt import kosucu as yk
 
-from . import girdi, kollar, olcu, secim, yerlesim_y2
+from . import olcu, secim, yerlesim_y2
 from . import sabitler as s
+from .isler import PENCERELER, isleme_isi, oku, olcum_isi, y2_isi
 from .kollar import KOLLAR
 from .olcu import Olcum, toplam
 
 CIKTI = Path(__file__).resolve().parents[1] / "cikti"
 ISCI = 4
-PENCERELER = {"kal": s.KAL, "manset": s.MANSET}
-TABLOLAR = ("iade_gelis", "urun_fizik", "koli_tipi", "depo_lokasyon", "yerlesim")  # kolların ve `iade_olc`'nin okuduğu
 MERDIVEN = ("I0", *secim.KOL_ADAYLARI)
 BUYUK = tuple(f"{ad}_buyuk" for ad in MERDIVEN)  # merdiven, Büyük koliyle: her pencerede ve yerleşimde ölçülür, aday değildir
-_MOTOR = ("olc", "iade", "gizli", "rastgele", "depo", "sabitler")
+_MOTOR = ("olc", "iade", "gizli", "rastgele", "depo", "fizik", "sabitler")
 PARAMETRELER = ("KAL", "MANSET", "K_IZGARA", "K_DUYARLILIK", "YOGUNLUK_GUN", "AYIRMA_SN", "ARAMA_SN", "ARTAN_AYIRMA",
-                "KAPAMA_DOGRUDAN_SN", "DURAK_SN", "BERABERE_PAY")
+                "KAPAMA_DOGRUDAN_SN", "DURAK_SN", "BERABERE_PAY", "K_Y2")
 
 Yer = tuple[str, int | None]  # kol, K
 
@@ -62,65 +60,19 @@ Yer = tuple[str, int | None]  # kol, K
 def anahtarlar(veri_kimligi: str | None = None) -> dict[str, str]:
     """Tazelik anahtarları: saklanan ölçümler (`olcum`), Y2 dizilişi (`y2`), `kalibrasyon.json` ve `kosu.json`. `veri_kimligi`
     verilmezse katmanın `meta.json`'udur."""
-    olcum = tk._birlesik(tk._ozet("iade_opt", [*s.KOL_MODULLERI, "olcu"]), tk._ozet("perakende_veri.lojistik", _MOTOR),
+    olcum = tk._birlesik(tk._ozet("iade_opt", [*s.KOL_MODULLERI, "olcu", "isler"]), tk._ozet("perakende_veri.lojistik", _MOTOR),
                          tk.anahtarlar(veri_kimligi)["veri"])
-    y2 = tk._birlesik(yk.anahtarlar(veri_kimligi)["yerlesim"], tk._ozet("iade_opt", ["yerlesim_y2"]))
+    # Y2'nin okuduğu tabloları `yerlesim_opt.kosucu.butun_oku` ve onun çağırdığı `toplama_opt.olcu.pencere_oku` seçer
+    y2 = tk._birlesik(yk.anahtarlar(veri_kimligi)["yerlesim"], tk._ozet("yerlesim_opt", ["kosucu"]), tk._ozet("toplama_opt", ["olcu"]),
+                      tk._ozet("iade_opt", ["yerlesim_y2", "isler"]))
     kalibrasyon = tk._birlesik(olcum, tk._ozet("iade_opt", ["secim", "kosucu"]))
     return {"olcum": olcum, "y2": y2, "kalibrasyon": kalibrasyon, "kosu": tk._birlesik(kalibrasyon, y2)}
-
-
-# ---------------------------------------------------------------------------
-# İşler (işçi süreçte)
-# ---------------------------------------------------------------------------
-
-
-def oku(dizin: Path = CIKTI_DIZINI) -> LojistikVeri:
-    """Yayımlanan katmandan yalnız `TABLOLAR`; bütün katman işçi başına 2,3 GB tutardı."""
-    meta = json.loads((Path(dizin) / "meta.json").read_text(encoding="utf-8"))
-    if meta["katman_surumu"] != KATMAN_SURUMU:
-        raise ValueError(f"katman sürümü {meta['katman_surumu']}, beklenen {KATMAN_SURUMU}")
-    return LojistikVeri({ad: pd.read_parquet(Path(dizin) / "parquet" / f"{ad}.parquet") for ad in TABLOLAR}, int(meta["tohum"]))
 
 
 def yayimlanan(pencere) -> float:
     """Yayımlanan kayıtta (yol 0) penceredeki iade işçiliği, saat."""
     t = pd.read_parquet(CIKTI_DIZINI / "parquet" / "iade_isleme_gerceklesen.parquet", columns=["tarih", "iscilik_sn"])
     return float(t.iscilik_sn[t.tarih.between(*map(pd.Timestamp, pencere))].sum() / 3600)
-
-
-@functools.lru_cache(maxsize=1)
-def _girdi(oku: Callable[[], LojistikVeri], pencere: tuple[str, str], yerlesim: Path | None
-           ) -> tuple[LojistikVeri, girdi.Girdi, pd.DatetimeIndex]:
-    """Tablolar, verinin başından pencerenin sonuna iadeler, ölçülecek günler. Pencereden sonraki iadeler burada düşer."""
-    gunler = pd.date_range(*pencere)
-    veri = oku()
-    gelis = veri.tablolar["iade_gelis"]
-    gelis = gelis[gelis.tarih <= gunler[-1]].reset_index(drop=True)
-    veri = dataclasses.replace(veri, tablolar=veri.tablolar | {"iade_gelis": gelis})
-    g = girdi.hazirla(veri, pd.date_range(gelis.tarih.min(), gunler[-1]), None if yerlesim is None else pd.read_parquet(yerlesim))
-    return veri, g, gunler
-
-
-def olcum_isi(oku, pencere, yerlesim: Path | None, kol: str, K: int | None, hedef: Path) -> None:
-    veri, g, gunler = _girdi(oku, pencere, yerlesim)
-    yaz_json(dataclasses.asdict(olcu.olc(KOLLAR[kol], veri, g, K, gunler)), hedef)
-
-
-def isleme_isi(oku, pencere, hedef: Path) -> None:
-    """Yol -> ayıklama saati. Plana bağlı değildir (`olcu.isleme_yollar`); İ2'nin planıyla ölçülür."""
-    veri, g, gunler = _girdi(oku, pencere, None)
-    g = dataclasses.replace(g, iade=g.iade[g.iade.tarih >= gunler[0]].reset_index(drop=True))
-    yaz_json(olcu.isleme_yollar(veri, kollar.plan(KOLLAR["I2"], g), gunler), hedef)
-
-
-def y2_isi(kur, oku, pencere, hedef: Path) -> None:
-    """Dizilişin tablosu (`.parquet`) ve künyesi (`.json`, en son yazılır: varsa iş bitmiştir)."""
-    d, kunye = kur(pencere)
-    hedef.parent.mkdir(parents=True, exist_ok=True)
-    gecici = hedef.with_name(f"{hedef.name}.{os.getpid()}.tmp")
-    yerlesim_y2.uzat(oku().tablolar["yerlesim"], d).to_parquet(gecici, index=False)
-    yerine_koy(gecici, hedef)
-    yaz_json(kunye, hedef.with_suffix(".json"))
 
 
 # ---------------------------------------------------------------------------
@@ -203,12 +155,13 @@ class Kosucu:
 
 
 def _yerlesim_yerleri(K: int) -> list[Yer]:
-    return [(ad, K) for ad in (*MERDIVEN, *BUYUK)]
+    return [*((ad, K) for ad in (*MERDIVEN, *BUYUK)), ("I4", s.K_Y2)]
 
 
 def _bulma(o: Mapping[str, Olcum]) -> dict[str, float | None]:
-    """Büyük koli ve arabanın (İ2_buyuk) üstünlüğü, ürünü kolide bulmak adet başına kaç saniye uzarsa biter."""
-    return {ad: olcu.bulma_basabas(o["I2_buyuk"], o[ad]) for ad in ("I4", "I2", "I1")}
+    """Büyük koli ve arabanın (İ2_buyuk) üstünlüğü, ürünü kolide bulmak adet başına kaç saniye uzarsa biter. İ4_gun yalnız
+    manşette ölçülür."""
+    return {ad: olcu.bulma_basabas(o["I2_buyuk"], o[ad]) for ad in ("I1", "I2", "I3", "I4", "I4_gun", "I4_buyuk") if ad in o}
 
 
 def _k_yerleri() -> list[Yer]:
@@ -256,7 +209,7 @@ def blok_yerlesim(k: Kosucu) -> None:
     y = k.y2_tablosu
     k.kos("yerlesim kur", [(y.with_suffix(".json"), y2_isi, (k.y2, k.oku, k.pencereler["manset"], y))])
     o = k.olc("yerlesim", "manset", _yerlesim_yerleri(K), y2=True)
-    k.gunluk("[yerlesim] " + ", ".join(f"{ad} {toplam(x):.1f}" for (ad, _), x in o.items()))
+    k.gunluk("[yerlesim] " + ", ".join(f"{ad}{'' if K_ == K else f' K{K_}'} {toplam(x):.1f}" for (ad, K_), x in o.items()))
 
 
 def tam_haftalar(pencere) -> list[str]:
@@ -270,7 +223,8 @@ def blok_olc(k: Kosucu) -> None:
     K, pencere = kal["secilen"]["K"], k.pencereler["manset"]
     o = {ad: x for (ad, _), x in k.oku_olcum("manset", [(ad, K) for ad in KOLLAR]).items()}
     izgara = {K_: x for (_, K_), x in k.oku_olcum("manset", _k_yerleri()).items()}
-    y2 = {ad: x for (ad, _), x in k.oku_olcum("manset", _yerlesim_yerleri(K), y2=True).items()}
+    y2_o = k.oku_olcum("manset", _yerlesim_yerleri(K), y2=True)
+    y2 = {ad: y2_o[ad, K] for ad in (*MERDIVEN, *BUYUK)}
     merdiven = {ad: o[ad] for ad in MERDIVEN}
     kal_o = {ad: Olcum(**x) for ad, x in (kal["kollar"] | {"I4": kal["K"][str(K)]} | kal["kontrol"]).items()}
     bulma = {"kal": _bulma(kal_o), "manset": _bulma(o), "y2": _bulma(y2)}
@@ -290,7 +244,8 @@ def blok_olc(k: Kosucu) -> None:
         "bulma_basabas": bulma,
         "kollar": {ad: kayit(x) for ad, x in o.items()},
         "K": {K_: kayit(x) for K_, x in izgara.items()},
-        "y2": {**_oku_json(k.y2_tablosu.with_suffix(".json")), "kollar": {ad: kayit(x) for ad, x in y2.items()}},
+        "y2": {**_oku_json(k.y2_tablosu.with_suffix(".json")), "kollar": {ad: kayit(x) for ad, x in y2.items()},
+               "K": {s.K_Y2: kayit(y2_o["I4", s.K_Y2])}},
     })
     k.gunluk(f"[olc] kosu.json; K {K}, kol {kal['secilen']['kol']}; " + (f"berabere: {', '.join(nedenler)}" if berabere else "berabere değil"))
 

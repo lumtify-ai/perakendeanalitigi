@@ -31,7 +31,8 @@ fark); toplam saat yayımlanan `iade_isleme_gerceklesen`'in toplamını verir (`
 7. `olcu.py`: motorun kapısı ve vakanın yürüyüşüyle ölçü; toplam saat, başabaş saniyeleri, iki ek sürenin haritası.
 8. `secim.py`: K'nın ve manşet kolun seçimi, duyarlılıklar, berabere kuralı.
 9. `yerlesim_y2.py`: Depo Yerleşimi'nin önerdiği diziliş (Y2), onun işlevleriyle baştan.
-10. `kosucu.py`: süreç havuzu, önbellek ve bloklar.
+10. `isler.py`: işçi süreçte koşan işler: katmanı okuma, girdi, ölçüm.
+11. `kosucu.py`: süreç havuzu, önbellek ve bloklar.
 
 Bir iadenin kolisi yalnız ondan önce gelenlere bağlıdır; yoğunluk sınırları yalnız önceki 28 günü okur. Kol kuran modüller
 ölçümü ve gizli gerçeği görmez (`tests/test_sizinti.py`).
