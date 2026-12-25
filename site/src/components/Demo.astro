@@ -11,10 +11,13 @@
 // büyüdüğü için (parametre başına değer sayılarının çarpımı) kurallar elle
 // yazılamaz — burada, aşağıda, sonuç anahtarlarından üretilir.
 
+import { AG_STILI, type AgKonumlari, type Dagitim } from '../lib/agHaritasi'
 import { demoDegeri } from '../lib/demoBicim'
 import { MASA_STILI, PLAN_STILI, planAciklamasi, type Plan } from '../lib/depoPlani'
 import { HARITA_ACIKLAMASI, HARITA_STILI, type Harita } from '../lib/demoHaritasi'
 import { GOZ_STILI, KAT_STILI } from '../lib/rafKatlari'
+import AgAnahtari from './AgAnahtari.astro'
+import AgHaritasi from './AgHaritasi.astro'
 import DemoHaritasi from './DemoHaritasi.astro'
 import DepoPlani from './DepoPlani.astro'
 
@@ -39,8 +42,22 @@ type SenaryoDosyasi = {
   }[]
   // İsteğe bağlı: haritanın ya da depo planının altına basılan cümleler.
   aciklama?: string[]
-  // İsteğe bağlı harita (src/lib/demoHaritasi.ts) ve depo planı (src/lib/depoPlani.ts).
-  sonuclar: Record<string, { ozet: Record<string, number>; satirlar: object[]; harita?: Harita; plan?: Plan; hukum?: Hukum }>
+  // İsteğe bağlı: ağ haritasının konumları (src/lib/agHaritasi.ts); mağazaların bağlandığı tesis sonuçtadır (`dagitim`).
+  ag?: AgKonumlari
+  // İsteğe bağlı harita (src/lib/demoHaritasi.ts) ve depo planı (src/lib/depoPlani.ts). `notlar`: kartın yanındaki kısa
+  // uyarı, ölçüt başına.
+  sonuclar: Record<
+    string,
+    {
+      ozet: Record<string, number>
+      notlar?: Record<string, string>
+      satirlar: object[]
+      harita?: Harita
+      dagitim?: Dagitim
+      plan?: Plan
+      hukum?: Hukum
+    }
+  >
 }
 
 const veriler = import.meta.glob<{ default: SenaryoDosyasi }>('../data/senaryolar/*.json', {
@@ -53,7 +70,7 @@ if (!dosya) {
   throw new Error(`"${dizi}" dizisi için senaryo dosyası yok: src/data/senaryolar/${dizi}.json`)
 }
 
-const { parametreler, sonuclar, aciklama = [] } = dosya.default
+const { parametreler, sonuclar, aciklama = [], ag } = dosya.default
 const kombinasyonlar = Object.keys(sonuclar)
 const ilkAnahtar = kombinasyonlar[0]
 const baslangicDegeri = (p: SenaryoDosyasi['parametreler'][number]) => p.baslangic ?? p.degerler[0]
@@ -130,6 +147,11 @@ const ETIKETLER: Record<string, string> = {
   masada_ayir_saat: 'Masada ayırarak (saat)',
   lumoda_fark_saat: "En az saatlinin Lumoda'dan farkı (saat)",
   araba_fark_saat: 'En az saatlinin dolu arabadan farkı (saat)',
+  yillik_maliyet_mtl: 'Yıllık maliyet (milyon TL)',
+  maliyet_farki_mtl: 'Maliyet farkı, bugüne göre (milyon TL)',
+  ort_teslim_gunu: 'Ortalama teslim günü',
+  brut_kar_farki_mtl: 'Brüt kâr farkı, bugüne göre (milyon TL)',
+  ag_net_fark_mtl: 'Net fark, bugüne göre (milyon TL)',
 }
 
 /**
@@ -182,6 +204,7 @@ const demoStil = [
     : `  .demo-sonuclar > [data-anahtar="${ozniteligeKac(acilisAnahtari)}"] { display: block }`,
   '}',
   ...(haritaVar ? HARITA_STILI : []),
+  ...(ag ? AG_STILI : []),
   ...(plan ? PLAN_STILI : []),
   ...(plan?.katlar ? KAT_STILI : []),
   ...(plan?.masa ? [...GOZ_STILI, ...MASA_STILI] : []),
@@ -225,16 +248,20 @@ const demoStil = [
             {olcutler.map((olcut) => (
               <div>
                 <dt>{ETIKETLER[olcut] ?? olcut}</dt>
-                <dd>{demoDegeri(olcut, sonuclar[anahtar].ozet[olcut])}</dd>
+                <dd>{demoDegeri(olcut, sonuclar[anahtar].ozet[olcut])}{sonuclar[anahtar].notlar?.[olcut] && <small>{sonuclar[anahtar].notlar[olcut]}</small>}</dd>
               </div>
             ))}
           </dl>
           <DemoHaritasi harita={sonuclar[anahtar].harita} />
+          <AgHaritasi konumlar={ag} dagitim={sonuclar[anahtar].dagitim} />
           <DepoPlani plan={sonuclar[anahtar].plan} siparis={sonuclar[anahtar].ozet.toplanan_siparis} />
         </div>
       ))
     }
   </div>
+
+  {ag && <AgAnahtari malsiz={kombinasyonlar.some((anahtar) => sonuclar[anahtar].dagitim?.magaza.includes('-'))} />}
+  {ag && aciklama.map((paragraf) => <p class="ag-acik">{paragraf}</p>)}
 
   {
     haritaVar && (

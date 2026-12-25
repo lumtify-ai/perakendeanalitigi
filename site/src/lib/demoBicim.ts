@@ -52,7 +52,17 @@ const ONDALIK: Record<string, number> = {
   toplama_dakika: 1,
   siparis_basina_metre: 1,
   siparis_basina_dakika: 2,
+  // Ağ Tasarımı: rapor parayı milyon TL olarak bir, teslim gününü iki ondalıkla basar (DEMO tablosu;
+  // vakalar/ag-tasarimi/senaryolar.py).
+  yillik_maliyet_mtl: 1,
+  maliyet_farki_mtl: 1,
+  ort_teslim_gunu: 2,
+  brut_kar_farki_mtl: 1,
+  ag_net_fark_mtl: 1,
 }
+
+/** Artısı da yazılan farklar: yan yana duran kartlarda artı ile eksi ters yöne iyidir. */
+const ISARETLI = new Set(['maliyet_farki_mtl', 'brut_kar_farki_mtl', 'ag_net_fark_mtl'])
 
 /** Bir demo ölçütünün değerini Türkçe sayı biçimiyle basar. */
 export function demoDegeri(olcut: string, deger: number): string {
@@ -60,8 +70,9 @@ export function demoDegeri(olcut: string, deger: number): string {
   if (ondalik === undefined) return deger.toLocaleString('tr-TR')
   // Yuvarlanınca sıfır çıkan değer eksi işaretsiz basılır ("-0,0" değil).
   if (Math.abs(deger) < 0.5 / 10 ** ondalik) deger = 0
-  return deger.toLocaleString('tr-TR', {
+  const metin = deger.toLocaleString('tr-TR', {
     minimumFractionDigits: ondalik,
     maximumFractionDigits: ondalik,
   })
+  return deger > 0 && ISARETLI.has(olcut) ? `+${metin}` : metin
 }

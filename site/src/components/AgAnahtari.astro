@@ -1,0 +1,37 @@
+---
+// site/src/components/AgAnahtari.astro
+//
+// Ağ haritalarının ortak parçaları, demoda bir kez: ülke çizgisi ile işaretlerin tanımı ve işaretlerin anahtarı.
+
+import { ISARETLER, MALSIZ } from '../lib/agHaritasi'
+import { ulkeYolu } from '../lib/demoHaritasi'
+
+interface Props {
+  /** Bir sonuçta bile malı olmayan mağaza varsa onun işareti de anahtara girer. */
+  malsiz: boolean
+}
+
+const isaretler = [...ISARETLER, ...(Astro.props.malsiz ? [MALSIZ] : [])]
+---
+
+<svg class="ag-tanim" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="ag-ulke" d={ulkeYolu()}></path>
+    <circle id="ag-daire" r="3.6"></circle>
+    <path id="ag-baklava" d="M0-4.8 4.8 0 0 4.8-4.8 0Z"></path>
+  </defs>
+</svg>
+<ul class="ag-anahtar">
+  {
+    isaretler.map(({ isaret, sinif, ad }) => (
+      <li>
+        <svg viewBox="-6 -6 12 12" class={sinif} aria-hidden="true"><use href={`#${isaret}`} /></svg>
+        {ad}
+      </li>
+    ))
+  }
+  <li>
+    <svg viewBox="-8 -8 16 16" class="ag-gebze" aria-hidden="true"><rect x="-7" y="-7" width="14" height="14" /></svg>
+    Tesis
+  </li>
+</ul>

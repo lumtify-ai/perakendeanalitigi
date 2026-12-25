@@ -881,6 +881,45 @@ def _gunler(x: Sequence[int]) -> str:
     return "–".join(map(s, x)) + " gün"
 
 
+def demo_sonuclari(v: Veri) -> list[dict]:
+    """Demonun sonuçları (`senaryolar.py` da bunu okur): yolların medyanı, farklar A0'a göre. `tam` değilse brüt kâr ve net yalnız
+    yol 0'dandır, hüküm "yok"tur. `sayim`: mağaza sayısı; Gebze'den kamyonla, parsiyelle; ikinci tesisten kamyonla, parsiyelle; malı olmayan."""
+    sonuc = []
+    for x in v.k["demo"]:
+        ad, dagitim = x["kol"], ""
+        for t, p in zip(x["magaza"]["tesis_id"], x["magaza"]["parsiyel"], strict=True):
+            c = "-" if p is None else "p" if p else "k"
+            dagitim += c if t == "GEBZE" else c.upper()
+        sonuc.append({"kol": ad, "ag": x["ag"], "kural": x["kural"], "atama": x["atama"], "maliyet": v.maliyet(ad), "maliyet_farki": v.fark("tl", ad, "A0")["medyan"],
+                      "gun": x["ort_gun"], "kar": v.fark("kar", ad, "A0")["medyan"], "net": v.fark("net", ad, "A0")["medyan"], "hukum": None if ad == "A0" else v.hukum(ad, "A0")[0],
+                      "net_a2": v.fark("net", ad, "A2")["medyan"], "hukum_a2": None if ad == "A2" else v.hukum(ad, "A2")[0],
+                      "tam": v.tam(ad), "ust_sinir": bool(en_cok(v, ad)), "dagitim": dagitim, "sayim": [dagitim.count(c) for c in "kpKP-"]})
+    return sonuc
+
+
+def tek_yol_sapmasi(v: Veri) -> tuple[float, float] | None:
+    """Demonun bütün yollarda koşan, günü bugünkünden farklı ağlarında tek yolun brüt kâr farkının standart sapması: en az, en çok."""
+    x = [_sapma(v, y["kol"]) for y in v.k["demo"] if v.tam(y["kol"]) and not v.ayni_gun(y["kol"])]
+    return (min(x), max(x)) if x else None
+
+
+def demo(v: Veri) -> None:
+    bolum("DEMO")
+    yaz(f"sitedeki demonun sonuçları. Yılda milyon TL, {s(len(v.yollar))} yolun medyanı, artı pahalı (brüt kârda artı kazanç); gün, bütün malın adetle ortalaması. A0'a göre farkların koşulu: {KOSUL}")
+    if sapma := tek_yol_sapmasi(v):
+        yaz(f"satışı bütün yollarda koşan ağlarda tek yolun standart sapması {s(sapma[0] / 1e6, 1)} ile {s(sapma[1] / 1e6, 1)} milyon TL arasında; satışı yalnız yol 0'da koşanın hükmü yoktur")
+    yaz(f"bugünkü kural: tesisten {s(ls.PARSIYEL_ESIK_KM)} km'ye kadar kendi kamyonuyla. Mağaza, teslimatlarının yarıdan çoğu hangi yolla gidiyorsa oradan sayılır")
+    satir = []
+    for x in demo_sonuclari(v):
+        def mtl(ad, x=x):
+            return isaretli(x[ad] / 1e6, 1)
+        ag = {"Gebze": "yalnız Gebze", "Ankara aktarma": f"Ankara aktarma ({VARSAYIM})", "İzmir": "İzmir aktarma", "Adana": "Adana depo"}.get(x["ag"], x["ag"])
+        satir.append([ag, {"yuk": "yüke göre", "lumoda": "bugünkü"}[x["kural"]], {None: "—", HIZ: "en hızlı", MALIYET: "en ucuz"}[x["atama"]], s(x["maliyet"] / 1e6, 1), mtl("maliyet_farki"),
+                      s(x["gun"], 2), ("en çok " if x["ust_sinir"] else "") + mtl("kar"), mtl("net"), x["hukum"] or "—", mtl("net_a2"), x["hukum_a2"] or "—", "hepsi" if x["tam"] else "yalnız yol 0", *map(s, x["sayim"])])
+    tablo(["ağ", "kural", "mağazalar", "maliyet", "maliyet, A0'a göre", "ortalama gün", "brüt kâr, A0'a göre", "net, A0'a göre", "hüküm", "net, A2'ye göre", "hüküm (A2)", "satış yolu",
+           "Gebze kamyon", "Gebze parsiyel", "ikinci tesis kamyon", "ikinci tesis parsiyel", "malı yok"], satir)
+
+
 def sinirlar(v: Veri) -> None:
     bolum("SINIRLAR")
     for x in ("asıl bulgu sentetik tarifeye dayanır: kamyon ve parsiyel fiyatları veri setinin varsayımıdır. Yazı oranı değil yöntemi önerir: kendi palet başına kamyon bedelinizi şehir şehir çıkarın, tarifenizle karşılaştırın",
@@ -995,7 +1034,7 @@ def korunum(v: Veri) -> None:
 
 
 BOLUMLER = (kesif, lumoda, varsayimlar, kalibrasyon, ana_tablo, satis, net, bir_gun, yollar, yillar, haftalar, zayif_taban, coklu, geriye, gec_kalma, tarife, hacim, kamyon, en_cok_bedel, pazartesi, sahne,
-            sinirlar, korunum)
+            demo, sinirlar, korunum)
 
 
 def main(argv: list[str] | None = None) -> int:

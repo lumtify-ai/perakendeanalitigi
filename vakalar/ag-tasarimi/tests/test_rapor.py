@@ -20,7 +20,7 @@ from oyuncak import _YUK, SONRA, teslimat_tablosu
 from test_kosucu import uydurma_satis
 
 BOLUMLER = ["KEŞİF", "LUMODA", "VARSAYIMLAR", "KALİBRASYON", "ANA TABLO", "SATIŞ", "NET", "BİR GÜN KAÇA", "YOLLAR", "YILLAR", "HAFTALAR", "ZAYIF TABAN", "ÇOKLU TESİS",
-            "GERİYE BAKINCA", "GEÇ KALMA", "TARİFE", "HACİM", "KISILAMAYAN KAMYON", "TESİSİN EN ÇOK BEDELİ", "PAZARTESİ", "SAHNE", "SINIRLAR", "KORUNUM"]
+            "GERİYE BAKINCA", "GEÇ KALMA", "TARİFE", "HACİM", "KISILAMAYAN KAMYON", "TESİSİN EN ÇOK BEDELİ", "PAZARTESİ", "SAHNE", "DEMO", "SINIRLAR", "KORUNUM"]
 PENCERE = {"kal": ("2023-01-02", "2023-01-15"), "manset": ("2023-03-06", "2025-03-02")}  # manşet iki 52 haftadır
 YOLLAR = (0, 1, 2)
 
@@ -287,6 +287,23 @@ def test_ankara_aktarma_varsayim_diye_yazilir(kosu, kos):
     assert kod == 0, err
     yer = [x.start() for x in re.finditer("Ankara aktarma", out)]
     assert len(yer) > 20 and all(out[i:].startswith("Ankara aktarma (bizim varsayımımız)") or "bizim varsayımımız" in out[out.rfind("\n", 0, i):out.find("\n", i)] for i in yer)
+
+
+def test_demo_bolumu(kosu, kos):
+    """Demonun her sonucu bir satırdır; satışı tek yolda koşanın hükmü yoktur, depoların kârı "en çok"tur."""
+    k = _beklenen(kosu)
+    kod, out, err = kos(k, korunum=False)
+    assert kod == 0, err
+    m = _bolum(out, "DEMO")
+    satir = {tuple(x[:3]): x for x in (re.split(r"\s{2,}", y.strip()) for y in m.splitlines()) if len(x) == 17 and x[0] != "ağ"}
+    assert len(satir) == 18 and rapor.KOSUL in m
+    a2 = satir["yalnız Gebze", "yüke göre", "—"]
+    assert a2[3:9] == ["30,2", "−20,0", rapor.s(k["demo"][0]["ort_gun"], 2), "0,0", "−20,0", "ucuz"]
+    assert satir["Ankara depo", "yüke göre", "en hızlı"][6] == "en çok +1,4" and satir["Ankara aktarma (bizim varsayımımız)", "yüke göre", "en hızlı"][6] == "+1,4"
+    tek = [x for x in satir.values() if x[11] == "yalnız yol 0"]
+    assert tek and all(x[8] == x[10] == "yok" for x in tek) and all(x[8] != "yok" for x in satir.values() if x not in tek)
+    for x in satir.values():  # her mağaza bir hanede
+        assert sum(map(int, x[12:])) == 10
 
 
 # --- Sayılar -------------------------------------------------------------------------------------------------

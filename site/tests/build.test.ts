@@ -1579,13 +1579,14 @@ describe('İade Kolileme dizisi', () => {
   })
 
   it('öteki dizilerin demo HTML’i bu dizinin eklediği seçenek ve çizimle değişmedi', () => {
-    // Özetler, bu dizinin demosu eklenmeden önceki build'den. Bir demo bilerek değiştirilirse yalnız onun özeti yenilenir.
+    // Özetler, bu dizinin demosu eklenmeden önceki build'den; İade Kolileme'ninki Ağ Tasarımı'ndan öncekinden. Bir demo bilerek değiştirilirse yalnız onun özeti yenilenir.
     const ONCEKI: Record<string, string> = {
       'beden-koli': '63eb660223c37fde',
       'blok-transfer': 'fd2eedfd994a9d5f',
       'depo-toplama': 'd270ffcdc1406c2f',
       'depo-yerlesimi': 'a916f3ce3f38648c',
       'depodan-magazaya': '9153d357e77ccfe5',
+      'iade-kolileme': '47462a7d1f1e54a7',
       'ilk-sevkiyat': 'c229ed0d8e89ef2f',
       'indirim-takvimi': '0903ea39df40a20f',
       'kiriklik-transferi': 'ff32ff2ee450ae33',
@@ -1633,6 +1634,87 @@ describe('İade Kolileme dizisi', () => {
     // Karar yazısı demoya ve yerleşimi değiştiren diziye bağlanır.
     const son = oku(`${KOK}${SIRA[SIRA.length - 1]}/index.html`)
     for (const adres of [`/${KOK}demo/`, '/depo-lojistik/depo-yerlesimi/']) expect(son, adres).toContain(`<a href="${adres}">`)
+  })
+})
+
+describe('Ağ Tasarımı dizisi', () => {
+  const KOK = 'depo-lojistik/ag-tasarimi/'
+  const YAZILAR = join(YAZI_KOKU, 'depo-lojistik', 'ag-tasarimi')
+  const DIZI_MD = join(__dirname, '..', 'src', 'content', 'dizi', 'depo-lojistik', 'ag-tasarimi.md')
+  /** Dizinin beş yazısı, sırayla. */
+  const SIRA = ['ankaraya-bir-depo', 'bir-agin-maliyeti', 'once-bugunku-ag', 'ikinci-tesis-nereye', 'bir-gun-kaca']
+
+  /** Dizinin var olan yazıları, sıra numarasıyla; klasör yoksa boş. */
+  function yazilar(): { ad: string; slug: string; kaynak: string; tip: string; sira: number; durum: string }[] {
+    if (!existsSync(YAZILAR)) return []
+    return readdirSync(YAZILAR)
+      .filter((ad) => ad.endsWith('.mdx'))
+      .map((ad) => {
+        const kaynak = readFileSync(join(YAZILAR, ad), 'utf-8')
+        const { data } = matter(kaynak)
+        return {
+          ad,
+          slug: ad.replace(/\.mdx$/, ''),
+          kaynak,
+          tip: String(data.tip),
+          sira: Number(data.sira),
+          durum: String(data.durum ?? 'yayinda'),
+        }
+      })
+      .sort((a, b) => a.sira - b.sira)
+  }
+
+  it('dizi harita kimliğine bağlı; alan kapağı diziyi listeler', () => {
+    const { data } = matter(readFileSync(DIZI_MD, 'utf-8'))
+    expect(data).toMatchObject({ baslik: 'Ağ Tasarımı', alan: 'depo-lojistik', algoritmalar: ['ag-tasarimi'] })
+    expect(algoritmaBul('ag-tasarimi')?.asama.slug).toBe('depo-lojistik')
+    expect(oku('depo-lojistik/index.html')).toContain(`href="/${KOK}"`)
+  })
+
+  it('dizi sayfası soruyla açılır, kadroyu anar, Rota’ya bağlanır, parsiyeli tanımlar; tarih vermez', () => {
+    const kaynak = readFileSync(DIZI_MD, 'utf-8')
+    const { content, data } = matter(kaynak)
+    expect(bloklar(content)[0]).toMatch(/^[^.]+\?/)
+    for (const soz of ['Levent', 'Deniz', 'Pars', '](/depo-lojistik/rota-optimizasyonu/)', '](/sozluk/#aktarma)', '](/sozluk/#ana-hat)']) expect(content).toContain(soz)
+    expect(content.replace(/\s+/g, ' ')).toContain('malı başka şirketlerin yüküyle aynı araçta taşıyan nakliyeci')
+    expect(content + data.ozet).not.toMatch(/\d/)
+    expect(content + data.ozet).not.toMatch(/\b(?:Bey|Hanım|kadın|adam)\b/i)
+    expect(tarihIzleri(kaynak)).toEqual([])
+  })
+
+  it('sözlük: aktarma ve ana hat listede, kendi sayfaları yok', () => {
+    const html = oku('sozluk/index.html')
+    for (const id of ['aktarma', 'ana-hat']) {
+      expect(html).toContain(`id="${id}"`)
+      expect(existsSync(DIST + `sozluk/${id}/index.html`), id).toBe(false)
+    }
+  })
+
+  it('yazılar: var olanlar sırasında ve yerinde, yayındakiler yazım kurallarına uyar (dosyalar geldikçe etkin)', () => {
+    const y = yazilar()
+    for (const x of y) {
+      expect(x.slug, x.ad).toBe(SIRA[x.sira - 1])
+      expect(x.tip === 'hikaye', x.ad).toBe(x.sira === 1)
+      expect(x.tip === 'sonuc', x.ad).toBe(x.sira === SIRA.length)
+      // Köprü yalnız son yazıda, bir kez.
+      const kopru = (x.kaynak.match(/<Lumtify\b/g) ?? []).length
+      expect(kopru, x.ad).toBe(x.sira === SIRA.length && x.durum === 'yayinda' ? 1 : 0)
+      // Kol kodları (A0–A6) yazıya geçmez.
+      expect(x.kaynak, x.ad).not.toMatch(/\bA[0-6]\b/)
+    }
+    expect(y.filter((x) => x.durum === 'yayinda').flatMap((x) => yazimIhlalleri(x.kaynak, x))).toEqual([])
+    // Hazırlanan iskelet de sayfada görünür: tarih kuralı ona da uygulanır.
+    expect(y.flatMap((x) => tarihIzleri(x.kaynak).map((iz) => `${x.ad}: ${iz}`))).toEqual([])
+    const kapak = oku(KOK + 'index.html')
+    const yerler = y.map((x) => kapak.indexOf(`href="/${KOK}${x.slug}/"`))
+    expect(yerler.every((yer) => yer > -1)).toBe(true)
+    expect([...yerler].sort((a, b) => a - b)).toEqual(yerler)
+    for (const x of y.filter((z) => z.tip === 'hikaye' && z.durum === 'yayinda')) {
+      const html = oku(`${KOK}${x.slug}/index.html`)
+      expect(html, x.ad).toContain('kadro-kutusu')
+      const baslik = html.indexOf('<h2')
+      if (baslik > -1) expect(html.indexOf('kadro-kutusu'), x.ad).toBeLessThan(baslik)
+    }
   })
 })
 
