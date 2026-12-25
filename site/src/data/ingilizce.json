@@ -107,6 +107,14 @@
       "en": "/warehousing/warehouse-slotting/demo/"
     },
     {
+      "tr": "/depo-lojistik/iade-kolileme/",
+      "en": "/warehousing/returns-consolidation/"
+    },
+    {
+      "tr": "/depo-lojistik/iade-kolileme/demo/",
+      "en": "/warehousing/returns-consolidation/demo/"
+    },
+    {
       "tr": "/indirim/indirim-takvimi/",
       "en": "/markdown/markdown-calendar/"
     },
@@ -553,6 +561,26 @@
     {
       "tr": "/depo-lojistik/depo-yerlesimi/hangisi-once/",
       "en": "/warehousing/warehouse-slotting/which-first/"
+    },
+    {
+      "tr": "/depo-lojistik/iade-kolileme/dolu-koli-bos-araba/",
+      "en": "/warehousing/returns-consolidation/full-carton-empty-cart/"
+    },
+    {
+      "tr": "/depo-lojistik/iade-kolileme/bir-iadenin-donus-yolu/",
+      "en": "/warehousing/returns-consolidation/a-returns-way-back/"
+    },
+    {
+      "tr": "/depo-lojistik/iade-kolileme/arabayi-doldurmak/",
+      "en": "/warehousing/returns-consolidation/filling-the-cart/"
+    },
+    {
+      "tr": "/depo-lojistik/iade-kolileme/masada-mi-rafta-mi/",
+      "en": "/warehousing/returns-consolidation/at-the-desk-or-at-the-shelf/"
+    },
+    {
+      "tr": "/depo-lojistik/iade-kolileme/once-araba-sonra-koli/",
+      "en": "/warehousing/returns-consolidation/cart-first-then-carton/"
     },
     {
       "tr": "/sozluk/asorti/",
