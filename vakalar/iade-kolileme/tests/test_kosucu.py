@@ -12,7 +12,7 @@ import pytest
 from iade_opt import isler, kosucu, olcu, secim, yerlesim_y2
 from iade_opt import sabitler as s
 from iade_opt.kollar import KOLLAR
-from oyuncak import GUNLER, SINIR
+from oyuncak import GUNLER, SINIR, URUN
 from toplama_opt import kosucu as tk
 
 KISA = {"kal": ("2023-08-16", "2023-08-20"), "manset": ("2023-08-21", "2023-08-25")}
@@ -24,9 +24,13 @@ YAN_CIKTI = Path("C:/Claude/perakendeanalitigi/vakalar/depo-yerlesimi/cikti")
 @pytest.fixture
 def kur(oyuncak, tmp_path):
     def yeni(veri=oyuncak, dizin=tmp_path, **ek):
-        return kosucu.Kosucu(dizin, **dict(isci=0, oku=lambda: veri, y2=_karistir, yayim=None, veri_kimligi="x",
+        return kosucu.Kosucu(dizin, **dict(isci=0, oku=lambda: veri, y2=_karistir, yayim=None, veri_kimligi="x", adlar=_adlar,
                                            pencereler=KISA) | ek)
     return yeni
+
+
+def _adlar():
+    return pd.DataFrame({"alt_kategori": "Tişört"}, index=URUN)
 
 
 def _karistir(veri_yok=None):
@@ -55,15 +59,16 @@ def test_anahtar_kodla_degisir(monkeypatch):
         return {k for k, v in kosucu.anahtarlar("x").items() if v != a[k]}
 
     for m in (*s.KOL_MODULLERI, "olcu"):
-        assert degisen(f"iade_opt.{m}") == {"olcum", "kalibrasyon", "kosu"}, m
+        assert degisen(f"iade_opt.{m}") == {"olcum", "hikaye", "kalibrasyon", "kosu"}, m
     # ölçülecek girdiyi ve Y2'nin dosyasını hazırlayan işler
     assert degisen("iade_opt.isler") == set(a)
     for m in ("iade", "gizli", "depo", "sabitler", "fizik"):
-        assert degisen(f"perakende_veri.lojistik.{m}") >= {"olcum", "kalibrasyon", "kosu"}, m
+        assert degisen(f"perakende_veri.lojistik.{m}") >= {"olcum", "hikaye", "kalibrasyon", "kosu"}, m
     for m in ("kosucu", "secim"):
         assert degisen(f"iade_opt.{m}") == {"kalibrasyon", "kosu"}, m
     for ad in ("iade_opt.yerlesim_y2", "yerlesim_opt.kollar", "yerlesim_opt.beklenen", "yerlesim_opt.kosucu", "toplama_opt.girdi", "toplama_opt.olcu"):
-        assert degisen(ad) == {"y2", "kosu"}, ad
+        assert degisen(ad) == {"y2", "hikaye", "kosu"}, ad
+    assert degisen("iade_opt.hikaye") == {"hikaye", "kosu"}
 
 
 def test_eski_kosu_reddedilir(kur, monkeypatch):
@@ -208,6 +213,8 @@ def test_kucuk_kosu(kur, oyuncak):
     assert d["toplam"] == {ad: pytest.approx(olcu.toplam(o[ad])) for ad in KOLLAR if ad != "sirali"}
     assert (d["berabere"]["berabere"], d["berabere"]["nedenler"]) == secim.berabere(o)
     assert d["isleme_yollar"]["0"] == pytest.approx(o["I0"].isleme_saat, rel=1e-12) and len(d["isleme_yollar"]) == 5
+
+    assert set(d["hikaye"]) == {"kesif", "sahne", "ozet"} and d["hikaye"]["ozet"]["I4"]["koli_sayisi"] == o["I4"].koli
 
     # başka yerleşim: koliler ve ayıklama aynı iadelerden, yürüyüş başka
     assert set(d["y2"]["kollar"]) == {*MERDIVEN, *BUYUK}

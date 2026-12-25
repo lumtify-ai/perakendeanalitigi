@@ -32,7 +32,8 @@ fark); toplam saat yayımlanan `iade_isleme_gerceklesen`'in toplamını verir (`
 8. `secim.py`: K'nın ve manşet kolun seçimi, duyarlılıklar, berabere kuralı.
 9. `yerlesim_y2.py`: Depo Yerleşimi'nin önerdiği diziliş (Y2), onun işlevleriyle baştan.
 10. `isler.py`: işçi süreçte koşan işler: katmanı okuma, girdi, ölçüm.
-11. `kosucu.py`: süreç havuzu, önbellek ve bloklar.
+11. `hikaye.py`: raporun öbür olguları: keşif, kol başına koli ve gidiş özetleri, gerçek bir koli (sahne).
+12. `kosucu.py`: süreç havuzu, önbellek ve bloklar.
 
 Bir iadenin kolisi yalnız ondan önce gelenlere bağlıdır; yoğunluk sınırları yalnız önceki 28 günü okur. Kol kuran modüller
 ölçümü ve gizli gerçeği görmez (`tests/test_sizinti.py`).
@@ -57,15 +58,20 @@ Veri git dışıdır; `veri/cikti/v4_lojistik/` yoksa nasıl üretileceği `../d
 
 ```
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m iade_opt.kosucu kalibre manset yerlesim olc
+PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py > cikti/rapor.txt
+PYTHONIOENCODING=utf-8 .venv/Scripts/python sayi_denetimi.py
 ```
 
 K ve manşet kol kalibrasyon penceresinde (yol 0) seçilir → `cikti/kalibrasyon.json`; manşet dönemi yalnız ölçülür →
 `cikti/kosu.json`. Ölçümler `cikti/olcum/`'da saklanır, anahtarı kodun, motorun ve verinin özetidir; öldürülen koşu aynı
-komutla kaldığı yerden sürer. Varsayılan 4 işçi (`--isci`).
+komutla kaldığı yerden sürer. Varsayılan 4 işçi (`--isci`), baştan yaklaşık 8 dk.
+
+`rapor.py` yalnız `cikti/kosu.json`'u okur; yazıların bütün sayıları onun çıktısındadır. Koşu eskiyse ya da korunum
+düşerse hiçbir şey basmaz, çıkış 1. `sayi_denetimi.py` yazılardaki her sayıyı `cikti/rapor.txt`'te arar.
 
 ## Testler
 
 ```
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q          # oyuncak veri, yaklaşık 20 sn
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q          # oyuncak veri, yaklaşık 40 sn
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q -m veri  # TAM katman, 1–2 dk
 ```

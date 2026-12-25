@@ -12,7 +12,8 @@ Bloklar, bu sırayla:
   duyarlılığın bütün K'larıyla, bir kez de yolların ayıklama saati.
 - `yerlesim`: Depo Yerleşimi'nin Y2 dizilişi (`yerlesim_y2`) kurulur, İ0–İ4 ve büyük koli kontrolleri o dizilişte ölçülür; İ4 bir
   kez de oradaki dolu koridor sayısıyla (`K_Y2`).
-- `olc`: ölçmez; saklananları toplar → `cikti/kosu.json`.
+- `olc`: kol ölçmez; raporun öbür olgularını (`hikaye`: koli ve gidiş özetleri, keşif, sahne) çıkarır, saklananlarla
+  toplar → `cikti/kosu.json`.
 
 **Saklama.** Kol, K, pencere ve yerleşim başına bir dosya: `cikti/olcum/<anahtar>/<pencere>/<yerlesim>/<kol>_K<k>.json`
 (`olcu.Olcum`; K'sı olmayan kolda `<kol>.json`). Anahtar kol, ölçü ve iş (`isler`) kodunun, motorun ve verinin özetidir
@@ -39,8 +40,9 @@ from perakende_veri.lojistik.sabitler import ARABA_HACMI_DM3, CIKTI_DIZINI, KOLI
 from toplama_opt import kosucu as tk
 from toplama_opt.parca import yaz_json
 from yerlesim_opt import kosucu as yk
+from yerlesim_opt.hikaye import urun_adlari
 
-from . import olcu, secim, yerlesim_y2
+from . import hikaye, olcu, secim, yerlesim_y2
 from . import sabitler as s
 from .isler import PENCERELER, isleme_isi, oku, olcum_isi, y2_isi
 from .kollar import KOLLAR
@@ -58,15 +60,16 @@ Yer = tuple[str, int | None]  # kol, K
 
 
 def anahtarlar(veri_kimligi: str | None = None) -> dict[str, str]:
-    """Tazelik anahtarları: saklanan ölçümler (`olcum`), Y2 dizilişi (`y2`), `kalibrasyon.json` ve `kosu.json`. `veri_kimligi`
-    verilmezse katmanın `meta.json`'udur."""
+    """Tazelik anahtarları: saklanan ölçümler (`olcum`), Y2 dizilişi (`y2`), hikâye olguları, `kalibrasyon.json` ve `kosu.json`.
+    `veri_kimligi` verilmezse katmanın `meta.json`'udur."""
     olcum = tk._birlesik(tk._ozet("iade_opt", [*s.KOL_MODULLERI, "olcu", "isler"]), tk._ozet("perakende_veri.lojistik", _MOTOR),
                          tk.anahtarlar(veri_kimligi)["veri"])
     # Y2'nin okuduğu tabloları `yerlesim_opt.kosucu.butun_oku` ve onun çağırdığı `toplama_opt.olcu.pencere_oku` seçer
     y2 = tk._birlesik(yk.anahtarlar(veri_kimligi)["yerlesim"], tk._ozet("yerlesim_opt", ["kosucu"]), tk._ozet("toplama_opt", ["olcu"]),
                       tk._ozet("iade_opt", ["yerlesim_y2", "isler"]))
+    hikaye_ = tk._birlesik(olcum, y2, tk._ozet("iade_opt", ["hikaye"]), tk._ozet("yerlesim_opt", ["hikaye"]))  # ikincisi: `urun_adlari`
     kalibrasyon = tk._birlesik(olcum, tk._ozet("iade_opt", ["secim", "kosucu"]))
-    return {"olcum": olcum, "y2": y2, "kalibrasyon": kalibrasyon, "kosu": tk._birlesik(kalibrasyon, y2)}
+    return {"olcum": olcum, "y2": y2, "hikaye": hikaye_, "kalibrasyon": kalibrasyon, "kosu": tk._birlesik(kalibrasyon, hikaye_)}
 
 
 def yayimlanan(pencere) -> float:
@@ -86,13 +89,14 @@ def _oku_json(y: Path) -> dict:
 
 class Kosucu:
     """`isci` 0 ise işler bu süreçte koşar (testler). `oku` katmanı, `y2` başka dizilişi, `yayim` İ0'ın pencerede vermesi
-    gereken saati verir; `yayim` `None` ise karşılaştırılmaz."""
+    gereken saati, `adlar` ürünlerin adlarını verir; `yayim` `None` ise karşılaştırılmaz."""
 
     def __init__(self, dizin: Path = CIKTI, isci: int = ISCI, oku: Callable[[], LojistikVeri] = oku,
                  y2: Callable = yerlesim_y2.kur, yayim: Callable | None = yayimlanan, veri_kimligi: str | None = None,
-                 pencereler: dict | None = None, gunluk: Callable[[str], None] = lambda metin: None):
+                 pencereler: dict | None = None, gunluk: Callable[[str], None] = lambda metin: None,
+                 adlar: Callable[[], pd.DataFrame] = urun_adlari):
         self.dizin, self.isci, self.oku, self.y2, self.yayim, self.gunluk = Path(dizin), isci, oku, y2, yayim, gunluk
-        self.pencereler, self.veri_kimligi = pencereler or PENCERELER, veri_kimligi
+        self.pencereler, self.veri_kimligi, self.adlar = pencereler or PENCERELER, veri_kimligi, adlar
         self.anahtarlar = anahtarlar(veri_kimligi)
 
     def tazelik(self) -> None:
@@ -218,6 +222,17 @@ def tam_haftalar(pencere) -> list[str]:
     return list(pd.date_range(bas, bit - pd.Timedelta(6, "D"), freq="W-MON").strftime("%Y-%m-%d"))
 
 
+def _hikaye(k: Kosucu, K: int) -> dict:
+    """Keşif, sahne ve kol başına koli ve gidiş özeti (`hikaye`); ölçümler gibi saklanır."""
+    pencere = k.pencereler["manset"]
+
+    def dosya(ad: str) -> Path:
+        return k.dizin / "hikaye" / k.anahtarlar["hikaye"] / f"{ad}_K{K}.json"
+    k.kos("olc hikâye", [(dosya("sahne"), hikaye.sahne_isi, (k.oku, pencere, K, k.y2_tablosu, k.adlar, dosya("sahne"))),
+                         *((dosya(ad), hikaye.ozet_isi, (k.oku, pencere, ad, K, dosya(ad))) for ad in hikaye.OZET_KOLLARI)])
+    return {**_oku_json(dosya("sahne")), "ozet": {ad: _oku_json(dosya(ad)) for ad in hikaye.OZET_KOLLARI}}
+
+
 def blok_olc(k: Kosucu) -> None:
     kal = k.kalibrasyon()
     K, pencere = kal["secilen"]["K"], k.pencereler["manset"]
@@ -242,6 +257,7 @@ def blok_olc(k: Kosucu) -> None:
         "duyarliliklar": secim.duyarliliklar(merdiven),
         "berabere": {"berabere": berabere, "nedenler": nedenler},
         "bulma_basabas": bulma,
+        "hikaye": _hikaye(k, K),
         "kollar": {ad: kayit(x) for ad, x in o.items()},
         "K": {K_: kayit(x) for K_, x in izgara.items()},
         "y2": {**_oku_json(k.y2_tablosu.with_suffix(".json")), "kollar": {ad: kayit(x) for ad, x in y2.items()},
