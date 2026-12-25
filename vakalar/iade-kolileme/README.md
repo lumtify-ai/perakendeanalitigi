@@ -65,6 +65,6 @@ komutla kaldığı yerden sürer. Varsayılan 4 işçi (`--isci`).
 ## Testler
 
 ```
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q          # oyuncak veri, yaklaşık 10 sn
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q -m veri  # TAM katman, yaklaşık 1 dk
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q          # oyuncak veri, yaklaşık 20 sn
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q -m veri  # TAM katman, 1–2 dk
 ```
