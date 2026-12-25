@@ -122,6 +122,16 @@ def test_sira_uygulanir(g):
         doldur(d, np.array([0, 0, 1]), np.zeros(3, int), "Orta", g)
 
 
+def test_grup_koduna_ham_parti_verilemez(g):
+    """Kargo saati bölge kodu sanılıp koli gün boyu açık tutulmaz; koddaki parti satırın kendi partisidir."""
+    parti = g.iade.parti.to_numpy()
+    for grup in (parti, g.iade.parti, np.where(np.arange(len(parti)) == 5, parti, 0)):
+        with pytest.raises(ValueError, match="grup_kodu"):
+            doldur(g.iade, _sira(g), grup, "Orta", g)
+    with pytest.raises(ValueError, match="partisi"):
+        doldur(g.iade, _sira(g), grup_kodu(np.roll(parti, 1), 0), "Orta", g)
+
+
 def test_kapanis_partisi(g):
     """Gün sonuna kadar açık koli: sığmayan iadenin partisinde, yoksa günün son partisinde kapanır. Grubunda parti olan
     koli o partide kapanır."""

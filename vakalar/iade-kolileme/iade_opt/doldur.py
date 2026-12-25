@@ -53,7 +53,12 @@ def doldur(iade: pd.DataFrame, sira: np.ndarray, grup: np.ndarray, koli_tipi: st
     gun = tarih.astype("datetime64[D]").astype(np.int64)
     parti = iade.parti.to_numpy(np.int64)
     gun_sonu = iade.parti.groupby(gun).transform("max").to_numpy(np.int64)
-    grup_sonu = np.where(grup >= PARTI_KATI, grup // PARTI_KATI, gun_sonu)
+    partili = grup >= PARTI_KATI
+    if (grup[partili] // PARTI_KATI != parti[partili]).any():
+        raise ValueError("grup kodundaki parti, iadenin partisi değil")
+    if np.isin(grup[~partili], parti).any():  # ham kargo saati: bölge kodu sanılır, koli gün boyu açık kalırdı
+        raise ValueError("grup kargo partisinin kendisi olamaz: `grup_kodu(parti, bolge)`")
+    grup_sonu = np.where(partili, grup // PARTI_KATI, gun_sonu)
     yer = np.empty(n, np.int64)
     yer[sira] = np.arange(n)
     o = np.lexsort((yer, grup, gun))  # grupların açık kolileri bağımsızdır: gruplar art arda doldurulur
