@@ -10,6 +10,7 @@ import pandas as pd
 from perakende_veri.lojistik import ag
 from perakende_veri.lojistik import sabitler as ls
 from perakende_veri.lojistik.olc import LojistikVeri, ag_olc
+from perakende_veri.lojistik.rota import RotaOlcumu
 
 from . import tasima
 from .tasima import Kural
@@ -31,8 +32,7 @@ class Olcum:
 
     `ozet` motorunkine ekler: `donem_kamyon_tl`, `donem_parsiyel_tl`; `repl_gun` (replenishment adediyle ağırlıklı teslim
     günü); `gun1_pay`, `gun2_pay`, `gun3_pay` (bütün adedin 1, 2, 3 ve daha çok günde varan payı); `kamyonlu_teslimat`; `gec`
-    (kamyonla gidip penceresini ya da gününü kaçıran); `gec_rota` (Rota dizisinin tanımı: bunlar ile Lumoda'nın kamyonla
-    gönderip kolun parsiyele verdikleri).
+    ve `gec_rota` (`gecler`).
 
     `tesis` motorun tablosudur. `magaza` bütün mağazalardır: `magaza_id, sehir, tesis_id, hedef_gun, teslimat, palet,
     parsiyel_pay` (teslimat sayısıyla; teslimatı yoksa boş), `son_ayak_tl` (sefer bedeli palete bölünür). `haftalik` hafta
@@ -85,17 +85,23 @@ def _hafta(tarih: pd.Series) -> pd.Series:
 def _ek_ozet(o: ag.AgOlcumu, t: pd.DataFrame, veri: LojistikVeri) -> dict:
     adet = t.adet / t.adet.sum()
     repl = t.teslimat_id.map(veri.tablolar["teslimat"].set_index("teslimat_id").adet_replenishment)
-    d = o.rota.durak
-    gec = set(d.teslimat_id[d.pencere_ihlali | d.gun_kaymasi])
-    # Lumoda yalnız Gebze'den, sınırına kadar kamyonla gider; hangi teslimatın kamyonlu olduğu uzaklıktan bellidir
-    km = veri.tablolar["mesafe"].query("kaynak == @ag.DEPO_DUGUM").set_index("hedef").km
-    itilen = set(t.teslimat_id[t.parsiyel & (t.hedef.map(km) <= ls.PARSIYEL_ESIK_KM)])
     return {
         "donem_kamyon_tl": o.rota.ozet["tl_rota"], "donem_parsiyel_tl": o.rota.ozet["tl_parsiyel"],
         "repl_gun": float((t.teslim_gun * repl).sum() / repl.sum()),
         **{f"gun{g}_pay": float(adet[t.teslim_gun.clip(upper=3) == g].sum()) for g in (1, 2, 3)},
-        "kamyonlu_teslimat": int((~t.parsiyel).sum()), "gec": len(gec), "gec_rota": len(gec | itilen),
+        "kamyonlu_teslimat": int((~t.parsiyel).sum()), **gecler(o.rota, veri),
     }
+
+
+def gecler(o: RotaOlcumu, veri: LojistikVeri) -> dict[str, int]:
+    """`gec`: kamyonla gidip penceresini ya da gününü kaçıran teslimat sayısı. `gec_rota`: Rota dizisinin tanımı, bunlar ile
+    Lumoda'nın kamyonla gönderip planın parsiyele verdikleri."""
+    d = o.durak
+    gec = set(d.teslimat_id[d.pencere_ihlali | d.gun_kaymasi])
+    # Lumoda yalnız Gebze'den, sınırına kadar kamyonla gider; hangi teslimatın kamyonlu olduğu uzaklıktan bellidir
+    km = veri.tablolar["mesafe"].query("kaynak == @ag.DEPO_DUGUM").set_index("hedef").km
+    itilen = set(o.parsiyel.teslimat_id[o.parsiyel.hedef.map(km) <= ls.PARSIYEL_ESIK_KM])
+    return {"gec": len(gec), "gec_rota": len(gec | itilen)}
 
 
 def _magaza(kol: Kol, t: pd.DataFrame, veri: LojistikVeri) -> pd.DataFrame:

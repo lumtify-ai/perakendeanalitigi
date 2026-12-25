@@ -23,5 +23,11 @@ Veri git dışıdır; `veri/cikti/v4_lojistik/` yoksa `python -m perakende_veri.
 
 ```
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q          # oyuncak veri
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q -m veri  # TAM katman, yalnız 2023
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q -m veri  # yayımlanan TAM veri
 ```
+
+`veri` testlerinin bastığı her sayı 2023'tendir. Tek istisna yayımlanan satış tablosuyla eşitlik testidir: simülasyonu bütün
+dönem için koşar, ama yalnız geçip geçmediğini (geçmezse farklı sütunların adını) yazar.
+
+Rota yöntemi testi (`test_rota_vakasiyla_ayni`) `rota-optimizasyonu` vakasının plan önbelleğini okur (`cikti/planlar`, git
+dışı). Önbellek başka bir kopyadaysa yolu `ROTA_PLANLARI` ortam değişkeniyle verilir; bulunamazsa test atlanır.
