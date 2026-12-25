@@ -1,12 +1,13 @@
 """Hikâyenin sahnesi: şehri kural seçer, sayıları koşudan gelir."""
 
+import dataclasses
 import json
 
 import pandas as pd
 import pytest
 
-from ag_opt import hikaye, kosucu, olcu, tasima
-from oyuncak import GUNLER
+from ag_opt import altyapi, ayrinti, hikaye, kollar, kosucu, olcu, tasima
+from oyuncak import _YUK, GUNLER, teslimat_tablosu
 from perakende_veri.lojistik.olc import ag_olc
 
 
@@ -73,8 +74,51 @@ def test_ankara_deposunun_sehirleri(d, oyuncak):
     assert i["tesis"] == ["GEBZE"] and i["ana_hat_tl"] == i["el_degistirme_tl"] == 0
 
 
+def az_arac(tablolar):
+    """Her tipten tek öz araç."""
+    return tablolar["filo"].drop_duplicates("arac_tipi")
+
+
+CARSAMBA = {pd.Timestamp("2023-01-04"): {"M001": 1, "M002": 4}}  # bir paletlik sefer parsiyele geçer, dört paletlik kalır
+
+
+def test_yolu_degismeyen(oyuncak):
+    """Öz araç azken A2'de öndeki sefer parsiyele geçer, arkadaki kiralıktan öz araca kayar: yolu değişmeyen malın bedeli de değişir.
+    Değişen ile değişmeyenin farkı birlikte A0 − A2'dir; değişen tek başına değildir."""
+    t = oyuncak.tablolar | {"teslimat": teslimat_tablosu(_YUK | CARSAMBA, oyuncak.tablolar["mesafe"])}
+    az, cok = (dataclasses.replace(oyuncak, tablolar=t | {"filo": f}) for f in (az_arac(t), t["filo"]))
+    x, y = hikaye.olc(az, GUNLER)["degismeyen"], hikaye.olc(cok, GUNLER)["degismeyen"]
+    toplam = [olcu.olc(olcu.Kol(ad, ("GEBZE",), k), az, 0, GUNLER).ozet["yillik_tl"] for ad, k in (("A0", tasima.lumoda), ("A2", tasima.yuke_gore(az.tablolar)))]
+    degisen = sum(z["a0_tl"] - z["a2_tl"] for ad, z in ayrinti.kur(az, GUNLER)["yeni_parsiyel"].items() if ad != "esik_km")
+    assert x["oynayan"] > 0 and x["tl"] > 100 and (y["oynayan"], y["tl"]) == (0, 0)
+    assert degisen + x["tl"] == pytest.approx(toplam[0] - toplam[1], rel=1e-9) != pytest.approx(degisen, rel=1e-9)
+
+
+ATAMA = {ad: dict.fromkeys(["M004", "M005"], t.tesis[1]) for ad, t in kollar.KOLLAR.items() if t.atama == kollar.MALIYET}
+
+
+def test_prim(oyuncak):
+    """Primi gören kural ikinci tesisten daha az mal kamyonla gönderir; Gebze'nin kararı aynıdır."""
+    x = hikaye.prim(oyuncak, GUNLER, ATAMA)
+    assert set(x) == {ad for ad in kollar.ADAYLAR if ad != "A2"}
+    # yalnız tesisli ağın ikinci tesisinde karar değişebilir: yolu değişmeyen ağda fark sıfırdır
+    assert all(z["teslimat"] >= 0 and (z["teslimat"] or z["tl"] == 0) for z in x.values())
+    plan = {}
+    for ad, kural in (("asil", tasima.yuke_gore(oyuncak.tablolar)), ("prim", hikaye.primi_goren(oyuncak.tablolar))):
+        with tasima.uygula(kural):
+            plan[ad] = ag_olc(["GEBZE"], oyuncak, 0, None, GUNLER).rota.parsiyel.teslimat_id.tolist()
+    assert plan["asil"] == plan["prim"]
+    # prim çok yüksekse ikinci tesisin bütün malı parsiyele geçer
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(hikaye.ls, "KIRALIK_PRIM", 1000.0)
+        assert hikaye.prim(oyuncak, GUNLER, ATAMA)["A5_hiz"]["teslimat"] > 0
+
+
 def test_yaz(d, oyuncak, tmp_path):
     p = {"kal": ("2023-01-02", "2023-01-08"), "manset": ("2023-01-02", "2023-01-15")}
+    with pytest.raises(FileNotFoundError, match="kalibre"):
+        hikaye.yaz(lambda: oyuncak, p, tmp_path, "x")
+    altyapi.yaz_json({"anahtar": kosucu.anahtarlar("x")["kalibrasyon"], "secilen": {"atama": ATAMA}}, tmp_path / "kalibrasyon.json")
     hikaye.yaz(lambda: oyuncak, p, tmp_path, "x")
     x = json.loads((tmp_path / "hikaye.json").read_text(encoding="utf-8"))
     assert x["anahtar"] == hikaye.anahtar("x") != hikaye.anahtar("y") and x["manset"] == json.loads(json.dumps(d, default=int))

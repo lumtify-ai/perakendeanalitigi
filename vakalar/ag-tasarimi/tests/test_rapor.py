@@ -17,6 +17,7 @@ from ag_opt import hikaye, kosucu, olcu, tasima, topla
 from ag_opt import sabitler as s
 from ag_opt.kollar import ADAYLAR, KOLLAR
 from oyuncak import _YUK, SONRA, teslimat_tablosu
+from test_hikaye import CARSAMBA, az_arac
 from test_kosucu import uydurma_satis
 
 BOLUMLER = ["KEŞİF", "LUMODA", "VARSAYIMLAR", "KALİBRASYON", "ANA TABLO", "SATIŞ", "NET", "BİR GÜN KAÇA", "YOLLAR", "YILLAR", "HAFTALAR", "ZAYIF TABAN", "ÇOKLU TESİS",
@@ -26,13 +27,13 @@ YOLLAR = (0, 1, 2)
 
 
 def _veri(oyuncak):
-    """Oyuncak ağ; manşetin iki yılında da iki haftalık mal."""
-    yuk = {g: x for g, x in _YUK.items() if g < SONRA}
+    """Oyuncak ağ; manşetin iki yılında da iki haftalık mal. Her tipten tek öz araç: A2'de kiralıktan öz araca kayan sefer olur."""
+    yuk = {g: x for g, x in _YUK.items() if g < SONRA} | CARSAMBA
     for bas in (SONRA, SONRA + pd.Timedelta(364, "D")):
-        for g, x in list(yuk.items())[:4]:
+        for g, x in sorted(yuk.items())[:5]:
             yuk[bas + (g - pd.Timestamp("2023-01-02"))] = x | {"M009": 5}
     t = oyuncak.tablolar
-    return dataclasses.replace(oyuncak, tablolar=t | {"teslimat": teslimat_tablosu(yuk, t["mesafe"])})
+    return dataclasses.replace(oyuncak, tablolar=t | {"teslimat": teslimat_tablosu(yuk, t["mesafe"]), "filo": az_arac(t)})
 
 
 @pytest.fixture(scope="module")
@@ -187,14 +188,16 @@ def test_kosul_soylenmeden_kazanc_yok(kosu, kos):
     assert kod == 0, err
     kosul = re.compile(r"söz verdiği gün var|tarife(si)? bugünkü kalırsa")
     duz = [x for x in out.splitlines() if x.startswith("  ") and not re.search(r"\S {2,}\S", x.strip())]
-    cumle = [x for x in duz if re.search(r"A0'a göre [+−]\d|yılda [\d,]+ milyon TL kazandırıyor|tarifede biter|kazancı? biter|ucuz görünüyor", x)]
+    cumle = [x for x in duz if re.search(r"A0'a göre [+−]\d|yılda [\d,]+ milyon TL kazandırıyor|kazancın bittiği|ucuz görünüyor|en iyisi [\d,]+ milyon", x)]
     assert len(cumle) >= 15
     assert not [x for x in cumle if not kosul.search(x)]
-    for ad in ("ANA TABLO", "NET", "YOLLAR", "YILLAR", "ÇOKLU TESİS"):
+    for ad in ("ANA TABLO", "NET", "YOLLAR", "YILLAR", "ÇOKLU TESİS", "PAZARTESİ"):
         assert rapor.KOSUL in _bolum(out, ad), ad
     depo = [x for x in duz if re.match(r"  (A5|A6|Ankara depo|Adana depo).*brüt kâr", x)]
     assert depo and not [x for x in depo if "en çok" not in x and "brüt kâr farkı 0 (" not in x]
     assert [x for x in duz if re.match(r"  A5 .*brüt kâr farkı en çok \+", x)] and [x for x in duz if re.match(r"  A4 .*brüt kâr farkı \+", x)]
+    for x in _bolum(out, "PAZARTESİ").split("\n--- ")[1:]:
+        assert "Lumoda'ya göre" not in x or rapor.KOSUL in x.split("yöntem  ")[0], x[:200]
     for bas, govde in _tablolar(out):
         i = [j for j, h in enumerate(bas) if h == "brüt kâr farkı"]
         for b in govde:
@@ -249,24 +252,116 @@ def test_sonuc_donerse_cumle_doner(kosu, kos):
     """Hız parasını çıkarıyorsa rapor onu yazar; parsiyel kazandırmıyorsa "kazandırıyor" demez."""
     k = _beklenen(kosu)
     a = kos(k, korunum=False)[1]
-    assert "bile karşılamıyor" in a or "karşılardı" in a
+    assert "milyon TL bile bunu hiçbir yolda karşılamıyor" in a
     assert re.search(r"A5 .*getirisi fiyatını hiçbir yolda karşılamıyor", a) and "milyon TL kazandırıyor" in a
     _kar(k, "A5_hiz", 30.0, 31.0, 32.0), _tl(k, "A2", 60.0, 60.2, 60.4)
     kod, b, err = kos(kur(k), korunum=False)
     assert kod == 0, err
     assert re.search(r"A5 .*getirisi fiyatını her yolda karşılıyor", b) and "milyon TL kazandırıyor" not in b
+    assert "maliyeti A0'a göre +10,0 milyon TL, her yolda pahalı" in b
 
 
-def test_zayif_taban_tuzagi(kosu, kos):
-    """Bugünkü kuralla A0'dan ucuz görünen tesis, düzeltilmiş tek depoyla da karşılaştırılır; malının yolu ve günü değişen şehirler
-    adıyla yazılır. Satışı tek yoldadır, hükmü yoktur."""
+def _cumle(metin, bolum, soz):
+    [x] = [x for x in _bolum(metin, bolum).splitlines() if soz in x and not re.search(r"\S {2,}\S", x.strip())]
+    return x
+
+
+@pytest.mark.parametrize("tl, bas, var, yok", [
+    ((48.0, 48.2, 48.4), "tuzak: ", ["3 yolun hepsinde ucuz görünüyor (medyan −2,0 milyon TL)", "(A2) göre +18,0 milyon TL, her yolda pahalı"], ["eşiğinin altında", "işaret"]),
+    ((48.0, 51.0, 49.0), "tuzak: ", ["3 yolun 2 tanesinde ucuz görünüyor, yoldan yola işaret değişiyor (medyan −1,4 milyon TL)"], ["hepsinde"]),
+    ((49.7, 49.9, 50.1), "tuzak: ", ["3 yolun hepsinde ucuz görünüyor (medyan −0,30 milyon TL; fark, 0,60 milyon TL'lik berabere eşiğinin altında)"], []),
+    ((25.0, 25.2, 25.4), "bugünkü kuralla ucuz görünen: ", ["(A2) göre −5,0 milyon TL, her yolda ucuz"], ["tuzak"]),
+    ((29.0, 30.7, 30.5), "bugünkü kuralla ucuz görünen: ", ["yoldan yola işaret değişiyor [parsiyel"], ["tuzak"])])
+def test_zayif_taban(kosu, kos, tl, bas, var, yok):
+    """Bugünkü kuralla A0'dan ucuz görünen tesis: kaç yolda, eşiğin altında mı, düzeltilmiş tek depodan da ucuz mu. Satışı tek yoldadır,
+    hükmü yoktur."""
     k = _beklenen(kosu)
-    _tl(k, "A3x_maliyet", 48.0, 48.2, 48.4)
+    _tl(k, "A0", 50.0, 50.2, 50.4), _tl(k, "A3x_maliyet", *tl)
+    for ad in rapor.ZAYIF:
+        if ad != "A3x_maliyet":
+            _tl(k, ad, 60.0)
     kod, out, err = kos(kur(k), korunum=False)
     assert kod == 0, err
-    [x] = [x for x in _bolum(out, "ZAYIF TABAN").splitlines() if "tuzak: A3 İzmir aktarma, ucuz, bugünkü kural" in x]
-    assert "3 yolun hepsinde ucuz görünüyor (−2,0 milyon TL)" in x and "(A2) göre +18,0 milyon TL" in x and "yalnız yol 0" in x
-    assert "Kayseri 2 günden 3 güne" in out and "bugünkü kuralla hiçbir tesis" not in out
+    x = _cumle(out, "ZAYIF TABAN", "A3 İzmir aktarma, ucuz, bugünkü kural. ")
+    assert x.strip().startswith(bas) and "yalnız yol 0" in x and all(y in x for y in var) and not any(y in x for y in yok), x
+    assert "hiçbir tesisin maliyeti" not in out and "kamyondan parsiyele geçip geciken şehirler: Kayseri 2 günden 3 güne" in out
+
+
+def test_zayif_taban_yok_demez(kosu, kos):
+    """Medyanda pahalı ama bir yolda ucuz ağ gizlenmez."""
+    k = _beklenen(kosu)
+    for ad in rapor.ZAYIF:
+        _tl(k, ad, 60.0)
+    _tl(k, "A6x_hiz", 49.0, 60.0, 61.0)
+    kod, out, err = kos(kur(k), korunum=False)
+    assert kod == 0, err
+    assert "medyanda A0'ınkinden düşük değil" in out
+    assert "medyanda pahalı ama yoldan yola işaret değişiyor: A6 Adana depo, hızlı, bugünkü kural (3 yolun 2 tanesinde artı)" in out
+
+
+def test_bedava_tesis(kosu, kos):
+    """Bedava tesisli ağa hüküm berabere kuralıyla verilir: işaret yollarda dönüyorsa ya da fark %2'den azsa "pahalı" yazılmaz."""
+    k = _beklenen(kosu)
+    def gider(ad):
+        z = k["kollar"][ad]["maliyet"]["ozet"]["0"]
+        return (z["yillik_sabit_tl"] + z["yillik_acilis_tl"]) / 1e6
+    # A2: 30,0 30,2 30,4
+    for ad, fark in (("A3_hiz", (2.0, -1.0, 1.5)), ("A3_maliyet", (0.3, 0.2, 0.4)), ("A4_maliyet", (3.0, 3.1, 3.2)), ("A5_hiz", (3.0, 3.1, 3.2)), ("A6_maliyet", (-3.0, -3.1, -3.2))):
+        _tl(k, ad, *(a + b + gider(ad) for a, b in zip((30.0, 30.2, 30.4), fark)))
+    _kar(k, "A5_hiz", 0.5, 0.5, 0.5), _kar(k, "A6_maliyet", 0.0, 0.0, 0.0)
+    kod, out, err = kos(kur(k), korunum=False)
+    assert kod == 0, err
+    x = {ad: next(y for y in _bolum(out, "TESİSİN EN ÇOK BEDELİ").splitlines() if y.startswith(f"  {rapor.ad_(ad)}: tesis bugün")) for ad in rapor.TESISLI}
+    assert "BERABERE: medyan +1,5 milyon TL (yollarda −1,0 … +2,0); yolların hepsinde aynı işaret değil" in x["A3_hiz"] and "pahalı" not in x["A3_hiz"]
+    assert "BERABERE" in x["A3_maliyet"] and "%2'sinden az" in x["A3_maliyet"]
+    assert "bedava olsa da A2'den 3,1 milyon TL pahalı (yollarda +3,0 … +3,2)" in x["A4_maliyet"]
+    assert "bedava olsa da, satış etkisi üst sınırından sayılırken A2'den 2,6 milyon TL pahalı" in x["A5_hiz"]
+    assert "başa baş gelmesi için" in x["A6_maliyet"] and "3,1 milyon TL olmalıydı" in x["A6_maliyet"]
+
+
+def test_bir_gun_siniri_yalniz_olumsuz(kosu, kos):
+    """Bütün mağazalara 1 gün, az gün kazandıran ağın lehine kanıt değildir; tek yolda bile geçilse hüküm yazılmaz."""
+    k = _beklenen(kosu)
+    _kar(k, "bir_gun", 1.0, 11.0, 1.0)
+    kod, out, err = kos(kur(k), korunum=False)
+    assert kod == 0, err
+    m = _bolum(out, "BİR GÜN KAÇA")
+    x = [x for x in m.splitlines() if "ulaşmanın getireceği" in x]
+    assert x and all("bir şey söylemez (3 yolun 1 tanesinde ondan büyük): ağın kendisi ortalama 0," in y and "gün kazandırıyor, brüt kâr farkı" in y for y in x)
+    assert "karşılardı" not in out and "hiçbir yolda karşılamıyor" not in "".join(x)
+
+
+def test_olcek_notu_kendi_tablosunda(kosu, kos):
+    """Yalnız bir kontrol ağının adedi eşiği aşarsa ANA TABLO "üstünde" demez; not kontrolün kendi bölümündedir."""
+    k = _beklenen(kosu)
+    k["satis"]["A3x_maliyet"]["sevk_orani"]["0"] = 1.05
+    kod, out, err = kos(kur(k), korunum=False)
+    assert kod == 0, err
+    assert "eşiğinin altında" in _bolum(out, "ANA TABLO") and "orantılı düzeltildi" not in _bolum(out, "ANA TABLO")
+    assert "orantılı düzeltildi (kalemleri düzeltilmemiştir): A3 İzmir aktarma, ucuz, bugünkü kural" in _bolum(out, "ZAYIF TABAN")
+    for y in k["satis"]["A5_hiz"]["sevk_orani"]:
+        k["satis"]["A5_hiz"]["sevk_orani"][y] = 0.95
+    m = _bolum(kos(kur(k), korunum=False)[1], "ANA TABLO")
+    assert "en çok %5,00 ayrılıyor, %1 eşiğinin üstünde" in m and "düzeltilmemiştir): A5 Ankara depo, hızlı" in m
+
+
+def test_olculmemis_iddia_yok(kosu, kosulmus, kos):
+    """Kiralık primin etkisi ölçümden yazılır; gürültünün nedeni ve deponun bütünüyle en iyi hali iddia edilmez."""
+    h = json.loads((kosulmus / "hikaye.json").read_text(encoding="utf-8"))
+    for i, x in enumerate(h["prim"].values()):
+        x["tl"] = -12_000.0 * i
+    kod, out, err = kos(kosu, h)
+    assert kod == 0, err
+    assert "ikinci tesisli 8 aday ağın yıllık maliyeti −84 ile 0 bin TL arasında değişirdi" in out and "0,04 milyon" not in _bolum(out, "VARSAYIMLAR")
+    assert "kaymasından gelir" not in out and "satış etkisi bakımından en iyi halidir" in out
+
+
+def test_kalan_sozu():
+    d = topla.dagilim
+    a, arti, eksi, karisik = (d(dict(enumerate(x))) for x in ((10, 11), (1, 2), (-1, -2), (-1, 2)))
+    assert "hiçbirinde bitmiyor" in rapor._kalan(a, eksi, d({0: 9, 1: 9})) and "küçültmüyor" in rapor._kalan(a, arti, d({0: 11, 1: 13}))
+    assert "işaret değiştiriyor" in rapor._kalan(a, karisik, d({0: 9, 1: 13})) and "bazı yollarda bitiyor" in rapor._kalan(a, eksi, karisik)
+    assert rapor._kalan(a, eksi, eksi) == "kazanç bitiyor" and "önce de" in rapor._kalan(karisik, eksi, eksi)
 
 
 def test_basabas_sozleri():
@@ -334,11 +429,27 @@ def test_kalemler_toplami(kosu, kos):
 
     def hukum(k):
         k["karsilastirma"]["A5_hiz"]["berabere"] = not k["karsilastirma"]["A5_hiz"]["berabere"]
-    for boz, soz in ((kalem, "beş kalem"), (mal, "aynı teslimatı"), (sehir, "şehir"), (capa, "yayımlanan"), (hukum, "hükümler")):
+    def tarife(k):
+        k["duyarlilik"]["tarife"]["2"]["A0"]["yillik_tl"] += 1000
+
+    def basabas(k):
+        k["parsiyel"]["basabas"]["tarife_carpani"] += 0.01
+    for boz, soz in ((tarife, "tarifeye bakmaz"), (basabas, "başabaşlar"), (kalem, "beş kalem"), (mal, "aynı teslimatı"), (sehir, "şehir"), (capa, "yayımlanan"), (hukum, "hükümler")):
         k = copy.deepcopy(kosu)
         boz(k)
         kod, out, err = kos(k)
         assert kod == 1 and not out and soz in err, soz
+
+
+def test_kiraliktan_oz_araca_kayan(kosu, kosulmus, kos):
+    """A2'de yolu değişmeyen teslimatın bedeli de oynar; şehir toplamı ancak onunla tutar ve rapor onu yazar."""
+    h = json.loads((kosulmus / "hikaye.json").read_text(encoding="utf-8"))
+    assert h["manset"]["degismeyen"]["oynayan"] > 0
+    kod, out, err = kos(kosu, h)
+    assert kod == 0 and "yolu değişmeyen malın bedeli de biraz oynuyor" in out, err
+    h["manset"]["degismeyen"]["tl"] = 0
+    kod, out, err = kos(kosu, h)
+    assert kod == 1 and not out and "yolu değişmeyenin" in err
 
 
 def test_basabaslar(kosu, kos):
@@ -355,6 +466,14 @@ def test_pazartesi(kosu, kos):
     assert kod == 0, err
     m = _bolum(out, "PAZARTESİ")
     assert "K5 birleşik yöntem" in m and "Rota tanımıyla geç" in m and "baştan kapanmıştı" in m and "105 pazartesi" in m
+    alinti = '"birleştirmeden sonra araçta ve parsiyelde aranacak büyük bir para kalmıyor, en azından bu tarifeyle"'
+    assert f"{alinti}. Bu seçenek o dizide denenmemişti" in m and "bu ölçümle çelişiyor" in m and "sınırı aynı yılın pazartesilerinde seçilmiş" in m
+    x = kosu["pazartesi"]["kal"]["K5_830"]["yollar"]["0"]
+    x["donem_tl"] = 1.01 * min(y["yollar"]["0"]["donem_tl"] for ad, y in kosu["pazartesi"]["kal"].items() if ad.startswith("K5"))
+    kod, out, err = kos(kosu)
+    assert kod == 0, err
+    m = _bolum(out, "PAZARTESİ")
+    assert f"{alinti}. Bulunan fark %2'den az, cümle bu ölçümle çelişmiyor" in m and "çelişiyor" not in m
 
 
 def test_sayi_denetimi(kosu, kos, tmp_path, capsys, monkeypatch):
