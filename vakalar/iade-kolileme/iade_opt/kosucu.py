@@ -64,9 +64,9 @@ def anahtarlar(veri_kimligi: str | None = None) -> dict[str, str]:
     `veri_kimligi` verilmezse katmanın `meta.json`'udur."""
     olcum = tk._birlesik(tk._ozet("iade_opt", [*s.KOL_MODULLERI, "olcu", "isler"]), tk._ozet("perakende_veri.lojistik", _MOTOR),
                          tk.anahtarlar(veri_kimligi)["veri"])
-    # Y2'nin okuduğu tabloları `yerlesim_opt.kosucu.butun_oku` ve onun çağırdığı `toplama_opt.olcu.pencere_oku` seçer
+    # penceresi `sabitler`'dedir; Y2'nin okuduğu tabloları `yerlesim_opt.kosucu.butun_oku` ve onun çağırdığı `toplama_opt.olcu.pencere_oku` seçer
     y2 = tk._birlesik(yk.anahtarlar(veri_kimligi)["yerlesim"], tk._ozet("yerlesim_opt", ["kosucu"]), tk._ozet("toplama_opt", ["olcu"]),
-                      tk._ozet("iade_opt", ["yerlesim_y2", "isler"]))
+                      tk._ozet("iade_opt", ["yerlesim_y2", "isler", "sabitler"]))
     hikaye_ = tk._birlesik(olcum, y2, tk._ozet("iade_opt", ["hikaye"]), tk._ozet("yerlesim_opt", ["hikaye"]))  # ikincisi: `urun_adlari`
     kalibrasyon = tk._birlesik(olcum, tk._ozet("iade_opt", ["secim", "kosucu"]))
     return {"olcum": olcum, "y2": y2, "hikaye": hikaye_, "kalibrasyon": kalibrasyon, "kosu": tk._birlesik(kalibrasyon, hikaye_)}

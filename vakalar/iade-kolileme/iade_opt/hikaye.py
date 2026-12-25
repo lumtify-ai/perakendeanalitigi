@@ -6,7 +6,7 @@ manşet seçmez.
   rezervli kolda yürüyüşün masa–rezerv ve rezerv–raf parçaları; birden çok bölgeye düşen koridorlar.
 - `sahne`: **kural** sonuçlara bakmadan yazıldı: doluluğu bütün Lumoda kolilerinin medyanının üstünde olan kolilerden, rafa
   dağıtım yürüyüşü bütün kolilerin medyanına en yakın olanı (eşitlikte ilki). Yanında kolinin kapandığı kargo partisinin
-  İ2, İ3, İ4 ve İ2_buyuk'teki turları.
+  İ2, İ3, İ4 ve İ2_buyuk'teki turları; `yer` sahnenin gününün, kolisinin ve partisinin dönemdeki yeridir.
 - `demo`: sitedeki demonun örnek partisi. **Kural** turlara bakmadan yazıldı: demonun altı düzeninde de (İ2, İ3, İ4; Orta,
   Büyük koli) ilk arabası tam dolu olan partilerden, İ2'nin (Orta) ilk araba turu bu partilerin medyanına en yakın olanı
   (eşitlikte ilki). Yanında altı düzenin ilk araba turu, koli koli yürüyüşüyle.
@@ -128,6 +128,11 @@ def kesif(veri, g: girdi.Girdi, gunler: pd.DatetimeIndex, y2: pd.DataFrame | Non
 # ---------------------------------------------------------------------------
 
 
+def _yeri(hepsi: pd.Series, deger: float, donem: float | None = None) -> dict[str, float]:
+    """Değer, dönemdeki karşılığı (verilmezse medyan) ve dönemde ona eşit ya da ondan küçük olanların payı."""
+    return {"deger": float(deger), "donem": float(hepsi.median() if donem is None else donem), "pay": float((hepsi <= deger + 1e-6).mean())}
+
+
 def _tur_kaydi(gidisler: Sequence[Gidis]) -> dict:
     """Partinin turları ve toplamı. `aranan`: birden çok koli açıkken alınan adet."""
     turlar = [{"koli": len(t.koliler), "adet": sum(k.adet for k in t.koliler), "goz": len({z for k in t.koliler for z in k.gozler}),
@@ -163,6 +168,11 @@ def sahne(veri, g: girdi.Girdi, gunler: pd.DatetimeIndex, K: int, adlar: pd.Data
         kollarda[ad] = _tur_kaydi([(t, tur([(q.hedef, q.gozler) for q in t.koliler], rezerv=x.rezerv, acik=x.acik)) for t in tt])
     gunun = k.loc[gun]
     kapanan = gunun[gunun.parti == r.parti]
+    d = g.iade[g.iade.tarih.isin(gunler)]
+    gun_m = k.groupby("tarih").m.mean()
+    yer = {"gun_adet": _yeri(d.groupby("tarih").adet.sum(), gunun.adet.sum()), "gun_koli_m": _yeri(gun_m, gun_m[gun], k.m.mean()),
+           "masa_rezerv_m": _yeri(k.rezerv_m, r.rezerv_m), "koli_m": _yeri(k.m, r.m),
+           "parti_adet": _yeri(d.groupby(["tarih", "parti"]).adet.sum(), gp.iade.adet.sum())}
     return {
         "tarih": f"{gun:%Y-%m-%d}", "koli_no": int(no), "parti": int(r.parti), "medyan": medyan, "aday": len(aday), "koli": len(k),
         "adet": int(r.adet), "satir": int(r.satir), "urun": int(r.urun), "goz": int(r.goz), "koridor": int(r.koridor), "doluluk": float(r.doluluk),
@@ -173,7 +183,7 @@ def sahne(veri, g: girdi.Girdi, gunler: pd.DatetimeIndex, K: int, adlar: pd.Data
         "partiler": {str(a): int(n) for a, n in ic.groupby("gelis").adet.sum().items()},
         "gun": {"adet": int(gunun.adet.sum()), "koli": len(gunun), "m": float(gunun.m.sum())},
         "parti_i0": {"koli": len(kapanan), "adet": int(kapanan.adet.sum()), "m": float(kapanan.m.sum())},
-        "parti_adet": int(gp.iade.adet.sum()), "parti_satir": len(gp.iade), "kollar": kollarda,
+        "parti_adet": int(gp.iade.adet.sum()), "parti_satir": len(gp.iade), "kollar": kollarda, "yer": yer,
     }
 
 

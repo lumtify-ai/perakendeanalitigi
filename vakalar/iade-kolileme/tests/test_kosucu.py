@@ -59,6 +59,8 @@ def test_anahtar_kodla_degisir(monkeypatch):
         return {k for k, v in kosucu.anahtarlar("x").items() if v != a[k]}
 
     for m in (*s.KOL_MODULLERI, "olcu"):
+        if m == "sabitler":
+            continue
         assert degisen(f"iade_opt.{m}") == {"olcum", "hikaye", "kalibrasyon", "kosu"}, m
     # ölçülecek girdiyi ve Y2'nin dosyasını hazırlayan işler
     assert degisen("iade_opt.isler") == set(a)
@@ -69,6 +71,8 @@ def test_anahtar_kodla_degisir(monkeypatch):
     for ad in ("iade_opt.yerlesim_y2", "yerlesim_opt.kollar", "yerlesim_opt.beklenen", "yerlesim_opt.kosucu", "toplama_opt.girdi", "toplama_opt.olcu"):
         assert degisen(ad) == {"y2", "hikaye", "kosu"}, ad
     assert degisen("iade_opt.hikaye") == {"hikaye", "kosu"}
+    # Y2 manşet penceresi için kurulur: pencere `sabitler`'dedir
+    assert degisen("iade_opt.sabitler") == set(a)
 
 
 def test_eski_kosu_reddedilir(kur, monkeypatch):
@@ -214,7 +218,7 @@ def test_kucuk_kosu(kur, oyuncak):
     assert (d["berabere"]["berabere"], d["berabere"]["nedenler"]) == secim.berabere(o)
     assert d["isleme_yollar"]["0"] == pytest.approx(o["I0"].isleme_saat, rel=1e-12) and len(d["isleme_yollar"]) == 5
 
-    assert set(d["hikaye"]) == {"kesif", "sahne", "ozet"} and d["hikaye"]["ozet"]["I4"]["koli_sayisi"] == o["I4"].koli
+    assert set(d["hikaye"]) == {"kesif", "sahne", "demo", "ozet"} and d["hikaye"]["ozet"]["I4"]["koli_sayisi"] == o["I4"].koli
 
     # başka yerleşim: koliler ve ayıklama aynı iadelerden, yürüyüş başka
     assert set(d["y2"]["kollar"]) == {*MERDIVEN, *BUYUK}

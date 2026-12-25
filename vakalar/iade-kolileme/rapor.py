@@ -188,6 +188,11 @@ def kosul(ad: str) -> str:
     return ", ".join(x) or "ek süre varsayımı yok"
 
 
+def iki_kosul(a: str, b: str) -> str:
+    """İki kolun farkının dayandığı varsayımlar."""
+    return ", ".join(dict.fromkeys(kosul(x) for x in (b, a) if KOLLAR[x].bolgeli or KOLLAR[x].acik or KOLLAR[x].koli != "Orta")) or "ek süre varsayımı yok"
+
+
 def iki_taban(o: Mapping[str, Bilesen], ad: str) -> str:
     """Yol 0'da iki tabandan kazanç ve dayandığı varsayım; kazancın tek yazımı."""
     t = toplam(o[ad])
@@ -318,7 +323,7 @@ def kalibrasyon(v: Veri) -> None:
     hepsi = {ad: toplam(o) for ad, o in v.kal.items()}
     sira = siralama(hepsi)
     print("  aday olmayan büyük kolilerle birlikte sıra: " + ", ".join(f"{i}. {KISA[ad]} {s(hepsi[ad])}" for i, ad in enumerate(sira, 1)))
-    print(f"  İ2 Büyük koli bu dönemde de ölçülen {s(len(sira))} kolun {s(sira.index('I2_buyuk') + 1)}. sırasında: {s(hepsi['I2_buyuk'])} saat, manşet kolundan {isaretli(hepsi['I2_buyuk'] - hepsi[v.kol])} saat")
+    print(f"  İ2 Büyük koli bu dönemde de ölçülen {s(len(sira))} kolun {s(sira.index('I2_buyuk') + 1)}. sırasında: {s(hepsi['I2_buyuk'])} saat, manşet kolundan ({KISA[v.kol]}) {isaretli(hepsi['I2_buyuk'] - hepsi[v.kol])} saat [{iki_kosul('I2_buyuk', v.kol)}]")
     bulma_satirlari(v, "kal")
 
 
@@ -336,7 +341,7 @@ def ana_tablo(v: Veri) -> None:
 def _berabere_cumlesi(v: Veri) -> str:
     t = {ad: toplam(v.o[ad]) for ad in ADAYLAR}
     bir, iki, _ = siralama(t)
-    fark = f"{KISA[bir]} ile {KISA[iki]} arasındaki fark {s(t[iki] - t[bir])} saat, {KISA[bir]} toplamının {yd(yuzde(t[iki] - t[bir], t[bir]))} kadarı"
+    fark = f"{KISA[bir]} ile {KISA[iki]} arasındaki fark {s(t[iki] - t[bir])} saat, {KISA[bir]} toplamının {yd(yuzde(t[iki] - t[bir], t[bir]))} kadarı, ayırma ve arama ek {s(sb.AYIRMA_SN)}'ar saniyeyle"
     b = v.k["berabere"]
     if not b["berabere"]:
         return f"berabere değil: en az saatli {ADLAR[bir]}; {fark}; hiçbir duyarlılık sırayı bozmuyor"
@@ -345,12 +350,14 @@ def _berabere_cumlesi(v: Veri) -> str:
 
 
 def bulma_satirlari(v: Veri, yer: str) -> None:
-    """İ2_buyuk'un üstünlüğü adet başına kaç ek saniyede biter."""
-    x = v.k["bulma_basabas"][yer]
-    var = {ad: b for ad, b in x.items() if b is not None}
-    print(f"  {YER_ADI[yer]}: büyük kolide bir ürünü bulmak adet başına şu kadar saniye uzarsa İ2 Büyük koli'nin üstünlüğü biter: "
-          + ", ".join(f"{KISA[ad]} karşısında {s(b, 1)}" for ad, b in var.items())
-          + ("".join(f"; {KISA[ad]} karşısında zaten geride" for ad in x if ad not in var)))
+    """İ2_buyuk'un Orta kolili kollara üstünlüğü adet başına kaç ek saniyede biter. İ4_buyuk burada yoktur: iki yanı da büyük
+    kolilidir, onunki `koli_boyu`'nda ayrı cümledir."""
+    x = {ad: b for ad, b in v.k["bulma_basabas"][yer].items() if KOLLAR[ad].koli == "Orta"}
+
+    def liste(ekli: bool) -> str:
+        return ", ".join(f"{KISA[ad]} karşısında {'zaten geride' if b is None else s(b, 1)}" for ad, b in x.items() if (KOLLAR[ad].bolgeli or KOLLAR[ad].acik) == ekli)
+    print(f"  {YER_ADI[yer]}: büyük kolide bir ürünü bulmak, Orta kolidekine göre adet başına şu kadar saniye uzarsa İ2 Büyük koli'nin üstünlüğü biter: "
+          f"{liste(False)}; ayırma ya da arama adet başına ek {s(sb.AYIRMA_SN)} saniye sayılırken {liste(True)}")
 
 
 def manset(v: Veri) -> None:
@@ -378,15 +385,17 @@ def manset(v: Veri) -> None:
     print(f"  ölçülen ve süresi bilinen düzenlerden toplam saati en az olan, aday listemizde değildi: {ADLAR[ilk]}, {s(t[ilk])} saat; manşet kolu {KISA[m]} {s(t[m])} saat")
     if ilk != el:
         x = o[ilk]
+        son = bulma_basabas(x, o["I2_buyuk"])
         print(f"  {KISA[ilk]} Lumoda'nın kuralıdır, koli gidişte yine tektir; medyan koli {s(x.kg_medyan, 1)} kg, p95 {s(x.kg_p95, 1)} kg ve uzun kenarı {ls.KOLI_TIPLERI['Çok Büyük'][0]:g} cm. "
-              "Bu ağırlık yüzünden önerilmez: tek kişinin raflar arasında çalışacağı koli sayılmadı (tasarımın kararı, ölçüm değil). Kalibrasyon döneminde ve öbür yerleşimde ölçülmedi")
+              "Bu ağırlık yüzünden önerilmez: tek kişinin raflar arasında çalışacağı koli sayılmadı (tasarımın kararı, ölçüm değil). Kalibrasyon döneminde ve öbür yerleşimde ölçülmedi. "
+              f"Saati, dolu kolide ürünü bulmanın uzaması sayılmadandır" + ("" if son is None else f"; bulmak İ2 Büyük koli'dekine göre adet başına {s(son, 1)} saniye uzarsa ona üstünlüğü biter"))
         print(f"  raflar arasında tek kişinin çalıştığı kolilerden (Orta, Büyük) toplam saati en az olan {ADLAR[el]}: {s(t[el])} saat; o da aday listemizde değildi, sonradan aday yapılmadı")
     x, kal = o[el], {ad: toplam(y) for ad, y in v.kal.items()}
     if el in kal:
         sk = siralama(kal)
         print(f"  {KISA[el]} kalibrasyon döneminde de ölçülen {s(len(sk))} kolun {s(sk.index(el) + 1)}. sırasında. O ölçüm manşet sonucu görüldükten sonra yapıldı ve hiçbir seçimde kullanılmadı")
     print(f"  {ADLAR[el]}: {iki_taban(o, el)}; beş yolun medyanıyla İ0'a göre {iyd(v.medyan_yuzde(el, 'I0'))}, İ1'e göre {iyd(v.medyan_yuzde(el, 'I1'))}")
-    print(f"  {KISA[el]}, manşet kolu {DEN[m]} {s(t[m] - t[el])} saat az; sınırı: koli medyan {s(x.kg_medyan, 1)} kg, p95 {s(x.kg_p95, 1)} kg (İ2'nin Orta kolisi {s(o['I2'].kg_medyan, 1)} ve {s(o['I2'].kg_p95, 1)})")
+    print(f"  {KISA[el]}, manşet kolu {DEN[m]} {s(t[m] - t[el])} saat az [{iki_kosul(el, m)}]; sınırı: koli medyan {s(x.kg_medyan, 1)} kg, p95 {s(x.kg_p95, 1)} kg (İ2'nin Orta kolisi {s(o['I2'].kg_medyan, 1)} ve {s(o['I2'].kg_p95, 1)})")
     bulma_satirlari(v, "manset")
 
 
@@ -494,7 +503,7 @@ def kontroller(v: Veri) -> None:
     alt("Hem masada ayırmak hem rafta aramak")
     x = o["ikisi"]
     print(f"  İ4'ün kolileri arabada hepsi açıkken yürüyüş {s(x.yurume_saat)} saate iniyor (İ4'te {s(o['I4'].yurume_saat)}), ama iki ek süre birden ödeniyor: {iki_taban(o, 'ikisi')}")
-    alt("Daha akıllı bir ayırma en çok ne kazandırırdı")
+    alt("İadeler göz sırasına dizilirse")
     print("  sıralı parti: bütün partinin iadeleri göz sırasına dizilip doldurulur. Dizmenin süresi bilinmez; bu tabloda hiçbir kolun ayırma süresi sayılmaz, saatler yalnız birbiriyle karşılaştırılır")
     tablo(["kol", "kapama", "yürüyüş", "ayırma süresi hariç toplam", "İ0'a göre saat", "İ1'e göre saat"],
           [[ADLAR[ad], s(y.kapama_saat), s(y.yurume_saat), s(t), *("" if ad == b else isaretli(t - toplam(o[b])) for b in ("I0", "I1"))]
@@ -564,10 +573,12 @@ def koli_boyu(v: Veri) -> None:
     print("  motor kolinin içinde ürün aramayı saymaz; büyük kolide adet daha çoktur. Aşağıdaki saniyeler yalnız büyük kolinin adetlerine yazılan ek süredir, varsayım değil sınırdır")
     for yer in ("kal", "manset", "y2"):
         bulma_satirlari(v, yer)
-    x = v.k["bulma_basabas"]["manset"]["I4_buyuk"]
+    x = [(soz, v.k["bulma_basabas"][yer]["I4_buyuk"]) for soz, yer in (("kalibrasyon döneminde", "kal"), ("Lumoda yerleşiminde", "manset"), ("Depo Yerleşimi'nin dizilişinde", "y2"))]
+    x = [(soz, y) for soz, y in x if y is not None]
     f = toplam(o["I4_buyuk"]) - toplam(o["I2_buyuk"])
     print(f"  büyük koliyle de ayırmak: İ4 Büyük koli, İ2 Büyük koli'den {isaretli(f)} saat [{kosul('I4_buyuk')}]"
-          + (f". Ayrılmış kolide ürünü bulmak ayrılmamış olandan adet başına {s(x, 1)} saniye kısaysa ikisi eşitlenir: büyük koliyle ayırmanın boşuna olduğu söylenemez" if x is not None else ""))
+          + (". Ayrılmış büyük kolide ürünü bulmak, ayrılmamış büyük kolidekinden adet başına " + ", ".join(f"{soz} {s(y, 1)}" for soz, y in x)
+             + " saniye kısaysa ikisi eşitlenir: büyük koliyle ayırmanın boşuna olduğu söylenemez" if x else ""))
     for a, b, deg, soz in (("I4_buyuk", "I2_buyuk", "ayirma_sn", "masada ayırma"), ("I3_buyuk", "I2_buyuk", "arama_sn", "rafta arama")):
         print("  " + basabas_cumlesi(o, a, b, deg, soz))
 
@@ -591,11 +602,28 @@ def basabaslar(o: Mapping[str, Bilesen]) -> None:
     print("  İ4 ile İ3 arası: " + "; ".join(f"rafta arama ek {s(r)} saniyeyse masada ayırma ek " + (f"{s(x, 1)} saniyeden kısayken İ4, uzunken İ3 az saatli" if x is not None else "ne olursa olsun İ3 az saatli") for r, x in esit))
 
 
+def uclu(o: Mapping[str, Bilesen], ek: str, ayirma: float, arama: float) -> dict:
+    """İki ek sürede İ2, İ3, İ4 (`ek`: koli boyunun son eki), yol 0. `ilk` en az saatlisi, eşitlikte önce gelen; `berabere`: ilk
+    ikinin farkı `ilk`'in toplamının `BERABERE_PAY`'ından az. Farklar `ilk`'indir; İ1 hep Orta kolilidir."""
+    t = {ad: toplam(o[ad + ek], ayirma_sn=float(ayirma), arama_sn=float(arama)) for ad in ADAYLAR}
+    ilk, iki, _ = siralama(t)
+    return {"toplam": t, "ilk": ilk, "ikinci": iki, "ara": t[iki] - t[ilk], "berabere": t[iki] - t[ilk] < sb.BERABERE_PAY * t[ilk] - 1e-9,
+            "fark": {b: t[ilk] - toplam(o[b]) for b in ("I0", "I1")}}
+
+
 def harita_tablosu(o: Mapping[str, Bilesen], sn: Sequence[int]) -> list[list[str]]:
-    """Satır masada ayırma, sütun rafta arama: kazanan ve İ0'a / İ1'e göre yüzdesi."""
-    h, t0, t1 = olcu.harita(o, sn), toplam(o["I0"]), toplam(o["I1"])
-    hucre = {(r.ayirma_sn, r.arama_sn): f"{KISA[r.kazanan]} {iyd(yuzde(r.fark_I0, t0))} / {iyd(yuzde(r.fark_I1, t1))}" for r in h.itertuples()}
-    return [[f"ayırma (ek) {s(a)} sn", *(hucre[a, r] for r in sn)] for a in sn]
+    """Satır masada ayırma, sütun rafta arama: İ2, İ3, İ4'ten en az saatlisi, İ0'a / İ1'e göre yüzdesiyle; ilk ikisi berabereyse
+    ikisinin adı."""
+    def hucre(a: float, r: float) -> str:
+        x = uclu(o, "", a, r)
+        ad = f"berabere {KISA[x['ilk']]}, {KISA[x['ikinci']]}" if x["berabere"] else KISA[x["ilk"]]
+        return f"{ad} " + " / ".join(iyd(yuzde(x["fark"][b], toplam(o[b]))) for b in ("I0", "I1"))
+    return [[f"ayırma (ek) {s(a)} sn", *(hucre(a, r) for r in sn)] for a in sn]
+
+
+def _buyuk_koli_sayisi(o: Mapping[str, Bilesen], sn: Sequence[int]) -> int:
+    """`sn` × `sn` bileşimlerinin kaçında ayırmayan büyük koli, Orta kolili üçün en az saatlisinden de az saatlidir."""
+    return sum(toplam(o["I2_buyuk"]) < min(uclu(o, "", a, r)["toplam"].values()) for a in sn for r in sn)
 
 
 def iki_saniye(v: Veri) -> None:
@@ -603,8 +631,10 @@ def iki_saniye(v: Veri) -> None:
     o = v.o
     print(f"  toplam iki ek süreye göre doğrusaldır. Adet başına bir ek saniye: masada ayırmada {s(o['I4'].ayirma_adet / 3600)}, rafta aramada {s(o['I3'].arama_adet / 3600)} saat")
     basabaslar(o)
-    print("  harita: her iki sürede İ2, İ3, İ4'ten en az saatlisi, İ0'a göre / İ1'e göre yüzdesi (yol 0)")
-    tablo(["", *(f"arama (ek) {s(r)} sn" for r in HARITA_SN)], harita_tablosu(o, HARITA_SN))
+    print(f"  harita: her iki sürede İ2, İ3, İ4'ten en az saatlisi, İ0'a göre / İ1'e göre yüzdesi (yol 0). berabere: ilk ikinin farkı toplamın %{s(100 * sb.BERABERE_PAY)}'sinden az; ikisinin adı yazılır, yüzde "
+          "az saatli olanındır")
+    tablo(["en az saatli (üçünden)", *(f"arama (ek) {s(r)} sn" for r in HARITA_SN)], harita_tablosu(o, HARITA_SN))
+    print(f"  İ2 Büyük koli ({s(toplam(o['I2_buyuk']))} saat, dolu kolide ürünü bulmanın uzaması sayılmadan) {s(len(HARITA_SN) ** 2)} hücrenin {s(_buyuk_koli_sayisi(o, HARITA_SN))} tanesinde, adı yazılandan az saatli")
 
 
 def duyarlilik(v: Veri) -> None:
@@ -675,8 +705,16 @@ def sahne(v: Veri) -> None:
           f"(sırasıyla {', '.join(map(str, d['koridor_sirasi']))})")
     print(f"  toplam {s(d['m'], 1)} metre, {s(d['dk'], 1)} dakika yürüyüş; adet başına {s(d['m'] / d['adet'], 1)} metre. Koliye giren en uzak ürünün gözü masadan {s(d['masa_en_uzak_m'], 1)} metre")
     print(f"  o gün Lumoda {s(d['gun']['adet'])} adedi {s(d['gun']['koli'])} koliyle, {s(d['gun']['m'])} metre yürüyerek yerine koyuyor; bu partide kapanan {s(d['parti_i0']['koli'])} koli {s(d['parti_i0']['m'])} metre")
+    alt("Sahnenin dönemdeki yeri")
+    y = d["yer"]
+    satir = [("o günün adedi", "günlerin medyanı", "gun_adet", 0), ("o gün koli başına metre", "bütün kolilerin ortalaması", "gun_koli_m", 0), ("kolinin masa–rezerv yürüyüşü, metre", "kolilerin medyanı", "masa_rezerv_m", 1),
+             ("kolinin bütün yürüyüşü, metre", "kolilerin medyanı", "koli_m", 1), ("partinin adedi", "partilerin medyanı", "parti_adet", 0)]
+    tablo(["ölçü", "sahne", "dönem", "dönemin sayısı", "eşit ya da küçük olanların payı"], [[ad, s(y[a]["deger"], h), s(y[a]["donem"], h), soz, yd(100 * y[a]["pay"])] for ad, soz, a, h in satir])
+    print(f"  {'sakin bir gün' if y['gun_adet']['deger'] < y['gun_adet']['donem'] else 'sakin bir gün değil'}: dönemin günlerinin {yd(100 * y['gun_adet']['pay'])} kadarında iade bu kadar ya da daha az. Koli kuralla seçildi, değiştirilmedi; "
+          "aşağıdaki partinin yüzdeleri dönemi temsil etmez")
     alt("Aynı kargo partisi, arabayla")
-    print(f"  partide {s(d['parti_satir'])} iade satırı, {s(d['parti_adet'])} adet. Dakika yalnız yürüyüştür; ek süre dakikası adet başına ek {s(sb.AYIRMA_SN)} saniyeyle (tek kolilik arabada arama sayılmaz)")
+    print(f"  partide {s(d['parti_satir'])} iade satırı, {s(d['parti_adet'])} adet; Lumoda'da bu partide kapanan {s(d['parti_i0']['koli'])} koli {s(d['parti_i0']['adet'])} adet taşıyor (sayılar bu yüzden tam aynı değil). "
+          f"Tabloda yürüyüş, kapama ve ek süre ayrı sütunlardadır, son sütun hepsinin toplamıdır; ek süre adet başına ek {s(sb.AYIRMA_SN)} saniyeyle (tek kolilik arabada arama sayılmaz). Tablonun altında gidiş gidiş yazılan dakikalar yalnız yürüyüştür")
     satir = []
     for ad, x in d["kollar"].items():
         ayir = x["adet"] * sb.AYIRMA_SN / 60 if KOLLAR[ad].bolgeli else 0.0
@@ -689,34 +727,25 @@ def sahne(v: Veri) -> None:
 
 
 def demo_sonuclari(v: Veri) -> list[dict]:
-    """Sitedeki demonun bileşimleri (koli boyu, ayırma ve arama saniyesi), yol 0. `kazanan` ADAYLAR'dandır, eşitlikte önce gelen;
-    `berabere`: ilk ikinin farkı kazananın toplamının `BERABERE_PAY`'ından az. Farklar kazananındır; İ1 hep Orta kolilidir."""
-    sonuc = []
-    for koli, ek in DEMO_KOLI.items():
-        for a in DEMO_SN:
-            for r in DEMO_SN:
-                t = {ad: toplam(v.o[ad + ek], ayirma_sn=float(a), arama_sn=float(r)) for ad in ADAYLAR}
-                ilk, iki, _ = siralama(t)
-                sonuc.append({"koli": koli, "ayirma_sn": a, "arama_sn": r, "toplam": t, "kazanan": ilk, "kol": ilk + ek, "ikinci": iki, "ara": t[iki] - t[ilk],
-                              "berabere": t[iki] - t[ilk] < sb.BERABERE_PAY * t[ilk] - 1e-9, "fark": {b: t[ilk] - toplam(v.o[b]) for b in ("I0", "I1")}})
-    return sonuc
+    """Sitedeki demonun bileşimleri (koli boyu, ayırma ve arama saniyesi): `uclu` ve `kol`, en az saatlinin koşudaki adı."""
+    return [{"koli": koli, "ayirma_sn": a, "arama_sn": r, "kol": x["ilk"] + ek, **x} for koli, ek in DEMO_KOLI.items() for a in DEMO_SN for r in DEMO_SN for x in (uclu(v.o, ek, a, r),)]
 
 
 def demo(v: Veri) -> None:
     baslik("DEMO")
-    print(f"  İ2, İ3, İ4'ün manşet dönemi ({s(v.k['pencere']['gun'])} gün, {s(v.kesif['adet'])} adet iade) toplam saati, yol 0, koli boyunun ve iki ek sürenin demodaki değerlerinde; İ4'te K = {s(v.K)}. Kazanan, "
-          "üçünden en az saatli olandır (eşitlikte önce gelen)")
-    print(f"  berabere: ilk ikinin farkı kazananın toplamının %{s(100 * sb.BERABERE_PAY)}'sinden az. Farklar kazananındır: Lumoda (İ0) {s(toplam(v.o['I0']))} saat, yalnız araba (İ1, Orta koli) {s(toplam(v.o['I1']))} saat")
-    tablo(["koli", "ayırma (ek) sn", "arama (ek) sn", *(KISA[ad] for ad in ADAYLAR), "kazanan", "ikinciyle arası saat", "hüküm", "İ0'a göre saat", "İ1'e göre saat"],
-          [[x["koli"], s(x["ayirma_sn"]), s(x["arama_sn"]), *(s(x["toplam"][ad]) for ad in ADAYLAR), KISA[x["kazanan"]], s(x["ara"]), "berabere" if x["berabere"] else "—",
+    print(f"  İ2, İ3, İ4'ün manşet dönemi ({s(v.k['pencere']['gun'])} gün, {s(v.kesif['adet'])} adet iade) toplam saati, yol 0, koli boyunun ve iki ek sürenin demodaki değerlerinde; İ4'te K = {s(v.K)}")
+    print(f"  berabere: ilk ikinin farkı toplamın %{s(100 * sb.BERABERE_PAY)}'sinden az; o satırda sıra ilan edilmez. Farklar az saatli olanındır: Lumoda (İ0) {s(toplam(v.o['I0']))} saat, yalnız araba (İ1, Orta koli) {s(toplam(v.o['I1']))} saat")
+    tablo(["koli", "ayırma (ek) sn", "arama (ek) sn", *(KISA[ad] for ad in ADAYLAR), "en az saatli (üçünden)", "ikinciyle arası saat", "hüküm", "İ0'a göre saat", "İ1'e göre saat"],
+          [[x["koli"], s(x["ayirma_sn"]), s(x["arama_sn"]), *(s(x["toplam"][ad]) for ad in ADAYLAR), KISA[x["ilk"]], s(x["ara"]), "berabere" if x["berabere"] else "—",
             *(isaretli(x["fark"][b]) for b in ("I0", "I1"))] for x in demo_sonuclari(v)])
+    print(f"  İ2 Büyük koli ({s(toplam(v.o['I2_buyuk']))} saat, dolu kolide ürünü bulmanın uzaması sayılmadan) Orta kolili {s(len(DEMO_SN) ** 2)} satırın {s(_buyuk_koli_sayisi(v.o, DEMO_SN))} tanesinde, adı yazılandan az saatli")
     print(f"  Büyük kolide ürünü bulmanın uzaması sayılmaz: İ2'nin Büyük koliyle üstünlüğü, bulmak adet başına İ2'nin Orta kolisine karşı {s(v.k['bulma_basabas']['manset']['I2'], 1)}, ek {s(sb.AYIRMA_SN)} saniyeyle "
           f"masada ayıran Orta koliye (İ4) karşı {s(v.k['bulma_basabas']['manset']['I4'], 1)} saniye uzarsa biter")
     alt("Demonun örnek partisi")
     d = v.k["hikaye"]["demo"]
     print("  kural, turlara bakmadan: altı düzende de (İ2, İ3, İ4; Orta ve Büyük koli) ilk arabası tam dolu olan partilerden, İ2'nin (Orta) ilk araba turu bu partilerin medyanına en yakın olan (eşitlikte ilki)")
     print(f"  {s(d['parti_sayisi'])} partiden {s(d['aday'])} tanesinin ilk arabası altı düzende de dolu; İ2'nin ilk turunun bu partilerdeki medyanı {s(d['medyan_m'], 1)} metre")
-    print(f"  parti: {d['tarih']}, {_parti_adi(d['parti'])}; {s(d['satir'])} iade satırı, {s(d['adet'])} adet. Dakika yalnız yürüyüştür; ek süre içinde değildir")
+    print(f"  parti: {d['tarih']}, {_parti_adi(d['parti'])}; {s(d['satir'])} iade satırı, {s(d['adet'])} adet. Aşağıdaki dakikalar yalnız yürüyüştür; kapama ve ek süre içinde değildir")
     tablo(["ilk araba", "koli", "adet", "göz", "metre", "yürüyüş dk", "partide araba", "partide metre", "partide yürüyüş dk"],
           [[ADLAR[ad], *(s(x["ilk"][a]) for a in ("koli", "adet", "goz")), s(x["ilk"]["m"], 1), s(x["ilk"]["dk"], 1), s(x["parti"]["tur"]), s(x["parti"]["m"], 1), s(x["parti"]["dk"], 1)]
            for ad, x in d["kollar"].items()])
@@ -734,6 +763,7 @@ def sinirlar(v: Veri) -> None:
               "rezervde bekleyen kolinin ne zaman dağıtıldığını motor bilmez: doğrudan rafa gitmenin malı daha erken satışa döndürmesi ölçülmedi",
               "iade masasında kuyruk, vardiya ve toplayıcılarla aynı koridorda karşılaşma sayılmaz",
               "göze yerleştirme ve gözü bulma süresi hiçbir kolda sayılmaz",
+              "İ0 ve İ1'de raflara dağıtım rezerv gözünde başlar ve orada biter; işçinin bu yürüyüş için masadan rezervdeki göze gidip dönmesi sayılmaz (motorun kuralı). İ0 ve İ1'in saati bu yüzden biraz eksiktir",
               "kazanılan saat kendiliğinden para değildir: katmanda depo işçisinin ücreti yok, saat paraya çevrilmez",
               "kol, bölge sayısı ve manşet kalibrasyon döneminde seçildi; büyük koli bulgusu aday listesine sonradan eklenmedi"):
         print(f"  - {x}")

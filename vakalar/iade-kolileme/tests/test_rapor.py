@@ -113,7 +113,7 @@ def test_eski_kosu_reddedilir(kosu, kos, tmp_path, capsys):
     assert kos(kosu, kur=False)[0] == 0
 
 
-KAZANC = re.compile(r"[+−][\d.]+ saat \(|göre [+−]%|göre [+−][\d.]+ saat")
+KAZANC = re.compile(r"[+−][\d.]+ saat \(|göre [+−]%|göre [+−][\d.]+ saat|\d saat az\b|karşısında \d|manşet kolundan \(\S+\) [+−]|arasındaki fark \d")
 EK_KOL = re.compile(r"İ3|İ4|ayır ve ara")
 
 
@@ -141,6 +141,31 @@ def test_buyuk_koli_kosulsuz_yazilmaz(kosu, kos):
     assert kod == 0, err
     x = [a for a in out.splitlines() if KAZANC.search(a) and "Büyük koli" in a and not re.search(r"\S {2,}\S", a.strip())]
     assert len(x) >= 2 and all("uzama" in a or "sınırı" in a or "saniye uzarsa" in a for a in x), x
+    assert any("manşet kolundan (" in a for a in x)
+    # Manşet kolu ayıran bir kolsa aynı köşeli ayraç onun ek süresini de söyler.
+    assert "ek 10 sn" in rapor.iki_kosul("I2_buyuk", "I4") and "uzama" in rapor.iki_kosul("I2_buyuk", "I4")
+
+
+def test_kolide_bulma_satirlari(kosu, kos):
+    """İki yanı da büyük kolili olan İ4 Büyük koli bu listede yoktur: onunki ayrılmış ile ayrılmamış kolide bulmanın farkıdır, üç
+    ölçümüyle kendi cümlesindedir. İ3 ile İ4'ün saniyesi ek 10 saniye varsayımını söyler."""
+    for i, yer in enumerate(("kal", "manset", "y2")):
+        kosu["bulma_basabas"][yer] = {ad: 1.5 + i + j for j, ad in enumerate(kosu["bulma_basabas"][yer])}
+    monkey = rapor.denetimler
+    try:
+        rapor.denetimler = lambda v: []
+        kod, out, err = kos(kosu, kur=False)
+    finally:
+        rapor.denetimler = monkey
+    assert kod == 0, err
+    satir = [x for x in out.splitlines() if "saniye uzarsa İ2 Büyük koli'nin üstünlüğü biter" in x]
+    assert len(satir) >= 5
+    for x in satir:
+        assert "İ4 Büyük koli" not in x and "Orta kolidekine göre" in x
+        assert re.search(r"İ2 karşısında \d,\d; ayırma ya da arama adet başına ek 10 saniye sayılırken İ3 karşısında", x), x
+    [x] = [x for x in out.splitlines() if "ayrılmamış büyük kolidekinden" in x]
+    son = [kosu["bulma_basabas"][yer]["I4_buyuk"] for yer in ("kal", "manset", "y2")]
+    assert re.findall(r"(\d,\d)(?= saniye|, )", x) == [rapor.s(y, 1) for y in son] and "kısaysa" in x
 
 
 def test_iki_taban_yan_yana(kosu, kos):
@@ -240,10 +265,29 @@ def test_harita_koseleri(kosu, kos):
         for j, r in ((1, 0), (-1, 30)):
             x = {ad: olcu.toplam(o[ad], ayirma_sn=a, arama_sn=r) for ad in ("I2", "I3", "I4")}
             ilk = min(x, key=x.get)
-            hucre = f"{ilk.replace('I', 'İ')} {rapor.iyd(100 * (x[ilk] / olcu.toplam(o['I0']) - 1))} / {rapor.iyd(100 * (x[ilk] / olcu.toplam(o['I1']) - 1))}"
+            iki = sorted(x, key=x.get)[1]
+            ad = f"berabere {ilk.replace('I', 'İ')}, {iki.replace('I', 'İ')}" if x[iki] - x[ilk] < 0.02 * x[ilk] else ilk.replace("I", "İ")
+            hucre = f"{ad} {rapor.iyd(100 * (x[ilk] / olcu.toplam(o['I0']) - 1))} / {rapor.iyd(100 * (x[ilk] / olcu.toplam(o['I1']) - 1))}"
             assert t[i][j] == hucre and hucre in b
-    assert t[-1][-1].startswith("İ2")  # iki süre de uzunsa ayırmayan kazanır
+    assert t[-1][-1].startswith("İ2")  # iki süre de uzunsa ayırmayan az saatlidir
 
+
+def test_haritada_berabere_ve_buyuk_koli(kosu, kos):
+    """%2'nin altındaki hücre berabere der ve iki kolu adıyla yazar; İ2 Büyük koli'nin kaç hücrede daha az saatli olduğu sayılır."""
+    _hepsi(kosu, 1000.0)
+    for ad, x in (("I2", 2000.0), ("I3", 1019.0), ("I4", 1000.0), ("I2_buyuk", 0.0)):
+        _saat(kosu, ad, x)
+    kod, out, err = kos(kosu)
+    assert kod == 0, err
+    b, d = _bolum(out, "İKİ SANİYE"), _bolum(out, "DEMO")
+    assert "berabere İ4, İ3 " in b and "kazanan" not in b + d and "en az saatli (üçünden)" in b and "en az saatli (üçünden)" in d
+    assert "49 hücrenin 49 tanesinde" in b and "Orta kolili 16 satırın 16 tanesinde" in d
+    assert all("bulmanın uzaması sayılmadan" in x for x in out.splitlines() if "hücrenin" in x or "satırın" in x)
+    _saat(kosu, "I2_buyuk", 9000.0), _saat(kosu, "I3", 1021.0)
+    out = kos(kosu)[1]
+    assert "49 hücrenin 0 tanesinde" in out and "Orta kolili 16 satırın 0 tanesinde" in out
+    satir = next(x for x in _bolum(out, "İKİ SANİYE").splitlines() if x.startswith("  ayırma (ek) 10 sn"))
+    assert re.split(r" {2,}", satir.strip())[3].startswith("İ4 ")  # %2'yi aşınca tek ad
 
 def test_basabas_cumleleri(kosu, kos):
     """Başabaş cümlesi iki yanı da söyler ve sayısı ölçününküdür; öne geçemeyen kol öyle yazılır."""
@@ -262,6 +306,30 @@ def test_sahne(kosu, kos):
     assert f"{rapor.s(d['goz'])} ayrı göz, {rapor.s(d['koridor'])} koridor" in b and rapor.s(d["dagitim_m"], 1) in b and f"{d['adet']} Tişört" in b
     for x in d["kollar"].values():
         assert rapor.s(x["m"], 1) in b
+    # sahnenin dönemdeki yeri: her ölçünün kendisi, dönemdeki karşılığı ve ona eşit ya da küçük olanların payı
+    for x in d["yer"].values():
+        assert any(rapor.s(x["deger"], h) in y and rapor.s(x["donem"], h) in y and rapor.yd(100 * x["pay"]) in y for y in b.splitlines() for h in (0, 1)), x
+    assert "dönemi temsil etmez" in b
+    assert f"kapanan {d['parti_i0']['koli']} koli {rapor.s(d['parti_i0']['adet'])} adet taşıyor" in b and "Dakika yalnız yürüyüştür" not in b and "gidiş gidiş yazılan dakikalar" in b
+
+
+def test_sahne_gunu_sakin_mi(kosu, kos):
+    y = kosu["hikaye"]["sahne"]["yer"]["gun_adet"]
+    for deger, soz in ((y["donem"] - 1, "sakin bir gün"), (y["donem"] + 1, "sakin bir gün değil")):
+        y["deger"] = deger
+        assert (soz + ":") in _bolum(kos(kosu)[1], "SAHNE")
+
+
+def test_cok_buyuk_ve_sinirlar(kosu, kos):
+    """İ0 Çok Büyük koli'nin üstünlüğü bulma süresi sayılmadan ve bittiği saniyeyle; İ0 ile İ1'in sayılmayan yürüyüşü SINIRLAR'da."""
+    _hepsi(kosu, 1000.0), _saat(kosu, "I0_cok_buyuk", 500.0), _saat(kosu, "I2_buyuk", 550.0)
+    kod, out, err = kos(kosu)
+    assert kod == 0, err
+    o = {ad: olcu.Olcum(**x) for ad, x in kosu["kollar"].items()}
+    [x] = [x for x in _bolum(out, "MANŞET").splitlines() if x.startswith("  İ0 Çok Büyük koli Lumoda'nın kuralıdır")]
+    assert f"adet başına {rapor.s(olcu.bulma_basabas(o['I0_cok_buyuk'], o['I2_buyuk']), 1)} saniye uzarsa" in x and "sayılmadan" in x
+    assert "masadan rezervdeki göze gidip dönmesi sayılmaz" in _bolum(out, "SINIRLAR")
+    assert "en çok ne kazandırırdı" not in out and "--- İadeler göz sırasına dizilirse ---" in out
 
 
 def _demo_satiri(out, *bas):
@@ -280,7 +348,7 @@ def test_demo_tablosu(kosu, kos):
         t = {ad: olcu.toplam(o[ad + ek], ayirma_sn=5, arama_sn=15) for ad in ("I2", "I3", "I4")}
         ilk, iki, _ = sorted(t, key=t.get)
         assert x[3:7] == [*(rapor.s(y) for y in t.values()), ilk.replace("I", "İ")]
-        assert x[7].split(" ")[0] == rapor.s(t[iki] - t[ilk])
+        assert x[7] == rapor.s(t[iki] - t[ilk])
         assert x[9:] == [rapor.isaretli(t[ilk] - olcu.toplam(o[b])) for b in ("I0", "I1")]
 
 

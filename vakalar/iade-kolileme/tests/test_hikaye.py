@@ -98,6 +98,21 @@ def test_sahnede_partinin_turlari(oyuncak, g, d):
     assert d["kollar"]["I3"]["m"] < d["kollar"]["I2"]["m"]
 
 
+def test_sahnenin_yeri(oyuncak, g, d):
+    """Gün, koli ve parti büyüklükleri motorun planından yeniden: değer, dönemin karşılığı, eşit ya da küçük olanların payı."""
+    k = iade_olc(kollar.plan(KOLLAR["I0"], g), oyuncak, 0, GUNLER).koli.assign(m=lambda x: x.yerlestirme_m + x.dagitim_m)
+    x = g.iade[g.iade.tarih == d["tarih"]]
+    gun, parti = g.iade.groupby("tarih").adet.sum(), g.iade.groupby(["tarih", "parti"]).adet.sum()
+    gun_m = k.groupby("tarih").m.mean()
+    beklenen = {"gun_adet": (x.adet.sum(), gun.median(), gun), "gun_koli_m": (gun_m[d["tarih"]], k.m.mean(), gun_m), "masa_rezerv_m": (d["masa_rezerv_m"], k.yerlestirme_m.median(), k.yerlestirme_m),
+                "koli_m": (d["m"], k.m.median(), k.m), "parti_adet": (d["parti_adet"], parti.median(), parti)}
+    assert set(d["yer"]) == set(beklenen)
+    for ad, (deger, donem, hepsi) in beklenen.items():
+        y = d["yer"][ad]
+        assert (y["deger"], y["donem"]) == (pytest.approx(deger), pytest.approx(donem)), ad
+        assert y["pay"] == pytest.approx((hepsi <= deger + 1e-6).mean()), ad
+
+
 def test_sahne_esitlikte_ilk(oyuncak, g, adlar):
     """Aynı gün iki kez yaşanırsa ilk günün kolisi seçilir."""
     t = oyuncak.tablolar["iade_gelis"]
