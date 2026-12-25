@@ -7,6 +7,9 @@ manşet seçmez.
 - `sahne`: **kural** sonuçlara bakmadan yazıldı: doluluğu bütün Lumoda kolilerinin medyanının üstünde olan kolilerden, rafa
   dağıtım yürüyüşü bütün kolilerin medyanına en yakın olanı (eşitlikte ilki). Yanında kolinin kapandığı kargo partisinin
   İ2, İ3, İ4 ve İ2_buyuk'teki turları.
+- `demo`: sitedeki demonun örnek partisi. **Kural** turlara bakmadan yazıldı: demonun altı düzeninde de (İ2, İ3, İ4; Orta,
+  Büyük koli) ilk arabası tam dolu olan partilerden, İ2'nin (Orta) ilk araba turu bu partilerin medyanına en yakın olanı
+  (eşitlikte ilki). Yanında altı düzenin ilk araba turu, koli koli yürüyüşüyle.
 
 Kolların planı ve turu yeniden kurulur, ölçünün (`olcu.olc`) kurduğunun aynısıdır; rapor kilometreleri ona karşı sınar.
 Yalnız sayı üretir, cümle kurmaz. `ozet_isi` ve `sahne_isi` işçi süreçte koşar (`kosucu.blok_olc`).
@@ -20,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from perakende_veri.lojistik.sabitler import KOLI_KULLANILABILIR_PAY, YURUME_HIZI
+from perakende_veri.lojistik.sabitler import DEPO_KORIDOR_BOYU_M, KOLI_KULLANILABILIR_PAY, YURUME_HIZI
 from toplama_opt.parca import yaz_json
 
 from . import girdi, kollar, olcu
@@ -30,6 +33,7 @@ from .yuruyus import MASA, Mesafe, Tur, _uzunluk, tur
 
 OZET_KOLLARI = ("I0", "I1", "I2", "I3", "I4", "I1_buyuk", "I2_buyuk", "I4_buyuk", "yogunluk")
 SAHNE_KOLLARI = ("I2", "I3", "I4", "I2_buyuk")
+DEMO_KOLLARI = ("I2", "I3", "I4", "I2_buyuk", "I3_buyuk", "I4_buyuk")
 Gidis = tuple[TurKaydi, Tur]
 
 
@@ -174,6 +178,64 @@ def sahne(veri, g: girdi.Girdi, gunler: pd.DatetimeIndex, K: int, adlar: pd.Data
 
 
 # ---------------------------------------------------------------------------
+# Demo
+# ---------------------------------------------------------------------------
+
+
+def _yer(z) -> list[float]:
+    return [round(z.x, 6), round(z.y, 6)]
+
+
+def _ilk_araba(kol: Kol, t: TurKaydi, y: Tur) -> dict:
+    """İlk araba: sayıları ve `yuruyus`. O, arabanın birlikte boşaltılan kolileri başına uğranan gözlerin yeridir, sırasıyla:
+    açık arabada tek liste, öbürlerinde koli başına bir."""
+    gozler = [set(k.gozler) for k in t.koliler]
+    boylar = [len(set().union(*gozler))] if kol.acik else [len(x) for x in gozler]
+    sinir = np.cumsum([1, *boylar])  # `y.yol` masayla başlar ve biter
+    if sinir[-1] != len(y.yol) - 1:
+        raise AssertionError(f"{kol.ad}: turun {len(y.yol) - 2} durağı kolilerin {sum(boylar)} gözüne bölünmüyor")
+    return {"koli": len(t.koliler), "adet": sum(k.adet for k in t.koliler), "goz": len(set().union(*gozler)), "durak": y.durak, "m": y.m,
+            "dk": y.m / YURUME_HIZI / 60, "yuruyus": [[_yer(z) for z in y.yol[a:b]] for a, b in zip(sinir, sinir[1:])]}
+
+
+def demo(g: girdi.Girdi, gunler: pd.DatetimeIndex, K: int) -> dict:
+    """Modül belgesindeki kural. Bütün kollar partilidir: planları yalnız partinin kendi iadelerinden kurulur."""
+    g = dataclasses.replace(g, iade=g.iade[g.iade.tarih.isin(gunler)].reset_index(drop=True))
+    dolu, taban = [], None
+    for ad in DEMO_KOLLARI:
+        kol = KOLLAR[ad]
+        if kol.acik:  # kolileri koli koli boşaltılan arabanınkilerdir
+            continue
+        p = kollar.plan(kol, g, K)
+        n = p.groupby(["tarih", "parti"]).koli_no.nunique()
+        dolu.append(set(n.index[n >= kollar.araba_kapasitesi(kol.koli, g)]))
+        if ad == "I2":
+            taban = p, len(n)
+    adaylar = set.intersection(*dolu)
+    if not adaylar:
+        raise ValueError("demo: ilk arabası altı düzende de dolu olan parti yok")
+    m = {}
+    for t in kollar.turlar(KOLLAR["I2"], taban[0], g):
+        if (t.gun, t.parti) in adaylar and (t.gun, t.parti) not in m:  # turlar gün ve parti sırasındadır: ilki ilk arabadır
+            m[t.gun, t.parti] = tur([(k.hedef, k.gozler) for k in t.koliler], rezerv=False, acik=False).m
+    m = pd.Series(m).sort_index()
+    medyan = float(m.median())
+    gun, parti = (m - medyan).abs().round(6).idxmin()  # eşitlikte ilk (gün, parti)
+
+    gp = dataclasses.replace(g, iade=g.iade[(g.iade.tarih == gun) & (g.iade.parti == parti)].reset_index(drop=True))
+    kollarda = {}
+    for ad in DEMO_KOLLARI:
+        x = KOLLAR[ad]
+        gidisler = [(t, tur([(q.hedef, q.gozler) for q in t.koliler], rezerv=False, acik=x.acik)) for t in kollar.turlar(x, kollar.plan(x, gp, K), gp)]
+        hepsi = _tur_kaydi(gidisler)
+        kollarda[ad] = {"ilk": _ilk_araba(x, *gidisler[0]), "parti": {a: hepsi[a] for a in ("tur", "koli", "adet", "m", "dk")}}
+    lok = g.lokasyon[g.lokasyon.bolge == "toplama"]
+    return {"tarih": f"{gun:%Y-%m-%d}", "parti": int(parti), "satir": len(gp.iade), "adet": int(gp.iade.adet.sum()), "parti_sayisi": taban[1], "aday": len(m), "medyan_m": medyan,
+            "kollar": kollarda, "depo": {"koridor_x": sorted(set(lok.x.tolist())), "raf_y": sorted(set(lok.y.round(6).tolist())), "boy": float(DEPO_KORIDOR_BOYU_M),
+                                         "masa": _yer(MASA), "rezerv_x": float(g.lokasyon.x[g.lokasyon.bolge == "rezerv"].min())}}
+
+
+# ---------------------------------------------------------------------------
 # İşler (işçi süreçte)
 # ---------------------------------------------------------------------------
 
@@ -185,4 +247,4 @@ def ozet_isi(oku, pencere, kol: str, K: int, hedef: Path) -> None:
 
 def sahne_isi(oku, pencere, K: int, y2: Path, adlar, hedef: Path) -> None:
     veri, g, gunler = _girdi(oku, pencere, None)
-    yaz_json({"kesif": kesif(veri, g, gunler, pd.read_parquet(y2)), "sahne": sahne(veri, g, gunler, K, adlar())}, hedef)
+    yaz_json({"kesif": kesif(veri, g, gunler, pd.read_parquet(y2)), "sahne": sahne(veri, g, gunler, K, adlar()), "demo": demo(g, gunler, K)}, hedef)

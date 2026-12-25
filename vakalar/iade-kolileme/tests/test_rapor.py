@@ -255,16 +255,53 @@ def test_basabas_cumleleri(kosu, kos):
     assert "İ4 ek süre sıfırken de geride" in _bolum(kos(kosu)[1], "İKİ SANİYE")
 
 
-def test_sahne_ve_demo(kosu, kos):
+def test_sahne(kosu, kos):
     kod, out, err = kos(kosu)
     assert kod == 0, err
     d, b = kosu["hikaye"]["sahne"], _bolum(out, "SAHNE")
     assert f"{rapor.s(d['goz'])} ayrı göz, {rapor.s(d['koridor'])} koridor" in b and rapor.s(d["dagitim_m"], 1) in b and f"{d['adet']} Tişört" in b
     for x in d["kollar"].values():
         assert rapor.s(x["m"], 1) in b
+
+
+def _demo_satiri(out, *bas):
+    return next(x for x in (re.split(r"\s{2,}", a.strip()) for a in _bolum(out, "DEMO").splitlines()) if x[:len(bas)] == list(bas))
+
+
+def test_demo_tablosu(kosu, kos):
+    """Koli boyu ve iki ek sürenin 32 bileşimi; satır toplamlardan yeniden hesaplanır, farklar İ0'a ve Orta kolili İ1'e göredir."""
+    kod, out, err = kos(kosu)
+    assert kod == 0, err
     o = {ad: olcu.Olcum(**x) for ad, x in kosu["kollar"].items()}
-    satir = next(x for x in (re.split(r"\s{2,}", a.strip()) for a in _bolum(out, "DEMO").splitlines()) if x[:2] == ["5", "15"])
-    assert satir[2:5] == [rapor.s(olcu.toplam(o[ad], ayirma_sn=5, arama_sn=15)) for ad in ("I2", "I3", "I4")]
+    satirlar = [x for x in (re.split(r"\s{2,}", a.strip()) for a in _bolum(out, "DEMO").splitlines()) if x[0] in ("Orta", "Büyük") and x[1].isdigit()]
+    assert [tuple(x[:3]) for x in satirlar if len(x) == 11] == [(b, str(a), str(r)) for b in ("Orta", "Büyük") for a in (0, 5, 10, 15) for r in (0, 5, 10, 15)]
+    for koli, ek in (("Orta", ""), ("Büyük", "_buyuk")):
+        x = _demo_satiri(out, koli, "5", "15")
+        t = {ad: olcu.toplam(o[ad + ek], ayirma_sn=5, arama_sn=15) for ad in ("I2", "I3", "I4")}
+        ilk, iki, _ = sorted(t, key=t.get)
+        assert x[3:7] == [*(rapor.s(y) for y in t.values()), ilk.replace("I", "İ")]
+        assert x[7].split(" ")[0] == rapor.s(t[iki] - t[ilk])
+        assert x[9:] == [rapor.isaretli(t[ilk] - olcu.toplam(o[b])) for b in ("I0", "I1")]
+
+
+def test_demo_berabere_payi(kosu, kos):
+    """İlk ikinin farkı %2'nin altındaysa satır berabere der; %2 ve üstünde demez."""
+    for fark, soz in ((19.0, "berabere"), (21.0, "—")):
+        for ek in ("", "_buyuk"):
+            _saat(kosu, "I2" + ek, 2000.0), _saat(kosu, "I3" + ek, 1000.0 + fark), _saat(kosu, "I4" + ek, 1000.0)
+        out = kos(kosu)[1]
+        assert _demo_satiri(out, "Orta", "10", "10")[8] == _demo_satiri(out, "Büyük", "10", "10")[8] == soz
+
+
+def test_demo_ornek_partisi(kosu, kos):
+    kod, out, err = kos(kosu)
+    assert kod == 0, err
+    d, b = kosu["hikaye"]["demo"], _bolum(out, "DEMO")
+    assert "kural, turlara bakmadan" in b and f"medyanı {rapor.s(d['medyan_m'], 1)} metre" in b and d["tarih"] in b and f"{rapor.s(d['adet'])} adet" in b
+    for ad, x in d["kollar"].items():
+        satir = _demo_satiri(out, rapor.ADLAR[ad])
+        assert satir[1:] == [*(rapor.s(x["ilk"][a]) for a in ("koli", "adet", "goz")), rapor.s(x["ilk"]["m"], 1), rapor.s(x["ilk"]["dk"], 1), rapor.s(x["parti"]["tur"]), rapor.s(x["parti"]["m"], 1),
+                             rapor.s(x["parti"]["dk"], 1)]
 
 
 def test_korunum_dusunce_rapor_yok(kosu, kos):

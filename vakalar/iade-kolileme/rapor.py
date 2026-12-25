@@ -50,7 +50,8 @@ DEN = {"I0": "İ0'dan", "I1": "İ1'den", "I2": "İ2'den", "I3": "İ3'ten", "I4":
 YER_ADI = {"manset": "Lumoda yerleşimi", "y2": "Depo Yerleşimi'nin dizilişi", "kal": "kalibrasyon dönemi"}
 SAAT_ADI = {"510": "08:30", "750": "12:30", "960": "16:00"}
 OLCULEN_KOLI = ("Orta", "Büyük", "Çok Büyük")
-DEMO_SN = (0, 5, 10, 15, 20)
+DEMO_SN = (0, 5, 10, 15)
+DEMO_KOLI = {"Orta": "", "Büyük": "_buyuk"}  # koli boyu -> kolun son eki
 HARITA_SN = tuple(range(0, 31, 5))
 
 
@@ -687,16 +688,38 @@ def sahne(v: Veri) -> None:
         print(f"  {ADLAR[ad]}, gidiş gidiş: " + "; ".join(f"{s(t['koli'])} koli, {s(t['adet'])} adet, {s(t['goz'])} göz, {s(t['m'], 1)} metre, {s(t['dk'], 1)} dakika" for t in x["turlar"]))
 
 
+def demo_sonuclari(v: Veri) -> list[dict]:
+    """Sitedeki demonun bileşimleri (koli boyu, ayırma ve arama saniyesi), yol 0. `kazanan` ADAYLAR'dandır, eşitlikte önce gelen;
+    `berabere`: ilk ikinin farkı kazananın toplamının `BERABERE_PAY`'ından az. Farklar kazananındır; İ1 hep Orta kolilidir."""
+    sonuc = []
+    for koli, ek in DEMO_KOLI.items():
+        for a in DEMO_SN:
+            for r in DEMO_SN:
+                t = {ad: toplam(v.o[ad + ek], ayirma_sn=float(a), arama_sn=float(r)) for ad in ADAYLAR}
+                ilk, iki, _ = siralama(t)
+                sonuc.append({"koli": koli, "ayirma_sn": a, "arama_sn": r, "toplam": t, "kazanan": ilk, "kol": ilk + ek, "ikinci": iki, "ara": t[iki] - t[ilk],
+                              "berabere": t[iki] - t[ilk] < sb.BERABERE_PAY * t[ilk] - 1e-9, "fark": {b: t[ilk] - toplam(v.o[b]) for b in ("I0", "I1")}})
+    return sonuc
+
+
 def demo(v: Veri) -> None:
     baslik("DEMO")
-    print("  İ2, İ3, İ4'ün manşet dönemi toplam saati, yol 0, iki ek sürenin demodaki değerlerinde; kazanan, üçünden en az saatli olandır (eşitlikte önce gelen)")
-    satir = []
-    for a in DEMO_SN:
-        for r in DEMO_SN:
-            t = {ad: toplam(v.o[ad], ayirma_sn=float(a), arama_sn=float(r)) for ad in ADAYLAR}
-            ilk, iki, _ = sorted(t, key=lambda ad: (round(t[ad], 9), ADAYLAR.index(ad)))
-            satir.append([s(a), s(r), *(s(t[ad]) for ad in ADAYLAR), KISA[ilk], s(t[iki] - t[ilk]), *(iyd(yuzde(t[ilk] - toplam(v.o[b]), toplam(v.o[b]))) for b in ("I0", "I1"))])
-    tablo(["ayırma (ek) sn", "arama (ek) sn", *(KISA[ad] for ad in ADAYLAR), "kazanan", "ikinciyle arası saat", "kazananın İ0'a göre", "kazananın İ1'e göre"], satir)
+    print(f"  İ2, İ3, İ4'ün manşet dönemi ({s(v.k['pencere']['gun'])} gün, {s(v.kesif['adet'])} adet iade) toplam saati, yol 0, koli boyunun ve iki ek sürenin demodaki değerlerinde; İ4'te K = {s(v.K)}. Kazanan, "
+          "üçünden en az saatli olandır (eşitlikte önce gelen)")
+    print(f"  berabere: ilk ikinin farkı kazananın toplamının %{s(100 * sb.BERABERE_PAY)}'sinden az. Farklar kazananındır: Lumoda (İ0) {s(toplam(v.o['I0']))} saat, yalnız araba (İ1, Orta koli) {s(toplam(v.o['I1']))} saat")
+    tablo(["koli", "ayırma (ek) sn", "arama (ek) sn", *(KISA[ad] for ad in ADAYLAR), "kazanan", "ikinciyle arası saat", "hüküm", "İ0'a göre saat", "İ1'e göre saat"],
+          [[x["koli"], s(x["ayirma_sn"]), s(x["arama_sn"]), *(s(x["toplam"][ad]) for ad in ADAYLAR), KISA[x["kazanan"]], s(x["ara"]), "berabere" if x["berabere"] else "—",
+            *(isaretli(x["fark"][b]) for b in ("I0", "I1"))] for x in demo_sonuclari(v)])
+    print(f"  Büyük kolide ürünü bulmanın uzaması sayılmaz: İ2'nin Büyük koliyle üstünlüğü, bulmak adet başına İ2'nin Orta kolisine karşı {s(v.k['bulma_basabas']['manset']['I2'], 1)}, ek {s(sb.AYIRMA_SN)} saniyeyle "
+          f"masada ayıran Orta koliye (İ4) karşı {s(v.k['bulma_basabas']['manset']['I4'], 1)} saniye uzarsa biter")
+    alt("Demonun örnek partisi")
+    d = v.k["hikaye"]["demo"]
+    print("  kural, turlara bakmadan: altı düzende de (İ2, İ3, İ4; Orta ve Büyük koli) ilk arabası tam dolu olan partilerden, İ2'nin (Orta) ilk araba turu bu partilerin medyanına en yakın olan (eşitlikte ilki)")
+    print(f"  {s(d['parti_sayisi'])} partiden {s(d['aday'])} tanesinin ilk arabası altı düzende de dolu; İ2'nin ilk turunun bu partilerdeki medyanı {s(d['medyan_m'], 1)} metre")
+    print(f"  parti: {d['tarih']}, {_parti_adi(d['parti'])}; {s(d['satir'])} iade satırı, {s(d['adet'])} adet. Dakika yalnız yürüyüştür; ek süre içinde değildir")
+    tablo(["ilk araba", "koli", "adet", "göz", "metre", "yürüyüş dk", "partide araba", "partide metre", "partide yürüyüş dk"],
+          [[ADLAR[ad], *(s(x["ilk"][a]) for a in ("koli", "adet", "goz")), s(x["ilk"]["m"], 1), s(x["ilk"]["dk"], 1), s(x["parti"]["tur"]), s(x["parti"]["m"], 1), s(x["parti"]["dk"], 1)]
+           for ad, x in d["kollar"].items()])
 
 
 def sinirlar(v: Veri) -> None:

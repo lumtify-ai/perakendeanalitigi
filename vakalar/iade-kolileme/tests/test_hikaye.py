@@ -106,3 +106,50 @@ def test_sahne_esitlikte_ilk(oyuncak, g, adlar):
     v = dataclasses.replace(oyuncak, tablolar=oyuncak.tablolar | {"iade_gelis": ikiz})
     x = hikaye.sahne(v, girdi.hazirla(v, GUNLER[:2]), GUNLER[:2], K, adlar)
     assert x["tarih"] == f"{GUNLER[0]:%Y-%m-%d}"
+
+
+# --- demo ---
+
+
+@pytest.fixture(scope="module")
+def dm(g):
+    return hikaye.demo(g, GUNLER, K)
+
+
+def test_demo_kurali_yeniden(oyuncak, g, dm):
+    """Kural, kolların bütün pencereye kurulan turlarından yeniden hesaplanır: altı düzende de ilk arabası dolu partiler,
+    İ2'nin ilk turunun medyanı ve ona en yakın olan (eşitlikte ilki)."""
+    ilk = {}
+    for ad in hikaye.DEMO_KOLLARI:
+        _, gidisler = hikaye.kur(KOLLAR[ad], oyuncak, g, K, GUNLER)
+        ilk[ad] = {}
+        for t, y in gidisler:
+            ilk[ad].setdefault((f"{t.gun:%Y-%m-%d}", t.parti), (t, y))
+    dolu = [p for p in ilk["I2"] if all(len(ilk[ad][p][0].koliler) == (5 if ad.endswith("buyuk") else 8) for ad in ilk)]
+    m = pd.Series([ilk["I2"][p][1].m for p in dolu], index=dolu)
+    assert (dm["aday"], dm["parti_sayisi"], dm["medyan_m"]) == (len(dolu), len(ilk["I2"]), pytest.approx(m.median()))
+    uzak = (m - m.median()).abs().round(6)
+    assert (dm["tarih"], dm["parti"]) == next(p for p in dolu if uzak[p] == uzak.min())
+    for ad, x in dm["kollar"].items():  # yalnız partiden kurulan tur, bütün pencereninkidir
+        t, y = ilk[ad][dm["tarih"], dm["parti"]]
+        assert (x["ilk"]["koli"], x["ilk"]["m"], x["ilk"]["durak"]) == (len(t.koliler), pytest.approx(y.m), y.durak)
+        assert x["parti"]["adet"] == dm["adet"] and x["parti"]["m"] >= x["ilk"]["m"]
+
+
+def test_demo_yuruyusu_metreyi_verir(g, dm):
+    """Koli koli gözler art arda gezilince ölçülen metre çıkar; açık arabada tek yürüyüş vardır."""
+    d = dm["depo"]
+    assert (len(d["koridor_x"]), len(d["raf_y"]), d["masa"], d["boy"]) == (16, 26, [57.0, -7.0], 36.4) and max(d["koridor_x"]) < d["rezerv_x"]
+    for ad, x in dm["kollar"].items():
+        x = x["ilk"]
+        assert len(x["yuruyus"]) == (1 if KOLLAR[ad].acik else x["koli"]) and sum(map(len, x["yuruyus"])) == x["durak"]
+        yol = [d["masa"], *(z for k in x["yuruyus"] for z in k), d["masa"]]
+        m = 0.0
+        for (x0, y0), (x1, y1) in zip(yol, yol[1:]):
+            m += abs(y0 - y1) if x0 == x1 else abs(x0 - x1) + (abs(y0) + abs(y1) if min(y0, y1) < 0 else min(y0 + y1, 2 * d["boy"] - y0 - y1))
+        assert m == pytest.approx(x["m"]) and x["dk"] == pytest.approx(x["m"] / 60)
+
+
+def test_demo_dolu_parti_yoksa(g):
+    with pytest.raises(ValueError, match="dolu olan parti yok"):
+        hikaye.demo(dataclasses.replace(g, iade=g.iade.head(5)), GUNLER, K)
