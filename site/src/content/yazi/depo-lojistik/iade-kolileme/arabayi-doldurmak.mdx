@@ -1,0 +1,187 @@
+---
+baslik: Arabayı Doldurmak
+tip: teknik
+sira: 3
+ozet: >-
+  Arabaya sekiz koli koymak, rezerve uğramamak ve koliyi büyütmek iadelerin
+  dönüş yolunu kaç saat kısaltır? Üçü de ürünleri ayırmayı gerektirmiyor.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+Araba bir koliyle değil sekiz koliyle yola çıksa iadeleri yerine koymak kaç saat
+kısalır? Lumoda'da dolan koli rezerve, yani yedek malın durduğu yere tek başına
+götürülüyor. Sonra raflara da tek başına dağıtılıyor. Bu yazıda üç değişikliği
+deniyoruz: arabayı doldurmak, rezerve uğramamak, koliyi büyütmek.
+
+Üçünde de masadaki iş aynı kalıyor. Ürünler tek açık koliye geliş sırasıyla
+giriyor, kimse bir şeyi ayırmıyor. Bu yüzden buradaki kazançların içinde ayırma
+ya da arama için varsaydığımız bir saniye yok.
+
+## Sekiz koli, bir gidiş
+
+İlk değişiklik en küçüğü. Koliler Lumoda'nın kolileri. Araba önce sekiz koliyi
+rezerve bırakıyor, sonra aynı sekizini alıp raflara çıkıyor.
+
+— Sekiz karışık koliyi birden açarsam kimse aradığını bulamaz, diyor Deniz.
+
+— Birden açmıyorsun, diyor Pars. Birini boşaltıyorsun, sonra ötekini açıyorsun.
+
+— O zaman depoyu yine sekiz kere dolaşırım.
+
+— Dolaşırsın. Ama her seferinde başa dönmezsin.
+
+Pars'ın dediği önemli. Arabada sekiz koli var, ama işçinin önünde her an yalnız
+biri açık. Aradığı ürün hep o kolinin içinde. Bu yüzden Lumoda'nın bugünkü işine
+göre rafta fazladan aranacak bir şey yok.
+
+Hesapta arabanın yolu şöyle kuruluyor:
+
+```python
+# iade_opt/yuruyus.py, tur (sadeleştirildi)
+def araba_yolu(koliler, bas):
+    yol = [bas]
+    for koli in koliler:                  # biri bitmeden öbürü açılmaz
+        gozler = s_sirasi(koli)           # koridor koridor, kıvrılarak
+        if mesafe(yol[-1], gozler[-1]) < mesafe(yol[-1], gozler[0]):
+            gozler.reverse()              # öbür ucu daha yakın
+        yol += gozler
+    return yol + [bas]
+```
+
+Yol iki yerden kısalıyor. Birincisi masayla rezerv arası. Sekiz koli tek
+yürüyüşü paylaşınca bu yol iki yılda 5.432 kilometreden 726 kilometreye iniyor.
+İkincisi raflar arası. İşçi bir koliyi depoda nerede bitirdiyse sıradakine
+oradan başlıyor, arada rezerve dönmüyor. O yol da 28.889 kilometreden 20.618
+kilometreye iniyor. Oran olarak ilki, kilometre olarak ikincisi daha çok
+kısalıyor.
+
+Gidiş sayısı 69.449'dan 8.996'ya düşüyor. Dolu araba Lumoda'nın yolundan 3.605
+saat az tutuyor, yani %14,8. İki yılın her birinde ve 104 tam haftanın hepsinde
+aynı yönde.
+
+Bu kazanç, koliyi bugün tek tek dağıtan depo içindir. Araba sizde zaten dolu
+gidiyorsa onu çoktan almışsınız. Sizin sorunuz bundan sonrası.
+
+## Üç değişiklik yan yana
+
+Tabloda her düzen iki tabana göre yazılı: Lumoda'nın yolu ve dolu araba. Eksi,
+daha az saat demek. Saat farkları iki yılın toplamı ve ölçtüğümüz beş dünyanın
+hepsinde aynı, yüzdeler ortadaki dünyadan. Büyük kolide bir ürünü bulmak
+uzayabilir. O uzama bu sayılarda yok, sınırını aşağıda veriyoruz. Farklar
+arasında görebileceğiniz bir saatlik uyumsuzluk yuvarlamadan.
+
+| Düzen | Lumoda'ya göre saat | Lumoda'ya göre | Dolu arabaya göre saat | Dolu arabaya göre |
+|---|---:|---:|---:|---:|
+| Dolu araba | −3.605 | −%14,8 | | |
+| Dolu araba, doğrudan rafa | −3.829 | −%15,8 | −224 | −%1,1 |
+| Tek tek, büyük koli | −3.232 | −%13,3 | +372 | +%1,8 |
+| Dolu araba, büyük koli | −5.282 | −%21,7 | −1.677 | −%8,1 |
+| Dolu araba, büyük koli, doğrudan rafa | −5.516 | −%22,7 | −1.912 | −%9,2 |
+
+**Rezerve uğramamak** dolu arabanın üstüne pek az ekliyor. Kargo partisi bitince
+açık koli kapanıyor, araba masadan doğrudan raflara gidiyor. Kazanç küçük, çünkü
+dolu araba rezerv yolunu zaten ucuzlatmıştı. Başka bir yararı olabilir: ürün
+rezervde beklemez, belki daha erken yeniden satışa çıkar. Verimiz kolilerin
+rezervde ne kadar beklediğini söylemiyor. O yüzden bunu ölçmedik, kazanç diye de
+yazmıyoruz.
+
+**Koliyi büyütmek** ise dolu arabanın üstüne bile epey ekliyor. Üstelik kimse
+bir ürünü ayırmıyor, yalnız koli değişiyor.
+
+## Büyük koli neden daha az yürütüyor?
+
+Büyük koli arabada daha çok yer tutuyor. Sekiz değil beş koli sığıyor. Yani
+arabanın taşıdığı hacim aynı. İlk bakışta bir şey değişmemesi gerekir.
+
+Bir apartmana mektup dağıttığınızı düşünün. Çantanızda bütün katların mektubu
+karışık duruyor. Çantada yirmi mektup da olsa otuz mektup da, büyük olasılıkla
+en üst kata kadar çıkarsınız. Çanta büyüyünce merdiven pek uzamaz. Ama aynı
+mektuplar için apartmana daha az kez girersiniz.
+
+Depoda da böyle. Değişen, depoyu kaç kez dolaştığımız. Ürünler geliş sırasıyla
+konduğu için her koli karışık. Araba doğrudan rafa giderken Lumoda'nın kolisi
+ortalama 8,4 koridora dağılıyor. Büyük koliye 1,6 kat ürün giriyor, ama koridor
+sayısı yalnız 9,7'ye çıkıyor. Küçük koli zaten mal duran koridorların çoğunu
+dolaştırıyordu, büyüğünün ekleyebileceği az koridor kalmıştı.
+
+Sonuçta bir büyük kolinin yolu yalnız 1,2 kat uzuyor. Aynı iadeler daha az
+koliye sığıyor, depo daha az kez dolaşılıyor. Kapanacak koli de azalıyor,
+kazancın beşte biri kadarı oradan.
+
+Aynı neden, araba dolmadan koliyi büyütmenin de işe yaradığını açıklıyor. Yalnız
+büyük koli alıp tek tek dağıtmak da Lumoda'nın yolundan az saat tutuyor. Yine de
+dolu arabanın gerisinde kalıyor. İkisinden yalnız birini yapacaksanız önce
+araba.
+
+— Araba dolsun, koliyi de büyütürüm, diyor Deniz.
+
+— Önce işçilere soralım, diyor Pars. O koliyi bir kaldırsınlar.
+
+## Büyük kolinin sınırı
+
+İlk sınır ağırlık. Ortadaki koli 7,3 kilodan 11,8 kiloya çıkıyor. İşçi bunu gün
+boyu arabaya koyacak, arabadan indirecek. Hesabımız yorgunluğu bilmiyor.
+
+İkinci sınır kolinin içi. İşçi her gözün önünde kolinin içinde o gözün ürününü
+arar. Kolide daha çok ürün varsa bulmak uzayabilir. Hesabımız bunu saymıyor, bu
+yüzden kazancın nerede bittiğini ayrıca hesapladık.
+
+Dolu arabada koliyi büyüttüğünüzü düşünün. Büyük kolide bir ürünü bulmak
+eskisinden 4,5 saniye uzun sürerse kazancın hepsi gider. Rezerve de
+uğramıyorsanız bu sınır, yine Orta kolili dolu arabaya göre, 5,2 saniye. Bir
+ürünü ararken beş saniye kolay geçer. Büyük koliyi toptan almadan önce birkaç
+tanesini raflar arasında deneyin.
+
+## Baştan yazmadığımız düzen
+
+Bir şeyi açıkça söylememiz gerekiyor. Ölçmeye başlamadan önce yarışacak
+düzenleri yazmıştık ve büyük koli o listede yoktu. Onu yalnız koli boyunun
+etkisini ayrı görmek için, kontrol olarak ölçtük.
+
+Sonra tablonun son satırı, listemizdeki bütün düzenlerden az saat tuttu.
+Ürünleri ayıran düzenlerden de az; onlara ürün başına on saniye ek süre
+yazmıştık. Büyük kolide bulmanın uzaması ise burada da sayılmadı. Listeyi
+sonradan değiştirmedik. Aynı düzene, ölçtüğümüz iki yıldan önceki dönemde de
+baktık. Orada da ölçtüklerimizin birincisi çıktı, ama bu kontrolü sonucu
+gördükten sonra yaptık. Onu bağımsız bir kanıt gibi okumayın.
+
+Bir de daha büyük bir koli denedik, bir kenarı 80 santim. Arabayı doldurmadan,
+tek tek dağıtılırken bile Lumoda'nın yolundan 5.762 saat az tuttu. Tablodaki her
+satırdan az. Ama ortadaki koli 19,9 kilo geliyor. Bunu raflar arasında tek
+kişinin çalışacağı bir koli saymadık, bu yüzden önermiyoruz. Dolu arabayla da
+ölçmedik.
+
+## Hangi sırayla?
+
+Koliyi bugün tek tek dağıtıyorsanız önce arabayı doldurun. Lumoda'da araba zaten
+var, masadaki iş de koliler de değişmiyor. Değişen tek şey işçinin rezervden bir
+seferde kaç koli aldığı.
+
+Araba dolduktan sonra koli boyunu deneyin, ama küçük bir denemeyle. Kazancı
+büyük, bedeli de işçinin kollarında. Rezerve uğramamak en sona kalabilir. Ondan
+gelen saat az; malın daha erken satışa dönmesi sizin için önemliyse o başka.
+
+## Geriye ne kaldı?
+
+Araba doldu, koli büyüdü. Ama işçi hâlâ her koli için koridorların çoğunu
+dolaşıyor, çünkü kolinin içi hâlâ karışık. Denediklerimizin içinde kalan
+yürüyüşün çoğunu kaldıran tek şey ürünleri ayırmak: ya masada ya rafta. Orada
+kazanç bedava değil, her ürüne saniye ekleniyor. Dördüncü yazının sorusu, bu
+saniyelerin yürüyüşten kazanılana değip değmediği.
+
+## Sizin verinizde zor olan
+
+Kolinin boyunu yalnız siz seçmiyorsunuz. Büyük koli rezervdeki göze sığmalı,
+arabaya düzgün oturmalı, rafın önünde rahat açılabilmeli. Önce bunları deneyin.
+
+Ağırlık da mevsime bağlı. Tişört dolu büyük koli rahat taşınır, mont ve kot dolu
+olanı zorlar. İş güvenliği sınırınız kaç kiloysa kolinin boyunu ona göre seçin.
+
+Bulmanın ne kadar uzadığını ölçmek için iki boy koliyi aynı işçiye, aynı
+koridorlarda dağıttırın. Büyük koliyi hızlı işçiye, küçüğünü yeni gelene
+verirseniz farkın nereden geldiğini bilemezsiniz.
+
+Arabanın dolması da her zaman sizin elinizde değil. İade az geldiği gün sekiz
+koli bekleyen araba, ürünleri bir gün daha satıştan uzak tutabilir. Bizim
+hesabımızda sonuncu araba dolmasa da çıkıyordu.
