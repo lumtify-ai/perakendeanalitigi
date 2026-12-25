@@ -40,8 +40,8 @@ Koliye sığmayan ilk ürün koliyi kapatıyor, yenisini açıyor. Kural ürün�
 rafa gideceğini sormuyor. Bunun sonucu kolinin içinde görünüyor. Kolileri ürün
 sayısına göre dizince tam ortadakinde 19 ürün var. Uğradıkları koridor sayısına
 göre dizince ortadaki 8 koridora gidiyor. Koliyi dağıtan işçi depoda uzun bir
-yol dolaşıyor. Rezerve götürülmesiyle birlikte bir koli ortalama 494 metre, 8,2
-dakika yürütüyor.
+yol dolaşıyor. Rezerve götürülmesi de sayılınca bir koli için ortalama 494 metre
+yürünüyor, yani 8,2 dakika.
 
 ## Saniyeler nereye gidiyor?
 
@@ -54,7 +54,7 @@ yerine konması 25.587 saat tutuyor. Bir ürüne düşen süre 69,4 saniye:
 | Koliyi kapama | 2,4 | 868 |
 | Yürüyüş | 25,9 | 9.533 |
 
-Parçalar yuvarlandığı için toplamları bu sayıları tam tutmayabilir.
+Saniyeler yuvarlandı; toplayınca 69,4'ten biraz farklı çıkarsa nedeni bu.
 
 En büyük parça masada. Ürünü ayıklayıp koliye koymak sürenin onda altısı kadar.
 Koliyi kapamak ise ürün başına çok az tutuyor, çünkü bir kapamayı kolideki bütün
@@ -80,7 +80,7 @@ Harcanan toplam saat bununla azalmaz.
 Dizide deneyeceğimiz düzenlerin hiçbiri ayıklamayı kısaltmıyor. Hangi koliye
 girerse girsin, araba nasıl giderse gitsin, her paket açılacak ve her ürün bir
 koliye konacak. Ayıklamayı hızlandırmak da değerli bir iş, ama başka bir konu.
-Bu dizide yalnız ürün koliye girdikten sonrasına bakıyoruz.
+Bu dizide ürünün hangi koliye girdiğine ve ondan sonrasına bakıyoruz.
 
 Geriye ürün başına 28,2 saniye kalıyor. İki yılda 10.402 saat, toplamın
 %40,7'si. Bunun da %91,7'si yürüyüş. Dizide bulacağımız her kazanç bu parçadan
@@ -88,9 +88,10 @@ Geriye ürün başına 28,2 saniye kalıyor. İki yılda 10.402 saat, toplamın
 
 Bu parçanın içinde neyi değiştirebiliriz? Kapamanın süresi yalnız koli sayısına
 bağlı. Masayla rezerv arasındaki yol, kaç kez gidip gelindiğine. Raflar
-arasındaki yol ise iki şeye birden: araba kaç kez çıkıyor ve bir kolinin
-ürünleri birbirinden ne kadar uzakta duruyor. Deneyeceğimiz düzenler bu
-düğmelerden birini ya da birkaçını çeviriyor.
+arasındaki yol ise deponun kaç kez dolaşıldığına bağlı: kaç koli var, koliler
+tek tek mi boşaltılıyor, araba her koliden sonra geri mi dönüyor, bir kolinin
+ürünleri birbirinden ne kadar uzakta? Deneyeceğimiz düzenler bunlardan birini ya
+da birkaçını değiştiriyor.
 
 Bunu baştan bilmek beklentiyi de ayarlıyor. İşçiler hiç yürümese, koliler
 kendiliğinden kapansa bile iade saati yarıya inmezdi. Biri size kolilemeyi
@@ -105,16 +106,15 @@ Lumoda'da 69.449 koli için 69.449 gidiş yapılmış. Her koli tek başına yol
 hacmini, yani toplam hacminin %80'ini esas alıyoruz.
 
 Neredeyse boş bir araba ile neredeyse dolu bir koli yan yana duruyor. Kolinin
-doluluğu, işçinin ne kadar yürüdüğünü tek başına anlatmıyor. Dolu koli kaç koli
-kapatacağınızı azaltır, böylece kaç kez yola çıkacağınızı da. Ama koliler birer
-birer çıkıyorsa ve her birinin içi karışıksa yol yine uzun kalır. Bu yüzden
-dizide düzenleri doluluğa göre değil, harcanan saate göre karşılaştırıyoruz.
+doluluğu, işçinin ne kadar yürüdüğünü tek başına anlatmıyor. Koliler dolu
+gidince daha az koli kapatır, daha az yola çıkarsınız. Ama koliler birer birer
+çıkıyorsa ve her birinin içi karışıksa yol yine uzun kalır. Bu yüzden dizide
+düzenleri doluluğa göre değil, harcanan saate göre karşılaştırıyoruz.
 
-Burada açık konuşmamız gerekiyor. Gidişte bir koli, Lumoda'nın verisini üreten
-hesabın kuralı. Gerçek bir depoda işçi belki zaten birkaç koliyi birden
-alıyordur. O deponun iade saati Lumoda'nınkinden baştan azdır, arabayı
-doldurarak kazanacağı da az kalır. Bu yüzden her kazancı iki tabana göre
-söyleyeceğiz:
+Gidişte bir koli, Lumoda'nın verisini üreten hesabın kuralı. Gerçek bir depoda
+işçi belki zaten birkaç koliyi birden alıyordur. Öbür her şey aynıysa o deponun
+iade saati baştan daha azdır, arabayı doldurarak kazanacağı da az kalır. Bu
+yüzden her kazancı iki tabana göre söyleyeceğiz:
 
 - **Lumoda'nın yolu:** koliler tek tek rezerve, sonra tek tek raflara gidiyor.
 - **Dolu araba:** aynı koliler, yine rezerv üzerinden, ama araba sekiz koliye
@@ -129,7 +129,7 @@ alıyorsa, sizin kazancınız da büyük olasılıkla iki sayının arasında bi
 — Benim tabanım birinci, diyor Deniz.
 
 — Şimdilik, diyor Pars. Arabayı doldurduğun gün ikinciye geçersin. Ondan sonra
-hiçbir düzeni eski haline bakıp övme.
+yeni bir düzeni bugünkü halinle karşılaştırıp övme.
 
 ## Ölçü
 
@@ -157,7 +157,8 @@ değil, haftaların çoğunda da önde olmalı.
 
 Hesap, işçinin rafta doğru gözü bulmasını ve ürünü oraya yerleştirmesini
 saymıyor. Masada iade birikmesini ve işçinin koridorda toplayıcılarla
-karşılaşmasını da görmüyor. Bunlar yukarıdaki 69,4 saniyenin üstüne gelir.
+karşılaşmasını da görmüyor. Gözü bulmak ve ürünü yerleştirmek 69,4 saniyenin
+üstüne gelir. Masada biriken iade ise işçilik değil, bekleme.
 
 Küçük bir eksik de iki tabanın kendisinde. Koliyi dağıtacak işçinin önce rezerve
 kadar gitmesi, iş bitince oradan dönmesi hesaba girmiyor. İki tabanın gerçek
@@ -176,8 +177,8 @@ Aradaki süre saniye değil gündür ve neredeyse hepsi beklemedir. Oradan işç
 hesabı çıkmaz. Birkaç koliyi kronometreyle izlemeniz gerekir.
 
 Gidişte kaç koli olduğunu da büyük olasılıkla kimse yazmıyordur. Bir gün
-rezervin çıkışında durup arabaları sayın. Hangi tabanın sizin deponuza yakın
-olduğunu o sayı söyler.
+rezervin çıkışında durup her arabada kaç koli olduğunu sayın. Hangi tabanın
+sizin deponuza yakın olduğunu o sayı söyler.
 
 Ürünün bir kez ayıklanıp bir kez yerine konduğunu varsaydık. Sizde aynı ürün
 masaya iki kez dönüyor olabilir: etiketi kopmuştur, sistemde bulunamamıştır, bir
