@@ -48,7 +48,8 @@ def plan(kol: str, veri: LojistikVeri, gun, sinir_km: float) -> pd.DataFrame:
     - `yuk`: A2'nin kuralı (`tasima.yuke_gore`), her kamyon tek şehre; `sinir_km` kullanılmaz.
     - `K3`: şehirleri birleştirir. Sınırdan uzak mağaza hep parsiyel, yakını hep kamyonla.
     - `K5`: K3 + araç seçimi + yerel arama. Sınırdan uzak mağazayı, daha ucuzsa ve planda geç kalmıyorsa, kamyona alır;
-      yakını parsiyele vermez.
+      yakını parsiyele vermez. Tek araca sığmayan teslimatı kamyona geri alamaz (`rota_opt.arac.uzak_adaylar`): sınır
+      düştükçe bunlar parsiyelde kalır, yani küçük sınırlar biraz pahalı görünür (`donemeyen`).
     - `K5_yuk`: K5'in planında planlanan bedeli parsiyelden pahalı olan seferler bütünüyle parsiyele geçer
       (`tasima.pahaliyi_cevir`). Seferin tek durağını çıkarmak ya da kalanları yeniden birleştirmek denenmez.
     """
@@ -70,15 +71,37 @@ def cevir(plan: pd.DataFrame, veri: LojistikVeri) -> pd.DataFrame:
     return tasima.pahaliyi_cevir(plan, veri.tablolar["teslimat"], veri.tablolar, ag.DEPO_DUGUM)
 
 
-def olc(plan: pd.DataFrame, veri: LojistikVeri, yol: int) -> dict:
-    """Pazartesi planının (bir ya da çok gün) yoldaki ölçümü.
+def donemeyen(veri: LojistikVeri, gunler, sinir_km: float) -> dict:
+    """Sınırdan uzak, tek araca sığmayan teslimatlar: K5'in kamyona geri alamadıkları. Her biri tek başına, planlanan
+    bedelle: `kamyon_ucuz` kaçının kamyonla ucuza gideceği, `kacan_tl` onlardan kaçan dönem toplamı."""
+    t = veri.tablolar
+    hep = _planla(tasima.secilen(frozenset()), veri, gunler)
+    km = t["mesafe"].query("kaynak == @ag.DEPO_DUGUM").set_index("hedef").km
+    d = t["teslimat"]
+    d = d[d.teslimat_id.isin(hep.teslimat_id[hep.pay < 1]) & (d.hedef.map(km) > sinir_km)]
+    fark = []
+    for kimlik in d.teslimat_id:
+        tek = dataclasses.replace(veri, tablolar=t | {"teslimat": d[d.teslimat_id == kimlik]})
+        b = tasima.sefer_bedeli(_planla(tasima.secilen(frozenset()), tek, gunler), d, t, ag.DEPO_DUGUM)
+        fark.append(float(b.parsiyel_tl.sum() - b.kamyon_tl.sum()))
+    return {"teslimat": len(d), "palet": int(d.palet.sum()), "pazartesi": int(d.tarih.nunique()),
+            "kamyon_ucuz": sum(x > 0 for x in fark), "kacan_tl": sum((x for x in fark if x > 0), 0.0)}
+
+
+def olc(plan: pd.DataFrame, veri: LojistikVeri, yol: int, gunler) -> dict:
+    """`gunler`'in (pazartesiler) planının yoldaki ölçümü. Teslimatı olan bir pazartesi planda yoksa ya da planda başka bir
+    gün varsa `ValueError`: eksik gün dönemi sessizce ucuzlatırdı.
 
     `yillik_*` = dönem toplamı × 365 / (7 × hafta); `hafta` ilk pazartesiden sonuncuya, teslimatsız haftalar dahil.
     `donem_tl` plandaki pazartesilerin toplamıdır; Rota dizisinin yazdığı TL budur (yıla çevrilmemiş). Sayılar (sefer,
-    teslimat, geç) dönemindir. `gec` ve `gec_rota` `olcu.gecler`'in iki tanımıdır."""
-    gunler = pd.DatetimeIndex(plan.tarih.unique())
+    teslimat, geç) dönemindir. O dizinin manşeti 105 pazartesidir, burada 104: yalnız 2023'ün toplamları karşılaştırılır.
+    `gec` ve `gec_rota` `olcu.gecler`'in iki tanımıdır."""
+    gunler, planda = pd.DatetimeIndex(gunler), pd.DatetimeIndex(plan.tarih.unique())
     if (gunler.dayofweek != 0).any():
         raise ValueError("yalnız pazartesi ölçülür")
+    tarih = veri.tablolar["teslimat"].tarih
+    if len(fark := planda.symmetric_difference(gunler[gunler.isin(tarih)])):
+        raise ValueError(f"planın günleri ölçülecek pazartesiler değil: {[f'{x:%Y-%m-%d}' for x in fark[:5]]}")
     o = rota_olc(plan, veri, yol)
     z = o.ozet
     hafta = (gunler.max() - gunler.min()).days // 7 + 1

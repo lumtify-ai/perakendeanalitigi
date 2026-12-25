@@ -116,8 +116,9 @@ def sefer_bedeli(plan: pd.DataFrame, teslimat: pd.DataFrame, tablolar: Mapping[s
     """Kamyonlu sefer başına `tarih, rota_no, kamyon_tl, parsiyel_tl, grup`; parsiyel satırlar atlanır.
 
     `kamyon_tl` planlanan bedeldir: sefer + km × (durak sırasıyla tur + son duraktan dönüş) + şoför saati × (gidiş + dönüş,
-    zorunlu mola ve dinlenmeyle, + boşaltma). Trafik ve kiralık primi yoktur. `parsiyel_tl` aynı malın, her teslimat kendi
-    uzaklığından ödediğindeki bedelidir. `grup`: ortak bölünmüş teslimatla bağlı seferler aynı numarayı taşır."""
+    zorunlu mola ve dinlenmeyle, + boşaltma). Trafik, mağazanın açılmasını bekleme ve kiralık primi yoktur; son ikisinin
+    eksikliği kamyonu olduğundan ucuz gösterir, yani karar kamyondan yana yanılır. `parsiyel_tl` aynı malın, her teslimat
+    kendi uzaklığından ödediğindeki bedelidir. `grup`: ortak bölünmüş teslimatla bağlı seferler aynı numarayı taşır."""
     r = _yukle(plan[plan.arac_tipi != rota.PARSIYEL], teslimat)
     yol = tablolar["mesafe"].set_index(["kaynak", "hedef"])[["km", "plan_dk"]]
     mt = tablolar["magaza_teslim"].set_index("magaza_id")
