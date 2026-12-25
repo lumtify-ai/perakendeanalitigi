@@ -282,7 +282,7 @@ def test_haritada_berabere_ve_buyuk_koli(kosu, kos):
     b, d = _bolum(out, "İKİ SANİYE"), _bolum(out, "DEMO")
     assert "berabere İ4, İ3 " in b and "kazanan" not in b + d and "en az saatli (üçünden)" in b and "en az saatli (üçünden)" in d
     assert "49 hücrenin 49 tanesinde" in b and "Orta kolili 16 satırın 16 tanesinde" in d
-    assert all("bulmanın uzaması sayılmadan" in x for x in out.splitlines() if "hücrenin" in x or "satırın" in x)
+    assert all("bulmanın uzaması sayılmadan" in x for x in out.splitlines() if "hücrenin" in x or "satırın " in x)
     _saat(kosu, "I2_buyuk", 9000.0), _saat(kosu, "I3", 1021.0)
     out = kos(kosu)[1]
     assert "49 hücrenin 0 tanesinde" in out and "Orta kolili 16 satırın 0 tanesinde" in out
@@ -309,15 +309,25 @@ def test_sahne(kosu, kos):
     # sahnenin dönemdeki yeri: her ölçünün kendisi, dönemdeki karşılığı ve ona eşit ya da küçük olanların payı
     for x in d["yer"].values():
         assert any(rapor.s(x["deger"], h) in y and rapor.s(x["donem"], h) in y and rapor.yd(100 * x["pay"]) in y for y in b.splitlines() for h in (0, 1)), x
-    assert "dönemi temsil etmez" in b
     assert f"kapanan {d['parti_i0']['koli']} koli {rapor.s(d['parti_i0']['adet'])} adet taşıyor" in b and "Dakika yalnız yürüyüştür" not in b and "gidiş gidiş yazılan dakikalar" in b
 
 
 def test_sahne_gunu_sakin_mi(kosu, kos):
+    """"Sakin" ve "temsil etmez" yalnız gün en sakin onda birdeyse; değilse sahnenin sırası tek başına yazılır."""
     y = kosu["hikaye"]["sahne"]["yer"]["gun_adet"]
-    for deger, soz in ((y["donem"] - 1, "sakin bir gün"), (y["donem"] + 1, "sakin bir gün değil")):
-        y["deger"] = deger
-        assert (soz + ":") in _bolum(kos(kosu)[1], "SAHNE")
+    for pay, sakin in ((0.007, True), (0.10, True), (0.101, False), (0.6, False)):
+        y["pay"] = pay
+        b = _bolum(kos(kosu)[1], "SAHNE")
+        assert ("sakin bir gün" in b, "dönemi temsil etmez" in b, "en sakin %10" in b) == (sakin,) * 3
+        assert f"günlerinin {rapor.yd(100 * pay)} kadarında iade bu kadar ya da daha az" in b
+
+
+def test_gozsuz_iade(kosu, kos):
+    x = kosu["hikaye"]["kesif"]["gozlu"]
+    assert f"{rapor.s(x['gelen_satir'])} iade satırının hepsinin ({rapor.s(x['adet'])} adet)" in _bolum(kos(kosu)[1], "KEŞİF")
+    x["satir"] -= 3
+    b = _bolum(kos(kosu)[1], "KEŞİF")
+    assert "3 iade satırının ürünü geldiği gün toplama gözünde değildi" in b and "hepsinin" not in b
 
 
 def test_cok_buyuk_ve_sinirlar(kosu, kos):
@@ -365,7 +375,7 @@ def test_demo_ornek_partisi(kosu, kos):
     kod, out, err = kos(kosu)
     assert kod == 0, err
     d, b = kosu["hikaye"]["demo"], _bolum(out, "DEMO")
-    assert "kural, turlara bakmadan" in b and f"medyanı {rapor.s(d['medyan_m'], 1)} metre" in b and d["tarih"] in b and f"{rapor.s(d['adet'])} adet" in b
+    assert "kural, düzenlerin sonucu karşılaştırılmadan" in b and f"medyanı {rapor.s(d['medyan_m'], 1)} metre" in b and d["tarih"] in b and f"{rapor.s(d['adet'])} adet" in b
     for ad, x in d["kollar"].items():
         satir = _demo_satiri(out, rapor.ADLAR[ad])
         assert satir[1:] == [*(rapor.s(x["ilk"][a]) for a in ("koli", "adet", "goz")), rapor.s(x["ilk"]["m"], 1), rapor.s(x["ilk"]["dk"], 1), rapor.s(x["parti"]["tur"]), rapor.s(x["parti"]["m"], 1),

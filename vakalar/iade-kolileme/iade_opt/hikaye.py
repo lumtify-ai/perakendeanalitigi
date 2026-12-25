@@ -1,13 +1,14 @@
 """Raporun ölçü dışındaki olguları: iadelerin keşfi, koli ve tur başına sayılar, hikâyenin sahnesi. Hiçbiri kol, K ya da
 manşet seçmez.
 
-- `kesif`: penceredeki iadeler ve yerleşimdeki dolu koridorlar.
+- `kesif`: penceredeki iadeler, geldiği gün toplama gözü olanları (yayımlanan tablolardan ayrıca sayılır) ve yerleşimdeki
+  dolu koridorlar.
 - `ozet`: bir kolun kolileri (adet, göz, koridor, doluluk, kilo) ve gidişleri (koli, adet, göz, koridor, metre, dakika);
   rezervli kolda yürüyüşün masa–rezerv ve rezerv–raf parçaları; birden çok bölgeye düşen koridorlar.
 - `sahne`: **kural** sonuçlara bakmadan yazıldı: doluluğu bütün Lumoda kolilerinin medyanının üstünde olan kolilerden, rafa
   dağıtım yürüyüşü bütün kolilerin medyanına en yakın olanı (eşitlikte ilki). Yanında kolinin kapandığı kargo partisinin
   İ2, İ3, İ4 ve İ2_buyuk'teki turları; `yer` sahnenin gününün, kolisinin ve partisinin dönemdeki yeridir.
-- `demo`: sitedeki demonun örnek partisi. **Kural** turlara bakmadan yazıldı: demonun altı düzeninde de (İ2, İ3, İ4; Orta,
+- `demo`: sitedeki demonun örnek partisi. **Kural** düzenlerin sonucu karşılaştırılmadan yazıldı: demonun altı düzeninde de (İ2, İ3, İ4; Orta,
   Büyük koli) ilk arabası tam dolu olan partilerden, İ2'nin (Orta) ilk araba turu bu partilerin medyanına en yakın olanı
   (eşitlikte ilki). Yanında altı düzenin ilk araba turu, koli koli yürüyüşüyle.
 
@@ -109,12 +110,26 @@ def _dolu_koridor(g: girdi.Girdi, gunler: pd.DatetimeIndex) -> dict[str, int]:
     return {str(k): int(v) for k, v in x.items()}
 
 
+def _gozlu(veri, gunler: pd.DatetimeIndex) -> dict[str, int]:
+    """Gelen iade satırları ve bunlardan, ürününün o gün yerleşimde toplama bölgesinde gözü olanlar. `girdi.hazirla` gözsüz iadede
+    durur; bu sayım ona dayanmaz, yayımlanan tabloları kendisi birleştirir."""
+    t = veri.tablolar
+    d = t["iade_gelis"]
+    d = d.loc[d.tarih.isin(gunler), ["iade_id", "tarih", "urun_id", "adet"]]
+    lok = t["depo_lokasyon"]
+    y = t["yerlesim"]
+    y = y.loc[y.lokasyon_id.isin(lok.lokasyon_id[lok.bolge == "toplama"]), ["urun_id", "gecerli_bas", "gecerli_bit"]]
+    x = d.merge(y, on="urun_id")
+    var = d.iade_id.isin(x.iade_id[(x.gecerli_bas <= x.tarih) & (x.tarih <= x.gecerli_bit)])
+    return {"gelen_satir": len(d), "satir": int(var.sum()), "adet": int(d.adet[var].sum())}
+
+
 def kesif(veri, g: girdi.Girdi, gunler: pd.DatetimeIndex, y2: pd.DataFrame | None = None) -> dict:
     d = g.iade[g.iade.tarih.isin(gunler)]
     kaynak = veri.tablolar["iade_gelis"].set_index("iade_id").kaynak.loc[d.iade_id].to_numpy()
     parti = d.groupby(["tarih", "parti"]).adet.sum()
     gun = d.groupby("tarih").adet.sum()
-    return {"satir": len(d), "adet": int(d.adet.sum()), "gun": len(gunler), "iadeli_gun": len(gun), "parti": len(parti),
+    return {"satir": len(d), "adet": int(d.adet.sum()), "gozlu": _gozlu(veri, gunler), "gun": len(gunler), "iadeli_gun": len(gun), "parti": len(parti),
             "urun": int(d.urun_id.nunique()), "tek_adet_satir": int((d.adet == 1).sum()), "online_adet": int(d.adet[kaynak == "online"].sum()),
             "gun_adet": {"ortalama": float(gun.mean()), "medyan": float(gun.median()), "en_cok": int(gun.max())},
             "parti_adet": {"medyan": float(parti.median()), "en_cok": int(parti.max())},

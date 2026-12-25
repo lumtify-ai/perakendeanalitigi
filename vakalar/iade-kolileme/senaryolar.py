@@ -113,25 +113,36 @@ def plan(demo: dict, kol: str, K: int) -> dict:
 
 
 def hukum(x: dict) -> dict:
-    """Üç düzenin sonucu, raporun kuralıyla: ilk ikinin farkı %2'nin altındaysa kazanan yoktur, ikisi berabere yazılır."""
+    """Üç düzenin sonucu, raporun kuralıyla: ilk ikinin farkı %2'nin altındaysa kazanan yoktur, ikisi berabere yazılır. Büyük
+    kolide saatlerin neyi saymadığı da burada söylenir."""
+    kosul = " Büyük kolide bir ürünü bulmanın uzaması bu saatlere katılmadı." if x["koli"] == "Büyük" else ""
     (_, ilk, ilki, _), (_, iki, _, _) = DUZENLER[x["ilk"]], DUZENLER[x["ikinci"]]
     if x["berabere"]:
         return {"soz": "Berabere", "ad": f"{_kucuk(ilk)} ile {_kucuk(iki)}",
-                "not": f"Aralarında {rapor.s(x['ara'])} saat var; bu, toplamın yüzde {rapor.s(100 * sb.BERABERE_PAY)}'sinden az. Plan, saati az olan {ilki} gösterir."}
-    return {"soz": "En az saatli düzen", "ad": _kucuk(ilk), "not": f"İkinci sıradaki {_kucuk(iki)} {rapor.s(x['ara'])} saat geride."}
+                "not": f"Aralarında {rapor.s(x['ara'])} saat var; bu, toplamın yüzde {rapor.s(100 * sb.BERABERE_PAY)}'sinden az. Plan, saati az olan {ilki} gösterir.{kosul}"}
+    return {"soz": "En az saatli düzen", "ad": _kucuk(ilk), "not": f"İkinci sıradaki {_kucuk(iki)} {rapor.s(x['ara'])} saat geride.{kosul}"}
+
+
+def _koli(tip: str) -> str:
+    return f"{'×'.join(f'{x:g}' for x in rapor.ls.KOLI_TIPLERI[tip][:3])} santimetre, dış hacmi {rapor.s(rapor.koli_dm3(tip))} litre"
 
 
 def aciklama(v: rapor.Veri) -> list[str]:
     """Demonun altındaki paragraflar."""
     s, d, b = rapor.s, v.k["hikaye"]["demo"], v.k["bulma_basabas"]["manset"]
     buyuk = toplam(v.o["I2_buyuk"])
+    araba, araba_buyuk = toplam(v.o["I1"]), toplam(v.o["I1_buyuk"])
     return [
         "Ek süre, işin tek açık koliyle yapılışına göre fazlasıdır. Masada ayıran kişi ürünü açık kolilerden doğru olanına koyar; soru, bunun tek açık koliye koymaktan kaç saniye uzun "
         "sürdüğüdür. Rafta arayan kişinin önünde arabanın bütün kolileri açıktır; soru, ürünü bulmanın tek açık kolide bulmaktan kaç saniye uzun sürdüğüdür. İkisi de ölçüm değil, "
         "varsayımdır. Kendi deponuzda ölçüp en yakın değeri seçin.",
+        f"Orta koli {_koli('Orta')}; Büyük koli {_koli('Büyük')}. Ürünler ayrılmadan doldurulduğunda kapanan kolinin ortanca ağırlığı Orta'da {s(v.o['I2'].kg_medyan, 1)}, Büyük'te "
+        f"{s(v.o['I2_buyuk'].kg_medyan, 1)} kilogramdır.",
         f"Kartlar tek bir arabanın değil, dizinin ölçtüğü bütün dönemin saatleridir: yayımlanan veride {s(v.k['pencere']['gun'])} gün, {s(v.kesif['adet'])} iade. Saate ayıklama, koliyi kapama, "
         f"yürüyüş ve seçtiğiniz ek süreler girer. İki fark kartında eksi, daha az saat demektir. Lumoda'nın bugünkü düzeni {s(toplam(v.o['I0']))} saat sürüyor: Orta koliler tek tek "
-        f"rezerve, yani yedek malın durduğu yere, oradan da raflara taşınır. Yalnız araba, aynı kolileri arabayla taşımaktır: {s(toplam(v.o['I1']))} saat. İlk iki düzenin arası toplamın yüzde "
+        f"rezerve, yani yedek malın durduğu yere, oradan da raflara taşınır. Yalnız araba, aynı kolileri arabayla taşımaktır: {s(araba)} saat. "
+        "İki fark kartı da her zaman Orta kolili düzenlere göredir. Büyük'ü seçtiğinizde farkın bir bölümü kolinin kendisinden gelir: yalnız arabada Orta yerine Büyük koli kullanmak, tek başına "
+        f"{rapor.isaretli(araba_buyuk - araba)} saat fark eder (büyük kolide ürünü bulmanın uzaması sayılmadan). İlk iki düzenin arası toplamın yüzde "
         f"{s(100 * sb.BERABERE_PAY)}'sinden azsa kazanan yoktur, berabere yazar.",
         "Büyük koliye daha çok ürün girer, bu yüzden aranan ürünü kolinin içinde bulmak uzayabilir. Bu uzama saatlerde sayılmaz. Ayırmadan taşırken büyük kolinin Orta koliye üstünlüğü, "
         f"bir ürünü bulmak {s(b['I2'], 1)} saniye uzarsa biter. Ek {s(sb.AYIRMA_SN)} saniyeyle masada ayıran Orta koliye üstünlüğü ise {s(b['I4'], 1)} saniye uzarsa biter."
@@ -140,7 +151,7 @@ def aciklama(v: rapor.Veri) -> list[str]:
         f"Plan, depoya üstten bakıştır: {len(d['depo']['koridor_x'])} koridor ve aralarındaki raflar. İade masası sağ alttaki karedir; araba oradan çıkar, oraya döner. Her nokta bir ürünün "
         "bırakıldığı raf. Geniş soluk çizgilerin her biri bir kolinin yürüyüşüdür; aynı yerden ne kadar çok koli geçerse çizgi o kadar belirginleşir. İnce keskin çizgi ilk boşaltılan "
         "kolinindir. Rafta aramada koliler birlikte boşaltıldığından tek yürüyüş vardır. Sağdaki kesikli çerçeve rezervin başladığı yerdir.",
-        f"Örnek parti, saat {rapor.SAAT_ADI.get(str(d['parti']), str(d['parti']))} kargosuyla gelen {s(d['adet'])} iadedir. Sonuca bakılmadan seçildi: ayırmadan taşınan ilk arabasının yolu, ilk "
+        f"Örnek parti, saat {rapor.SAAT_ADI.get(str(d['parti']), str(d['parti']))} kargosuyla gelen {s(d['adet'])} iadedir. Düzenlerin sonucu karşılaştırılmadan seçildi: ayırmadan taşınan ilk arabasının yolu, ilk "
         "arabası dolu olan partilerin ortancasına en yakın olan parti. İlk araba her düzende başka ürünler taşır; düzenleri karşılaştırırken partinin bütün arabalarına bakın. Dakikalar yalnız yürüyüştür, ek "
         "süreler içinde değildir.",
     ]

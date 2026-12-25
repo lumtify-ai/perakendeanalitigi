@@ -8,6 +8,7 @@ import pytest
 
 import rapor
 import senaryolar
+from iade_opt.olcu import toplam
 from test_rapor import _bolum, _saat, kos, kosu, kosulmus  # noqa: F401  (fikstürler)
 
 ANAHTARLAR = [f"{a}|{r}|{k}" for a in (0, 5, 10, 15) for r in (0, 5, 10, 15) for k in ("orta", "buyuk")]
@@ -136,6 +137,20 @@ def test_buyuk_koli_siniri_soylenir(v, kosu):  # noqa: F811
     x = [p for p in senaryolar.uret(v, surum="x")["aciklama"] if "Büyük koli" in p and "sayılmaz" in p]
     b = kosu["bulma_basabas"]["manset"]
     assert len(x) == 1 and all(f"{rapor.s(b[ad], 1)} saniye" in x[0] for ad in ("I2", "I4"))
+
+
+def test_buyuk_koli_sonucta_soylenir(v):
+    """Büyük seçiliyken hükmün kendisi bulma süresinin sayılmadığını söyler; Orta'da söylemez."""
+    for a, r in senaryolar.uret(v, surum="x")["sonuclar"].items():
+        assert r["hukum"]["not"].endswith("Büyük kolide bir ürünü bulmanın uzaması bu saatlere katılmadı.") == a.endswith("buyuk"), a
+
+
+def test_koliler_ve_farkin_tabani_anlatilir(v, kosu):  # noqa: F811
+    a = " ".join(senaryolar.uret(v, surum="x")["aciklama"])
+    for soz in ("50×40×30 santimetre, dış hacmi 60 litre", "60×40×40 santimetre, dış hacmi 96 litre", "İki fark kartı da her zaman Orta kolili düzenlere göredir"):
+        assert soz in a
+    assert f"Orta'da {rapor.s(v.o['I2'].kg_medyan, 1)}, Büyük'te {rapor.s(v.o['I2_buyuk'].kg_medyan, 1)} kilogram" in a
+    assert f"tek başına {rapor.isaretli(toplam(v.o['I1_buyuk']) - toplam(v.o['I1']))} saat" in a
 
 
 def test_buyuk_koli_daha_azsa_soylenir(kosu):  # noqa: F811

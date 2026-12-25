@@ -25,7 +25,8 @@ rafa göre ayırmak. Ayırmanın iki yeri vardır. Masada ayıran kişi her ür�
 açık koliden doğru olanına koyar. Rafta arayan kişi arabadaki bütün kolileri açar
 ve uğradığı rafın ürünlerini hepsinde arar. İkisi de yürüyüşü kısaltır, ikisi de
 her ürüne biraz süre ekler. Lumoda'nın verisi bu sürenin kaç saniye olduğunu
-söylemez; dizi bu yüzden her düzenin kaç saniyeye kadar işe yaradığını hesaplar.
+söylemez; dizi bu yüzden bu iki düzenin kaç saniyeye kadar işe yaradığını
+hesaplar.
 
 [Depo Toplama](/depo-lojistik/depo-toplama/) ve
 [Depo Yerleşimi](/depo-lojistik/depo-yerlesimi/) dizileri siparişin depodan

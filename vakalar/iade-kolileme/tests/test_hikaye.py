@@ -54,6 +54,21 @@ def test_bolunen_koridor(oyuncak, g):
     assert bolunen("yogunluk", 4)[0] > 0
 
 
+def test_kesif_gozlu(oyuncak, g):
+    """Gözü olan iade satırı yerleşim tablosundan sayılır, `girdi.hazirla`'nın sonucundan değil: ürünün yeri silinince ya da
+    toplama dışına taşınınca eksilir."""
+    t = oyuncak.tablolar
+    x = hikaye.kesif(oyuncak, g, GUNLER)["gozlu"]
+    assert x == {"gelen_satir": len(t["iade_gelis"]), "satir": len(t["iade_gelis"]), "adet": int(t["iade_gelis"].adet.sum())}
+    urun = t["iade_gelis"].urun_id.iloc[0]
+    onun = t["iade_gelis"].urun_id == urun
+    disari = t["depo_lokasyon"].lokasyon_id[t["depo_lokasyon"].bolge != "toplama"].iloc[0]
+    y = t["yerlesim"]
+    for yeni in (y[y.urun_id != urun], y.assign(lokasyon_id=y.lokasyon_id.mask(y.urun_id == urun, disari))):
+        x = hikaye.kesif(dataclasses.replace(oyuncak, tablolar=t | {"yerlesim": yeni}), g, GUNLER)["gozlu"]
+        assert x == {"gelen_satir": len(onun), "satir": int((~onun).sum()), "adet": int(t["iade_gelis"].adet[~onun].sum())}
+
+
 def test_kesif(oyuncak, g):
     x, t = hikaye.kesif(oyuncak, g, GUNLER, oyuncak.tablolar["yerlesim"]), oyuncak.tablolar["iade_gelis"]
     assert (x["satir"], x["adet"], x["gun"], x["iadeli_gun"]) == (len(t), t.adet.sum(), 10, 9)

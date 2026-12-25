@@ -51,6 +51,7 @@ YER_ADI = {"manset": "Lumoda yerleşimi", "y2": "Depo Yerleşimi'nin dizilişi",
 SAAT_ADI = {"510": "08:30", "750": "12:30", "960": "16:00"}
 OLCULEN_KOLI = ("Orta", "Büyük", "Çok Büyük")
 DEMO_SN = (0, 5, 10, 15)
+SAKIN_PAY = 0.10  # sahnenin gününe "sakin" denen sıra: dönemin en az iade gelen onda biri
 DEMO_KOLI = {"Orta": "", "Büyük": "_buyuk"}  # koli boyu -> kolun son eki
 HARITA_SN = tuple(range(0, 31, 5))
 
@@ -249,6 +250,11 @@ def kesif(v: Veri) -> None:
     print(f"  manşet penceresi {p['bas']} … {p['bit']}, {s(p['gun'])} gün, {s(len(v.isleme))} yol; hiçbir ayar bu pencerede seçilmedi. Kalibrasyon penceresi {kp[0]} … {kp[1]}, yalnız yol 0, "
           f"{s(v.kal['I0'].adet)} adet iade")
     print(f"  pencerede {s(x['adet'])} adet iade, {s(x['satir'])} iade satırı, {s(x['urun'])} ayrı ürün; satırların {yd(yuzde(x['tek_adet_satir'], x['satir']))} kadarı tek adetlik")
+    z = x["gozlu"]
+    if z["satir"] == z["gelen_satir"]:
+        print(f"  pencerede gelen {s(z['gelen_satir'])} iade satırının hepsinin ({s(z['adet'])} adet) ürünü, geldiği gün yerleşimde bir toplama gözündeydi: rafı olmadığı için açıkta kalan iade yok (yerleşim tablosundan sayıldı)")
+    else:
+        print(f"  pencerede {s(z['gelen_satir'] - z['satir'])} iade satırının ürünü geldiği gün toplama gözünde değildi ({s(z['gelen_satir'])} satırdan; yerleşim tablosundan sayıldı)")
     print(f"  iade gelen gün {s(x['iadeli_gun'])}, kargo partisi {s(x['parti'])}; iade gelen günde ortalama {s(x['gun_adet']['ortalama'])} adet (medyan {s(x['gun_adet']['medyan'])}, "
           f"en çok {s(x['gun_adet']['en_cok'])}); bir partide medyan {s(x['parti_adet']['medyan'])} adet, en çok {s(x['parti_adet']['en_cok'])}")
     print("  kargo günde üç kez gelir, adetlerin payı: " + ", ".join(f"{SAAT_ADI.get(k, k)} {yd(yuzde(n, x['adet']))}" for k, n in x["saat_adet"].items()))
@@ -710,8 +716,9 @@ def sahne(v: Veri) -> None:
     satir = [("o günün adedi", "günlerin medyanı", "gun_adet", 0), ("o gün koli başına metre", "bütün kolilerin ortalaması", "gun_koli_m", 0), ("kolinin masa–rezerv yürüyüşü, metre", "kolilerin medyanı", "masa_rezerv_m", 1),
              ("kolinin bütün yürüyüşü, metre", "kolilerin medyanı", "koli_m", 1), ("partinin adedi", "partilerin medyanı", "parti_adet", 0)]
     tablo(["ölçü", "sahne", "dönem", "dönemin sayısı", "eşit ya da küçük olanların payı"], [[ad, s(y[a]["deger"], h), s(y[a]["donem"], h), soz, yd(100 * y[a]["pay"])] for ad, soz, a, h in satir])
-    print(f"  {'sakin bir gün' if y['gun_adet']['deger'] < y['gun_adet']['donem'] else 'sakin bir gün değil'}: dönemin günlerinin {yd(100 * y['gun_adet']['pay'])} kadarında iade bu kadar ya da daha az. Koli kuralla seçildi, değiştirilmedi; "
-          "aşağıdaki partinin yüzdeleri dönemi temsil etmez")
+    sakin = y["gun_adet"]["pay"] <= SAKIN_PAY + 1e-9
+    print(f"  dönemin günlerinin {yd(100 * y['gun_adet']['pay'])} kadarında iade bu kadar ya da daha az. Koli kuralla seçildi, değiştirilmedi"
+          + (f". Dönemin en sakin %{s(100 * SAKIN_PAY)} kadarı içinde, yani sakin bir gün: aşağıdaki partinin yüzdeleri dönemi temsil etmez" if sakin else ""))
     alt("Aynı kargo partisi, arabayla")
     print(f"  partide {s(d['parti_satir'])} iade satırı, {s(d['parti_adet'])} adet; Lumoda'da bu partide kapanan {s(d['parti_i0']['koli'])} koli {s(d['parti_i0']['adet'])} adet taşıyor (sayılar bu yüzden tam aynı değil). "
           f"Tabloda yürüyüş, kapama ve ek süre ayrı sütunlardadır, son sütun hepsinin toplamıdır; ek süre adet başına ek {s(sb.AYIRMA_SN)} saniyeyle (tek kolilik arabada arama sayılmaz). Tablonun altında gidiş gidiş yazılan dakikalar yalnız yürüyüştür")
@@ -743,7 +750,7 @@ def demo(v: Veri) -> None:
           f"masada ayıran Orta koliye (İ4) karşı {s(v.k['bulma_basabas']['manset']['I4'], 1)} saniye uzarsa biter")
     alt("Demonun örnek partisi")
     d = v.k["hikaye"]["demo"]
-    print("  kural, turlara bakmadan: altı düzende de (İ2, İ3, İ4; Orta ve Büyük koli) ilk arabası tam dolu olan partilerden, İ2'nin (Orta) ilk araba turu bu partilerin medyanına en yakın olan (eşitlikte ilki)")
+    print("  kural, düzenlerin sonucu karşılaştırılmadan: altı düzende de (İ2, İ3, İ4; Orta ve Büyük koli) ilk arabası tam dolu olan partilerden, İ2'nin (Orta) ilk araba turu bu partilerin medyanına en yakın olan (eşitlikte ilki)")
     print(f"  {s(d['parti_sayisi'])} partiden {s(d['aday'])} tanesinin ilk arabası altı düzende de dolu; İ2'nin ilk turunun bu partilerdeki medyanı {s(d['medyan_m'], 1)} metre")
     print(f"  parti: {d['tarih']}, {_parti_adi(d['parti'])}; {s(d['satir'])} iade satırı, {s(d['adet'])} adet. Aşağıdaki dakikalar yalnız yürüyüştür; kapama ve ek süre içinde değildir")
     tablo(["ilk araba", "koli", "adet", "göz", "metre", "yürüyüş dk", "partide araba", "partide metre", "partide yürüyüş dk"],
