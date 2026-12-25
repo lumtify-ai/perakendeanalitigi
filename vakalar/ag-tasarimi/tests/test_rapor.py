@@ -295,7 +295,7 @@ def test_demo_bolumu(kosu, kos):
     kod, out, err = kos(k, korunum=False)
     assert kod == 0, err
     m = _bolum(out, "DEMO")
-    satir = {tuple(x[:3]): x for x in (re.split(r"\s{2,}", y.strip()) for y in m.splitlines()) if len(x) == 17 and x[0] != "ağ"}
+    satir = {tuple(x[:3]): x for x in (re.split(r"\s{2,}", y.strip()) for y in m.splitlines()) if len(x) == 18 and x[0] != "ağ"}
     assert len(satir) == 18 and rapor.KOSUL in m
     a2 = satir["yalnız Gebze", "yüke göre", "—"]
     assert a2[3:9] == ["30,2", "−20,0", rapor.s(k["demo"][0]["ort_gun"], 2), "0,0", "−20,0", "ucuz"]
@@ -303,7 +303,8 @@ def test_demo_bolumu(kosu, kos):
     tek = [x for x in satir.values() if x[11] == "yalnız yol 0"]
     assert tek and all(x[8] == x[10] == "yok" for x in tek) and all(x[8] != "yok" for x in satir.values() if x not in tek)
     for x in satir.values():  # her mağaza bir hanede
-        assert sum(map(int, x[12:])) == 10
+        assert sum(map(int, x[12:17])) == 10
+        assert (x[17] == "—") == (x[0] == "yalnız Gebze")
 
 
 # --- Sayılar -------------------------------------------------------------------------------------------------

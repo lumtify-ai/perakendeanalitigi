@@ -35,7 +35,7 @@ def _metinler(x) -> list[str]:
 
 def _satirlar(metin: str) -> dict[tuple, list[str]]:
     hucre = (re.split(r"\s{2,}", x.strip()) for x in _bolum(metin, "DEMO").splitlines())
-    return {tuple(x[:3]): x for x in hucre if len(x) == 17 and x[0] != "ağ"}
+    return {tuple(x[:3]): x for x in hucre if len(x) == 18 and x[0] != "ağ"}
 
 
 def _satir(satirlar: dict, anahtar: str) -> list[str]:
@@ -46,19 +46,20 @@ def _satir(satirlar: dict, anahtar: str) -> list[str]:
 def rapordan_eksik(icerik: dict, metin: str) -> list[str]:
     """Raporun DEMO bölümünde kendi satırında durmayan her sayı ve hüküm; boş liste = hepsi raporda."""
     satirlar, eksik = _satirlar(metin), []
+    hafta = re.search(r"kapasite: (\d+) haftanın", _bolum(metin, "DEMO"))[1]
     for anahtar, r in icerik["sonuclar"].items():
         x, o = _satir(satirlar, anahtar), r["ozet"]
         kart = [rapor.s(o[KARTLAR[0]], 1), rapor.isaretli(o[KARTLAR[1]], 1), rapor.s(o[KARTLAR[2]], 2), rapor.isaretli(o[KARTLAR[3]], 1), rapor.isaretli(o[KARTLAR[4]], 1)]
         eksik += [f"{anahtar}: {b}" for b, z in zip(kart, x[3:8], strict=True) if b != z.removeprefix("en çok ")]
         if (KARTLAR[3] in r.get("notlar", {})) != (x[11] == "yalnız yol 0" or x[6].startswith("en çok ")):
             eksik.append(f"{anahtar}: not {r.get('notlar')}")
-        soz = {"ucuz": "daha ucuz", "pahalı": "daha pahalı", "berabere": "berabere", "yok": "hüküm yok", "—": "buna göre ölçülür"}[x[8]]
+        soz = {"ucuz": "daha iyi", "pahalı": "daha kötü", "berabere": "berabere", "yok": "hüküm yok", "—": "buna göre ölçülür"}[x[8]]
         if soz not in r["hukum"]["ad"]:
             eksik.append(f"{anahtar}: hüküm {r['hukum']}")
-        izinli = {y.lstrip("+−") for y in (x[7], x[9])}
+        izinli = {y.lstrip("+−") for y in (x[7], x[9])} | ({x[17], hafta} if x[17] not in ("0", "—") else set())
         eksik += [f"{anahtar}: {n}" for n in re.findall(r"\d+(?:,\d+)?", r["hukum"]["ad"] + r["hukum"]["not"]) if n not in izinli]
         d = r["dagitim"]["magaza"]
-        if [d.count(c) for c in "kpKP-"] != list(map(int, x[12:])):
+        if [d.count(c) for c in "kpKP-"] != list(map(int, x[12:17])):
             eksik.append(f"{anahtar}: harita {d}")
     for x in icerik["aciklama"]:
         eksik += [f"açıklama: {n}" for n in re.findall(r"\d[\d.]*(?:,\d+)?", x) if not re.search(rf"(?<![\d.,]){re.escape(n.rstrip('.'))}(?!\d|[.,]\d)", _bolum(metin, "DEMO"))]
@@ -119,7 +120,7 @@ def test_tek_yol_isaretli_hukumsuz(kosu, uret):  # noqa: F811
     for a in tek:
         r = d["sonuclar"][a]
         assert "tek yol" in r["notlar"]["ag_net_fark_mtl"] and "hüküm yok" in r["hukum"]["ad"]
-        assert not re.search(r"ucuz|pahalı|berabere", r["hukum"]["ad"] + r["hukum"]["not"])
+        assert not re.search(r"daha iyi|daha kötü|berabere", r["hukum"]["ad"] + r["hukum"]["not"])
     assert not any("hüküm yok" in r["hukum"]["ad"] for a, r in d["sonuclar"].items() if a not in tek)
 
 
@@ -139,13 +140,41 @@ def test_hukum_sonuca_gore_doner(kosu, uret):  # noqa: F811
     """Bugünkü ağdan ucuz görünen tesis, tesissiz yüke göre kuralla da karşılaştırılır; fark dönerse söz de döner."""
     k = _beklenen(kosu)
     n = uret(k)["sonuclar"]["ankara_depo|yuk|hiz"]["hukum"]
-    assert n["ad"] == "yılda net 11,4 milyon TL daha ucuz" and "Tesis açmadan yalnız kuralı değiştirmeye göre ise yılda net 8,6 milyon TL daha pahalı" in n["not"]
+    assert n["ad"] == "net sonuç yılda 11,4 milyon TL daha iyi" and "Tesis açmadan yalnız kuralı değiştirmeye göre ise net sonuç yılda 8,6 milyon TL daha kötü" in n["not"]
     _tl(k, "A5_hiz", 20.0, 20.2, 20.4), _tl(k, "A2", 60.0, 60.2, 60.4)
     d = uret(kur(k))["sonuclar"]
-    assert "daha ucuz" in d["ankara_depo|yuk|hiz"]["hukum"]["not"] and "daha pahalı" in d["gebze|yuk|hiz"]["hukum"]["ad"]
+    assert "daha iyi" in d["ankara_depo|yuk|hiz"]["hukum"]["not"] and "daha kötü" in d["gebze|yuk|hiz"]["hukum"]["ad"]
     _tl(k, "A2", 50.1, 50.3, 50.5)
     r = uret(kur(k))["sonuclar"]["gebze|yuk|hiz"]["hukum"]
     assert r["ad"] == "berabere" and "daha" not in r["ad"]
+
+
+def test_kapasite_asimi_soylenir(kosu, kos, uret):  # noqa: F811
+    """Kapasitesini aşan tesisin hükmü kaç hafta aştığını söyler; aşmayan ve tesisi olmayan söylemez."""
+    k = _beklenen(kosu)
+    for ad in KOLLAR:
+        for t in k["kollar"][ad]["maliyet"]["tesis"]:
+            t["kapasite_ihlali_hafta"] = 13 if ad == "A6_hiz" and t["tesis_id"] == "ADANA" else 0
+    d = uret(k)
+    asan = [a for a, r in d["sonuclar"].items() if "kapasite" in r["hukum"]["not"]]
+    assert asan == ["adana|yuk|hiz"]
+    assert "Tesis 104 haftanın 13 tanesinde kapasitesini aşıyor; aşan malın ek gideri hesapta yok." in d["sonuclar"][asan[0]]["hukum"]["not"]
+    kod, out, err = kos(k, korunum=False)
+    assert kod == 0, err
+    assert rapordan_eksik(d, out) == [] and _satir(_satirlar(out), asan[0])[17] == "13"
+
+
+def test_secimlerin_kollari(kosu, h):  # noqa: F811
+    """Yirmi seçimin her biri kendi koluna bağlıdır; kol, adıyla değil tanımıyla da o ağdır."""
+    kol = {a: x["kol"] for a, x in senaryolar.satirlar(rapor.Veri(kosu, h)).items()}
+    beklenen = {f"gebze|{k}|{m}": ad for k, ad in (("bugunku", "A0"), ("yuk", "A2")) for m in ("hiz", "maliyet")}
+    for ag, no in (("izmir", 3), ("ankara_aktarma", 4), ("ankara_depo", 5), ("adana", 6)):
+        beklenen |= {f"{ag}|{k}|{m}": f"A{no}{ek}_{m}" for k, ek in (("bugunku", "x"), ("yuk", "")) for m in ("hiz", "maliyet")}
+    assert kol == beklenen and len(kol) == 20
+    tesis = {"gebze": (), "izmir": ("IZMIR",), "ankara_aktarma": ("ANKARA",), "ankara_depo": ("ANKARA",), "adana": ("ADANA",)}
+    for a, ad in kol.items():
+        (ag, kural, atama), t = a.split("|"), KOLLAR[ad]
+        assert (t.tesis, t.aktarma, t.kural, t.atama) == (("GEBZE", *tesis[ag]), ag == "ankara_aktarma", {"bugunku": "lumoda", "yuk": "yuk"}[kural], atama if tesis[ag] else None), a
 
 
 def test_tarih_ve_kol_kodu_sayfaya_gitmez(kosu, uret):  # noqa: F811

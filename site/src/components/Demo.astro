@@ -151,7 +151,7 @@ const ETIKETLER: Record<string, string> = {
   maliyet_farki_mtl: 'Maliyet farkı, bugüne göre (milyon TL)',
   ort_teslim_gunu: 'Ortalama teslim günü',
   brut_kar_farki_mtl: 'Brüt kâr farkı, bugüne göre (milyon TL)',
-  ag_net_fark_mtl: 'Net fark, bugüne göre (milyon TL)',
+  ag_net_fark_mtl: 'Net fark, bugüne göre; eksi daha iyi (milyon TL)',
 }
 
 /**
@@ -248,7 +248,7 @@ const demoStil = [
             {olcutler.map((olcut) => (
               <div>
                 <dt>{ETIKETLER[olcut] ?? olcut}</dt>
-                <dd>{demoDegeri(olcut, sonuclar[anahtar].ozet[olcut])}{sonuclar[anahtar].notlar?.[olcut] && <small>{sonuclar[anahtar].notlar[olcut]}</small>}</dd>
+                <dd>{demoDegeri(olcut, sonuclar[anahtar].ozet[olcut])}{sonuclar[anahtar].notlar?.[olcut] && <Fragment>{' '}<small>{sonuclar[anahtar].notlar[olcut]}</small></Fragment>}</dd>
               </div>
             ))}
           </dl>

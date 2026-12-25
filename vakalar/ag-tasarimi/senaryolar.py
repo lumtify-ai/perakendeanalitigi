@@ -71,7 +71,8 @@ TEK_TESIS = "Tek tesis olduğundan son seçim bir şey değiştirmez."
 
 
 def _fark(net: float, hukum: str) -> str:
-    return "berabere" if hukum == "berabere" else f"yılda net {_mtl(net)} milyon TL daha {hukum}"
+    """Raporun "ucuz" ve "pahalı"sı nete göredir; sayfada iyi ve kötü yazar, çünkü maliyeti artan ağın neti de iyi çıkabilir."""
+    return "berabere" if hukum == "berabere" else f"net sonuç yılda {_mtl(net)} milyon TL daha {'iyi' if hukum == 'ucuz' else 'kötü'}"
 
 
 def hukum(x: dict) -> dict:
@@ -81,35 +82,38 @@ def hukum(x: dict) -> dict:
         return {"soz": "Bugünkü ağ", "ad": "öbür sonuçlar buna göre ölçülür", "not": TEK_TESIS}
     notlar = []
     if x["hukum"] == "berabere":
-        notlar.append(f"Net fark {rapor.isaretli(x['net'] / 1e6, 1)} milyon TL; hüküm vermeye yetecek kadar büyük değil ya da yönü yoldan yola değişiyor.")
+        notlar.append(f"Net fark {rapor.isaretli(x['net'] / 1e6, 1)} milyon TL; hüküm vermeye yetecek kadar büyük değil ya da yönü denemeden denemeye değişiyor.")
     if not x["tam"]:
-        notlar.append("Brüt kâr farkı ve net fark tek bir yoldan geliyor; başka bir yolda farklı çıkabilir.")
+        notlar.append("Brüt kâr farkı ve net fark tek bir denemeden geliyor; başka bir denemede farklı çıkabilir.")
     elif x["hukum_a2"] and x["atama"]:
         notlar.append(f"Tesis açmadan yalnız kuralı değiştirmeye göre ise {_fark(x['net_a2'], x['hukum_a2'])}.")
     if x["ust_sinir"]:
         notlar.append("Deponun satışa etkisi üst sınırdır, net sonuç da en iyi halidir.")
+    if x["asim"]:
+        notlar.append(f"Tesis {rapor.s(x['hafta'])} haftanın {rapor.s(x['asim'])} tanesinde kapasitesini aşıyor; aşan malın ek gideri hesapta yok.")
     notlar.append(KOSUL)
     if not x["atama"]:
         notlar.append(TEK_TESIS)
-    return {"soz": "Bugünkü ağa göre", "ad": _fark(x["net"], x["hukum"]) if x["tam"] else "hüküm yok, satış tek yolda ölçüldü", "not": " ".join(notlar)}
+    return {"soz": "Bugünkü ağa göre", "ad": _fark(x["net"], x["hukum"]) if x["tam"] else "hüküm yok, satış tek bir denemede ölçüldü", "not": " ".join(notlar)}
 
 
 def aciklama(v: rapor.Veri, tek_var: bool) -> list[str]:
     """Demonun altındaki paragraflar."""
     s, sapma = rapor.s, rapor.tek_yol_sapmasi(v)
-    gurultu = f" Tek yol yanıltabilir: bütün yollarda ölçülen ağlarda brüt kâr farkının yoldan yola standart sapması {_mtl(sapma[0])} ile {_mtl(sapma[1])} milyon TL arasında." if sapma else ""
+    gurultu = f" Tek deneme yanıltabilir: bütün denemelerde ölçülen ağlarda brüt kâr farkının denemeden denemeye standart sapması {_mtl(sapma[0])} ile {_mtl(sapma[1])} milyon TL arasında." if sapma else ""
     return [
         f"Bugünkü kuralda her tesis, {s(ls.PARSIYEL_ESIK_KM)} kilometreye kadar olan mağazalara kendi kamyonunu yollar; daha uzağa giden malı parsiyel firmaya, yani malı başka şirketlerin yüküyle aynı araçta "
         "taşıyan nakliyeciye verir. Yüke göre kuralda her seferden önce iki fiyat karşılaştırılır: o yükü kamyonla götürmenin planlanan bedeli ve parsiyel firmanın ücreti. Ucuz olan seçilir.",
         "Depo stok tutar. Aktarma tutmaz: mal Gebze'den gece gelir, sabah mağazalara dağıtılır. Ankara'daki aktarmanın giderleri ve kapasitesi veri setinde yoktur, bizim varsayımımızdır.",
         "En hızlı tesis, malı mağazaya en az günde ulaştırandır; gün eşitse yakın olan seçilir. En ucuz tesis, mağazanın şehrine yıl boyunca en az bedelle mal götürendir; şehirler ölçümden önceki bir dönemin "
         "teslimatlarıyla seçildi. Yalnız Gebze varken bu seçim bir şey değiştirmez.",
-        f"Yıllık maliyete mağazaya taşıma, Gebze'den tesise taşıma, tesiste elden geçirme, tesisin sabit gideri ve açılış bedelinin yıllık payı girer. Sayılar {s(len(v.yollar))} yolun medyanıdır; her yolda aynı dönem, trafiğin ve talebin şansı değiştirilerek yeniden ölçülür. Teslim günü, bütün "
-        "malın adetle ağırlıklı ortalamasıdır. Net fark, maliyet farkından brüt kâr farkının çıkarılmasıdır; eksi, bugünkünden iyi demektir. Her kart ayrı bir medyan olduğundan net fark, öbür iki farktan "
+        f"Yıllık maliyete mağazaya taşıma, Gebze'den tesise taşıma, tesiste elden geçirme, tesisin sabit gideri ve açılış bedelinin yıllık payı girer. Sayılar {s(len(v.yollar))} denemenin medyanıdır; her denemede aynı dönem, trafiğin ve talebin şansı değiştirilerek yeniden ölçülür. "
+        "Teslim günü hedeflenen gündür, bütün malın adetle ağırlıklı ortalaması alınır; yolda geciken kamyon sayılmaz. Net fark, maliyet farkından brüt kâr farkının çıkarılmasıdır; eksi, bugünkünden iyi demektir. Her kart ayrı bir medyan olduğundan net fark, öbür iki farktan "
         "hesaplanandan biraz ayrılabilir.",
-        *([f"Bazı ağlarda satış tek yolda ölçüldü; bu sonuçların kartlarında tek yol yazar ve kazanan söylenmez.{gurultu}"] if tek_var else []),
+        *([f"Bazı ağlarda satış tek bir denemede ölçüldü; bu sonuçların kartlarında tek yol yazar ve kazanan söylenmez. Onlarda maliyet yine bütün denemelerin medyanı, net fark ise o tek denemenindir; "
+           f"ikisi birbirini tam tutmayabilir.{gurultu}"] if tek_var else []),
         "Depoların brüt kâr farkında en çok yazar: hesapta iki deponun stoğu ortak sayıldı. Gerçekte stok ikiye bölünür ve satış kazancı daha az olur.",
-        "Haritada her işaret bir mağazadır; aynı şehirdekiler üst üste binmesin diye biraz aralandı. İçi dolu işaret teslimatlarının yarıdan çoğu kamyonla, içi boş işaret parsiyelle giden mağazadır.",
+        "Haritada her işaret bir mağazadır; aynı şehirdekiler üst üste binmesin diye biraz aralandı. İçi boş işaret teslimatlarının yarıdan çoğu parsiyelle, içi dolu işaret en az yarısı kamyonla giden mağazadır.",
     ]
 
 
@@ -129,11 +133,16 @@ def _sonuc(x: dict, tesis: str | None) -> dict:
             **({"notlar": notlar} if notlar else {}), "satirlar": [], "hukum": hukum(x), "dagitim": {**({"tesis": tesis} if tesis else {}), "magaza": x["dagitim"]}}
 
 
+def satirlar(v: rapor.Veri) -> dict[str, dict]:
+    """Sayfadaki anahtar → raporun DEMO satırı. Yalnız Gebze'de iki atama aynı satırdır."""
+    satir = {(x["ag"], x["kural"], x["atama"]): x for x in rapor.demo_sonuclari(v)}
+    return {f"{a}|{k}|{m}": satir[ag, kural, m if tesis else None] for a, (ag, _, tesis) in AGLAR.items() for k, (kural, _) in KURALLAR.items() for m in ATAMALAR}
+
+
 def uret(v: rapor.Veri, dugum: pd.DataFrame, surum: str | None = None) -> dict:
     """Demo dosyasının içeriği: `{surum, parametreler, aciklama, ag, sonuclar}`."""
-    satir = {(x["ag"], x["kural"], x["atama"]): x for x in rapor.demo_sonuclari(v)}
-    sonuclar = {f"{a}|{k}|{m}": _sonuc(satir[ag, kural, m if tesis else None], tesis)
-                for a, (ag, _, tesis) in AGLAR.items() for k, (kural, _) in KURALLAR.items() for m in ATAMALAR}
+    satir = satirlar(v)
+    sonuclar = {anahtar: _sonuc(x, AGLAR[anahtar.split("|")[0]][2]) for anahtar, x in satir.items()}
     etiketler = [("ag", "Ağ", {a: ad for a, (_, ad, _) in AGLAR.items()}), ("kural", "Taşıma kuralı", {k: ad for k, (_, ad) in KURALLAR.items()}),
                  ("atama", "Mağazalar hangi tesise bağlansın (ikinci tesis varsa)", ATAMALAR)]
     return {"surum": surum if surum is not None else _surum(),

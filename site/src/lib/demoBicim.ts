@@ -61,7 +61,7 @@ const ONDALIK: Record<string, number> = {
   ag_net_fark_mtl: 1,
 }
 
-/** Artısı da yazılan farklar: yan yana duran kartlarda artı ile eksi ters yöne iyidir. */
+/** Artısı da yazılan farklar: yan yana duran kartlarda artı ile eksi ters yöne iyidir. Eksi, hüküm cümlesindeki gibi "−" yazılır. */
 const ISARETLI = new Set(['maliyet_farki_mtl', 'brut_kar_farki_mtl', 'ag_net_fark_mtl'])
 
 /** Bir demo ölçütünün değerini Türkçe sayı biçimiyle basar. */
@@ -74,5 +74,6 @@ export function demoDegeri(olcut: string, deger: number): string {
     minimumFractionDigits: ondalik,
     maximumFractionDigits: ondalik,
   })
-  return deger > 0 && ISARETLI.has(olcut) ? `+${metin}` : metin
+  if (!ISARETLI.has(olcut)) return metin
+  return deger > 0 ? `+${metin}` : metin.replace('-', '−')
 }

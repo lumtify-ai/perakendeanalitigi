@@ -122,7 +122,7 @@ export function agBasligi(konumlar: AgKonumlari, { tesis, magaza }: Dagitim): st
 export const AG_STILI = [
   '.demo { --ag-ikinci: #a8480f }',
   '@media (prefers-color-scheme: dark) { .demo { --ag-ikinci: #fbbf24 } }',
-  '.demo dd small { font-family: var(--arayuz); font-size: .75rem; font-weight: 400; color: var(--soluk); margin-left: .4rem }',
+  '.demo dd small { font-family: var(--arayuz); font-size: .75rem; font-weight: 400; color: var(--soluk) }',
   '.ag-tanim { display: block }',
   '.demo .ag-harita { display: block; width: 100%; height: auto; margin-top: 1.1rem;',
   '  background: var(--bg); box-shadow: inset 0 0 0 1px var(--cizgi); border-radius: .4rem }',
