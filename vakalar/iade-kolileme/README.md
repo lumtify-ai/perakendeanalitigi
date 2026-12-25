@@ -27,6 +27,8 @@ fark); toplam saat yayımlanan `iade_isleme_gerceklesen`'in toplamını verir (`
 3. `doldur.py`: açık koli başına Lumoda'nın doldurma kuralı; koli planı.
 4. `bolge.py`: masadaki ayırmanın bölgeleri, eşit koridorla ya da geçmişin yoğunluğuyla.
 5. `yuruyus.py`: mesafe, S sırası, araba turu.
+6. `kollar.py`: I0–I4 ve kontrol kolları; kolun koli planı ve araba turları.
+7. `olcu.py`: motorun kapısı ve vakanın yürüyüşüyle ölçü; toplam saat, başabaş saniyeleri, iki ek sürenin haritası.
 
 Bir iadenin kolisi yalnız ondan önce gelenlere bağlıdır; yoğunluk sınırları yalnız önceki 28 günü okur. Kol kuran modüller
 ölçümü ve gizli gerçeği görmez (`tests/test_sizinti.py`).
@@ -50,6 +52,6 @@ Veri git dışıdır; `veri/cikti/v4_lojistik/` yoksa nasıl üretileceği `../d
 ## Testler
 
 ```
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q          # oyuncak veri, birkaç saniye
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q          # oyuncak veri, yaklaşık 10 sn
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q -m veri  # TAM katman, yaklaşık 1 dk
 ```
