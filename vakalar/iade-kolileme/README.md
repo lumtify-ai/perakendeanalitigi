@@ -1,0 +1,55 @@
+# İade kolileme
+
+Müşteriden dönen ürün hangi koliye girsin, koli rafa nasıl gitsin ki aynı iadeler daha az saatle yerine dönsün ("İade
+Kolileme" dizisi)? Lumoda bugün iadeleri geliş sırasıyla koliye doldurur, dolan koliyi rezerve kaldırır; sonra her koli
+tek başına raf raf dolaştırılır. Vaka lojistik katmanının (`perakende_veri.lojistik`) üstünde durur; katman ve yan vakalar
+(`toplama_opt`, `yerlesim_opt`) değiştirilmez.
+
+| kol | koliye ne girer | koli rafa nasıl gider | ek süre |
+|---|---|---|---|
+| `I0` Lumoda | geliş sırası, tek açık koli | tek tek rezerve, sonra tek tek raflara | |
+| `I1` Araba | I0'ın kolileri | arabayla rezerve, oradan arabayla raflara, koli koli | |
+| `I2` Doğrudan rafa | geliş sırası, kargo partisi bitince kapanır | masadan arabayla, koli koli | |
+| `I3` Rafta ara | I2'nin kolileri | arabadakilerin hepsi açık, tek yürüyüş | rafta arama |
+| `I4` Masada ayır | gözünün bölgesine göre, K açık koli | I2 gibi | masada ayırma |
+
+**Ölçü.** Toplam saat = ayıklama ve koliye koyma + koli kapama + yürüyüş + masada ayırma + rafta arama. Ayıklama, kapama ve
+koli sınırları motorundur (`iade_olc`); arabanın yürüyüşünü vaka hesaplar, motorun mesafesi ve S sırasıyla. Ayırma ve
+arama adet başına 10'ar saniyelik **ek** süre varsayımlarıdır, ölçüm değildir.
+
+**Çapa.** Arabada tek koli olunca vakanın yürüyüşü, Lumoda'nın planındaki her kolide motorunkiyle aynıdır (en çok 1e-6 m
+fark); toplam saat yayımlanan `iade_isleme_gerceklesen`'in toplamını verir (`tests/test_capa.py`).
+
+## Kod (`iade_opt/`)
+
+1. `sabitler.py`: pencereler, bölge sayısı ızgarası, süre varsayımları, sızıntı kilidinin listeleri.
+2. `girdi.py`: iadeler, ürünlerinin o günkü gözü ve fiziği.
+3. `doldur.py`: açık koli başına Lumoda'nın doldurma kuralı; koli planı.
+4. `bolge.py`: masadaki ayırmanın bölgeleri, eşit koridorla ya da geçmişin yoğunluğuyla.
+5. `yuruyus.py`: mesafe, S sırası, araba turu.
+
+Bir iadenin kolisi yalnız ondan önce gelenlere bağlıdır; yoğunluk sınırları yalnız önceki 28 günü okur. Kol kuran modüller
+ölçümü ve gizli gerçeği görmez (`tests/test_sizinti.py`).
+
+## Kurulum
+
+Python 3.12. Windows, vaka dizininden (`vakalar/iade-kolileme`):
+
+```
+python -m venv .venv
+.venv/Scripts/python -m pip install numpy==2.5.2 pandas==2.3.3 duckdb==1.5.5 pyarrow==25.0.1
+.venv/Scripts/python -m pip install -e ../ortak
+.venv/Scripts/python -m pip install --no-deps -e ../../veri
+.venv/Scripts/python -m pip install -e ../depo-toplama
+.venv/Scripts/python -m pip install -e ../depo-yerlesimi
+.venv/Scripts/python -m pip install -e ".[dev]"
+```
+
+Veri git dışıdır; `veri/cikti/v4_lojistik/` yoksa nasıl üretileceği `../depo-yerlesimi/README.md`'dedir.
+
+## Testler
+
+```
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q          # oyuncak veri, birkaç saniye
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q -m veri  # TAM katman, yaklaşık 1 dk
+```
