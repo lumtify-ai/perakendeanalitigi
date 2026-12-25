@@ -20,13 +20,13 @@ arabada neden hep tek koli var?
 
 Dizi önce bir iadenin dönüş yolunu parçalarına ayırır: ayıklamak, koliyi
 kapamak, yürümek. Sonra değişiklikleri birer birer dener: arabayı doldurmak,
-koliyi büyütmek, rezerve uğramadan doğrudan rafa gitmek, karışık koliyle
-uğraşmak. Bunun iki yolu vardır. Masada ayıran kişi her ürünü birkaç açık koliden
-doğru olanına koyar. Rafta arayan kişi arabadaki bütün kolileri açar ve uğradığı
-rafın ürünlerini hepsinde arar. İkisi de yürüyüşü kısaltır, ikisi de her ürüne
-biraz süre ekler. Lumoda'nın verisi bu sürenin kaç saniye olduğunu
-söylemez; dizi bu yüzden bu iki düzenin kaç saniyeye kadar işe yaradığını
-hesaplar.
+koliyi büyütmek, rezerve uğramadan doğrudan rafa gitmek, bir de
+karışık dolan kolinin uzattığı yolu kısaltmak. Karışık koliyle uğraşmanın iki
+yolu vardır. Masada ayıran kişi her ürünü birkaç açık koliden doğru olanına
+koyar. Rafta arayan kişi arabadaki bütün kolileri açar ve uğradığı rafın
+ürünlerini hepsinde arar. İkisi de yürüyüşü kısaltır, ikisi de her ürüne biraz
+süre ekler. Lumoda'nın verisi bu sürenin kaç saniye olduğunu söylemez; dizi bu
+yüzden bu iki düzenin kaç saniyeye kadar işe yaradığını hesaplar.
 
 [Depo Toplama](/depo-lojistik/depo-toplama/) ve
 [Depo Yerleşimi](/depo-lojistik/depo-yerlesimi/) dizileri siparişin depodan

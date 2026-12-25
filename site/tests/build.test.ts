@@ -1529,7 +1529,7 @@ describe('İade Kolileme dizisi', () => {
         ['Rafta arayarak (saat)', tam(ozet.rafta_ara_saat)],
         ['Masada ayırarak (saat)', tam(ozet.masada_ayir_saat)],
         ["En az saatlinin Lumoda'dan farkı (saat)", tam(ozet.lumoda_fark_saat)],
-        ['En az saatlinin yalnız arabadan farkı (saat)', tam(ozet.araba_fark_saat)],
+        ['En az saatlinin dolu arabadan farkı (saat)', tam(ozet.araba_fark_saat)],
       ]
       for (const [etiket, deger] of kartlar) expect(parca, `${anahtar}: ${etiket}`).toContain(`<dt>${etiket}</dt><dd>${deger}</dd>`)
       expect(say(parca, /<dt>/g), anahtar).toBe(kartlar.length)

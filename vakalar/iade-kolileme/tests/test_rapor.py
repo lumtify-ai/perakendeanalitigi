@@ -391,6 +391,14 @@ def test_gozsuz_iade(kosu, kos):
     assert "3 iade satırının ürünü geldiği gün toplama gözünde değildi" in b and "hepsinin" not in b
 
 
+def test_kucuk_depo_siniri(kosu, kos):
+    """Sıranın bu depoya bağlı olduğu, dolu koridor sayısı ve koli başına koridorla SINIRLAR'da yazar."""
+    kosu["hikaye"]["kesif"]["dolu_koridor"] = {"11": 134, "12": 406, "13": 189}
+    kosu["hikaye"]["ozet"]["I2"]["koli"]["koridor"]["ortalama"] = 8.4
+    b = _bolum(kos(kosu)[1], "SINIRLAR")
+    assert "729 günün 406 tanesinde mal 12 koridorda" in b and "en az 11, en çok 13" in b and "ortalama 8,4 koridora" in b and "ölçülmedi" in b
+
+
 def test_cok_buyuk_ve_sinirlar(kosu, kos):
     """İ0 Çok Büyük koli'nin üstünlüğü bulma süresi sayılmadan ve bittiği saniyeyle; İ0 ile İ1'in sayılmayan yürüyüşü SINIRLAR'da."""
     _hepsi(kosu, 1000.0), _saat(kosu, "I0_cok_buyuk", 500.0), _saat(kosu, "I2_buyuk", 550.0)

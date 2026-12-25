@@ -762,7 +762,7 @@ def demo_sonuclari(v: Veri) -> list[dict]:
 def demo(v: Veri) -> None:
     baslik("DEMO")
     print(f"  İ2, İ3, İ4'ün manşet dönemi ({s(v.k['pencere']['gun'])} gün, {s(v.kesif['adet'])} adet iade) toplam saati, yol 0, koli boyunun ve iki ek sürenin demodaki değerlerinde; İ4'te K = {s(v.K)}")
-    print(f"  berabere: ilk ikinin farkı toplamın %{s(100 * sb.BERABERE_PAY)}'sinden az; o satırda sıra ilan edilmez. Farklar az saatli olanındır: Lumoda (İ0) {s(toplam(v.o['I0']))} saat, yalnız araba (İ1, Orta koli) {s(toplam(v.o['I1']))} saat")
+    print(f"  berabere: ilk ikinin farkı toplamın %{s(100 * sb.BERABERE_PAY)}'sinden az; o satırda sıra ilan edilmez. Farklar az saatli olanındır: Lumoda (İ0) {s(toplam(v.o['I0']))} saat, dolu araba (İ1, Orta koli) {s(toplam(v.o['I1']))} saat")
     tablo(["koli", "ayırma (ek) sn", "arama (ek) sn", *(KISA[ad] for ad in ADAYLAR), "en az saatli (üçünden)", "ikinciyle arası saat", "hüküm", "İ0'a göre saat", "İ1'e göre saat"],
           [[x["koli"], s(x["ayirma_sn"]), s(x["arama_sn"]), *(s(x["toplam"][ad]) for ad in ADAYLAR), KISA[x["ilk"]], s(x["ara"]), "berabere" if x["berabere"] else "—",
             *(isaretli(x["fark"][b]) for b in ("I0", "I1"))] for x in demo_sonuclari(v)])
@@ -782,8 +782,12 @@ def demo(v: Veri) -> None:
 def sinirlar(v: Veri) -> None:
     baslik("SINIRLAR")
     o = v.o
+    kor = {int(k): n for k, n in v.kesif["dolu_koridor"].items()}
+    cok = max(kor, key=kor.get)
     for x in (f"ayırma ve arama adet başına ek {s(sb.AYIRMA_SN)}'ar saniye varsayımdır; ayırmanın İ2'ye karşı başabaşı {s(basabas(o['I4'], o['I2'], 'ayirma_sn'), 1)}, aramanınki {s(basabas(o['I3'], o['I2'], 'arama_sn'), 1)} "
               "saniyedir, yani varsayıma çok yakın: \"ayırın\" genel bir öneri olamaz",
+              f"sıra bu depoya bağlıdır: {s(sum(kor.values()))} günün {s(kor[cok])} tanesinde mal {s(cok)} koridorda duruyor (en az {s(min(kor))}, en çok {s(max(kor))}) ve ayrılmamış Orta koli zaten ortalama "
+              f"{s(v.ozet['I2']['koli']['koridor']['ortalama'], 1)} koridora gidiyor. Çok daha fazla koridorlu bir depoda büyük kolinin payı küçülebilir, ayırmanın sınırı yükselebilir; bu ölçülmedi",
               "Lumoda'nın koliyi tek tek taşıması motorun kuralıdır; arabası olan depo için kazanç İ1'den sayılır",
               f"ayıklama ve koliye koyma toplamın {yd(yuzde(o['I0'].isleme_saat, toplam(o['I0'])))} kadarıdır ve hiçbir düzen ona dokunmaz",
               "büyük kolide ürünü bulmanın uzaması ve ağır koliyle çalışmanın yorgunluğu sayılmaz; KOLİ BOYU sınırını verir",

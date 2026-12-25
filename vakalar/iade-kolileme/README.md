@@ -182,7 +182,7 @@ sayılırdı.
 ## Testler
 
 ```
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q          # oyuncak veri, 279 test, 1–3 dk
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q          # oyuncak veri, 280 test, 1–3 dk
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest -q -m veri  # TAM katman, 3 test, 3,5–5 dk
 ```
 
@@ -194,6 +194,8 @@ bir de tasarımın 2023 ön ölçümünü yineler.
 Tam liste raporun VARSAYIMLAR ve SINIRLAR bölümlerindedir. Önemlileri:
 
 - **Lumoda'nın kolileri tek tek taşıması motorun kuralıdır.** Gerçek depo iki üç koli alıyorsa iki tabanın arasındadır.
+- **Sıra bu depoya bağlıdır.** Lumoda'nın malı çoğu gün 12 koridorda durur, ayrılmamış Orta koli ortalama 8,4 koridora
+  gider. Çok daha fazla koridorlu bir depoda büyük kolinin payı küçülebilir, ayırmanın sınırı yükselebilir; ölçülmedi.
 - **Büyük kolide bulmanın uzaması ve ağır koliyle çalışmanın yorgunluğu saate girmez.** Rapor yalnız uzamanın sınırını
   verir. Büyük koli medyan 11,8 kg, Orta 7,3 kg.
 - **Göze yerleştirme ve gözü bulma süresi hiçbir kolda sayılmaz.** Göz durağı başına 10 saniye eklemek sırayı bozmuyor.

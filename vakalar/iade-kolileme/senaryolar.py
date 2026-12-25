@@ -140,8 +140,8 @@ def aciklama(v: rapor.Veri) -> list[str]:
         f"{s(v.o['I2_buyuk'].kg_medyan, 1)} kilogramdır.",
         f"Kartlar tek bir arabanın değil, dizinin ölçtüğü bütün dönemin saatleridir: yayımlanan veride {s(v.k['pencere']['gun'])} gün, {s(v.kesif['adet'])} iade. Saate ayıklama, koliyi kapama, "
         f"yürüyüş ve seçtiğiniz ek süreler girer. İki fark kartında eksi, daha az saat demektir. Lumoda'nın bugünkü düzeni {s(toplam(v.o['I0']))} saat sürüyor: Orta koliler tek tek "
-        f"rezerve, yani yedek malın durduğu yere, oradan da raflara taşınır. Yalnız araba, aynı kolileri arabayla taşımaktır: {s(araba)} saat. "
-        "İki fark kartı da her zaman Orta kolili düzenlere göredir. Büyük'ü seçtiğinizde farkın bir bölümü kolinin kendisinden gelir: yalnız arabada Orta yerine Büyük koli kullanmak, tek başına "
+        f"rezerve, yani yedek malın durduğu yere, oradan da raflara taşınır. Dolu araba, aynı kolileri arabayla taşımaktır: {s(araba)} saat. "
+        "İki fark kartı da her zaman Orta kolili düzenlere göredir. Büyük'ü seçtiğinizde farkın bir bölümü kolinin kendisinden gelir: dolu arabada Orta yerine Büyük koli kullanmak, tek başına "
         f"{rapor.isaretli(araba_buyuk - araba)} saat fark eder (büyük kolide ürünü bulmanın uzaması sayılmadan). İlk iki düzenin arası toplamın yüzde "
         f"{s(100 * sb.BERABERE_PAY)}'sinden azsa kazanan yoktur, berabere yazar.",
         "Büyük koliye daha çok ürün girer, bu yüzden aranan ürünü kolinin içinde bulmak uzayabilir. Bu uzama saatlerde sayılmaz. Ayırmadan taşırken büyük kolinin Orta koliye üstünlüğü, "

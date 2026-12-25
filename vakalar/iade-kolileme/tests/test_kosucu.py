@@ -18,7 +18,7 @@ from toplama_opt import kosucu as tk
 KISA = {"kal": ("2023-08-16", "2023-08-20"), "manset": ("2023-08-21", "2023-08-25")}
 MERDIVEN = ("I0", "I1", "I2", "I3", "I4")
 BUYUK = ("I0_buyuk", "I1_buyuk", "I2_buyuk", "I3_buyuk", "I4_buyuk")
-YAN_CIKTI = Path("C:/Claude/perakendeanalitigi/vakalar/depo-yerlesimi/cikti")
+YAN_CIKTI = Path(__file__).resolve().parents[2] / "depo-yerlesimi" / "cikti"
 
 
 @pytest.fixture

@@ -147,6 +147,7 @@ def test_buyuk_koli_sonucta_soylenir(v):
 
 def test_koliler_ve_farkin_tabani_anlatilir(v, kosu):  # noqa: F811
     a = " ".join(senaryolar.uret(v, surum="x")["aciklama"])
+    assert "Dolu araba, aynı kolileri arabayla taşımaktır: " in a and "yalnız araba" not in a.lower()
     for soz in ("50×40×30 santimetre, dış hacmi 60 litre", "60×40×40 santimetre, dış hacmi 96 litre", "İki fark kartı da her zaman Orta kolili düzenlere göredir"):
         assert soz in a
     assert f"Orta'da {rapor.s(v.o['I2'].kg_medyan, 1)}, Büyük'te {rapor.s(v.o['I2_buyuk'].kg_medyan, 1)} kilogram" in a

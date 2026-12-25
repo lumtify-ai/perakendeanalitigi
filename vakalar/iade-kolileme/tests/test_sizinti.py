@@ -1,4 +1,4 @@
-"""Sızıntı kilidi (Global Constraints): kol kuran modüller ölçümü ve gizli gerçeği görmez.
+"""Sızıntı kilidi: kol kuran modüller ölçümü ve gizli gerçeği görmez.
 
 Kol modülleri (`sabitler.KOL_MODULLERI`):
 
