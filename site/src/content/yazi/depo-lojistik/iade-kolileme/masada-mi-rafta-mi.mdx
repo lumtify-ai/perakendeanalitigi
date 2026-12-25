@@ -3,8 +3,9 @@ baslik: Masada mı, Rafta mı?
 tip: teknik
 sira: 4
 ozet: >-
-  Kalan yürüyüşü bitirmek için ürünleri ayırmak gerekiyor: ya iade masasında ya
-  rafın önünde. Ayırmanın saniyeleri, yürüyüşten kazanılanın ne kadarını geri alır?
+  Kalan yürüyüşü kısaltmanın iki yolu var: ürünleri iade masasında ayırmak ya da
+  rafın önünde aramak. Harcanan saniyeler, yürüyüşten kazanılanın ne kadarını
+  geri alır?
 yazar: Sabri Suyunu
 durum: yayinda
 ---
@@ -15,7 +16,7 @@ mi? Üçüncü yazıda arabayı doldurduk, koliyi büyüttük, rezerve uğramada
 gittik. Bunların hiçbiri kolinin içini düzeltmedi. Koli hâlâ karışık, işçi hâlâ
 her koli için koridorların çoğunu dolaşıyor.
 
-Bu yazıda karışıklığı iki ayrı yerde gideriyoruz. Büyük koliyi sona bırakıyor,
+Bu yazıda karışıklıkla iki ayrı yerde uğraşıyoruz. Büyük koliyi sona bırakıyor,
 Lumoda'nın bugünkü kolisiyle başlıyoruz. Araba dolu ve masadan doğrudan raflara
 gidiyor.
 
@@ -44,8 +45,8 @@ def bolge(urunun_koridoru, dolu_koridorlar, bolge_sayisi):
 — İkisi de aynı iş, diyor Deniz. Ayırma ya masadakinin başına kalıyor ya
 raftakinin.
 
-— Evet, diyor Pars. İş yok olmuyor, yer değiştiriyor. Soru, hangisinin daha
-çabuk yaptığı.
+— Evet, diyor Pars. İş yok olmuyor, yer değiştiriyor. Asıl soru, hangisinin daha
+çabuk yapacağı.
 
 ## Önce kazanç, sonra bedel
 
@@ -69,7 +70,9 @@ yaptığı işe göre. O işin yürüyüşü 5.696 saatti:
 
 İlk satır etkileyici. İki düzen de yürüyüşün dörtte üçünden fazlasını
 kaldırıyor. Üçüncü satır ise bedeli gösteriyor. Kazanılanın beşte dördünden
-fazlası, ürün başına ödenen on saniyeyle geri veriliyor.
+fazlası, ürün başına ödenen on saniyeyle geri veriliyor. Masada ayırınca
+kapanacak koli de artıyor. Kısalan yürüyüşün 135 saati oraya gidiyor, ikinci
+satırdaki kazançtan düşülmüş durumda.
 
 Son iki satır, önceki yazıların iki tabanı. Lumoda'nın yolu kolileri tek tek
 taşıyor, dolu araba aynı kolileri rezerv üzerinden sekizer sekizer. Lumoda'ya
@@ -91,11 +94,12 @@ sonucun kendisinden daha işe yarar.
   hiç ayırmadan doğrudan rafa gitmek daha az saat tutar.
 - Rafta aramada aynı karşılaştırmanın sınırı 11,7 saniye.
 - İkisinden biri sınırın altında, öbürü üstündeyse altında olanı seçin.
+- İkisi de sınırın üstündeyse ayırmayın, aramayın da.
 - İkisi de altındaysa ek süresi kısa olanı seçin. Süreler hemen hemen eşitse
   berabereler; seçimi yer, ekip ve alışkanlık belirlesin.
 
-İki sınır da varsaydığımız on saniyeye çok yakın. Ürün başına iki üç saniye daha
-gitse kazanç biter. Bu yüzden "ürünlerinizi ayırın" diye genel bir öneri
+İki sınır da varsaydığımız on saniyeye çok yakın. Ürün başına iki saniye kadar
+daha gitse kazanç biter. Bu yüzden "ürünlerinizi ayırın" diye genel bir öneri
 yazamıyoruz.
 
 Ama aynı hesabın öbür yüzü de var. Masadaki kişi hızlıysa kazanç çabuk büyüyor:
@@ -103,7 +107,7 @@ Ama aynı hesabın öbür yüzü de var. Masadaki kişi hızlıysa kazanç çabu
 masada ayırmak dolu arabadan 2.915, Lumoda'nın yolundan 6.519 saat az tutardı.
 Ayırmak boşuna bir iş değil. Yeterince çabuk yapılınca değen bir iş.
 
-— Bizimkiler beş saniyede yapar, diyor Deniz.
+— Bizimkiler beş saniyeden fazla kaybetmez, diyor Deniz.
 
 — Olabilir. Kronometreyi kim tutacak?
 
@@ -126,16 +130,16 @@ saat yeniden yükseliyor.
 
 Bir de şu var. On iki koliden doğrusunu bulmak, dört koliden bulmaktan uzun
 sürebilir. Ek süre açık koli sayısıyla uzasaydı ne olurdu, onu da hesapladık.
-Bölge sayısını seçtiğimiz dönemde bu kez dört bölge kazanıyordu, sekiz bölge
-hemen arkasındaydı. Ölçtüğümüz iki yılda da ikisi on ikiden az saat tuttu. Az
-sayıda koliyle başlamak bu yüzden makul, ama yalnız ek süre gerçekten
-kısalıyorsa.
+Dört koliye beş, on iki koliye dokuza yakın saniye yazdık. Bölge sayısını
+seçtiğimiz dönemde bu kez dört bölge kazanıyordu, sekiz bölge hemen
+arkasındaydı. Ölçtüğümüz iki yılda da ikisi on ikiden az saat tuttu. Az sayıda
+koliyle başlamak bu yüzden makul, ama yalnız ek süre gerçekten kısalıyorsa.
 
 ## Dolu koli mi, doğru koli mi?
 
 Deniz masadaki on iki yarım koliye bakıyor.
 
-— Bunlar dolmadan kapanıyor. Panodaki sayım düşecek.
+— Bunlar dolmadan kapanıyor. Panodaki sayı düşecek.
 
 — Düşecek, diyor Pars. İşçilerin yürüdüğü yol da.
 
@@ -144,15 +148,15 @@ fazla kapanıyor. Doluluğa bakan biri işin kötüleştiğini düşünür. Oysa
 önce ortanca koli 8 koridora gidiyordu, şimdi bir koridora. Yürüyüşten
 kazanılan, fazla kolileri kapamanın süresini kat kat aşıyor.
 
-Doluluk yararlı bir sayı, ama tek başına hedef olursa sizi karışık koliye iter.
-Koliyi en kolay dolduran yol, önünüze ne gelirse içine atmaktır.
+Doluluk yararlı bir sayı, ama tek başına hedef olursa sizi karışık koliye
+götürür. Koliyi en kolay dolduran yol, önünüze ne gelirse içine atmaktır.
 
 ## Araba dolu değilse
 
 Akla şu gelebilir: araba boş gidiyorsa yürüyüş daha çoktur, öyleyse ayırmak daha
 çok kazandırır. Ölçtük, tersi çıktı. Koliler masadan raflara tek tek giderken
-ayırmanın kazancı iki yılda yalnız 233 saat; araba doluyken 846 idi. Ek süreyi
-hiç saymasak da arabasız kazanç daha küçük.
+ayırmanın kazancı, yine on saniye ek süreyle, iki yılda yalnız 233 saat; araba
+doluyken 846 idi. Ek süreyi hiç saymasak da arabasız kazanç daha küçük.
 
 Nedeni büyük olasılıkla fazladan kapanan koliler. Araba koli koli çıkıyorsa her
 fazla koli, masadan raflara fazladan bir gidiş geliş demek. Dolu arabada bu yolu
@@ -188,7 +192,7 @@ denemeden önce okuttuğunuz anda bölge numarasını gösteren basit bir ekran 
 On iki açık koli yer ister. Masanın çevresinde uzanılacak kadar yakın
 durmazlarsa ek süreye bir de adım eklenir. Yeriniz dört koliye yetiyorsa
 denemeyi dört koliyle yapın. Yalnız az bölge daha az yol kazandırır, ayırmanın
-kazandırmayı bıraktığı sınır da on iki bölgedekinden aşağı iner.
+kazandırmayı bıraktığı sınır da 12,3 saniyeden 9,1 saniyeye iner.
 
 Ürünlerin gözü değişince bölgeler de değişir. Rafları yeniden dizdiğiniz sabah
 masadaki ekran eski adresi gösteriyorsa koliler yanlış bölgeye gider ve kimse

@@ -20,8 +20,9 @@ sıraya koyuyoruz.
 ## Sıra
 
 Lumoda'nın bugünkü yolundan başlıyoruz: koliler tek tek rezerve, sonra tek tek
-raflara. Her satır bir öncekinin üstüne tek bir değişiklik ekliyor. Eksi, daha
-az saat demek. Son satırda ürün başına on saniye ek ayırma süresi var:
+raflara. Her satır bir öncekinin üstüne bir adım ekliyor. Rezerve uğramama
+adımında açık koli de kargo partisi bitince kapanıyor. Eksi, daha az saat demek.
+Son satırda ürün başına on saniye ek ayırma süresi var:
 
 | Adım | Bir önceki adıma göre, saat | Lumoda'ya göre, % | Dolu arabaya göre, % |
 |---|---:|---:|---:|
@@ -36,7 +37,7 @@ kazandırmak yerine biraz geri alıyor.
 
 — Yani ayırmayacağız, diyor Deniz.
 
-— Daha değil, diyor Pars. Ekibin bunu dokuz saniyeden kısa sürede yaparsa
+— Şimdilik, diyor Pars. Ayırmak ürün başına dokuz saniyeden az ek süre tutarsa
 ayıracağız.
 
 Sıranın mantığı şu. Arabayı doldurmak yeni bir malzeme istemiyor: araba var,
@@ -44,39 +45,43 @@ koliler var, masadaki iş aynı. Karşılığında bazı koliler arabanın dolma
 bekliyor. Koliyi büyütmek yeni koli ve biraz kas gücü istiyor. Ayırmak ise her
 üründe yeniden ödenen bir iş.
 
-Ayırmanın değeri de ondan önce ne yaptığınıza bağlı. Dördüncü yazıda gördük:
-araba dolmadan ayırmak pek az kazandırıyor, demek ki araba her durumda önce.
+Araba bu yüzden önce geliyor: masada da rafta da ek süre istemiyor, arabalı ve
+arabasız ölçtüğümüz her çiftte kazandırdı. Ürünleri çok çabuk ayıran bir ekip,
+ek süre 6,5 saniyenin altındaysa, kolileri masadan raflara tek tek götürse bile
+dolu arabayı geçebilir. Ama arabayı doldurmak o ekibe de kazandırır.
+
 Büyük koli ise yürüyüşün bir bölümünü kendisi kısaltıyor. Ayırmaya kalan yol
-azalıyor, ürün başına bedeli aynı kalıyor. Bu yüzden ayırmayı en sona bıraktık.
-O sırada kazandırıyorsa gerçekten kazandırıyordur.
+azalıyor, ürün başına bedeli aynı kalıyor. Ayırmayı bu yüzden en sona bıraktık.
+En sonda bile kazandırıyorsa gerçekten kazandırıyordur.
 
 Önerimiz tablonun üçüncü satırı: **dolu araba, büyük koli, masadan doğrudan
 raflara.** Büyük koli dediğimiz, Lumoda'nınkinin 1,6 katı hacimde. Bu düzen iki
 yılda Lumoda'nın yolundan 5.516, dolu arabadan 1.912 saat az tutuyor.
 
-Bu düzenin nereden çıktığını da bilin. Baştan yazdığımız aday listesinde yoktu,
-onu koli boyunun etkisini görmek için kontrol olarak ölçmüştük. Listeden
-seçtiğimiz düzen, Lumoda'nın bugünkü kolisiyle masada ayırmaktı. O da rafta
-aramakla berabere kaldı. Büyük koliyi ayırmadan taşımak, on saniyelik ek süreyle
-ikisini de geçti. Listeyi sonradan değiştirmedik, ama daha az saat tutan bir
-düzeni okurdan saklamak da doğru olmazdı. Bundan da büyük, yirmi kiloya yakın
-bir koliyi ise ağırlığı yüzünden önermiyoruz.
+[Üçüncü yazıda](/depo-lojistik/iade-kolileme/arabayi-doldurmak/) anlattığımız
+gibi, bu düzen baştan yazdığımız aday listesinde yoktu; kontrol olarak ölçtük,
+ayırmaya da aramaya da on saniye ek süre yazınca listedekilerin hepsinden az
+saat tuttu.
 
-Önerinin bir şartı var. Büyük kolide bir ürünü bulmak uzayabilir, hesabımız bunu
-saymıyor. Ürün başına 5,2 saniye uzarsa dolu arabaya üstünlüğü biter. Lumoda'nın
-kolisiyle, on saniye ek süreyle masada ayıran düzene üstünlüğü ise 2,3 saniyede
-biter.
+Önerinin bir şartı var: büyük kolide ürün bulmak çok uzamamalı. Hesabımız bu
+uzamayı saymıyor. Ürün başına 2,3 saniye uzarsa, bugünkü koliyle ve on saniye ek
+süreyle masada ayırmak öneriyi yakalar. 5,2 saniye uzarsa dolu araba da yakalar.
 
 ## Kendi saniyenizi ölçün
 
 Kararı veren sayılar bizde varsayım, sizde ölçü olabilir. Bir kronometre ve
-birkaç saat yeter. Ölçeceğiniz şey ayırmanın **ek** süresi, işin bütün süresi
+yarım gün yeter. Ölçeceğiniz şey ayırmanın **ek** süresi, işin bütün süresi
 değil.
 
-Masadan başlayın. Aynı kişi, aynı kargodan yirmi koli doldursun. İlk onunda
-önünde tek açık koli dursun. Sonraki onunda kaç bölgeye ayıracaksanız o kadar
-koli açık olsun. İki denemede de ürün başına geçen süreyi bulun ve birini
-öbüründen çıkarın. Kalan, ek sürenizdir.
+**Masada:**
+
+1. Bir kişi, bir kargodan çıkan iki yüz ürünü önündeki tek açık koliye koysun.
+2. Aynı kişi aynı kargodan iki yüz ürün daha alsın, bu kez bölgelerine ayırsın.
+   Kaç bölge düşünüyorsanız o kadar koli açık dursun.
+3. İki denemede de koli bantlanırken kronometreyi durdurun. Hesap bantlamayı
+   ayrıca sayıyor.
+4. Her süreyi iki yüze bölün, ikincisinden birincisini çıkarın. Kalan, ek
+   sürenizdir.
 
 Diyelim tek koliyle bir ürün kırk saniye tuttu, on iki koliye ayırırken kırk
 altı. Ek süreniz altı saniye. Kırk altı yerine elli üç çıksaydı ek süreniz on üç
@@ -86,25 +91,31 @@ saniye olurdu ve aşağıdaki sınırlara göre karar tersine dönerdi.
 koymak zaten 41,2 saniye. Bu sayıyı ayırmanın süresi sanan biri, ayırmayı daha
 baştan eler.
 
-Raf tarafında da aynısını yapın. İşçi gözün önünde durduğu an başlatın, ürün
-eline geldiği an durdurun. Önce arabada tek koli açıkken, sonra hepsi açıkken.
-Koliyi büyütecekseniz üçüncü bir ölçü daha alın: tek büyük koli açıkken bulmak,
-bugünkü tek kolinizden kaç saniye uzun?
+**Rafta** da yol aynı. Kronometreyi işçi gözün önünde durunca başlatın, o göze
+gidecek son ürün eline gelince durdurun. Bunu önce arabada tek koli açıkken,
+sonra aynı boy kolilerin hepsi açıkken yapın. İki süreyi de bulunan ürün
+sayısına bölün. Aradaki fark, rafta aramanın ek süresi.
 
-Sonra ek sürenizi sınırla karşılaştırın:
+Koliyi büyütecekseniz bir deneme daha gerekiyor: tek koli açıkken, bu kez büyük
+koliyle. Bugünkü tek kolinizle farkı, bulmanın ne kadar uzadığını söyler.
 
+Sonra ölçtüklerinizi sınırlarla karşılaştırın:
+
+- **Koliyi büyütmek:** dolu arabada, büyük kolide bulmak 4,5 saniyeden az
+  uzuyorsa kazandırır.
 - **Büyük koliyle:** masada ayırmak 9,0, rafta aramak 8,0 saniyeden kısaysa
   kazandırır.
 - **Lumoda'nın bugünkü kolisiyle:** sınırlar 12,3 ve 11,7 saniye.
 
-İkisi de aynı koliyi hiç ayırmadan doğrudan raflara götürmeye göre. Masadaki
-sınırlar on iki bölge için. Dört bölge daha az yol kazandırıyor, orada sınır
-daha aşağıda.
+Ayırmanın ve aramanın sınırları, aynı koliyi hiç ayırmadan doğrudan raflara
+götürmeye göre. Masadakiler on iki bölge için. Dört bölgeyi yalnız Lumoda'nın
+kolisiyle ölçtük, orada sınır 9,1 saniye.
 
 Bu sayılar Lumoda'nın yürüyüşünden çıkıyor. Sizin deponuz daha küçükse kısalacak
-yol da azdır, sınır büyük olasılıkla aşağı iner. Büyük bir depoda yukarı çıkar.
-Kabaca hesabı şu: ayırınca bir ürüne düşen yürüyüş kaç saniye kısalıyorsa,
-ayırmaya en çok o kadar saniye harcayabilirsiniz.
+yol da azdır, sınır büyük olasılıkla aşağı iner. Büyük bir depoda yukarı
+çıkabilir. Kabaca hesabı şu: ayırınca bir ürüne düşen yürüyüş kaç saniye
+kısalıyorsa, ek süreniz en çok o kadar olabilir. Masada sınır bunun biraz
+altında kalır, çünkü kapanacak koli de artar.
 
 [Demo sayfasında](/depo-lojistik/iade-kolileme/demo/) iki ek süreyi ve koli
 boyunu kendiniz seçebilirsiniz. Lumoda'nın bugünkü kolisi orada Orta adıyla
@@ -113,13 +124,15 @@ değil, masanın çevresindeki yer ve ekibin alışkanlığı verir.
 
 ## Arabanız zaten doluysa
 
-Bugün işçileriniz birkaç koliyi birden alıyorsa birinci satır sizin için
+Arabanız bugün alabildiği kadar koliyle çıkıyorsa birinci satır sizin için
 geçmişte kaldı. İkinci satırdan başlayın: koliyi büyütün, sonra rezervi atlayın.
+İşçi iki üç koli alıp çıkıyorsa önce arabayı doldurun. O kazancın bir bölümü
+hâlâ sizi bekliyor.
 
 Koliyi büyütemiyorsanız, mesela ağırlık sınırına takıldıysanız, sırada rezerve
-uğramamak var. Lumoda'nın kolisiyle, dolu arabanın üstüne yalnız 224 saat
-ekliyor. Ondan sonra asıl soru ayırma. Küçük kolide sınırı daha geniş, ama yine
-de önce ölçün.
+uğramamak var. Lumoda'nın kolisiyle, dolu arabanın üstüne yalnız 224 saat daha
+kazandırıyor. Ondan sonra asıl soru ayırma. Bugünkü koliyle ayırmanın sınırı
+daha yüksek, ama yine de önce ölçün.
 
 ## Rafları yeni düzenlediyseniz
 
@@ -135,22 +148,22 @@ dolu arabaya üstünlüğü bitiyor.
 Ayırma ise geriye düştü. Lumoda'nın kolisiyle ve on saniyelik ek süreyle masada
 ayırmak dolu arabadan bile 430 saat fazla tuttu, rafta aramak 441 saat. Bölge
 sayısını oradaki koridor sayısına çıkarmak da ayırmayı öne geçirmeye yetmedi.
-Nedeni basit. İyi dizilmiş raflarda hiç ayırmadan da daha az yürünüyor: masadan
-doğrudan raflara giden dolu arabanın yürüyüşü 5.696 saatten 4.376 saate iniyor.
-Ayırmanın kısaltabileceği yol azalıyor, ürün başına ödenen saniye ise aynı
-kalıyor. Orada masada ayırmanın sınırı 8,1 saniye.
+Asıl nedeni şu. İyi dizilmiş raflarda hiç ayırmadan da daha az yürünüyor:
+masadan doğrudan raflara giden dolu arabanın yürüyüşü 5.696 saatten 4.376 saate
+iniyor. Ayırmanın kısaltabileceği yol azalıyor, ürün başına ödenen saniye ise
+aynı kalıyor. Orada masada ayırmanın sınırı Lumoda'nın kolisiyle 8,1, büyük
+koliyle 6,5 saniye.
 
 Raflarını düzelten depo ayırma için acele etmesin. Yerleşimi düzeltmeye
 niyetiniz varsa ek sürenizin sınırını da yeni raflara göre hesaplayın.
 
 ## Ölçümün göremedikleri
 
-Ayırma ve arama saniyeleri varsayım. Gidişte bir koli, Lumoda'nın verisini
-üreten hesabın kuralı. Sizin deponuz öyle çalışmıyorsa Lumoda'ya göre yazdığımız
-kazançlar sizin değil.
+Ayırma ve arama saniyeleri varsayım. Lumoda'ya göre yazdığımız kazançlar da
+yalnız kolileri tek tek taşıyan bir depo için.
 
-Büyük koli ağır. Ortanca koli 7,3 kilodan 11,8 kiloya çıkıyor. Hesabımız
-yorulmayı, bel ağrısını, işçinin öğleden sonra yavaşlamasını bilmiyor.
+Büyük kolinin ortancası 11,8 kilo, ama hesabımız yorulmayı, bel ağrısını,
+işçinin öğleden sonra yavaşlamasını bilmiyor.
 
 İade arabası koridorda toplayıcılarla karşılaşır, masada iade birikir. İkisi de
 hesapta yok. Rezerve uğramayan ürün belki daha erken satışa döner, onu da
@@ -160,7 +173,8 @@ yapılacağına ayrıca karar vermek gerekiyor.
 ## Sizin verinizde zor olan
 
 Kronometreyle izlenen insan hızlanır. İlk günün sayısına güvenmeyin. Denemeyi
-birkaç gün sürdürün, sayıyı ayırmaya alışıldıktan sonra alın.
+birkaç gün sürdürün, sayıyı ayırmaya alışıldıktan sonra alın. Hangi denemenin
+önce yapıldığını da her gün değiştirin; yorgunluk hep aynı tarafa yazılmasın.
 
 Yanlış koliye giren ürün de ek süredir. Hızlı ayıran ama her kolide birkaç ürünü
 yanlış yere koyan kişi, işi raftakine yollamış olur. Denemede yanlışları da
@@ -175,8 +189,9 @@ yazın.
 
 ## Panodaki ikinci satır
 
-Birkaç hafta sonra Pars iade masasına uğruyor. Panonun en üstünde yine kolilerin
-doluluğu yazıyor. Altına elle bir satır eklenmiş: arabada kaç koli vardı?
+Birkaç hafta sonra Pars iade masasına, Deniz'in yanına uğruyor. Panonun en
+üstünde yine kolilerin doluluğu yazıyor. Altına elle bir satır eklenmiş: arabada
+kaç koli vardı?
 
 — Sekiz yazıyor, diyor Pars.
 
