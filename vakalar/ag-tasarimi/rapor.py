@@ -1750,7 +1750,7 @@ def _cizgi_siniri(v: Veri) -> str:
     return (f"teslim günü veri setinin basamaklı kuralından gelir, çizgi kuş uçuşu {s(e)} km'dir. Ankara tesisi {s(a['hava_km'])} km ile {s(a['gun'])} gün, İzmir tesisi {s(i['hava_km'])} km ile {s(i['gun'])} gün sayılır. "
             f"Ankara {s(ga)} gün sayılsa aktarmasının günü kısalttığı mağaza {s(d['A4_hiz', a['gun'], 'yeniden']['erken'])} yerine {s(d['A4_hiz', ga, 'yeniden']['erken'])}, "
             f"İzmir {s(gi)} gün sayılsa {s(d['A3_hiz', i['gun'], 'yeniden']['erken'])} yerine {s(d['A3_hiz', gi, 'yeniden']['erken'])} olurdu. Öyle bir durumda satışları ölçülmedi, net hükümleri yoktur"
-            + ("; depolar etkilenmez" if _depolar_ayni(v, d) else ""))
+            + ("; depolarda Gebze–tesis günü hesaba girmediği için bu değişiklik onları etkilemez" if _depolar_ayni(v, d) else ""))
 
 
 def sinirlar(v: Veri) -> None:

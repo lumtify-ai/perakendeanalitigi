@@ -31,7 +31,7 @@ varması kaça gelir, karşılığında ne kadar satış getirir?
 En büyük kazanç tesissiz geldi. Her seferden önce kamyonun ve parsiyelin
 fiyatına bakıp ucuzunu seçmek yıllık faturayı 16,7 milyon TL azaltıyor. İki koşulu
 var: parsiyel firma malı söz verdiği gün getirecek, tarifesi de bugünkü gibi
-kalacak. Boşalan kamyonların gideri de gerçekten kısılmalı. İkinci tesisin rakibi
+kalacak. Ayrıca boşalan kamyonların gideri de gerçekten kısılmalı. İkinci tesisin rakibi
 bugünkü ağ değil, kuralı böyle düzeltilmiş ağ. Denenen sekiz ikinci tesis
 kurulumunun sekizinin de faturası onunkinden büyük.
 
