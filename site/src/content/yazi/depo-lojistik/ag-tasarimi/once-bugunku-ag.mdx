@@ -1,0 +1,193 @@
+---
+baslik: Önce Bugünkü Ağ
+tip: teknik
+sira: 3
+ozet: >-
+  Yeni bir tesis açmadan, yalnız hangi malın kamyonla hangisinin parsiyelle
+  gideceğini değiştirmek faturayı ne kadar düşürür ve bu kazanç neye bağlıdır?
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+import T from '../../../../components/T.astro'
+
+Hiçbir tesis açmadan, yalnız hangi malın kamyonla hangisinin
+<T k="parsiyel">parsiyelle</T> gideceğini değiştirerek Lumoda'nın faturası ne kadar
+düşer? Birinci yazıda Alanya'ya giden dört paletin kamyonet faturası parsiyelin iki
+katından çoktu. Ama o tek bir seferdi. Burada aynı soruyu iki yılın bütün
+teslimatlarına soruyoruz. Depo aynı, mal aynı, mağazaya söz verilen gün de aynı.
+
+Baştan iki koşul. Bu yazıdaki kazançlar parsiyel firma malı söz verdiği gün
+getirirse ve tarifesi bugünkü gibi kalırsa doğru. Kazancı her yazdığımızda "iki
+koşulla" diyeceğiz. Sonra ikisini de zorlayacağız.
+
+## Sınırı indirmek
+
+Lumoda'nın kuralı tek bir sayıdan oluşuyor. Gebze'den yolu 830 kilometreye kadar
+olan mağazaya kamyon gidiyor, ötesinin malı parsiyele veriliyor. En kolay düzeltme
+bu sayıyı küçültmek.
+
+Sınırı, ölçtüğümüz iki yıldan önceki yılda seçtik. Denediğimiz sınırlardan faturası
+en ucuza çok yakın olanları ayırdık, içlerinden en büyüğünü aldık: 500 kilometre.
+Konya'nın, Antalya'nın, Alanya'nın, Samsun'un malı böylece parsiyele geçiyor.
+
+Yıllık fatura 55,7 milyon TL'den 41,4 milyona iniyor. İki koşulla 14,3 milyon TL
+kazanç, üstelik tek bir sayıyı değiştirerek.
+
+— Bu kadar kolay mıydı? diyor Levent.
+
+— Kolay olan kısmı buydu, diyor Pars. Sınırın içinde kalanlara bir bak.
+
+## Aynı uzaklık, başka yük
+
+Pars üç şehri yan yana yazıyor. Üçü de Gebze'ye hemen hemen aynı uzaklıkta, üçü de
+yeni sınırın içinde. Kamyon sütunu, şehrin bütün malı kamyonla gitseydi bir palete
+düşecek bedel.
+
+| Şehir | Gebze'den yol, km | Yılda palet | Kamyonla, palet başına TL | Parsiyelle, palet başına TL |
+|---|---:|---:|---:|---:|
+| Ankara | 413 | 1.529 | 2.012 | 2.200 |
+| İzmir | 428 | 1.856 | 2.180 | 2.200 |
+| Denizli | 438 | 253 | 4.957 | 2.200 |
+
+Ankara'ya ve İzmir'e kamyon göndermek ortalamada parsiyelden biraz ucuz. Denizli'ye
+göndermek iki katından pahalı. Sınırı bu şehirlerin arasından geçirmek mümkün, ama
+farkı yaratan aradaki birkaç kilometre değil.
+
+— Denizli'nin aracı boş gitmiyor ki, diyor Levent. Palet yerlerinin %76,4'ü dolu.
+Ankara'nınkinden az değil.
+
+— Boş değil, küçük, diyor Pars. Denizli'ye bir seferde üç palet kadar gidiyor,
+Ankara'ya on bir palet kadar. Yolun uzunluğu hemen hemen aynı. Sen onun parasını üç
+palete bölüyorsun.
+
+Doluluk aracın ne kadar iyi yüklendiğini söylüyor. Yolun parasının kaç palete
+bölündüğünü söylemiyor. Parsiyelde ise o yolu başka şirketlerin paletleriyle
+paylaşıyorsunuz.
+
+## Her seferden önce iki fiyat
+
+İkinci kural uzaklığı hiç sormuyor. Lumoda'nın seferlerini olduğu gibi kuruyor,
+sonra her seferin iki fiyatına bakıyor: bu yükü bu şehre kamyonla götürmek kaça
+gelir, parsiyele vermek kaça? Ucuz olanı seçiyor.
+
+```python
+# ag_opt/tasima.py, pahaliyi_cevir (sadeleştirildi)
+def yuke_gore(seferler):
+    kamyonla, parsiyelle = [], []
+    for s in seferler:                     # Lumoda'nın kurduğu seferler
+        kamyon = s.sefer_tl + s.km * s.km_tl + s.saat * s.sofor_tl     # gidiş dönüş
+        parsiyel = sum(t.palet * tarife(t.km) for t in s.teslimatlar)
+        (parsiyelle if parsiyel < kamyon else kamyonla).append(s)
+    return kamyonla, parsiyelle
+```
+
+Kural yalnız o sabah bilinenleri kullanıyor: yük, uzaklık, planlanan süre, iki
+tarife. O gün trafik olacağını bilmiyor. Seçilecek bir ayarı da yok.
+
+Fatura 39,0 milyon TL'ye iniyor. İki koşulla bugünkünden 16,7 milyon TL az, yani
+%30,0. Mesafe sınırından da 2,4 milyon TL ucuz. Yayımlanan veride 104 haftanın her
+birinde bugünkü ağdan ucuz.
+
+Birinci yazıdaki Alanya'nın bütün malı parsiyele geçiyor, Denizli'ninki de. Ankara'nın
+ve İzmir'in malının çoğu kamyonda kalıyor. Kural yakına da bakıyor. Bursa Gebze'ye
+yüz kilometre kadar, yine de oraya giden seferlerin yarısından çoğu parsiyele
+geçiyor. Bunlar az yük taşıyan seferler: Bursa'nın malının üçte ikisinden çoğu yine
+kamyonda. Bir mesafe sınırı aynı şehrin seferlerini böyle ayıramazdı.
+
+— Yani her sabah aynı şehre başka karar mı vereceğim? diyor Levent.
+
+— Yük başkaysa evet, diyor Pars. Araç çağırmadan önce iki sayıya bakacaksın. Hepsi
+bu.
+
+Kabaca bir hesabı elle de yapabilirsiniz. Bir şehre giden aracın gidiş dönüş
+bedelini parsiyelin palet fiyatına bölün. Çıkan sayı, o araca en az kaç palet koymanız
+gerektiğini söyler. Araç o kadar palet almıyorsa o şehre o araçla gitmek parsiyelden
+ucuz olamaz. Birinci yazıdaki Alanya seferinde sayı on bir palete yakın çıkıyor.
+Oraya giden kamyonet ise dört palet alıyor. Bütün yerleri dolsa da yetmiyor.
+
+Kural plana bakıyor, yol başka türlü akabilir. Her seferin sonunda çıkan bedeli
+önceden bilseydik ne olurdu? Bu uygulanamaz, ama kuralın ne kaçırdığını gösterir:
+yılda yalnız 0,17 milyon TL daha.
+
+## Tarifeye zam gelirse
+
+Önce tarife koşulu. Malı bir kez bu kurala göre bölüp planı hiç değiştirmediğimizi
+düşünelim. Yeni parsiyele geçen malın tarifesi 2,59 katına çıkarsa kazanç biter.
+Firma gününü tutuyorsa zam için geniş bir pay var.
+
+Ama planı değiştirmemek için bir neden yok. Kural her seferde fiyatları yeniden
+karşılaştırdığı için parsiyel pahalanınca malı kamyona geri alıyor. Bütün parsiyel
+tarifesini üç katına kadar artırdık, denediğimiz her tarifede kural Lumoda'nın
+bugünkü kuralından ucuz kaldı, yine firma gününü tutarsa. Mesafe sınırı öyle değil:
+üç kat tarifede bugünkü kuraldan pahalıya geliyor, çünkü sınır fiyata hiç bakmıyor.
+
+## Söz verilen gün
+
+Öbür koşul gün. Parsiyelin malı ne zaman getirdiği verimizde yok. Hesap her malı
+söz verilen gün varmış sayıyor.
+
+Kamyonda bunu biliyoruz. Bugün kamyonla giden teslimatların %8,7'si mağazanın teslim
+saatini ya da gününü kaçırıyor. Yeni kuralda bu pay %7,8. Parsiyele geçen mal için
+böyle bir sayımız yok. O yüzden yeni kuralla daha az geç kalındığını söyleyemeyiz.
+Yalnız kamyonda kalan malın payını biliyoruz.
+
+{/* GECİKME: ek ölçüm bekleniyor */}
+
+## Yatan kamyon
+
+Hesapta bir kolaylık daha var. Çalışmayan kamyon para istemiyor. Yola çıkmazsa ne
+kilometre ödeniyor ne şoför saati. Gerçekte şoförün maaşı o ay yine yatar.
+
+Yeni kuralla kamyonların yıllık gideri 35,8 milyon TL'den 9,3 milyona iniyor, 26,5
+milyon boşa çıkıyor. Bunun bir kısmı parsiyele gidiyor, kalanı kazanç. Boşa çıkan
+paranın %63,1'i kısılamaz da ödenmeye devam ederse, iki koşul tutsa bile kazanç
+biter.
+
+— O zaman kamyonları hemen satmam gerekir, diyor Levent.
+
+— Hepsini değil, diyor Pars. Önce kiraladıklarını bırak. Kendi araçların ve
+şoförlerin için de ne kadarını kısabileceğini sen söyleyeceksin. Ben onu bu veriden
+göremem.
+
+## Şehirleri birleştirseydik?
+
+Rota Optimizasyonu dizisi başka bir yoldan gitmişti: birkaç şehrin malını aynı
+kamyona koymak. O dizi, Lumoda'nın kamyonla gönderdiği malı parsiyele vermeyi hiç
+denemedi. Parsiyelin saati bilinmediği için o mal geç sayılıyordu, dizinin koşulu da
+daha çok geç teslimata izin vermiyordu. Seçenek pahalı bulunduğu için değil, bu
+yüzden kapalıydı.
+
+Şimdi açtık. Ölçtüğümüz iki yıldan önceki yılın pazartesilerinde o dizinin en ucuz
+yöntemi toplam 32,6 milyon TL tutuyordu. Aynı yönteme parsiyeli de seçtirince toplam
+25,4 milyona indi, iki koşulla %22,0 az. Bu, ayarı da aynı yılda seçilmiş tek bir
+deneme. O dizinin
+[Araç ve Yükleme](/depo-lojistik/rota-optimizasyonu/arac-ve-yukleme/) yazısındaki
+fazla geniş cümleyi buna göre düzelttik.
+
+Peki birleştirme bizim basit kuralın üstüne ne ekliyor? İki yılın pazartesilerinde
+aradaki fark yüzde ikiden az, berabere sayıyoruz. Parsiyel seçeneği açılınca, her
+kamyonu tek şehre gönderen kural da birleştiren yöntemler kadar ucuz.
+
+Bu, birleştirme işe yaramaz demek değil. O dizide araçlarla taşınan mal sabitken
+faturayı düşürmüştü. Parsiyel tarifesi sizde yüksekse ya da firma gününü tutmuyorsa
+mal kamyonda kalır, o zaman kamyonu doldurmak yeniden önem kazanabilir.
+
+İkinci tesisi artık bugünkü faturayla değil, bu düzeltilmiş ağla yarıştıracağız.
+Dördüncü yazıda İzmir, Ankara ve Adana sırayla geliyor.
+
+## Sizin verinizde zor olan
+
+Buradaki oranı değil yöntemi alın. Lumoda kurgusal bir zincir, iki tarife de veri
+setinin varsayımı. Kendi seferlerinizin bedelini şehir şehir palet başına çıkarın ve
+size verilen parsiyel fiyatının yanına yazın.
+
+Bizim tarifemiz yalnız palet ve uzaklık soruyor. Sizinkinde en az ücret, ağırlık
+sınırı, yakıt farkı ya da randevu bedeli olabilir. Teklifi palet fiyatıyla değil,
+kendi teslimatlarınızın toplam faturasıyla karşılaştırın.
+
+Hasar ve kayıp hesapta yok. Parsiyelde palet birkaç kez araç değiştirebilir. Firmayı
+seçmeden önce birkaç hafta deneyin, gelen malı mağazada saydırın.
+
+En zoru gün. Parsiyelin malı mağazaya kaçta bıraktığını bugünden yazmaya başlayın.
+Karar değişince elinizde karşılaştıracak bir "öncesi" olsun.

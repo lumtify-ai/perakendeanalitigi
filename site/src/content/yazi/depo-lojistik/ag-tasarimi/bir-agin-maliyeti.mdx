@@ -1,0 +1,170 @@
+---
+baslik: Bir Ağın Maliyeti
+tip: anlatici
+sira: 2
+ozet: >-
+  İkinci bir tesis açılınca hangi fatura küçülür, hangileri yeni gelir? Bir ağın
+  beş maliyet kalemi, depo ile aktarmanın farkı ve iki ağı karşılaştırmanın yolu.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+import T from '../../../../components/T.astro'
+
+Ankara'da bir tesis açılsa Lumoda'nın hangi faturası küçülür, hangi faturalar yeni
+gelir? Birinci yazıda Levent yolun kısalacağını, Deniz işin ikiye katlanacağını
+söylemişti. İkisi de bir ağın maliyetinin başka bir parçasına bakıyordu. Bu yazıda
+parçaları yan yana koyuyoruz. Sonra iki ağı neye göre karşılaştıracağımızı
+anlatıyoruz.
+
+## Bugünkü fatura
+
+Bugün mal Gebze'den çıkıyor ve mağazaya iki yoldan gidiyor. Gebze'den yolu 830
+kilometreye kadar olan mağazaya Lumoda araç gönderiyor. Daha uzaktakilerin malını
+<T k="parsiyel">parsiyel</T> firma götürüyor. İkisi birlikte yılda 55,7 milyon TL
+tutuyor: 35,8 milyonu Lumoda'nın gönderdiği araçlar, 19,9 milyonu parsiyel. Araçlara
+kısaca kamyon diyeceğiz. İçlerinde kamyonet, tır ve kiralık olanlar da var.
+
+Malın son çıktığı tesisten mağazaya kadar olan bu yola **son ayak** diyoruz. Tek
+depolu ağda saydığımız tek kalem o. Gebze'nin kirası ve işçisi bu toplamda yok.
+Hesapta onlar, ikinci bir tesis açılsa da açılmasa da aynı kalıyor, o yüzden iki ağ
+arasındaki farkı değiştirmiyor.
+
+Kamyonun bedeli seferden, kilometreden ve şoförün saatinden oluşuyor. Parsiyelinki
+palet sayısından ve uzaklıktan. İkisinin ayrıntısı Rota Optimizasyonu dizisindeki
+[Bir Seferin Maliyeti](/depo-lojistik/rota-optimizasyonu/bir-seferin-maliyeti/)
+yazısında. O dizi yalnız pazartesi teslimatlarına bakıyordu, burada haftanın bütün
+teslimatları var. İki dizinin toplamlarını bu yüzden yan yana koymayın.
+
+## Tesis açınca gelen dört kalem
+
+Levent'in Ankara deposunu açtık diyelim. Bazı mağazaların malı artık daha yakından
+çıkıyor. Onların son ayağı kısalıyor, Levent'in beklediği kazanç da burada.
+Karşısına bugün hiç ödenmeyen dört kalem geliyor:
+
+- **<T k="ana-hat">Ana hat</T>.** Malın Gebze'den yeni tesise gittiği yol. Pek çok
+  mağazanın malı aynı tıra biniyor, ama tır yarım da gitse seferin tamamı ödeniyor.
+  Gebze'den Ankara'ya bir tır seferi 24.938 TL.
+- **Elden geçirme.** Mal yeni tesiste tırdan inecek ve yeniden araca yüklenecek.
+  Orada bekleyecekse rafa da girip çıkacak. Palet başına ödeniyor.
+- **Sabit gider.** Kira, yönetim, işletme. O hafta tesisten tek palet geçmese de
+  ödeniyor.
+- **Açılış payı.** Tesisi açarken bir kez ödenen bedel. Hesap her yıla bunun onda
+  birini yazıyor.
+
+Bu dört kalem aynı biçimde davranmıyor. Ana hat ve elden geçirme, tesisten geçen
+malla birlikte büyüyor. Sabit gider ile açılış payı ise mal azalsa da yerinde
+duruyor. Tesise az mağaza bağlarsanız o iki kalemi az palet taşır. Çok mağaza
+bağlarsanız ana hat büyür. Bu yüzden bir tesisin kaça geleceğini, oradan hangi
+mağazaların mal alacağını bilmeden söyleyemezsiniz.
+
+— Yol kısalıyorsa gerisi ayrıntı, diyor Levent.
+
+— Yol tek kalem, diyor Pars. Kısalması öbür dördünü ödemeye yetiyor mu, soru o.
+
+## Depo mu, aktarma mı?
+
+İkinci tesis iki türlü olabilir. **Depo** stok tutar: ürün orada rafta bekler,
+mağazanın malı o raftan toplanır. <T k="aktarma">Aktarma</T> stok tutmaz: mal
+Gebze'den gece gelir, sabah mağazalara dağıtılır. Rafa hiç girmez.
+
+Veri setimizde üç aday var: Ankara'da ve Adana'da birer depo, İzmir'de bir aktarma.
+Bunlara dördüncüyü biz ekledik. **Ankara'daki aktarma bizim varsayımımız.**
+İzmir'dekinin büyüklüğünü ve ekibini aldık, Ankara'nın kirasını koyduk. Eklememizin
+nedeni Deniz'in itirazı: Ankara'da tesis olsun ama stok bölünmesin denirse kaça
+gelir, görmek istedik.
+
+| Tesis | Sabit gider, yılda milyon TL | Açılış, milyon TL | Elden geçirme, palet başına TL | Haftada kaldırdığı palet |
+|---|---:|---:|---:|---:|
+| Ankara, depo | 10,0 | 8,5 | 400 | 400 |
+| Adana, depo | 8,7 | 7,9 | 400 | 400 |
+| İzmir, aktarma | 4,2 | 2,8 | 150 | 350 |
+| Ankara, aktarma (bizim varsayımımız) | 3,96 | 2,8 | 150 | 350 |
+
+Aktarma tablodaki üç bedelde de depodan ucuz. Karşılığında bağımsız değil. Mağazaya
+ne gideceğine Gebze karar veriyor, tır gelmezse dağıtacak mal da olmuyor.
+
+Depolara karşı hesabımız biraz sert. Mal Gebze'de bir kez elden geçmişti, bölge
+deposunda ikinci kez geçiyor ve bunun parası ödeniyor. Bölge deposu Gebze'nin işini
+bir miktar azaltır, ama o azalmayı hesaba yazmadık.
+
+— Yani Ankara olur, stoğum da bölünmez, diyor Deniz.
+
+— Aktarmada bölünmez, diyor Pars. Ama o zaman Ankara'da duran bir malın da olmaz.
+
+## Hangi mağaza hangi tesisten?
+
+Tesisi açmak kararın yarısı. Öbür yarısı, hangi mağazanın malını oradan alacağı.
+Bunu iki türlü kuruyoruz. Birincisinde her mağaza, malı en erken ulaştıran tesise
+bağlanıyor. İkincisinde her şehir, malını en ucuza götüren tesise. İlki hızı, ikincisi
+faturayı kolluyor. Aynı tesis bu iki kurulumda iki ayrı ağ demek, faturası da günü
+de değişir. Dördüncü yazıda her tesisi iki haliyle de göreceksiniz.
+
+## Mal kaç günde varıyor?
+
+Levent'in ikinci beklentisi hızdı. Bugün Gebze'ye kuş uçuşu 300 kilometreye kadar
+olan mağazanın malı bir günde varıyor. 800 kilometreye kadar iki gün, daha uzağa üç
+gün sürüyor. Bunlar mağazaya söz verilen günler. Adetle sayınca malın %25,7'si bir
+günde, %52,6'sı iki günde, %21,7'si üç günde gidiyor. Ortalaması 1,96 gün.
+
+Yeni tesis bir mağazaya daha yakınsa o mağazanın günü kısalabilir. Her tesis her
+mağazaya gün kazandırmaz, bunu dördüncü yazıda tek tek göreceğiz.
+
+Kazanılan günü sayarken yalnız **replenishment** malına bakıyoruz, yani mağazada
+satılanın yerine depodan gönderilen mala. Yeni ürünün ilk dağıtımı lansman gününe
+göre yola çıkıyor. Yol kısalırsa o mal mağazaya daha erken varmıyor.
+
+## Erken varan malın karşılığı
+
+Malı erken ulaştırmanın bir bedeli varsa bir getirisi de olabilir. Rafta biten ürün
+bir gün önce yerine konursa belki o gün bir satış daha yapılır. Belki de yapılmaz,
+çünkü mağazada o üründen hâlâ vardır.
+
+Bunu tahmin etmiyoruz. Satışı baştan sona yeniden simüle ediyoruz ve yalnız teslim
+gününü değiştiriyoruz. Sonucu **brüt kâr** olarak sayıyoruz: satış tutarından
+satılan malın alış fiyatını çıkarınca kalan, iadeler düşülmüş. İki ağın **net**
+farkı da maliyet farkından brüt kâr farkını çıkarınca bulunuyor. Bu ölçüyü son
+yazıda kullanacağız.
+
+Orada bir uyarımız olacak. Simülasyon iki deponun stoğunu tek bir havuz gibi
+görüyor. Deniz'in korktuğu şey, ürünün öbür depoda kalması, hesapta hiç olmuyor. Bu
+yüzden bir depo için bulacağımız satış etkisi üst sınır olacak.
+
+## Neyi aynı tutuyoruz?
+
+Bütün ağlar aynı 104 haftanın aynı teslimatlarını taşıyor. Değişen üç şey var:
+hangi tesisler açık, hangi mağaza hangisinden mal alıyor, mal kamyonla mı parsiyelle
+mi gidiyor. Bir kamyon bugün olduğu gibi tek bir şehre gidiyor.
+
+Yoldaki trafiği ve mağazadaki boşaltmayı on kez yeniden çekiyor, on sonucun
+ortasındakini yazıyoruz. Böylece şanslı ya da şanssız bir hafta sonucu
+değiştirmiyor. Taşıma faturası bu on çekilişte neredeyse hiç oynamıyor.
+Bir kuralın ayarı varsa onu bu haftalardan önceki yılda seçiyoruz. Ölçtüğümüz
+haftalar seçime hiç girmiyor. Tesisi de baştan beri açıkmış gibi sayıyoruz. Açılış
+yılının karmaşası, yeni ekibin işi öğrenmesi, stoğun taşınması hesapta yok.
+
+— Karşılaştırmayı bugünkü faturayla mı yapacağız? diyor Levent.
+
+— Onunla da yapacağız, diyor Pars. Ama kararı ona göre vermeyeceğiz. Yeni bir
+tesisin rakibi bugünkü ağ değil, bugünkü ağın düzeltilmiş hali.
+
+Üçüncü yazıda o düzeltmeyi yapıyoruz. Yeni bir tesis yok, yalnız hangi malın hangi
+yolla gideceği değişiyor.
+
+## Sizin verinizde zor olan
+
+Bu kalemler çoğu şirkette ayrı defterlerdedir. Son ayak nakliye faturasında, elden
+geçirme depo bordrosunda, kira başka bir bütçededir. Önce hepsini aynı yılın aynı
+malı için yan yana getirmek gerekir.
+
+Tesisin sabit giderini bir teklife bakarak yazmak kolaydır. Zor olan kaç yıl
+süreceğini bilmek. Biz açılış bedelini on yıla böldük. Sizin kira sözleşmeniz beş
+yıllıksa açılış payı iki katına çıkar.
+
+Kapasiteyi ortalama haftayla ölçmeyin. Bir tesis yılın çoğunda rahat çalışıp birkaç
+yoğun haftada taşabilir. O haftalarda fazla malın nereden gideceğini de planlamanız
+gerekir.
+
+Teslim gününü sözleşmeden değil kayıttan alın. Mağazanın malı teslim aldığı gün
+yazılmıyorsa bugün kaç günde gittiğini bilmiyorsunuz demektir. O zaman ikinci
+tesisin kaç gün kazandıracağını da bilemezsiniz.
