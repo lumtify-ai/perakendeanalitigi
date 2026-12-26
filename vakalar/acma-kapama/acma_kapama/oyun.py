@@ -15,13 +15,14 @@ from acma_kapama import olcutler
 from acma_kapama import sabitler as sb
 from acma_kapama import simulasyon as sim
 from acma_kapama.acilis import BenzerDepo, Kural, Opt, Rezerv
+from acma_kapama.doluluk import DoluluklaSinirli
 from acma_kapama.kapanis import Dagit, DagitOpt, Replenishment
 from acma_kapama.kontrol import DegerliAcilis, DegerliDagit, SezonlukKural
 
 CIKTI = Path(__file__).resolve().parents[1] / "cikti"
 SONUC = CIKTI / "sonuc.json"
 MANSET = {"acilis": "kural", "kapanis": "azalt_dagit"}
-ACILIS_KOLLARI = ("benzer_depo", "rezerv", "kural", "sezonluk_kural", "degerli_kural", "opt")
+ACILIS_KOLLARI = ("benzer_depo", "rezerv", "kural", "sezonluk_kural", "degerli_kural", "sinirli_deger", "opt")
 SEZON_BASI_KOLLARI = ("rezerv", "kural")
 KAPANIS_KOLLARI = ("kes", "azalt", "dagit", "azalt_dagit", "azalt_degerli", "azalt_opt")
 
@@ -36,7 +37,7 @@ def yuvalar(w, olay: sb.Olay, kol: str) -> dict:
             _, tur, deger = kol.split("_")
             return {"acilis": Kural(**{{"ufuk": "ufuk", "rota": "rota_esigi"}[tur]: int(deger)})}
         return {"acilis": {"benzer_depo": BenzerDepo, "kural": Kural, "opt": Opt, "sezonluk_kural": SezonlukKural,
-                           "degerli_kural": DegerliAcilis}[kol]()}
+                           "degerli_kural": DegerliAcilis, "sinirli_deger": DoluluklaSinirli}[kol]()}
     azalt = {"replenishment": Replenishment("azalt", m)}
     if kol.startswith("azalt_dagit_"):
         _, _, tur, deger = kol.split("_")

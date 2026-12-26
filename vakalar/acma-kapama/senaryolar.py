@@ -13,7 +13,8 @@ from pathlib import Path
 import rapor
 
 HEDEF = Path(__file__).resolve().parents[2] / "site" / "src" / "data" / "senaryolar" / "acma-kapama-transferi.json"
-KARARLAR = {"lumoda": "Lumoda bugün", "ucuz": "yalnız depo ve replenishment", "kural": "kural", "program": "program"}
+KARARLAR = {"lumoda": "Lumoda bugün", "ucuz": "yalnız depo ve replenishment", "kural": "56 günlük kural",
+            "deger": "adet adet değer"}
 
 
 def uret(v: rapor.Veri) -> dict:

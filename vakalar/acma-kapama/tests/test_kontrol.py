@@ -1,5 +1,5 @@
 import numpy as np
-from acma_kapama import eniyi, kontrol
+from acma_kapama import doluluk, eniyi, kontrol
 from test_eniyi import _amac
 
 
@@ -28,3 +28,13 @@ def test_rota_pahaliyken_gecerli_ve_programi_gecemez():
         assert x.sum(axis=(0, 1)).max() <= 9 and x.sum(axis=0).max() <= 3 and x[1, :, 0].sum() <= 1
         a, b = (_amac(y, kazanc, kayip, rota, birim) for y in (x, eniyi.coz(kazanc, kayip, rota, birim)))
         assert -1e-9 <= a <= b + 1e-2
+
+
+def test_doluluk_siniri_tutar_ve_genisken_siralamayla_aynidir():
+    rng = np.random.default_rng(7)
+    for _ in range(20):
+        kazanc, kayip, birim = _ornek(rng)
+        kazanc, rota = kazanc[:1], rng.uniform(5, 60, (3, 1))
+        assert doluluk.sinirli(4)(kazanc, kayip, rota, birim).sum() <= 4
+        x = doluluk.sinirli(10**6)(kazanc, kayip, rota, birim)
+        np.testing.assert_array_equal(x, kontrol.yayarak(kazanc, kayip, rota, birim))

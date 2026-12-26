@@ -15,6 +15,7 @@ from perakende_veri.v4.politika import Politikalar, lumoda_acilis, lumoda_kapani
 from acma_kapama import acilis as ac
 from acma_kapama import kapanis as kp
 from acma_kapama import olcutler
+from acma_kapama.doluluk import doluluk
 from acma_kapama import sabitler as sb
 from acma_kapama import simulasyon as sim
 from acma_kapama import tahmin
@@ -49,6 +50,9 @@ def acilis_ani(t, g, m: int) -> dict:
     r = {"benzer": str(mag["magaza_id"].iloc[b]), "benzer_ad": str(mag["ad"].iloc[b]),
          "benzer_km": float(w.mesafe_km[m, b]), "benzer_m2": int(mag["metrekare"].iloc[b]),
          "m2": int(mag["metrekare"].iloc[m]), "gun": d, "acilis": a, "sez_option": int(np.unique(opt).size)}
+    dol, ortanca = doluluk(g)
+    r |= {"kapasite": int(mag["kapasite"].iloc[m]), "doluluk_ortanca": ortanca,
+          "doluluk_en_cok": float(dol[tahmin.aday_magaza(g)].max())}
     if c.size == 0:
         return r
     depo = g.depo[sku]

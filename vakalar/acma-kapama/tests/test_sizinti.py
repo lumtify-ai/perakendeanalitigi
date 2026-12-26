@@ -4,7 +4,7 @@ import dataclasses
 
 import numpy as np
 import pytest
-from acma_kapama import acilis, kapanis
+from acma_kapama import acilis, doluluk, kapanis, kontrol
 from acma_kapama import sabitler as sb
 from acma_kapama import simulasyon as sim
 from yardimci import gorunum
@@ -41,11 +41,12 @@ def test_kararlar_gizli_okumaz(w, magaza):
     v = dataclasses.replace(g, dunya=Vekil(w))
     if sb.OLAYLAR[magaza].tur == "acilis":
         r = acilis.Rezerv(m, sim.karar_gunu(w, sb.OLAYLAR[magaza]))
-        for p in (acilis.BenzerDepo(), acilis.Kural(rota_esigi=5), acilis.Opt(), r):
+        for p in (acilis.BenzerDepo(), acilis.Kural(rota_esigi=5), acilis.Opt(), kontrol.SezonlukKural(),
+                  kontrol.DegerliAcilis(), doluluk.DoluluklaSinirli(), r):
             _ayni(p(g, m), p(v, m))
         _ayni(r.replenishment(g), r.replenishment(v))
     else:
-        for p in (kapanis.Dagit(rota_esigi=5), kapanis.DagitOpt()):
+        for p in (kapanis.Dagit(rota_esigi=5), kapanis.DagitOpt(), kontrol.DegerliDagit()):
             _ayni(p(g, m), p(v, m))
         for kip in ("kes", "azalt"):
             r = kapanis.Replenishment(kip, m)

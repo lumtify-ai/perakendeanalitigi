@@ -17,9 +17,11 @@ from acma_kapama.oyun import ACILIS_KOLLARI, KAPANIS_KOLLARI, MANSET, SEZON_BASI
 
 CIKTI = Path(__file__).resolve().parent / "cikti"
 KOL_ADI = {"benzer_depo": "ihtiyacı doğru hesapla, yalnız depo", "rezerv": "depoda pay ayır",
-           "kural": "depo + derin mağazalar (kural)", "opt": "depo + mağazalar (program)",
+           "kural": "depo + derin mağazalar (kural)", "sezonluk_kural": "aynı kural, sezon sonuna bakarak",
+           "degerli_kural": "adet adet değer, sıralamayla",
+           "sinirli_deger": "adet adet değer, doluluk sınırıyla", "opt": "depo + mağazalar (program)",
            "kes": "gönderimi kes", "azalt": "gönderimi azalt", "dagit": "gönderim sürsün, malı dağıt",
-           "azalt_dagit": "azalt + dağıt (kural)", "azalt_opt": "azalt + dağıt (program)"}
+           "azalt_dagit": "azalt + dağıt (kural)", "azalt_degerli": "azalt + adet adet değer, sıralamayla", "azalt_opt": "azalt + dağıt (program)"}
 
 
 def sayi(x: float, ondalik: int = 0, isaret: bool = False) -> str:
@@ -98,26 +100,30 @@ def manset(v: Veri, olaylar, kollari) -> None:
                "öteki ölçü*", "önde*"], satir)
 
 
-DEMO_KOLU = {"acilis": {"ucuz": "rezerv", "kural": "kural", "program": "opt"},
-             "kapanis": {"ucuz": "azalt", "kural": "azalt_dagit", "program": "azalt_opt"}}
+DEMO_KOLU = {"acilis": {"ucuz": "rezerv", "kural": "kural", "deger": "degerli_kural"},
+             "kapanis": {"ucuz": "azalt", "kural": "azalt_dagit", "deger": "azalt_degerli"}}
 DEMO_NOTU = {
     "acilis": {
         "lumoda": "Yeni mağazaya yalnız depoda ne kaldıysa gider.",
         "ucuz": "Açılış kararından itibaren yeni mağazanın payı depoda ayrılır, öteki mağazalara gitmez.",
         "kural": "Önce depo verir, sezonluğun kalanını derin mağazalar tamamlar.",
-        "program": "Hangi mağazanın kaç adet vereceğini beklenen satış ve taşıma gideri birlikte seçer."},
+        "deger": "Her adet, sezon sonuna kadar en çok para edeceği yere gider; kargosunu çıkarmayan araç kalkmaz."},
     "kapanis": {
         "lumoda": "Replenishment kapanışa kadar sürer, kalan mal depoya döner.",
         "ucuz": "Mağazaya yalnız kapanışa kadar satacağı gider, kalan mal depoya döner.",
         "kural": "Gönderim azalır, sezonluk mal ihtiyacı olan mağazalara, tekleme outlet'e gider.",
-        "program": "Gönderim azalır, sezonluk malın yerini tamsayılı program seçer."}}
+        "deger": "Gönderim azalır, her sezonluk adet en çok para edeceği mağazaya, outlet'e ya da depoya gider."}}
+
+
+DEMO_NET = {"acilis": " Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır.",
+            "kapanis": " Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."}
 
 
 def demo_satirlari(v: Veri) -> dict:
     """(mağaza, karar) → {kart, hukum}; beş yolun medyanı, her kart ayrı. Lumoda satırının transferi tabandan."""
     sonuc = {}
     for o in ACILIS + KAPANIS:
-        for karar in ("lumoda", "ucuz", "kural", "program"):
+        for karar in ("lumoda", "ucuz", "kural", "deger"):
             if karar == "lumoda":
                 kart = {"tasinan_sezonluk": v.lumoda_transfer[o.magaza], "magazalar_arasi": 0, "olay_rotasi": 0,
                         "sezonluk_ciro_bin": 0, "devamli_kar_bin": 0, "tasima_farki_bin": 0, "net_farki_bin": 0}
@@ -130,9 +136,40 @@ def demo_satirlari(v: Veri) -> dict:
                         "net_farki_bin": m(net_alani(o.tur), 1e3)}
             sonuc[o.magaza, karar] = {"kart": kart, "hukum": {
                 "soz": f"{o.ad} {'açılıyor' if o.tur == 'acilis' else 'kapanıyor'}",
-                "ad": {"lumoda": "Lumoda'nın kararı", "ucuz": "yalnız depo ve replenishment", "kural": "kural",
-                       "program": "program"}[karar], "not": DEMO_NOTU[o.tur][karar]}}
+                "ad": {"lumoda": "Lumoda'nın kararı", "ucuz": "yalnız depo ve replenishment", "kural": "56 günlük kural",
+                       "deger": "adet adet değer"}[karar], "not": DEMO_NOTU[o.tur][karar] + ("" if karar == "lumoda" else DEMO_NET[o.tur])}}
     return sonuc
+
+
+def ayristirma(v: Veri) -> None:
+    """Programın kazancı nereden geliyor: kollar arası fark, yol başına olayların toplamı."""
+    print("\n=== KAZANÇ NEREDEN === (kollar arası fark; olayların toplamı, yol medyanı, bin TL)")
+    satir = []
+    a, k = [o.magaza for o in ACILIS], [o.magaza for o in KAPANIS]
+    for ad, ids, net, x, y in (
+            ("açılış: Lumoda → kural (56 gün)", a, "net_sez", None, "kural"),
+            ("açılış: kural → sezon sonuna bakmak", a, "net_sez", "kural", "sezonluk_kural"),
+            ("açılış: → adet adet değer", a, "net_sez", "sezonluk_kural", "degerli_kural"),
+            ("açılış: adet adet değer → doluluk sınırı", a, "net_sez", "degerli_kural", "sinirli_deger"),
+            ("açılış: adet adet değer → çözücü", a, "net_sez", "degerli_kural", "opt"),
+            ("kapanış: Lumoda → azalt", k, "net_orta", None, "azalt"),
+            ("kapanış: azalt → kuralla dağıt", k, "net_orta", "azalt", "azalt_dagit"),
+            ("kapanış: azalt → adet adet değerle dağıt", k, "net_orta", "azalt", "azalt_degerli"),
+            ("kapanış: adet adet değer → çözücü", k, "net_orta", "azalt_degerli", "azalt_opt")):
+        t = v.toplam(ids, y, net)
+        if x:
+            t = [p - q for p, q in zip(t, v.toplam(ids, x, net))]
+        satir.append([ad, bin_(st.median(t)), onde(t), f"{bin_(min(t))}…{bin_(max(t))}"])
+    tablo(["adım", "ek net", "önde", "en az…en çok"], satir)
+    print("\n  olayların toplamı, yol medyanı: mağazadan alınan adet, rota; kim kazandı, kim kaybetti (sezonluk ciro, bin TL)")
+    satir = []
+    for ids, ks in ((a, ACILIS_KOLLARI), (k, KAPANIS_KOLLARI)):
+        for kol in ks:
+            m = lambda alan: st.median(v.toplam(ids, kol, alan))  # noqa: E731, B023
+            satir.append([("açılış: " if ids is a else "kapanış: ") + KOL_ADI[kol], sayi(m("transfer_sez_magaza")),
+                          sayi(m("transfer_rota")), bin_(m("d_sez_kendi")), bin_(m("d_sez_uc")), bin_(m("d_sez_online")),
+                          bin_(m("d_sez_kalan"))])
+    tablo(["kol", "mağaza/outlet arası adet", "rota", "olayın mağazası", "öteki uçtakiler", "online", "öteki"], satir)
 
 
 def rapor(v: Veri) -> None:
@@ -185,6 +222,14 @@ def rapor(v: Veri) -> None:
 
     print("\n=== AÇILIŞ ===")
     manset(v, ACILIS, ACILIS_KOLLARI)
+    print("\n--- açılış günü doluluk: mağazaya gönderilen bütün mal ÷ kart kapasitesi (yol medyanı); zincirin ortanca, en dolu mağazası ---")
+    satir = []
+    for o in ACILIS:
+        kap = v.an(o.magaza)["kapasite"]
+        med = lambda a: st.median(v.an(o.magaza, y)[a] for y in sb.YOLLAR)  # noqa: E731, B023
+        satir.append([o.ad, sayi(kap), sayi(med("doluluk_ortanca"), 2), sayi(med("doluluk_en_cok"), 2)]
+                     + [sayi(v.med(o.magaza, k, lambda r: r["transfer_sez"] + r["transfer_dev"]) / kap, 2) for k in ACILIS_KOLLARI])
+    tablo(["mağaza", "kapasite", "zincir ortancası", "en dolu", *ACILIS_KOLLARI], satir)
     print("\n--- transferin dökümü (yol medyanı): kim kazandı, kim kaybetti (sezonluk ciro, bin TL) ---")
     satir = []
     for o in ACILIS:
@@ -257,6 +302,8 @@ def rapor(v: Veri) -> None:
                           bin_(st.median(t["d_tasima_orta"])), bin_(st.median(t["d_dev_kar"])), onde(t["d_dev_kar"])])
     tablo(["kol", "net", "önde", "net, ucuz taşıma", "net, pahalı taşıma", "sezonluk ciro", "taşıma", "devamlı kâr",
            "devamlı önde"], satir)
+
+    ayristirma(v)
 
     print("\n=== DUYARLILIK === (yol 0; net, bin TL)")
     satir = []
