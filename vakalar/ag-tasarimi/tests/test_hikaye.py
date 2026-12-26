@@ -119,9 +119,13 @@ def test_yaz(d, oyuncak, tmp_path):
     with pytest.raises(FileNotFoundError, match="kalibre"):
         hikaye.yaz(lambda: oyuncak, p, tmp_path, "x")
     altyapi.yaz_json({"anahtar": kosucu.anahtarlar("x")["kalibrasyon"], "secilen": {"atama": ATAMA}}, tmp_path / "kalibrasyon.json")
+    satis = tmp_path / "satis" / kosucu.anahtarlar("x")["satis"] / p["manset"][1]
+    for kimlik, tutar in (("aa", 10.0), ("bb", 12.0)):  # kalibrasyondan sonraki gün sayılmaz
+        altyapi.yaz_json({"gunluk": {"tarih": [f"2023-01-0{g}" for g in range(1, 10)], "kanal": ["mağaza"] * 9, "tutar": [tutar] * 8 + [99.0], "maliyet": [4.0] * 9}}, satis / f"{kimlik}_y3.json")
     hikaye.yaz(lambda: oyuncak, p, tmp_path, "x")
     x = json.loads((tmp_path / "hikaye.json").read_text(encoding="utf-8"))
     assert x["anahtar"] == hikaye.anahtar("x") != hikaye.anahtar("y") and x["manset"] == json.loads(json.dumps(d, default=int))
     assert sum(x["kal"]["yeni_teslimat"].values()) < sum(x["manset"]["yeni_teslimat"].values())
     assert x["magaza"]["M009"] == "İzmir" and len(x["magaza"]) == 10
+    assert x["kal_brut_kar"] == {"aa": {"3": pytest.approx(6 * 365)}, "bb": {"3": pytest.approx(8 * 365)}}
     assert "hikaye" not in kosucu.anahtarlar("x")

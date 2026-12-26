@@ -8,6 +8,7 @@ kural (A2) parsiyele veriyorsa şehir adaydır; adaylardan yıllık kamyon bedel
 alfabede önce gelen (`sahne`). Şehirlerin faturası `kosu.json`'dadır (`ayrinti`); burada onda olmayan şeyler ölçülür (yol 0): şehrin
 seferlerinden kaçının geçtiği, Ankara deposu açık ağın şehirlere bölünmüş bedeli, yeni geçen teslimatların mağazalara dağılımı, yolu
 değişmeyen teslimatların bedelindeki oynama (`olc`); ikinci tesisin kiralık primini gören kuralın farkı (`prim`, yalnız kalibrasyon yılı).
+Manşet satış koşularının kalibrasyon yılındaki brüt kârı da saklanan kayıtlardan okunur (`kal_brut_kar`); simülasyon koşmaz.
 
 `cikti/hikaye.json`'a yazılır; anahtarı kalibrasyonunkini (atamalar oradan), ayrıntılarınkini ve bu modülü taşır. Koşucunun
 anahtarlarında bu modül yoktur.
@@ -26,8 +27,8 @@ from perakende_veri.lojistik import ag
 from perakende_veri.lojistik import sabitler as ls
 from perakende_veri.lojistik.olc import LojistikVeri, ag_olc
 
-from . import atama, ayrinti, girdi, isler, kollar, kosucu, olcu, tasima
-from .altyapi import kod_ozeti, ozet, yaz_json
+from . import atama, ayrinti, girdi, isler, kollar, kosucu, olcu, satis, tasima
+from .altyapi import kod_ozeti, oku_json, ozet, yaz_json
 
 COGU = 0.5
 _ALFABE = {h: i for i, h in enumerate("abcçdefgğhıijklmnoöprsştuüvyz")}
@@ -41,11 +42,22 @@ def anahtar(veri_kimligi: str | None = None) -> str:
 def yaz(oku: isler.Oku = girdi.oku, pencereler: Mapping = kosucu.PENCERELER, dizin: Path = kosucu.CIKTI, veri_kimligi: str | None = None) -> None:
     """`yeni_teslimat` iki pencerede de vardır: geciken mağazalar kalibrasyonda seçildi, manşet döneminde ölçüldü. `magaza`:
     mağaza -> şehir."""
-    atamalar = kosucu.Kosucu(dizin, 0, oku, veri_kimligi=veri_kimligi).kalibrasyon()["secilen"]["atama"]
+    k = kosucu.Kosucu(dizin, 0, oku, veri_kimligi=veri_kimligi, pencereler=pencereler)
+    atamalar = k.kalibrasyon()["secilen"]["atama"]
     d = {ad: olc(isler.pencere_verisi(oku, p), pd.date_range(*p)) for ad, p in pencereler.items()}
     yaz_json({"anahtar": anahtar(veri_kimligi), "manset": d["manset"], "kal": {"yeni_teslimat": d["kal"]["yeni_teslimat"]},
               "prim": prim(isler.pencere_verisi(oku, pencereler["kal"]), pd.date_range(*pencereler["kal"]), atamalar),
-              "magaza": ayrinti._sehir(oku()).to_dict()}, dizin / "hikaye.json")
+              "kal_brut_kar": kal_brut_kar(k), "magaza": ayrinti._sehir(oku()).to_dict()}, dizin / "hikaye.json")
+
+
+def kal_brut_kar(k: kosucu.Kosucu) -> dict[str, dict[str, float]]:
+    """Gün vektörünün kimliği -> yol -> kalibrasyon yılının yıllık brüt kârı, manşet satış koşularının kayıtlarından: manşet 2023'ün
+    başından koşar, `kosu.json` yalnız manşet penceresini taşır."""
+    sonuc = {}
+    for y in sorted(k._yol("satis", "satis", k.pencereler["manset"][1]).glob("*_y*.json")):
+        kimlik, yol = y.stem.rsplit("_y", 1)
+        sonuc.setdefault(kimlik, {})[yol] = satis.brut_kar(oku_json(y), k.pencereler["kal"])
+    return sonuc
 
 
 # ---------------------------------------------------------------------------

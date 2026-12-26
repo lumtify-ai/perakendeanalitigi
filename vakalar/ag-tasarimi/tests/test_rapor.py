@@ -212,7 +212,7 @@ def test_satis_farki_yayilimiyla_yazilir(kosu, kos):
     cumle = [x for x in out.splitlines() if re.search(r"brüt kâr farkı (en çok )?[+−]\d", x)]
     assert len(cumle) >= 6
     assert not [x for x in cumle if not ("yolun" in x and "arasında" in x or "yalnız yol 0" in x)]
-    assert any("+1,4 milyon TL (medyan; yollarda +1,0 ile +2,0 arasında, 3 yolun 3 tanesinde artı)" in x for x in cumle)
+    assert any("+1,4 milyon TL (medyan; yollarda +1,0 ile +2,0 arasında, 3 yolun 3 tanesinde artı, 0 tanesinde eksi)" in x for x in cumle)
 
 
 def test_iki_taban_yan_yana(kosu, kos):
@@ -237,7 +237,7 @@ def test_berabere_cumlesi(kosu, kos):
     m = _bolum(out, "NET")
     def satir(ad):
         return next(x for x in m.splitlines() if x.startswith(f"  {rapor.ad_(ad)}  "))
-    assert "BERABERE (fark yalnız Gebze'nin %2'sinden az)" in satir("A3_hiz")
+    assert "BERABERE (fark A2 maliyetinin %2'sinden az)" in satir("A3_hiz")
     assert "yolların hepsinde aynı işaret değil" in satir("A6_hiz")
     assert "A2'ye göre pahalı" in satir("A4_maliyet") and "A2'ye göre ucuz" in satir("A3_maliyet")
     z = _bolum(out, "ZAYIF TABAN")
@@ -253,11 +253,11 @@ def test_sonuc_donerse_cumle_doner(kosu, kos):
     k = _beklenen(kosu)
     a = kos(k, korunum=False)[1]
     assert "milyon TL bile bunu hiçbir yolda karşılamıyor" in a
-    assert re.search(r"A5 .*getirisi fiyatını hiçbir yolda karşılamıyor", a) and "milyon TL kazandırıyor" in a
+    assert re.search(r"A5 .*Getirisi fiyatını hiçbir yolda karşılamıyor", a) and "milyon TL kazandırıyor" in a
     _kar(k, "A5_hiz", 30.0, 31.0, 32.0), _tl(k, "A2", 60.0, 60.2, 60.4)
     kod, b, err = kos(kur(k), korunum=False)
     assert kod == 0, err
-    assert re.search(r"A5 .*getirisi fiyatını her yolda karşılıyor", b) and "milyon TL kazandırıyor" not in b
+    assert re.search(r"A5 .*Getirisi fiyatını her yolda karşılıyor", b) and "milyon TL kazandırıyor" not in b
     assert "maliyeti A0'a göre +10,0 milyon TL, her yolda pahalı" in b
 
 
@@ -296,7 +296,7 @@ def test_zayif_taban_yok_demez(kosu, kos):
     kod, out, err = kos(kur(k), korunum=False)
     assert kod == 0, err
     assert "medyanda A0'ınkinden düşük değil" in out
-    assert "medyanda pahalı ama yoldan yola işaret değişiyor: A6 Adana depo, hızlı, bugünkü kural (3 yolun 2 tanesinde artı)" in out
+    assert "medyanda pahalı ama yoldan yola işaret değişiyor: A6 Adana depo, hızlı, bugünkü kural (3 yolun 2 tanesinde artı, 1 tanesinde eksi)" in out
 
 
 def test_bedava_tesis(kosu, kos):
@@ -326,9 +326,69 @@ def test_bir_gun_siniri_yalniz_olumsuz(kosu, kos):
     kod, out, err = kos(kur(k), korunum=False)
     assert kod == 0, err
     m = _bolum(out, "BİR GÜN KAÇA")
-    x = [x for x in m.splitlines() if "ulaşmanın getireceği" in x]
-    assert x and all("bir şey söylemez (3 yolun 1 tanesinde ondan büyük): ağın kendisi ortalama 0," in y and "gün kazandırıyor, brüt kâr farkı" in y for y in x)
+    x = [x for x in m.splitlines() if "ulaşmanın brüt kâr farkı" in x]
+    assert x and all("3 yolun 1 tanesinde bu paradan büyük. Bu, ağın lehine kanıt değildir" in y and "ağın kendisi ortalama 0," in y and "gün kazandırıyor, brüt kâr farkı" in y for y in x)
     assert "karşılardı" not in out and "hiçbir yolda karşılamıyor" not in "".join(x)
+
+
+def test_karisik_isaretten_oran_cikmaz(kosu, kos):
+    """Brüt kâr farkı yoldan yola işaret değiştiriyorsa medyanından ne oran ne "kaç katı" hesaplanır; değiştirmiyorsa hesaplanır."""
+    k = _beklenen(kosu)
+    a = kos(k, korunum=False)[1]
+    _kar(k, "A5_hiz", 1.0, -2.0, 1.4)
+    kod, b, err = kos(kur(k), korunum=False)
+    assert kod == 0, err
+    def x(metin, bolum, bas):
+        return next(y for y in _bolum(metin, bolum).splitlines() if y.startswith(f"  {rapor.ad_('A5_hiz')}{bas}"))
+    a, b = ([x(m, "BİR GÜN KAÇA", "  "), x(m, "TESİSİN EN ÇOK BEDELİ", ": maliyet farkını"), x(m, "SATIŞ", ": ")] for m in (a, b))
+    assert "yazılmaz" not in a[0] and "katı olmalıydı" in a[1] and "kadarı" in a[2]
+    assert "3 yolun 2 tanesinde artı, 1 tanesinde eksi  yazılmaz: işaret değişiyor" in b[0]
+    assert "kaç katı gerektiği söylenemez" in b[1] and "katı olmalıydı" not in b[1] and "medyanın kendisinden büyük" in b[2]
+
+
+@pytest.mark.parametrize("yil, soz", [(((-9, 1, 9), (-20, 2, 20)), "3 koşunun hepsinde"), (((-0.1, 0, 0.1), (-20, 2, 20)), "3 koşunun 0 tanesinde")])
+def test_yillarda_salinim(kosu, kosulmus, kos, yil, soz):
+    """Aralık 2023'ten sonra büyüyorsa rapor öyle der, bir yıl bile dar kalıyorsa demez; neden yazılmaz."""
+    k, h = _beklenen(kosu), json.loads((kosulmus / "hikaye.json").read_text(encoding="utf-8"))
+    a0 = k["satis"]["A0"]["kimlik"]
+    h["kal_brut_kar"] = {kimlik: {str(y): x["0"] + 1e6 * (y if kimlik != a0 else 0) for y in YOLLAR} for kimlik, x in h["kal_brut_kar"].items()}
+    cok = {x["kimlik"] for x in k["satis"].values() if len(x["brut_kar_farki"]["yollar"]) == 3} - {a0}
+    for x in k["satis"].values():
+        if x["kimlik"] in cok:
+            for d, z in zip(x["yil_brut_kar_farki"], yil):
+                d["yollar"] = dict(zip(d["yollar"], [1e6 * t for t in z]))
+    kod, out, err = kos(kur(k), h, korunum=False)
+    assert kod == 0, err
+    x = _cumle(out, "SATIŞ", "arasındaki aralık")
+    assert re.sub(r"\d+ koşunun", "3 koşunun", x).startswith(f"  en az ile en çok arasındaki aralık {soz} 2023'ten sonraki her yılda 2023'tekinden geniş"), x
+    assert "2023 2,0" in x and "2. yıl (2025) 40,0" in x and "nedeni bu raporda ölçülmedi" in x
+
+
+def test_gecikince_basabas_yolu(kosu, kos):
+    """Gecikince kazanç bazı yollarda kalmıyorsa medyanın başabaşı tek başına yazılmaz."""
+    k = _beklenen(kosu)
+    _kar(k, "geciken", -1.0, -2.0, -3.0)
+    a = kos(kur(k), korunum=False)[1]
+    _kar(k, "geciken", -1.0, -2.0, -30.0)
+    kod, b, err = kos(kur(k), korunum=False)
+    assert kod == 0, err
+    soz = "(kazanç 3 yolun 1 tanesinde zaten kalmıyor)"
+    assert soz not in a and "gelirse medyanla " in a and _bolum(b, "TARİFE").count(soz) == 1 and _bolum(b, "KISILAMAYAN KAMYON").count(soz) == 2
+
+
+def test_tek_yol_farki_esigiyle(kosu, kos):
+    """Tarifede ya da hacimde öne geçen ağın farkı berabere eşiğinin altındaysa öyle yazılır."""
+    k = _beklenen(kosu)
+    t, h = k["duyarlilik"]["tarife"], k["duyarlilik"]["hacim"]
+    for x in (*t.values(), *h.values()):
+        for ad, z in x.items():
+            z["yillik_tl"] = {"A2": 100e6}.get(ad, 110e6)
+    t["2.5"]["A4_hiz"]["yillik_tl"], t["3"]["A4_hiz"]["yillik_tl"], h["3"]["A3x_hiz"]["yillik_tl"], h["5"]["A3x_hiz"]["yillik_tl"] = 99e6, 90e6, 109e6, 90e6
+    kod, out, err = kos(k, korunum=False)
+    assert kod == 0, err
+    m, x = _bolum(out, "TARİFE"), _cumle(out, "HACİM", "A3 İzmir aktarma, hızlı, bugünkü kural: ")
+    assert re.search(r"× 2,5 tarifede A4 .*−1,0 milyon TL; fark %2'sinden az, berabere sayılır", m) and re.search(r"× 3 tarifede A4 .*−10,0 milyon TL; fark %2'sinden büyük", m)
+    assert "3 kat (−1,0 milyon TL; fark %2'sinden az, berabere sayılır" in x and "5 katta −20,0 milyon TL, fark %2'sinden büyük" in x
 
 
 def test_olcek_notu_kendi_tablosunda(kosu, kos):
@@ -434,7 +494,10 @@ def test_kalemler_toplami(kosu, kos):
 
     def basabas(k):
         k["parsiyel"]["basabas"]["tarife_carpani"] += 0.01
-    for boz, soz in ((tarife, "tarifeye bakmaz"), (basabas, "başabaşlar"), (kalem, "beş kalem"), (mal, "aynı teslimatı"), (sehir, "şehir"), (capa, "yayımlanan"), (hukum, "hükümler")):
+
+    def yil(k):
+        k["kalibrasyon"]["adaylar"]["A5_hiz"]["brut_kar_farki"] += 1000
+    for boz, soz in ((yil, "kalibrasyonun kendi koşusunun"), (tarife, "tarifeye bakmaz"), (basabas, "başabaşlar"), (kalem, "beş kalem"), (mal, "aynı teslimatı"), (sehir, "şehir"), (capa, "yayımlanan"), (hukum, "hükümler")):
         k = copy.deepcopy(kosu)
         boz(k)
         kod, out, err = kos(k)
