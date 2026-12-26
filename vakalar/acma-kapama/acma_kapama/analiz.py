@@ -14,6 +14,7 @@ from perakende_veri.v4.politika import Politikalar, lumoda_acilis, lumoda_kapani
 
 from acma_kapama import acilis as ac
 from acma_kapama import kapanis as kp
+from acma_kapama import olcutler
 from acma_kapama import sabitler as sb
 from acma_kapama import simulasyon as sim
 from acma_kapama import tahmin
@@ -21,6 +22,7 @@ from acma_kapama.oynat import Oynatan
 from acma_kapama.oyun import CIKTI
 
 DOSYA = CIKTI / "analiz.json"
+LUMODA = CIKTI / "lumoda.json"
 
 
 def _gercek(t, c, bas, bit) -> np.ndarray:
@@ -91,9 +93,25 @@ def kapanis_ani(g, m: int) -> dict:
           "alici_en_cok": [[str(w.magazalar["ad"].iloc[rs[i]]), int(al[i].sum()), float(w.mesafe_km[m, rs[i]])]
                            for i in sira[:3]],
           "esigi_gecen": int((al.sum(axis=1) >= sb.ROTA_ESIGI).sum()),
+          "alici_say": int((al.sum(axis=1) > 0).sum()),
           "ihtiyaci_olan_var": int(np.minimum(ih.sum(axis=0), a).sum()),
           "tekleme_outlet": int(a[kp.tekleme_yeri(g, m, s) >= 0].sum()), "depo_ayni_sku": int(g.depo[s].sum())}
     return r
+
+
+def _sahne(g, m: int, hedef: str) -> dict:
+    """Hikâyenin sorusu: kapanan mağazanın sezonluk malı `hedef` mağazaya gitse ne kadarına ihtiyacı var?"""
+    w = g.dunya
+    h = sim.magaza_indisi(w, hedef)
+    sku, adet, sez = kp._stok(g, m)
+    s, a = sku[sez], adet[sez]
+    rs, ih = kp.alici_ihtiyaci(g, m, s, sb.UFUK)
+    i = int(np.flatnonzero(rs == h)[0])
+    c = np.flatnonzero((w.hucre_magaza == h) & ~w.hucre_outlet_akisi)
+    c = c[ac.sezonluk_hucre(w, c)]
+    hepsi = np.maximum(np.floor(tahmin.ileri(g, c, g.gun, g.gun + sb.UFUK)) - g.magaza_stok[c] - g.yolda[c], 0)
+    return {"hedef": hedef, "km": float(w.mesafe_km[m, h]), "ihtiyaci_olan": int(np.minimum(ih[i], a).sum()),
+            "cesitte_olan": int(a[ac.hucre_tablosu(w, h)[s] >= 0].sum()), "hedefin_toplam_eksigi": int(hepsi.sum())}
 
 
 def yol_analizi(yol: int) -> dict:
@@ -112,6 +130,8 @@ def yol_analizi(yol: int) -> dict:
 
     def kapanis(g, m):
         sonuc[olay[m].magaza]["an"] = kapanis_ani(g, m)
+        if olay[m].magaza == "M077":
+            sonuc["M077"]["sahne"] = _sahne(g, m, "M037")
         return lumoda_kapanis(g, m)
 
     def replenishment(g):
@@ -146,7 +166,20 @@ def yol_analizi(yol: int) -> dict:
     return sonuc
 
 
+def lumoda_seviyeleri() -> dict:
+    """Olay başına yol sırasıyla Lumoda'nın kendi karşılanmayan talebi."""
+    w, sonuc = sim.dunya(), {o: [] for o in sb.OLAYLAR}
+    for y in sb.YOLLAR:
+        t = sim.taban(y)
+        for o in sb.OLAYLAR.values():
+            b = t.kosu(o, w)
+            sonuc[o.magaza].append(olcutler.karsilanmayan(t, b, w, o)
+                                   | {"transfer_sez": olcutler.seviye(b, w, o)["transfer_sez"]})
+    return sonuc
+
+
 def main() -> None:
+    LUMODA.write_text(json.dumps(lumoda_seviyeleri(), indent=1), encoding="utf-8")
     sonuc = {str(y): yol_analizi(y) for y in sb.YOLLAR}
     DOSYA.write_text(json.dumps({"kod": sim.kod_ozeti(), "yollar": sonuc}, ensure_ascii=False, indent=1),
                      encoding="utf-8")

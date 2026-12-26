@@ -16,13 +16,14 @@ from acma_kapama import sabitler as sb
 from acma_kapama import simulasyon as sim
 from acma_kapama.acilis import BenzerDepo, Kural, Opt, Rezerv
 from acma_kapama.kapanis import Dagit, DagitOpt, Replenishment
+from acma_kapama.kontrol import DegerliAcilis, DegerliDagit, SezonlukKural
 
 CIKTI = Path(__file__).resolve().parents[1] / "cikti"
 SONUC = CIKTI / "sonuc.json"
 MANSET = {"acilis": "kural", "kapanis": "azalt_dagit"}
-ACILIS_KOLLARI = ("benzer_depo", "rezerv", "kural", "opt")
+ACILIS_KOLLARI = ("benzer_depo", "rezerv", "kural", "sezonluk_kural", "degerli_kural", "opt")
 SEZON_BASI_KOLLARI = ("rezerv", "kural")
-KAPANIS_KOLLARI = ("kes", "azalt", "dagit", "azalt_dagit", "azalt_opt")
+KAPANIS_KOLLARI = ("kes", "azalt", "dagit", "azalt_dagit", "azalt_degerli", "azalt_opt")
 
 
 def yuvalar(w, olay: sb.Olay, kol: str) -> dict:
@@ -34,7 +35,8 @@ def yuvalar(w, olay: sb.Olay, kol: str) -> dict:
         if kol.startswith("kural_"):
             _, tur, deger = kol.split("_")
             return {"acilis": Kural(**{{"ufuk": "ufuk", "rota": "rota_esigi"}[tur]: int(deger)})}
-        return {"acilis": {"benzer_depo": BenzerDepo, "kural": Kural, "opt": Opt}[kol]()}
+        return {"acilis": {"benzer_depo": BenzerDepo, "kural": Kural, "opt": Opt, "sezonluk_kural": SezonlukKural,
+                           "degerli_kural": DegerliAcilis}[kol]()}
     azalt = {"replenishment": Replenishment("azalt", m)}
     if kol.startswith("azalt_dagit_"):
         _, _, tur, deger = kol.split("_")
@@ -43,6 +45,7 @@ def yuvalar(w, olay: sb.Olay, kol: str) -> dict:
             "azalt": {**azalt, "kapanis": lumoda_kapanis},
             "dagit": {"kapanis": Dagit()},
             "azalt_dagit": {**azalt, "kapanis": Dagit()},
+            "azalt_degerli": {**azalt, "kapanis": DegerliDagit()},
             "azalt_opt": {**azalt, "kapanis": DagitOpt()}}[kol]
 
 
@@ -86,12 +89,16 @@ def main() -> None:
     p.add_argument("--blok", action="append", choices=("ana", "duyarlilik"))
     p.add_argument("--olay", action="append")
     p.add_argument("--kol", action="append")
+    p.add_argument("--var", action="store_true", help="olc: yalnız önbellekte olan koşular (ara bakış)")
     a = p.parse_args()
     if a.is_ == "kos":
         kos(izgara(a.yol or sb.YOLLAR, a.blok or ("ana", "duyarlilik"), a.olay, a.kol))
         return
-    sonuc = kos(izgara(sb.YOLLAR, ("ana", "duyarlilik")))
-    SONUC.write_text(json.dumps({"kod": sim.kod_ozeti(), "satirlar": sonuc}, ensure_ascii=False, indent=1,
+    isler = izgara(sb.YOLLAR, ("ana", "duyarlilik"))
+    if a.var:
+        isler = [(y, o, k) for y, o, k in isler if any(sim.KOSULAR.glob(f"{o.magaza}_{k}_y{y}_*"))]
+    sonuc = kos(isler)
+    (SONUC.with_name("ara.json") if a.var else SONUC).write_text(json.dumps({"kod": sim.kod_ozeti(), "satirlar": sonuc}, ensure_ascii=False, indent=1,
                                 default=float), encoding="utf-8")
 
 
