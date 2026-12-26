@@ -9,8 +9,9 @@ getirir, tarifesi bugünkü kalır.
 
 - **Tesis açmadan, yalnız kuralı düzeltmek** (A2: her seferden önce kamyonla parsiyelin fiyatını karşılaştır) faturayı 55,7'den
   39,0'a indiriyor (−%30,0). Manşet budur; 2023'te seçildi.
-- **İkinci tesisli sekiz ağın sekizi de** faturada A2'den pahalı (+5,0 … +23,4), on yolun onunda. İzmir hiç gün
-  kazandırmıyor; en çok kazandıran Adana ortalama 0,42 gün.
+- **İkinci tesisli sekiz ağın sekizi de** faturada A2'den pahalı (+5,0 … +23,4), on yolun onunda. Veri
+  setinin gün kuralıyla (kuş uçuşu 300 km'ye kadar bir gün) İzmir hiç gün kazandırmıyor: tesisi 314 km, Ankara'nınki 281 km.
+  En çok kazandıran Adana ortalama 0,42 gün.
 - **Satış sayılınca** Ankara ve Adana'nın altı ağı önceden yazılmış ölçümde A2 ile **berabere**: fark yoldan yola yön
   değiştiriyor. Sonucu gördükten sonra eklenen iki okumada (aynı koşunun 2023 yılı; devamlı siparişleri sabit tutan "aynı mal")
   altısı da pahalı. Bu iki okuma aktarmada hızın getirisini az gösterebilir, depolarda sapmanın yönü bilinmez; önceden
@@ -33,7 +34,7 @@ Optimizasyonu'nun yöntemiyle pazartesiler.
 veride yok. Satış simülasyonu iki deponun stoğunu tek havuz sayar: depoların satış etkisi, siparişi motorun verdiği iki ölçümde
 üst sınırdır. Lumoda haftada bir, dört haftalık hedefle dağıtır; daha az stokla çalışan zincirde bir gün daha değerli olabilir.
 Çalışmayan kamyonun gideri hesapta sıfıra iner; boşalan giderin %63,1'i kısılamazsa kazanç biter. Tamamı raporun SINIRLAR
-bölümündedir.
+bölümündedir. Aktarmaların gün kazandırıp kazandırmaması 300 km çizgisine bağlıdır: raporun BİR GÜN KAÇA bölümünde "Gün çizgisi".
 
 ## Kurulum
 
@@ -73,7 +74,8 @@ PYTHONIOENCODING=utf-8 .venv/Scripts/python senaryolar.py                  # sit
 
 Aynı mal ölçümü manşetten sonra eklendi: devamlı ürünlerin siparişleri her senaryoda bugünkü ağınkiyle aynı tutulur. Sonucu
 (`cikti/ayni_mal.json`) yoksa raporun AYNI MAL bölümü "bekliyor" der, gerisi çıkar; varsa koşu kayıtları da (`cikti/ayni_mal/`)
-yerinde olmalıdır. `rapor.py` veriyi okumaz, kol koşmaz; girdilerinden biri eskiyse ya da bir korunum denetimi tutmazsa hiçbir
+yerinde olmalıdır. `rapor.py` kol koşmaz; veri setinden yalnız "Gün çizgisi" için uzaklıkları ve teslimatı okur (`gun_cizgisi.py`).
+Girdilerinden biri eskiyse ya da bir korunum denetimi tutmazsa hiçbir
 şey basmaz, çıkış kodu 1'dir.
 
 ## Önbellek

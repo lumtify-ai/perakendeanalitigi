@@ -15,6 +15,7 @@ from perakende_analitik.sayi_denetimi import GECERLI, SAYI
 
 import rapor
 import sayi_denetimi
+import gun_cizgisi
 from ag_opt import altyapi, ayni_mal_kosucu, hikaye, kosucu, olcu, tasima, topla
 from ag_opt import sabitler as s
 from ag_opt.ayni_mal import GRUPLAR
@@ -114,9 +115,16 @@ def kur(k):
     return k
 
 
+def _pencerede(veri, bas, bit):
+    t = veri.tablolar["teslimat"]
+    return dataclasses.replace(veri, tablolar=veri.tablolar | {"teslimat": t[t.tarih.between(bas, bit)]})
+
+
 @pytest.fixture
-def kos(kosulmus, tmp_path, capsys, monkeypatch):
+def kos(kosulmus, oyuncak, tmp_path, capsys, monkeypatch):
     """`kosu`'yu yazıp raporu koşar. `korunum=False`: elle bozulan toplamlar sorulmaz. `am` yoksa aynı mal ölçümü bekliyordur."""
+    monkeypatch.setattr(gun_cizgisi, "oku", lambda bas, bit: _pencerede(_veri(oyuncak), bas, bit))
+
     def _kos(k, h=None, korunum=True, am=None):
         h = h or json.loads((kosulmus / "hikaye.json").read_text(encoding="utf-8"))
         (tmp_path / "kosu.json").write_text(json.dumps(k), encoding="utf-8")
@@ -618,7 +626,42 @@ def test_gun_kazandirmayan_ag(kosu, kos):
     kod, out, err = kos(_beklenen(kosu), korunum=False)
     assert kod == 0, err
     m = _bolum(out, "BİR GÜN KAÇA")
-    assert re.search(r"  A3 İzmir aktarma, hızlı +0,00 .*gün kazandırmıyor", m) and re.search(r"A3 İzmir aktarma, hızlı: gün kazandırmıyor", m)
+    assert re.search(r"  A3 İzmir aktarma, hızlı +0,00 .*gün kazandırmıyor", m) and f"A3 İzmir aktarma, hızlı: {rapor.GUN_KURALI} gün kazandırmıyor" in m
+
+
+def test_gun_cizgisi_hesabi(oyuncak):
+    """Tesisin sayılan günü değişince aktarmanın günleri değişir, deponunki değişmez; yol ve mağazalara uzaklık aynıdır."""
+    v = _pencerede(_veri(oyuncak), *PENCERE["manset"])
+    t = gun_cizgisi.tesisler(v)
+    assert {x: (y["gun"], y["cizgi"], y["uzaklik"] > 0) for x, y in t.items()} == {"ANKARA": (1, 300, False), "IZMIR": (2, 300, True), "ADANA": (2, 800, False)}
+    o = {(kol, gun): gun_cizgisi.ozet(gun_cizgisi.gunler(v, kol, gun)) for kol in ("A3_hiz", "A4_hiz", "A5_hiz", "A6_hiz") for gun in (None, 1, 2, 3)}
+    assert o["A4_hiz", None] == o["A4_hiz", 1] and o["A4_hiz", 1]["erken"] > 0 == o["A4_hiz", 2]["erken"] == o["A4_hiz", 2]["kazanc"]
+    assert o["A3_hiz", None] == o["A3_hiz", 2] and o["A3_hiz", 1]["erken"] > 0 == o["A3_hiz", 2]["erken"]
+    assert all(o[kol, None] == o[kol, gun] for kol in ("A5_hiz", "A6_hiz") for gun in (1, 2, 3))
+    # koşudaki bağlama tutulursa Ankara aktarmasından geçen mal geç kalabilir; hızlı atama hiçbir mağazayı geciktirmez
+    a = gun_cizgisi.gunler(v, "A4_hiz")
+    assert gun_cizgisi.ozet(gun_cizgisi.gunler(v, "A4_hiz", 3, a.tesis_id))["gec"] == o["A4_hiz", None]["bagli"] and not any(x["gec"] for x in o.values())
+    x = a.gun_a0 - a.gun
+    assert o["A4_hiz", None]["kazanc"] == pytest.approx(sum(x * a.repl) / sum(a.repl))
+
+
+def test_gun_cizgisi_bolumu(kosu, kos, monkeypatch):
+    """İzmir'in "gün kazandırmıyor" sözü her yerde veri setinin gün kuralıyla söylenir; öteki günle net hüküm yoktur, fiyat faturadan çıkar.
+    Hesap koşuyu tutmuyorsa rapor basılmaz."""
+    kod, out, err = kos(kosu)
+    assert kod == 0, err
+    m = _bolum(out, "BİR GÜN KAÇA").split("--- Gün çizgisi")[1]
+    x = next(x for x in m.splitlines() if x.startswith("  A3 İzmir aktarma, hızlı, İzmir 1 gün sayılsa"))
+    tl = topla.dagilim({y: z["yillik_tl"] - kosu["kollar"]["A2"]["maliyet"]["ozet"][y]["yillik_tl"] for y, z in kosu["kollar"]["A3_hiz"]["maliyet"]["ozet"].items()})["medyan"]
+    assert f"A2'ye göre {rapor.im(tl)} milyon TL kalır" in x and "Satışı ölçülmedi: bu durumda İzmir için net hüküm yok" in x and "bir günün fiyatı" in x
+    assert "depoları etkilemez: " in m and "arada 300 km çizgisi var" in m and "Koşu değildir" in m
+    assert "çizgi kuş uçuşu 300 km'dir. Ankara tesisi 281 km ile 1 gün, İzmir tesisi 314 km ile 2 gün sayılır" in _bolum(out, "SINIRLAR")
+    assert not [x for x in out.splitlines() if re.match(r"  A3 .*gün kazandırmıyor", x) and rapor.GUN_KURALI not in x]
+    assert f"net hükmü {rapor.GUN_KURALI} geçerlidir" in _bolum(out, "NET")
+    asil = gun_cizgisi.gunler
+    monkeypatch.setattr(gun_cizgisi, "gunler", lambda *a: asil(*a).assign(gun=lambda y: y.gun + 1))
+    kod, out, err = kos(kosu)
+    assert kod == 1 and not out and "gün çizgisi hesabı" in err
 
 
 def test_ankara_aktarma_varsayim_diye_yazilir(kosu, kos):

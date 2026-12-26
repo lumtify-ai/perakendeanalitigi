@@ -80,6 +80,7 @@ OLCUMLER = {"onceden": "Sonucu görmeden planladığımız ölçüm", "kal": "So
 GUN_AYNI = "Mal mağazaya bugünkü günlerinde varıyor, satış değişmiyor."
 BERABERE = "Berabere eşit demek değil, ayırt edemedik demek."
 PARSIYELE = "Fatura bugünkünden düşük, çünkü bazı şehirlerin malı kamyondan parsiyele geçiyor; bunun için tesis gerekmez."  # raporun ZAYIF TABAN'ı
+IZMIR_GUNU = "Bu, veri setinin gün kuralından geliyor: İzmir'deki tesis Gebze'den iki gün sayılıyor. Bir gün sayılsa bu aktarma gün kazandırabilirdi, satışını ölçmedik."  # raporun Gün çizgisi'si
 GEC = "Mal bu ağda ortalama daha geç varıyor; tek senaryonun artısı da eksisi de kazanç ya da zarar sayılmaz."
 EKSI = "Eksi sayı, erken gelen malın kârı düşürdüğünü göstermez."
 EN_COK = "En çok: iki deponun stoğu tek havuz sayıldı, gerçekte bundan düşük beklenir."
@@ -126,7 +127,7 @@ def satis(v: rapor.Veri, x: dict, bugunku_gun: float) -> dict | None:
     Brüt kâr yalnız teslim gününe bağlıdır: günleri aynı olan ağlar aynı koşudur."""
     kol = x["kol"]
     if v.ayni_gun(kol):
-        return None if kol == "A0" else {"satirlar": [], "not": GUN_AYNI}
+        return None if kol == "A0" else {"satirlar": [], "not": " ".join([GUN_AYNI] + [IZMIR_GUNU] * (x["ag"] == AGLAR["izmir"][0]))}
     satir, eksi = [], False
     for o, ad in OLCUMLER.items():
         if not _olculdu(v, kol, o):
@@ -155,7 +156,9 @@ def aciklama(v: rapor.Veri, tek_var: bool) -> list[str]:
         "En hızlı tesis, malı mağazaya en az günde ulaştırandır; gün eşitse yakın olan seçilir. En ucuz tesis, mağazanın şehrine yıl boyunca en az bedelle mal götürendir; şehirler ölçümden önceki bir dönemin "
         "teslimatlarıyla seçildi. Yalnız Gebze varken bu seçim bir şey değiştirmez.",
         f"Yıllık faturaya mağazaya taşıma, Gebze'den tesise taşıma, tesiste elden geçirme, tesisin sabit gideri ve açılış bedelinin yıllık payı girer. Faturayı {s(len(v.yollar))} kez ölçtük, her seferinde yoldaki trafiğin ve "
-        "boşaltmanın şansını değiştirdik; sayılar medyandır. Teslim günü hedeflenen gündür, bütün malın adetle ağırlıklı ortalaması alınır; yolda geciken kamyon sayılmaz.",
+        "boşaltmanın şansını değiştirdik; sayılar medyandır. Teslim günü hedeflenen gündür, bütün malın adetle ağırlıklı ortalaması alınır; yolda geciken kamyon sayılmaz. "
+        "Yazılardaki kazanılan gün yalnız mağazada satılanın yerine giden maldan sayılır, bu yüzden buradaki farktan biraz ayrılabilir. "
+        "Gün veri setinin kuralıdır, kuş uçuşu uzaklıkla basamak basamak artar: Ankara'daki tesis Gebze'den bir gün, İzmir'deki iki gün sayılır.",
         f"Satışı {s(len(v.yollar))} ayrı talep senaryosuyla baştan sona yeniden simüle ettik; ağlar arasında değişen yalnız teslim günüdür. Tablodaki sayı brüt kârın bugünkü ağa göre değişimidir, senaryoların medyanıdır. "
         "Hüküm, bu değişimi faturadaki farktan düşünce ağın düzeltilmiş ağın yanında nerede durduğunu söyler. Senaryoların hepsi aynı yönü göstermiyorsa ya da fark düzeltilmiş ağın faturasının yanında çok küçükse berabere deriz.",
         "Sonradan eklediğimiz iki ölçümü, ilkinin sonucu senaryodan senaryoya çok oynadığı için ekledik; onun yerine geçmezler. Önceki yıldan yalnız satışı aldık; erken gelen malın etkisi o yıl henüz birikmemiş olabilir. "

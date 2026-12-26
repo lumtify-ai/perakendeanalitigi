@@ -8,7 +8,8 @@
 
 Yazıya yeni bir sayı girmeden önce buraya eklenir; `sayi_denetimi.py` yazılardaki her sayıyı `cikti/rapor.txt`'te arar. Girdi
 `cikti/kosu.json` ile `cikti/hikaye.json`'dur; ZAYIF TABAN farkı şehirlere ayırırken saklanan ağ ölçümlerinin mağaza tablolarını da okur
-(`cikti/olcum/`). Bu dosya veriyi okumaz, kol koşmaz. Biri yoksa, başka kodla ya da veriyle
+(`cikti/olcum/`), BİR GÜN KAÇA'nın "Gün çizgisi" ise veri setinden uzaklıkları ve penceredeki teslimatı (`gun_cizgisi.py`). Bu dosya kol
+koşmaz. Biri yoksa, başka kodla ya da veriyle
 yazılmışsa ya da korunum düşerse stdout'a tek satır gitmez, mesaj stderr'e, çıkış 1. `cikti/ayni_mal.json` (manşetten sonra eklenen
 ölçüm) yoksa AYNI MAL bölümü "bekliyor" der, gerisi aynıdır; varsa ama eskiyse o da çıkış 1. O ölçümün 2023'ü yalnız koşu
 kayıtlarındadır (`cikti/ayni_mal/`), oradan toplanır.
@@ -41,6 +42,7 @@ import pandas as pd
 from perakende_veri.lojistik import sabitler as ls
 from perakende_veri.v4 import sabitler as v4s
 
+import gun_cizgisi
 from ag_opt import ayni_mal_kosucu, hikaye, kosucu, secim, topla
 from ag_opt import sabitler as sb
 from ag_opt.kollar import ADAYLAR, HIZ, KOLLAR, KONTROL, MALIYET, MERDIVEN
@@ -54,6 +56,7 @@ SINIR_KOSULARI = {"bir_gun": "bütün mağazalara 1 günde", "uc_gun": "bütün 
 KALEMLER = {"yillik_son_ayak_tl": "son ayak", "yillik_ana_hat_tl": "ana hat", "yillik_el_degistirme_tl": "elden geçirme",
             "yillik_sabit_tl": "sabit gider", "yillik_acilis_tl": "açılış payı"}
 VARSAYIM = "bizim varsayımımız"
+GUN_KURALI = "veri setinin gün kuralıyla"  # İzmir aktarması bu kural yüzünden gün kazandırmaz (`_gun_cizgisi`)
 KOSUL = "[parsiyel söz verdiği gün varır ve tarifesi bugünkü kalırsa]"
 # Rota dizisinin sınanan cümlesi, `arac-ve-yukleme.mdx`'ten harfi harfine
 ROTA_CUMLESI = "birleştirmeden sonra araçta ve parsiyelde aranacak büyük bir para kalmıyor, en azından bu tarifeyle"
@@ -230,6 +233,16 @@ class Veri:
         self.ust = True  # depoların satış etkisine "üst sınır" yazılır mı
         self.olcumler: Path | None = None  # saklanan ağ ölçümlerinin dizini, manşet penceresi
         self._magaza: dict[tuple[str, int], pd.DataFrame] = {}
+        self._cizgi = None
+
+    def cizgi(self):
+        """Gün çizgisinin okuduğu tablolar (`gun_cizgisi.oku`), manşet penceresi; ilk istendiğinde okunur."""
+        if self._cizgi is None:
+            try:
+                self._cizgi = gun_cizgisi.oku(self.k["pencere"]["bas"], self.k["pencere"]["bit"])
+            except FileNotFoundError as e:
+                raise Eksik(f"veri seti yok ({e}); önce: python -m perakende_veri.lojistik.uret") from e
+        return self._cizgi
 
     def magaza(self, ad: str, yol: int) -> pd.DataFrame:
         """Kolun o yoldaki saklanan mağaza tablosu (`olcu.Olcum.magaza`), mağaza sırasıyla; TL'ler dönem toplamıdır."""
@@ -610,7 +623,7 @@ def satis(v: Veri) -> None:
     yaz("fark, aynı talep tohumuyla bugünkü günlere göredir. A2'nin günleri A0'ınkiyle aynı olduğundan iki tabana göre fark da aynıdır" if v.ayni_gun("A2") else "fark, aynı talep tohumuyla A0'a göredir")
     adlar = [ad for ad in (*TESISLI, *SINIR_KOSULARI) if ad not in KOLLAR or not v.ayni_gun(ad)]
     ayni = [ad_(ad) for ad in ADAYLAR if v.ayni_gun(ad)]
-    yaz(f"günleri bugünküyle aynı olan, yani satışa etkisi sıfır olan ağlar: {'; '.join(ayni)}")
+    yaz(f"{GUN_KURALI} günleri bugünküyle aynı olan, yani satışa etkisi sıfır olan ağlar: {'; '.join(ayni)}")
     gosterilen, satir = {}, []
     for ad in adlar:
         gosterilen.setdefault(v.satis[ad]["kimlik"], []).append(ad)
@@ -698,7 +711,7 @@ def ayni_mal(v: Veri) -> None:
         yaz("depolarda iki sapma ters yöndedir: tek havuz sayılan stok satış etkisini büyük, gelmeyen fazladan mal küçük gösterir. Toplamının yönü bilinmez, bu yüzden aynı mal sütunlarında \"üst sınır\" yazılmaz; öteki iki ölçümün sütunlarında yazılır: " + "; ".join(depolar))
     yaz("ürün grupları bütünüyle ayrı değildir: müşteri aradığını bulamayınca öteki gruptan alabilir")
     if dis := [ad_(x) for x in ("A1", *TESISLI) if x not in aglar and v.ayni_gun(x)]:
-        yaz(f"günleri A0'ınkiyle aynı olan ağların satış farkı üç ölçümde de sıfırdır, burada koşulmadılar: {'; '.join(dis)}")
+        yaz(f"{GUN_KURALI} günleri A0'ınkiyle aynı olan ağların satış farkı üç ölçümde de sıfırdır, burada koşulmadılar: {'; '.join(dis)}")
     yaz(f"üç ölçüm: {ad['onceden']} (SATIŞ'taki); {ad['kal']} ({s(len(v.yollar))} yol; sipariş satışa göre değişir); {ad['ayni']}. "
         "Taşıma maliyeti üçünde de manşetinkidir, değişen yalnız satıştır. Yılda milyon TL; hücre: medyan (yollarda en düşük … en yüksek; artı ve eksi yol sayısı)")
     _kal_sinirlari(v, ad["kal"], b)
@@ -851,7 +864,7 @@ def _uc_ozet(v: Veri, aglar: Sequence[str]) -> str:
         return f"{s(n)} ağın hepsi {h[0]}" if len(set(h)) == 1 else ", ".join(f"{s(h.count(x))} {x}" for x in ("pahalı", "berabere", "ucuz") if x in h)
     ucuz = [f"{ad_(ad)} ({', '.join(_olcum_adi(v, o) for o, h in _uc_hukum(v, ad).items() if h == 'ucuz')})" for ad in aglar if "ucuz" in _uc_hukum(v, ad).values()]
     ayni = [ad for ad in TESISLI if ad not in aglar and v.ayni_gun(ad)]
-    ek = f". Teslim gününü değiştirmeyen {s(len(ayni))} ağda satış farkı sıfırdır, hüküm üçünde de NET'tekidir: {'; '.join(f'{ad_(ad)} {v.hukum(ad, 'A2')[0]}' for ad in ayni)}" if ayni else ""
+    ek = f". {GUN_KURALI[0].upper()}{GUN_KURALI[1:]} teslim gününü değiştirmeyen {s(len(ayni))} ağda satış farkı sıfırdır, hüküm üçünde de NET'tekidir: {'; '.join(f'{ad_(ad)} {v.hukum(ad, 'A2')[0]}' for ad in ayni)}" if ayni else ""
     return ("ÖZET: " + (f"en az bir ölçümde A2'den ucuz çıkan ağ: {'; '.join(ucuz)}" if ucuz else f"teslim gününü değiştiren ikinci tesisli {s(n)} ağın hiçbiri, üç ölçümün hiçbirinde A2'den ucuz değil")
             + f". Önceden yazılmış ölçümde {say('onceden')}. Sonradan eklenen iki okumada: {_olcum_adi(v, 'kal')}: {say('kal')}; {_olcum_adi(v, 'ayni')}: {say('ayni')}. {berabere}"
             f"Sınırı: {_yon_notu(aglar)}" + (f".{pahali}" if pahali else "") + ek)
@@ -979,6 +992,8 @@ def net(v: Veri) -> None:
         yaz(f"net olarak A0'dan ucuz çıkan {s(_say(y, 'ucuz'))} ağın ({'; '.join(ad_(ad) for ad, h in y.items() if h == 'ucuz')}) hiçbiri A2'den ucuz değil: onların kazancı tesisten değil, düzeltilen kuraldan gelir. Berabere kalan ağlar için bu net üstünden söylenemez; maliyette karşılaştırma ANA TABLO'dadır. Kural tek başına, tesissiz, {im(v.fark('net', 'A2', 'A0')['medyan'])} milyon TL {KOSUL}")
     f = v.fark("tl", "A1", "A2")
     yaz(f"yalnız mesafe sınırını {s(v.secilen['sinir'])} km'ye indirmek (A1): {iki_taban(v, 'A1')}; hüküm: {hukum_metni(v, 'A1', 'A2')}, A2'den fark yollarda {im2(f['en_az'])} … {im2(f['en_cok'])} milyon TL")
+    if ayni := [ad_(ad) for ad in TESISLI if v.ayni_gun(ad)]:
+        yaz(f"satış farkı sıfır olan {s(len(ayni))} ağın ({'; '.join(ayni)}) net hükmü {GUN_KURALI} geçerlidir (BİR GÜN KAÇA, Gün çizgisi)")
     if v.am is not None:
         aglar = _am_aglar(v)
         n = sum(len(set(_uc_hukum(v, ad).values())) == 1 for ad in aglar)
@@ -1000,7 +1015,7 @@ def bir_gun(v: Veri) -> None:
     for ad in TESISLI:
         f, g = _gun_fiyati(v, ad)
         if f is None:
-            satir.append([ad_(ad), s(v.gun_kazanci(ad), 2), im2(v.fark("tl", ad, "A2")["medyan"]), "gün kazandırmıyor", "", "", "", ""])
+            satir.append([ad_(ad), s(v.gun_kazanci(ad), 2), im2(v.fark("tl", ad, "A2")["medyan"]), f"gün kazandırmıyor ({GUN_KURALI})", "", "", "", ""])
             continue
         fiyatli[ad] = (f, g)
         satir.append([ad_(ad), s(f["gun"], 2), im2(v.fark("tl", ad, "A2")["medyan"]), m2(f["fiyat"]), ust_(v, ad, m2(f["getiri"])), f"{m2(g['en_az'])} … {m2(g['en_cok'])}", isaret(g), "yazılmaz: işaret değişiyor" if karisik(g) else yd(f["getiri"] / f["fiyat"])])
@@ -1012,7 +1027,7 @@ def bir_gun(v: Veri) -> None:
                 f"({'üst sınır; ' if ust_sinir(v, ad) else ''}medyan; yollarda {im(g['en_az'])} ile {im(g['en_cok'])} arasında, {isaret(g)}). {_karsilar(v, ad)}")
         else:
             x = v.gun_kazanci(ad)
-            yaz(f"{ad_(ad)}: gün kazandırmıyor" + (f", ortalama {s(-x, 2)} gün kaybettiriyor" if x <= -sb.GUN_ESIGI else "") + f"; A2'ye göre {im(v.fark('tl', ad, 'A2')['medyan'])} milyon TL{_neden_gunsuz(v, ad)}")
+            yaz(f"{ad_(ad)}: {GUN_KURALI} gün kazandırmıyor" + (f", ortalama {s(-x, 2)} gün kaybettiriyor" if x <= -sb.GUN_ESIGI else "") + f"; A2'ye göre {im(v.fark('tl', ad, 'A2')['medyan'])} milyon TL{_neden_gunsuz(v, ad)}")
     if v.am is not None:
         yaz("bu tablonun getirisi yalnız önceden yazılmış ölçümdendir; aynı sayım üç ölçümle AYNI MAL bölümündedir")
     alt("Hız en çok ne getirirdi")
@@ -1025,6 +1040,70 @@ def bir_gun(v: Veri) -> None:
         hizli = max(fiyatli, key=lambda ad: v.gun_kazanci(ad))
         for ad, soz in ((ucuz, "gün kazandıran en ucuz ağ"), (hizli, "en çok gün kazandıran ağ")) if ucuz != hizli else ((ucuz, "gün kazandıran ağların hem en ucuzu hem en hızlısı"),):
             yaz(f"{soz} {ad_(ad)}, A2'ye göre {im(v.fark('tl', ad, 'A2')['medyan'])} milyon TL. {_sinir_yeter(v, ad)}")
+    _gun_cizgisi(v)
+
+
+def _cizgi_durumlari(v: Veri) -> dict[tuple[str, int, str], dict]:
+    """(ağ, tesisin Gebze'ye sayılan günü, bağlama) -> günlerin özeti. Bağlama: `yeniden` (hızlı atama o günlerle baştan), `ayni` (koşudaki)."""
+    veri, sonuc = v.cizgi(), {}
+    tesis = gun_cizgisi.tesisler(veri)
+    for ad in TESISLI:
+        t = KOLLAR[ad]
+        asil = tesis[t.tesis[1]]["gun"]
+        kosulan = gun_cizgisi.gunler(veri, ad, None, None if t.atama == HIZ else v.secilen["atama"][ad])
+        for gun in (asil, 2 if asil == 1 else 1):
+            if t.atama == HIZ:
+                sonuc[ad, gun, "yeniden"] = gun_cizgisi.ozet(gun_cizgisi.gunler(veri, ad, gun))
+            sonuc[ad, gun, "ayni"] = gun_cizgisi.ozet(gun_cizgisi.gunler(veri, ad, gun, {**v.secilen["atama"].get(ad, {}), **kosulan.tesis_id}))
+    return sonuc
+
+
+def _gun_cizgisi(v: Veri) -> None:
+    """Hangi tesisin gün kazandırdığı, veri setinin uzaklığı güne çeviren basamağından gelir. Hesaptır: günler yeniden sayılır, kol koşmaz."""
+    alt("Gün çizgisi: günü veri setinin kuralı belirliyor")
+    tesis, d, (e1, e2) = gun_cizgisi.tesisler(v.cizgi()), _cizgi_durumlari(v), ls.TRANSIT_ESIKLERI_KM
+    yaz(f"kural, kuş uçuşu uzaklıkla: {s(e1)} km'ye kadar 1 gün, {s(e2)} km'ye kadar 2 gün, ötesi 3 gün. Aktarmada gün, Gebze–tesis günü ile tesis–mağaza gününün toplamı eksi 1'dir. Depoda stok bölgede durur: gün yalnız tesis–mağaza günüdür")
+    tablo(["tesis", "Gebze'ye kuş uçuşu km", "yol km", "sayılan gün", "en yakın çizgi"],
+          [[_TESIS_ADI[t], s(x["hava_km"]), s(x["km"]), s(x["gun"]), f"{s(x['cizgi'])} km'nin {s(abs(x['uzaklik']))} km {'ötesinde' if x['uzaklik'] > 0 else 'içinde'}"] for t, x in tesis.items()])
+    a, i = tesis["ANKARA"], tesis["IZMIR"]
+    if a["gun"] != i["gun"]:
+        yaz(f"Ankara ile İzmir'in Gebze'ye yolu birbirine yakın ({s(a['km'])} ve {s(i['km'])} km), sayılan günleri farklı ({s(a['gun'])} ve {s(i['gun'])}): arada {s(e1)} km çizgisi var. Aktarmaların gün kazandırıp kazandırmaması bu çizgiye bağlıdır")
+    yaz("aşağıda tesisin Gebze'ye kaç gün sayıldığı değiştirildi, günler yeniden hesaplandı. Koşu değildir: satış ölçülmedi, fatura yeniden ölçülmedi")
+    satir = []
+    for (ad, gun, bag), x in d.items():
+        asil, hiz = gun == tesis[KOLLAR[ad].tesis[1]]["gun"], KOLLAR[ad].atama == HIZ
+        if asil and hiz and bag == "ayni":
+            continue
+        satir.append([ad_(ad), f"{s(gun)}{' (veri seti)' if asil else ''}", "koşudaki" if asil or bag == "ayni" else "yeni günlerle yeniden", s(x["bagli"]), s(x["erken"]), s(x["gec"]), isaretli(x["kazanc"], 2)])
+    tablo(["ağ", "tesis kaç gün sayılıyor", "mağazaların bağlanması", "bağlı mağaza", "günü kısalan mağaza", "günü uzayan mağaza", "kazanılan ortalama replenishment günü"], satir)
+    for ad in ("A4_hiz", "A3_hiz"):
+        t = KOLLAR[ad].tesis[1]
+        asil, yeni = tesis[t]["gun"], 2 if tesis[t]["gun"] == 1 else 1
+        x, y = d[ad, asil, "yeniden"], d[ad, yeni, "yeniden"]
+        yaz(f"{ad_(ad)}: {_TESIS_ADI[t]} {s(yeni)} gün sayılsaydı günü kısalan mağaza {s(x['erken'])} yerine {s(y['erken'])}, kazanılan ortalama gün {s(x['kazanc'], 2)} yerine {s(y['kazanc'], 2)} olurdu; bağlı mağaza {s(x['bagli'])} yerine {s(y['bagli'])}")
+    for ad in ("A3_hiz", "A3_maliyet"):
+        if i["gun"] == 2 and (x := d[ad, 1, "ayni"])["kazanc"] >= sb.GUN_ESIGI:
+            tl = v.fark("tl", ad, "A2")["medyan"]
+            yaz(f"{ad_(ad)}, İzmir 1 gün sayılsa ve mağazaların bağlanması koşudaki gibi kalsa: taşıma planı güne bakmaz, fatura A2'ye göre {im(tl)} milyon TL kalır (yoldaki trafiğin şansı dışında). "
+                f"{s(x['erken'])} mağazanın günü kısalır, bir günün fiyatı {m(tl / x['kazanc'])} milyon TL olur. Satışı ölçülmedi: bu durumda İzmir için net hüküm yok")
+    if (x := d["A3_hiz", 1, "yeniden"])["bagli"] != (y := d["A3_hiz", 1, "ayni"])["bagli"]:
+        yaz(f"İzmir 1 gün sayılınca hızlı atama {s(y['bagli'])} yerine {s(x['bagli'])} mağazayı bağlar; bu bağlamanın faturası ölçülmedi")
+    depo = [ad for ad in TESISLI if depolu(ad)]
+    if _depolar_ayni(v, d):
+        yaz(f"depoları etkilemez: tesisin Gebze'ye sayılan günü değişince {s(len(depo))} depo ağının hiçbirinde bağlı mağaza, günü kısalan mağaza ve kazanılan gün değişmiyor")
+    if v.ayni_gun("A3_hiz") and v.ayni_gun("A3_maliyet"):
+        yaz(f"İzmir aktarmasının \"gün kazandırmıyor\", \"satış farkı sıfır\" ve \"neti A2'den pahalı\" hükümleri bu raporun her yerinde {GUN_KURALI} geçerlidir. Kendi tırınız tesise bir gecede varıyorsa aktarma gün kazandırabilir; satışı ölçülmedi")
+
+
+def _depolar_ayni(v: Veri, d: Mapping) -> bool:
+    return all(len({tuple(x.values()) for (ad, _, _), x in d.items() if ad == depo}) == 1 for depo in TESISLI if depolu(depo))
+
+
+def _cizgi_tutar(v: Veri, ad: str) -> bool:
+    """Hesabın bağlaması, günleri ve kazancı, veri setinin günüyle, koşunun ölçtüğüdür."""
+    x, b = gun_cizgisi.gunler(v.cizgi(), ad, None, None if KOLLAR[ad].atama == HIZ else v.secilen["atama"][ad]), v.magaza(ad, 0)
+    b = b[b.teslimat > 0]
+    return list(x.index) == list(b.index) and list(x.gun) == list(b.hedef_gun) and list(x.tesis_id) == list(b.tesis_id) and abs(gun_cizgisi.ozet(x)["kazanc"] - v.gun_kazanci(ad)) <= 1e-9
 
 
 def _neden_gunsuz(v: Veri, ad: str) -> str:
@@ -1495,7 +1574,7 @@ def en_cok_bedel(v: Veri) -> None:
         tl, d = v.fark("tl", ad, "A2")["medyan"], v.fark("kar", ad, "A2")
         kar = d["medyan"]
         if v.gun_kazanci(ad) < sb.GUN_ESIGI:
-            yaz(f"{ad_(ad)}: gün kazandırmıyor, satıştan bekleyeceği bir şey yok")
+            yaz(f"{ad_(ad)}: {GUN_KURALI} gün kazandırmıyor, satıştan bekleyeceği bir şey yok")
         elif tl <= 0:
             yaz(f"{ad_(ad)}: satış sayılmadan da A2'den pahalı değil")
         elif karisik(d):
@@ -1664,12 +1743,23 @@ def demo(v: Veri) -> None:
            "Gebze kamyon", "Gebze parsiyel", "ikinci tesis kamyon", "ikinci tesis parsiyel", "malı yok", "kapasiteyi aşan hafta"], satir)
 
 
+def _cizgi_siniri(v: Veri) -> str:
+    t, d, e = gun_cizgisi.tesisler(v.cizgi()), _cizgi_durumlari(v), ls.TRANSIT_ESIKLERI_KM[0]
+    a, i = t["ANKARA"], t["IZMIR"]
+    ga, gi = (2 if x["gun"] == 1 else 1 for x in (a, i))
+    return (f"teslim günü veri setinin basamaklı kuralından gelir, çizgi kuş uçuşu {s(e)} km'dir. Ankara tesisi {s(a['hava_km'])} km ile {s(a['gun'])} gün, İzmir tesisi {s(i['hava_km'])} km ile {s(i['gun'])} gün sayılır. "
+            f"Ankara {s(ga)} gün sayılsa aktarmasının günü kısalttığı mağaza {s(d['A4_hiz', a['gun'], 'yeniden']['erken'])} yerine {s(d['A4_hiz', ga, 'yeniden']['erken'])}, "
+            f"İzmir {s(gi)} gün sayılsa {s(d['A3_hiz', i['gun'], 'yeniden']['erken'])} yerine {s(d['A3_hiz', gi, 'yeniden']['erken'])} olurdu. Öyle bir durumda satışları ölçülmedi, net hükümleri yoktur"
+            + ("; depolar etkilenmez" if _depolar_ayni(v, d) else ""))
+
+
 def sinirlar(v: Veri) -> None:
     bolum("SINIRLAR")
     ek = () if v.am is None else ("aynı mal ölçümü manşetten sonra eklendi. Hızlı aktarmayı olduğundan kötü gösterebilir; depolarda ve gecikmenin zararında sapmasının yönü bilinmez. Tek başına hüküm taşımaz, \"hızlı teslim kârı düşürür\" diye okunmaz",
                                        f"{_olcum_adi(v, 'kal')} okuması kalibrasyon yılıdır ve taşıma maliyeti manşetinkidir; satış etkisi o yıl henüz birikmemiş olabilir, hızın getirisi de gecikmenin zararı da az görünebilir; depolarda tek havuz sayılan stok ters yöne iter")
     for x in (*ek, "asıl bulgu sentetik tarifeye dayanır: kamyon ve parsiyel fiyatları veri setinin varsayımıdır. Yazı oranı değil yöntemi önerir: kendi palet başına kamyon bedelinizi şehir şehir çıkarın, tarifenizle karşılaştırın",
               "parsiyelin saati, hasarı, kaybı ve teslim penceresi veride yok; kazanç bunları içermez",
+              _cizgi_siniri(v),
               "yolda kalan kendi kamyonunun gecikmesi satışa taşınmaz, yalnız sayılır",
               "satış etkisi Lumoda'nın dağıtım kuralıyla ölçülür (haftada bir, dört haftalık hedefle). Daha az stokla çalışan bir zincirde bir gün daha değerli olabilir; ölçülmedi",
               "bölge deposunun stoğu Gebze'ninkiyle tek havuz sayıldı; ikiye bölünen stoğun güvenlik payı ve yoldaki stok paraya çevrilmedi. Depoların satış etkisi bu yüzden üst sınırdır",
@@ -1743,6 +1833,8 @@ def denetimler(v: Veri) -> list[tuple[str, Callable[[], bool]]]:
         ("ikinci tesise bağlı mağaza sayısı tesisin ölçülen mağazalarıdır; tesisin gideri çıkınca geriye son ayak, ana hat ve elden geçirme kalır",
          lambda: all(len(_bagli(v, ad)[0]) == topla_([x for x in tesis[ad] if x["tesis_id"] != "GEBZE"], "magaza") and _bagli(v, ad)[2] == malli for ad in (*TESISLI, *ZAYIF))
          and all(_yakin(z["yillik_tl"] - _giderler(v, ad)[y], sum(z[x] for x in list(KALEMLER)[:3])) for ad in TESISLI for y, z in o[ad].items())),
+        ("gün çizgisi hesabı, veri setinin günleriyle, koşunun bağlamasını, günlerini ve kazanılan gününü verir; depoların günü Gebze–tesis gününe bakmaz",
+         lambda: all(_cizgi_tutar(v, ad) for ad in TESISLI) and _depolar_ayni(v, _cizgi_durumlari(v))),
         ("A1 ile A2'nin günleri A0'ınkidir, satışları aynı koşudur", lambda: v.ayni_gun("A1") and v.ayni_gun("A2") and not any(v.kar["A2"].values())),
         ("sınır, manşet ağ ve pazartesi sınırları kalibrasyondan kuralla yeniden bulunur",
          lambda: v.secilen["sinir"] == secim.sinir_sec({int(km): tl for km, tl in kal["sinir_tl"].items()}) and v.ag == secim.ag_sec({ad: x["net"] for ad, x in kal["adaylar"].items()})

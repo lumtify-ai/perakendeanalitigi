@@ -179,8 +179,8 @@ def test_uc_olcum_yan_yana(uc, uret, h, am):  # noqa: F811
     assert x["hukum"]["ad"] == "sonucu görmeden planladığımız ölçümde berabere" and x["hukum"]["not"].startswith("Sonradan eklediğimiz iki ölçümde pahalı.")
     y = d["ankara_depo|bugunku|hiz"]["satis"]["satirlar"]  # günler aynı, satış aynı koşu
     assert [z["deger"] for z in y[1:]] == [z["deger"] for z in x["satis"]["satirlar"][1:]] and [z["hukum"] for z in y[1:]] == ["pahalı"] * 2
-    for a in ("izmir|yuk|hiz", "izmir|yuk|maliyet", "gebze|yuk|hiz"):
-        assert d[a]["satis"] == {"satirlar": [], "not": senaryolar.GUN_AYNI}
+    for a, ek in (("izmir|yuk|hiz", f" {senaryolar.IZMIR_GUNU}"), ("izmir|yuk|maliyet", f" {senaryolar.IZMIR_GUNU}"), ("gebze|yuk|hiz", "")):
+        assert d[a]["satis"] == {"satirlar": [], "not": senaryolar.GUN_AYNI + ek}
     assert "satis" not in d["gebze|bugunku|hiz"]
     # Sonradan eklenen ikisi ayrışırsa cümle ikisini de söyler
     _am_kar(am, "A5_hiz", 90, 90, 90), _am_kar(am, "A4_hiz", 90, 90, 90)
@@ -337,6 +337,9 @@ def test_site_dosyasi_kosudan_ve_rapordan():
     v = rapor.oku(rapor.KOSU)
     assert site == senaryolar.uret(v, senaryolar.dugumler(), surum=site["surum"]), "site demo dosyası eski: python senaryolar.py"
     assert rapordan_eksik(site, (rapor.KOSU.parent / "rapor.txt").read_text(encoding="utf-8")) == []
+    # Gün kuralı notunun ("bir gün", "iki gün") dayanağı raporun Gün çizgisi'dir; yazılardaki gün ile demonunki arasındaki fark açıklanır
+    assert re.search(r"Ankara tesisi \d+ km ile 1 gün, İzmir tesisi \d+ km ile 2 gün sayılır", _bolum((rapor.KOSU.parent / "rapor.txt").read_text(encoding="utf-8"), "SINIRLAR"))
+    assert "yalnız mağazada satılanın yerine giden maldan sayılır" in site["aciklama"][3] and "İzmir'deki iki gün sayılır" in site["aciklama"][3]
     x = site["sonuclar"]["izmir|bugunku|maliyet"]
     assert "daha geç varıyor" in x["satis"]["not"]
     # Faturanın neden düşük olduğu cümlesi raporun hesabına dayanır ve yalnız bu ağdadır
