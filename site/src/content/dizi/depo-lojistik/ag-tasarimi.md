@@ -31,15 +31,16 @@ varması kaça gelir, karşılığında ne kadar satış getirir?
 En büyük kazanç tesissiz geldi. Her seferden önce kamyonun ve parsiyelin
 fiyatına bakıp ucuzunu seçmek yıllık faturayı 16,7 milyon TL azaltıyor. İki koşulu
 var: parsiyel firma malı söz verdiği gün getirecek, tarifesi de bugünkü gibi
-kalacak. İkinci tesisin rakibi bugünkü ağ değil, kuralı böyle düzeltilmiş ağ.
-Denenen sekiz ikinci tesis kurulumunun sekizinin de faturası onunkinden büyük.
+kalacak. Boşalan kamyonların gideri de gerçekten kısılmalı. İkinci tesisin rakibi
+bugünkü ağ değil, kuralı böyle düzeltilmiş ağ. Denenen sekiz ikinci tesis
+kurulumunun sekizinin de faturası onunkinden büyük.
 
-İzmir'de açılan tesis malı daha erken ulaştırmıyor, hesabı orada kapanıyor.
-Ankara ve Adana biraz erken ulaştırıyor. Bunun satışını üç ayrı ölçümle aradık.
-Sonucu görmeden planladığımız ölçümde bu ağlar düzeltilmiş ağla berabere, yani farkı
-ayırt edemedik. Sonradan eklediğimiz iki ölçümde pahalı. Üçünün hiçbirinde daha ucuz
-çıkan bir tesis yok. Dizinin önerisi bu yüzden bir sıra: önce kural, sonra gerekirse
-tesis.
+Veri setinin gün kuralıyla İzmir'de açılan tesis malı daha erken ulaştırmıyor,
+hesabı orada kapanıyor. Ankara ve Adana biraz erken ulaştırıyor. Bunun satışını üç
+ayrı ölçümle aradık. Sonucu görmeden planladığımız ölçümde bu ağlar düzeltilmiş
+ağla berabere, yani farkı ayırt edemedik. Sonradan eklediğimiz iki ölçümde pahalı.
+Üçünün hiçbirinde daha ucuz çıkan bir tesis yok. Dizinin önerisi bu yüzden bir
+sıra: önce kural, sonra gerekirse tesis.
 
 [Rota Optimizasyonu](/depo-lojistik/rota-optimizasyonu/) dizisi kamyonların
 yolunu tek depodan çizer; bu dizi yolun nereden başlaması gerektiğini sorar.
