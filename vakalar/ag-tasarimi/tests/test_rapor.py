@@ -122,6 +122,8 @@ def kos(kosulmus, tmp_path, capsys, monkeypatch):
         (tmp_path / "kosu.json").write_text(json.dumps(k), encoding="utf-8")
         (tmp_path / "hikaye.json").write_text(json.dumps(h), encoding="utf-8")
         (tmp_path / "ayni_mal.json").unlink(missing_ok=True)
+        if not (tmp_path / "olcum").exists():
+            shutil.copytree(kosulmus / "olcum", tmp_path / "olcum")
         if am is not None:
             (tmp_path / "ayni_mal.json").write_text(json.dumps(am), encoding="utf-8")
             shutil.copytree(kosulmus / "ayni_mal", tmp_path / "ayni_mal", dirs_exist_ok=True)
@@ -317,6 +319,68 @@ def test_zayif_taban(kosu, kos, tl, bas, var, yok):
     x = _cumle(out, "ZAYIF TABAN", "A3 İzmir aktarma, ucuz, bugünkü kural. ")
     assert x.strip().startswith(bas) and "yalnız yol 0" in x and all(y in x for y in var) and not any(y in x for y in yok), x
     assert "hiçbir tesisin maliyeti" not in out and "kamyondan parsiyele geçip geciken şehirler: Kayseri 2 günden 3 güne" in out
+
+
+def _sayi(x):
+    return float(x.replace("−", "-").replace("+", "").replace(",", ".")) if x else 0.0
+
+
+def test_farkin_sehirlere_dagilimi(kosu, kos, tmp_path):
+    """Bugünkü kuralla ucuz görünen ağın farkı şehirlere, Gebze'de kalanlara ve tesisin giderine bölünür; satırlar toplamı verir. Mağaza
+    tablosu ölçümü tutmuyorsa rapor basılmaz, yoksa eksiktir."""
+    k = _beklenen(kosu)
+    _tl(k, "A3x_maliyet", 48.0, 48.2, 48.4)
+    m = _bolum(kos(kur(k), korunum=False)[1], "ZAYIF TABAN").split("A3 İzmir aktarma, ucuz, bugünkü kural. ")[1]
+    govde = m.split("tesisten geçen malın paletine bölündü")[1].splitlines()[2:]
+    n = next(i for i, x in enumerate(govde) if x.startswith("  toplam: "))
+    net = [_sayi(re.split(r"\s{2,}", x.strip())[-1]) for x in govde[:n + 1]]
+    assert n >= 3 and abs(sum(net[:-1]) - net[-1]) < 0.01 * n and any(x.startswith("  Kayseri ") for x in govde[:n])
+    x = next(x for x in m.splitlines() if x.startswith("    kamyondan parsiyele geçen Kayseri"))
+    assert "3 yolun medyanı: son ayak " in x and "tesisin gideri +4,48" in x and rapor.KOSUL in x
+    assert "bugünkü gibi Gebze'den kamyonla gitseydi" in m and "ayrıca koşulmadı" in m
+    y = next((tmp_path / "olcum").rglob("manset/A3x_maliyet_y1_a????????.json"))
+    asil = json.loads(y.read_text(encoding="utf-8"))
+    i = next(i for i, t in enumerate(asil["magaza"]["son_ayak_tl"]) if t)
+    asil["magaza"]["son_ayak_tl"][i] += 1000
+    y.write_text(json.dumps(asil), encoding="utf-8")
+    kod, out, err = kos(kosu)
+    assert kod == 1 and not out and "zayıf tabanda şehirlerin payı" in err
+    y.unlink()
+    kod, out, err = kos(kosu)
+    assert kod == 1 and not out and y.name in err
+
+
+def test_bagli_magazalar(kosu, kos):
+    """Bağlı mağazalar tesisin ölçülen mağazalarıdır; hızlı atama kurala bakmaz."""
+    m = _bolum(kos(kosu)[1], "ANA TABLO").split("bağlı ---")[1]
+    x = {b[0]: b[1:] for b in (re.split(r"\s{2,}", a.strip()) for a in m.splitlines()) if len(b) == 5}
+    for ad in rapor.TESISLI:
+        t = {y["tesis_id"]: y["magaza"] for y in kosu["kollar"][ad]["maliyet"]["tesis"]}
+        satir = x[f"{rapor.ad_(ad)}, yüke göre kural"]
+        assert satir[0] == f"{sum(t.values()) - t['GEBZE']} / {sum(t.values())}" and int(satir[2]) == (len(re.split(", | ve ", satir[3])) if satir[3] != "yok" else 0)
+        if ad.endswith("_hiz"):
+            assert satir == x[f"{rapor.ad_(ad)}, bugünkü kural"]
+
+
+def test_bedava_fatura(kosu, kos):
+    """Tesisin gideri çıkınca fatura, satışsız: hiçbir yolda inmiyorsa öyle yazılır, inerse yazılmaz; eşik altı berabere sayılır."""
+    k = _beklenen(kosu)
+
+    def fatura(ad, *fark):
+        z = k["kollar"][ad]["maliyet"]["ozet"]["0"]
+        _tl(k, ad, *(a + b + (z["yillik_sabit_tl"] + z["yillik_acilis_tl"]) / 1e6 for a, b in zip((30.0, 30.2, 30.4), fark)))
+
+    def bolum():
+        return _bolum(kos(kur(k), korunum=False)[1], "TESİSİN EN ÇOK BEDELİ").split("(satış sayılmadan) ---")[1].split("\n---")[0]
+    for ad in rapor.TESISLI:
+        fatura(ad, 3.0, 3.1, 3.2)
+    fatura("A3_maliyet", 0.3, 0.2, 0.4)
+    _kar(k, "A5_hiz", 9.0, 9.0, 9.0)  # satış bu tabloya girmez
+    m = bolum()
+    assert "da 8 ağın hiçbirinin faturası, 3 yolun hiçbirinde A2'ninkinin altına inmiyor. Medyan fark +0,30 … +3,10 milyon TL. A2'den pahalı 7 ağ; berabere, yani ayırt edilemeyen 1 ağ: A3 İzmir aktarma, ucuz" in m
+    fatura("A6_hiz", 3.0, -0.1, 3.2), fatura("A6_maliyet", -3.0, -3.1, -3.2)
+    m = bolum()
+    assert "hiçbirinde" not in m and "2 ağın faturası en az bir yolda A2'ninkinden yüksek değil: A6 Adana depo, hızlı; A6 Adana depo, ucuz" in m and "A2'den pahalı 5 ağ, ucuz 1 ağ; berabere, yani ayırt edilemeyen 2 ağ" in m
 
 
 def test_zayif_taban_yok_demez(kosu, kos):
