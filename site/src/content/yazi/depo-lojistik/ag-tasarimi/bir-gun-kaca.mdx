@@ -4,7 +4,7 @@ tip: sonuc
 sira: 5
 ozet: >-
   Malın mağazaya bir gün erken varması kaça gelir, karşılığında ne getirir?
-  Satışı üç ayrı okumayla ölçüyoruz, ikinci tesis kararını sıraya koyuyoruz ve
+  Satışı üç ayrı ölçümle arıyoruz, ikinci tesis kararını sıraya koyuyoruz ve
   alanın beş dizisini kapatıyoruz.
 yazar: Sabri Suyunu
 durum: yayinda
@@ -43,58 +43,66 @@ ağın faturası daha küçük. Bir günün fiyatını, kaç gün kazanıldığ�
 
 ## Erken gelen malın satışı
 
-Satışı on ayrı talep senaryosuyla, baştan sona yeniden simüle ettik. Değiştirdiğimiz
-tek şey teslim günüydü. Üçüncü yazıda geciken mal için yaptığımız üç okumayı burada
-erken gelen mal için yapıyoruz. Tablodaki sayı brüt kârdaki değişim: yılda milyon TL,
-on senaryonun medyanı. Parantezde, bu paranın fazla ödenen faturayı kaç senaryoda
-karşıladığı yazıyor. Karşılanacak para Ankara'da 9,0, Adana'da 23,4 milyon TL.
+Satışı on ayrı talep senaryosuyla, baştan sona yeniden simüle ettik. Ağlar
+arasında değişen tek şey teslim günüydü. Son ölçümde bir de her sezon satılan ürünlerin
+siparişini sabit tuttuk. Üçüncü yazıda geciken mal için yaptığımız üç ölçümü burada
+erken gelen mal için yapıyoruz.
 
-| Okuma | Ankara, aktarma (bizim varsayımımız) | Adana, depo |
+Tablodaki sayı brüt kârdaki değişim: yılda milyon TL, on senaryonun medyanı.
+Parantezdeki, on senaryonun kaçında bu paranın faturadaki fazlayı karşıladığı. O fazla
+Ankara'da 9,0, Adana'da 23,4 milyon TL.
+
+| Ölçüm | Ankara, aktarma (bizim varsayımımız) | Adana, depo |
 |---|---:|---:|
 | Sonucu görmeden planladığımız ölçüm | +0,74 (4) | en çok −4,36 (2) |
 | Sonradan eklediğimiz, aynı simülasyonun önceki yılı | +2,49 (hiç) | en çok +2,74 (hiç) |
 | Sonradan eklediğimiz, aynı iki yıl sabit siparişle | −1,78 (hiç) | −2,19 (hiç) |
 
-Son iki okumayı, birincinin sonucu senaryodan senaryoya çok oynadığı için ekledik.
+Son iki ölçümü, birincinin sonucu senaryodan senaryoya çok oynadığı için ekledik.
 Birincide Ankara'nın farkı −36,1 ile +49,0 milyon TL arasında. On senaryonun beşinde
 artı, beşinde eksi. Oradaki medyan tek başına bir şey söylemiyor.
 
-Adana'nın iki sayısındaki "en çok", stoktan geliyor. Simülasyon iki deponun stoğunu
-tek havuz sayıyor, bu da depoyu satışta olduğundan iyi gösteriyor. Sabit siparişli
-okumada ters yönde bir sapma daha var, ikisinin toplamı hangi yönde bilmiyoruz.
+Tablodaki "en çok" stoktan geliyor. Simülasyon iki deponun stoğunu tek havuz sayıyor,
+bu da depoyu satışta olduğundan iyi gösteriyor. Ankara'da depo açsak orada da böyle
+olurdu.
 
 — Eksi mi? diyor Levent. Mal erken gelince kâr mı düşüyor?
 
-— Bunu söylemiyor, diyor Pars. O okumada her sezon satılan ürünlerin depo siparişini
-bugünkü ağınkine sabitledik. Mal hızlı satılsa da depoya fazlası gelmiyor. Siparişini
-serbest bıraktığımız sezonluk ürünlerde brüt kâr on senaryonun onunda da artıyor.
+— Bunu söylemiyor, diyor Pars. O ölçümde her sezon satılan ürünlerin depo siparişini
+bugünkü ağınkine sabitledik. Mal hızlı satılsa da depoya fazlası gelmiyor. Üstelik o
+siparişler bugünkü ağın satışına göre verilmişti, günleri değişen ağa uymayabilir.
+Eksinin nedenini ayrıca ölçmedik. Siparişini serbest bıraktığımız sezonluk ürünlerde
+brüt kâr on senaryonun onunda da artıyor, ama yılda bir milyon TL'den az.
 
-Önceki yılın okumasında da bir eksik var. Hızın getirisi o yıl henüz birikmemiş
-olabilir. Yani sonradan eklediğimiz iki okuma hızın getirisini az gösterebilir.
+Önceki yılın ölçümünde de bir eksik var. Hızın getirisi o yıl henüz birikmemiş
+olabilir. Yani sonradan eklediğimiz iki ölçüm, Ankara aktarmasında hızın getirisini az
+gösterebilir. Depolarda tek havuz ters yöne çektiği için yönü bilmiyoruz.
 
-Getiriyi de kazanılan güne bölebiliriz. Ankara aktarmasında bir gün, üç okumada
-sırayla 2,38, 8,23 ve −5,75 milyon TL getiriyor. Üçü de 28,9 milyonluk fiyatın çok
-altında. Ama bunlar medyan. Üç okumada da senaryoların kimi artı, kimi eksi.
+Getiriyi de kazanılan güne bölebiliriz. Ankara aktarmasında bir günün getirisi, üç
+ölçümün medyanıyla sırayla 2,38, 8,23 ve −5,75 milyon TL. Bu sayıları 28,9 milyonluk
+fiyatla yan yana koyup karar vermeyin. Üç ölçümde de senaryoların kimi artı, kimi eksi.
+Birincide getiri on senaryonun dördünde fiyatı karşılıyor, öteki ikisinde hiç
+karşılamıyor.
 
-## Üç okuma ne diyor?
+## Üç ölçüm ne diyor?
 
 Ankara ve Adana'yla kurduğumuz altı ağın faturasını ve satışını birlikte saydık:
 
 - Sonucu görmeden planladığımız ölçümde altısı da düzeltilmiş ağla **berabere**. Eşit
   demek değil, ayırt edemedik demek.
-- Sonradan eklediğimiz iki okumada, önceki yılda da sabit siparişle de, altısı da
+- Sonradan eklediğimiz iki ölçümde, önceki yılda da sabit siparişle de, altısı da
   pahalı.
 
 Bu yüzden "Ankara zarar ettirir" diye kesin bir cümle yazmıyoruz. Söyleyebildiğimiz şu:
-üç okumanın hiçbirinde, hiçbir ağa düzeltilmiş ağdan ucuz diyemedik. Yılda milyonlarca
+üç ölçümün hiçbirinde, hiçbir ağa düzeltilmiş ağdan ucuz diyemedik. Yılda milyonlarca
 liralık bir gideri göze almak için elimizde bir kanıt yok.
 
 — Bina bedava olsa? diyor Levent.
 
 İzmir'de bunun yanıtı var, çünkü satış işe karışmıyor. Mağazalar en hızlı tesise
-bağlıysa bina bedava olsa da ağ 0,88 milyon TL pahalı. En ucuza bağlıysa berabere.
-Yani kira pazarlığı İzmir'i öne geçirmiyor. Ankara ve Adana için aynı hesabı yalnız ilk
-okumayla yaptık. Binaya en çok ne ödenebileceği orada senaryoya göre artıdan eksiye
+bağlıysa kirası, işletmesi ve açılışı bedava olsa da ağ 0,88 milyon TL pahalı.
+En ucuza bağlıysa berabere. Yani kira pazarlığı İzmir'i öne geçirmiyor. Ankara ve Adana için aynı hesabı yalnız ilk
+ölçümle yaptık. Tesise en çok ne ödenebileceği orada senaryoya göre artıdan eksiye
 dönüyor, bu yüzden bir sayı vermiyoruz.
 
 ## Önce kural, sonra gerekirse tesis
@@ -107,9 +115,10 @@ Bu kazanç üç şeye bağlı. <T k="parsiyel">Parsiyel</T> firma, yani malı ba
 Kamyonlarda azalan gider de gerçekten kısılacak. O giderin %63,1'i ödenmeye devam
 ederse, ilk iki koşul tutsa bile kazanç biter.
 
-Üçüncü yazıda, tarife aynı kalırken firmanın hep bir gün geç geldiğini de denedik.
-Sonradan eklediğimiz iki okumada kazanç her senaryoda sürdü. Sonucu görmeden planladığımız ölçümde ise on
-senaryonun üçünde hiç kalmadı. Kuralı değiştirirken firmanın gününü de izleyin.
+Üçüncü yazıda, tarife aynı kalırken, teslimatlarının çoğu parsiyele geçen 23 mağazaya
+malın hep bir gün geç geldiğini de denedik. Sonradan eklediğimiz iki ölçümde kazanç her
+senaryoda sürdü. Sonucu görmeden planladığımız ölçümde ise on senaryonun üçünde hiç
+kalmadı. Kuralı değiştirirken firmanın gününü de izleyin.
 
 Tesis sorusu kural oturduktan sonra yeniden sorulabilir. Dördüncü yazıda gördük:
 parsiyel çok pahalanırsa Ankara aktarması faturada öne geçebiliyor. O gün de bugünkü
@@ -120,7 +129,7 @@ ağla değil, düzeltilmiş ağla karşılaştırın.
 1. Geçen yılın her seferi için iki fiyat yazın: kamyonla kaça geldi, parsiyelle kaça
    gelirdi?
 2. Ucuz olanları toplayın. Tesisin rakibi bu.
-3. Aday tesisin beş kalemini yazın, kapasitesinin yetip yetmediğine hafta hafta bakın.
+3. Aday tesisli ağın beş kalemini yazın, tesisin kapasitesine hafta hafta bakın.
 4. Mağaza mağaza günü çıkarın: bugün kaç gün, tesisle kaç gün?
 5. Fazla ödenecek parayı kazanılan güne bölün, yanına kaç gün kazandığınızı da yazın.
 6. Satışı farklı talep senaryolarıyla yineleyin. Artı eksiye dönüyorsa o sayıyla bina
@@ -147,8 +156,9 @@ yakınlıktan mı, bulunduğu semtten mi? Ayırmak için teslim gününü birka�
 bilerek değiştirmek gerekir. Bizim on senaryomuzda bile artı eksiye döndüğüne göre
 birkaç haftalık bir denemeden kesin sonuç beklemeyin.
 
-İkinci zorluk geri dönüş. Taşıma kuralını bir sabah eski haline getirebilirsiniz, kira
-sözleşmesini getiremezsiniz. Kararsız kaldığınızda geri alınabilen adım önce gelsin.
+İkinci zorluk geri dönüş. Kamyonlarınızı elden çıkarmadığınız sürece taşıma kuralını
+eski haline getirebilirsiniz, kira sözleşmesini getiremezsiniz. Geri alınabilen adım
+önce gelsin, kamyonları da kural oturduktan sonra azaltın.
 
 ## Beş dizinin sonu
 
@@ -159,7 +169,8 @@ aynı arabada topladı. [Depo Yerleşimi](/depo-lojistik/depo-yerlesimi/) çok i
 yakın ve alçak göze aldı. [İade Kolileme](/depo-lojistik/iade-kolileme/) arabayı
 doldurdu. Bu dizi de bir taşıma kuralını düzeltti.
 
-Beşinin de önerdiği ilk adımda yeni bina, yeni kamyon ya da yeni toplayıcı yok. Lumoda
+Beşinin de önerdiği ilk adımda yeni bina, yeni kamyon ya da yeni toplayıcı yok.
+Yalnız dolu araba yeni toplama arabaları isteyebilir. Lumoda
 kurgusal bir zincir, sizde sıra başka çıkabilir. Yine de büyük harcamadan önce aynı
 soruyu sorun: elimizdekiyle yapabileceğimizin en iyisini yaptık mı?
 
