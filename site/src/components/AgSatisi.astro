@@ -1,0 +1,44 @@
+---
+// site/src/components/AgSatisi.astro
+//
+// Bir demo sonucunun satışı (Ağ Tasarımı): üç ölçüm yan yana, tek sayıyla hüküm yok. Teslim gününü değiştirmeyen ağda
+// yalnız cümle basar; demoda satış yoksa hiçbir şey basmaz. Sayılar ve hükümler senaryo dosyasından hazır gelir
+// (vakalar/ag-tasarimi/senaryolar.py), biçimi raporunkidir.
+
+import type { Satis } from '../lib/agHaritasi'
+
+interface Props {
+  satis?: Satis
+}
+
+const { satis } = Astro.props
+---
+
+{
+  satis && (
+    <div class="ag-satis">
+      {satis.satirlar.length > 0 && (
+        <table>
+          <caption>Satışın üç ölçümü</caption>
+          <thead>
+            <tr>
+              <th scope="col">Ölçüm</th>
+              <th scope="col">Brüt kâr farkı, bugünkü ağa göre (milyon TL)</th>
+              <th scope="col">Hüküm, düzeltilmiş ağa göre</th>
+            </tr>
+          </thead>
+          <tbody>
+            {satis.satirlar.map(({ ad, deger, ek, hukum }) => (
+              <tr>
+                <th scope="row">{ad}</th>
+                <td><strong>{deger}</strong>{ek && <Fragment>{' '}<small>{ek}</small></Fragment>}</td>
+                <td>{hukum}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <p>{satis.not}</p>
+    </div>
+  )
+}

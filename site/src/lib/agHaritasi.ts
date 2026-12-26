@@ -19,6 +19,9 @@ export type AgKonumlari = { magazalar: Nokta[]; tesisler: Record<string, { ad: s
  */
 export type Dagitim = { tesis?: string; magaza: string }
 
+/** Bir sonucun satışı: ölçüm başına bir satır (`deger` ve `ek` basıma hazır metin); günler bugünküyle aynıysa yalnız `not`. */
+export type Satis = { satirlar: { ad: string; deger: string; ek?: string; hukum: string }[]; not: string }
+
 type Piksel = [number, number]
 type Isaret = { kod: string; isaret: string; sinif: string; ad: string }
 
@@ -74,9 +77,9 @@ export function aralikliNoktalar(konumlar: AgKonumlari): Piksel[] {
 
 /**
  * Tesisin adının ortası (taban çizgisi): tesise en yakın, hiçbir mağazayı ve tesisi örtmeyen yer. Kalabalık
- * Marmara'da ad mağazaların dışına çıkar.
+ * Marmara'da ad mağazaların dışına çıkar. `onceki`: haritaya yazılmış ad; ikisi birbirine değmez.
  */
-export function adYeri(kimlik: string, konumlar: AgKonumlari, noktalar: Piksel[]): Piksel {
+export function adYeri(kimlik: string, konumlar: AgKonumlari, noktalar: Piksel[], onceki?: { ad: string; yer: Piksel }): Piksel {
   const { ad, nokta } = konumlar.tesisler[kimlik]
   const [x, y] = haritaNoktasi(nokta).map(Number)
   const dolu = [...noktalar, ...Object.values(konumlar.tesisler).map((t) => haritaNoktasi(t.nokta).map(Number) as Piksel)]
@@ -87,7 +90,8 @@ export function adYeri(kimlik: string, konumlar: AgKonumlari, noktalar: Piksel[]
   const yer = adaylar.find(
     ([dx, dy]) =>
       x + dx > en && x + dx < HARITA_GENISLIK - en && y + dy > boy && y + dy < HARITA_YUKSEKLIK - boy &&
-      dolu.every(([a, b]) => Math.abs(a - x - dx) > en || Math.abs(b - y - dy) > boy),
+      dolu.every(([a, b]) => Math.abs(a - x - dx) > en || Math.abs(b - y - dy) > boy) &&
+      (!onceki || Math.abs(onceki.yer[0] - x - dx) > en + 4.8 * onceki.ad.length || Math.abs(onceki.yer[1] - 6 - y - dy) > 2 * boy),
   )
   if (!yer) throw new Error(`ağ haritası: "${ad}" adına yer yok`)
   return [Number((x + yer[0]).toFixed(1)), Number((y + yer[1] + 6).toFixed(1))]
@@ -122,7 +126,16 @@ export function agBasligi(konumlar: AgKonumlari, { tesis, magaza }: Dagitim): st
 export const AG_STILI = [
   '.demo { --ag-ikinci: #a8480f }',
   '@media (prefers-color-scheme: dark) { .demo { --ag-ikinci: #fbbf24 } }',
-  '.demo dd small { font-family: var(--arayuz); font-size: .75rem; font-weight: 400; color: var(--soluk) }',
+  '.demo .ag-kosul { font-size: .8125rem; line-height: 1.5; color: var(--soluk); margin: -.6rem 0 1rem }',
+  '.demo .ag-satis { margin-top: 1.1rem; font-size: .875rem; line-height: 1.45 }',
+  '.demo .ag-satis table { display: table; width: 100%; margin: 0; font-size: inherit }',
+  '.demo .ag-satis caption { text-align: left; font-weight: 600; color: var(--koyu); padding-bottom: .3rem }',
+  '.demo .ag-satis :is(th, td) { padding: .4rem .55rem; text-align: left; vertical-align: top; white-space: normal }',
+  '.demo .ag-satis thead th { font-size: .75rem; font-weight: 400; color: var(--soluk) }',
+  '.demo .ag-satis tbody th { font-weight: 400; width: 38% }',
+  '.demo .ag-satis td strong { white-space: nowrap }',
+  '.demo .ag-satis small { display: block; font-size: .75rem; color: var(--soluk) }',
+  '.demo .ag-satis p { font-size: .8125rem; line-height: 1.5; margin: .5rem 0 0 }',
   '.ag-tanim { display: block }',
   '.demo .ag-harita { display: block; width: 100%; height: auto; margin-top: 1.1rem;',
   '  background: var(--bg); box-shadow: inset 0 0 0 1px var(--cizgi); border-radius: .4rem }',
@@ -139,5 +152,7 @@ export const AG_STILI = [
   '.demo .ag-anahtar { display: flex; flex-flow: row wrap; gap: .35rem 1.1rem; font-size: .8125rem; margin: .8rem 0 0; padding: 0; list-style: none }',
   '.ag-anahtar li { display: inline-flex; align-items: center; gap: .4rem; margin: 0 }',
   '.ag-anahtar svg { width: 1rem; height: 1rem }',
+  '.demo .ag-ayrinti { margin-top: 1rem; font-size: .8125rem }',
+  '.demo .ag-ayrinti summary { cursor: pointer; font-weight: 600; color: var(--koyu) }',
   '.demo .ag-acik { color: var(--soluk); font-size: .75rem; margin: .8rem 0 0 }',
 ]

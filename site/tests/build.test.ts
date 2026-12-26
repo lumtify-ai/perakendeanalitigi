@@ -1042,6 +1042,7 @@ describe('Rota Optimizasyonu dizisi', () => {
   it('harita ve depo planı yalnız kendi demolarında: başka demo sayfasında SVG yok', () => {
     const svgli = tumSayfalar().filter(({ yol, html }) => yol.endsWith('/demo/index.html') && /<svg\b|<polyline\b/.test(html))
     expect(svgli.map(({ yol }) => yol).sort()).toEqual([
+      'depo-lojistik/ag-tasarimi/demo/index.html',
       'depo-lojistik/depo-toplama/demo/index.html',
       'depo-lojistik/depo-yerlesimi/demo/index.html',
       'depo-lojistik/iade-kolileme/demo/index.html',
@@ -1664,11 +1665,23 @@ describe('Ağ Tasarımı dizisi', () => {
       .sort((a, b) => a.sira - b.sira)
   }
 
-  it('dizi harita kimliğine bağlı; alan kapağı diziyi listeler', () => {
+  /** Demo sayfasında bir sonucun HTML'i. */
+  function sonucHtml(html: string, anahtar: string): string {
+    const bas = html.indexOf(`<div class="demo-sonuc" data-anahtar="${anahtar}"`)
+    expect(bas, anahtar).toBeGreaterThan(-1)
+    const sonraki = html.indexOf('<div class="demo-sonuc"', bas + 1)
+    return html.slice(bas, sonraki > -1 ? sonraki : html.indexOf('<svg class="ag-tanim"', bas))
+  }
+  const metni = (html: string) =>
+    html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ')
+  const say = (parca: string, desen: RegExp) => (parca.match(desen) ?? []).length
+
+  it('dizi harita kimliğine bağlı; alan kapağı diziyi listeler, dizi kapağı demoya bağlanır', () => {
     const { data } = matter(readFileSync(DIZI_MD, 'utf-8'))
-    expect(data).toMatchObject({ baslik: 'Ağ Tasarımı', alan: 'depo-lojistik', algoritmalar: ['ag-tasarimi'] })
+    expect(data).toMatchObject({ baslik: 'Ağ Tasarımı', alan: 'depo-lojistik', algoritmalar: ['ag-tasarimi'], demo: true })
     expect(algoritmaBul('ag-tasarimi')?.asama.slug).toBe('depo-lojistik')
     expect(oku('depo-lojistik/index.html')).toContain(`href="/${KOK}"`)
+    expect(oku(KOK + 'index.html')).toContain(`href="/${KOK}demo/"`)
   })
 
   it('dizi sayfası soruyla açılır, kadroyu anar, Rota’ya bağlanır, parsiyeli tanımlar; tarih vermez', () => {
@@ -1677,7 +1690,12 @@ describe('Ağ Tasarımı dizisi', () => {
     expect(bloklar(content)[0]).toMatch(/^[^.]+\?/)
     for (const soz of ['Levent', 'Deniz', 'Pars', '](/depo-lojistik/rota-optimizasyonu/)', '](/sozluk/#aktarma)', '](/sozluk/#ana-hat)']) expect(content).toContain(soz)
     expect(content.replace(/\s+/g, ' ')).toContain('malı başka şirketlerin yüküyle aynı araçta taşıyan nakliyeci')
-    expect(content + data.ozet).not.toMatch(/\d/)
+    // Bulgu: tek sayı, yanında iki koşulu; satış hükmü üç ölçümle birlikte.
+    const metin = content.replace(/\s+/g, ' ')
+    expect((content + data.ozet).match(/\d+(?:,\d+)?/g)).toEqual(['16,7'])
+    expect(metin).toMatch(/16,7 milyon TL azaltıyor\. İki koşulu var: parsiyel firma malı söz verdiği gün getirecek, tarifesi de bugünkü gibi kalacak/)
+    expect(metin).toMatch(/planladığımız ölçümde bu ağlar düzeltilmiş ağla berabere.*Sonradan eklediğimiz iki ölçümde pahalı/)
+    expect(metin).toContain('önce kural, sonra gerekirse tesis')
     expect(content + data.ozet).not.toMatch(/\b(?:Bey|Hanım|kadın|adam)\b/i)
     expect(tarihIzleri(kaynak)).toEqual([])
   })
@@ -1688,6 +1706,106 @@ describe('Ağ Tasarımı dizisi', () => {
       expect(html).toContain(`id="${id}"`)
       expect(existsSync(DIST + `sozluk/${id}/index.html`), id).toBe(false)
     }
+  })
+
+  it('demo: 5 × 2 × 2 bileşim, bugünkü ağ seçili açılır; kartlar, notlar ve hüküm senaryo dosyasından', async () => {
+    const { default: veri } = await import('../src/data/senaryolar/ag-tasarimi.json')
+    const html = oku(KOK + 'demo/index.html')
+    const [ag, kural, atama] = veri.parametreler
+    expect([ag.degerler, kural.degerler, atama.degerler]).toEqual([
+      ['gebze', 'izmir', 'ankara_aktarma', 'ankara_depo', 'adana'],
+      ['bugunku', 'yuk'],
+      ['hiz', 'maliyet'],
+    ])
+    expect(Object.keys(veri.sonuclar)).toEqual(
+      ag.degerler.flatMap((a) => kural.degerler.flatMap((k) => atama.degerler.map((m) => `${a}|${k}|${m}`))),
+    )
+    expect(html).toContain('<span>+ Ankara aktarma (bizim varsayımımız)</span>')
+    const secili = [...html.matchAll(/<input[^>]*\bchecked\b[^>]*>/g)].map(([x]) => [x.match(/name="([^"]+)"/)![1], x.match(/value="([^"]+)"/)![1]])
+    expect(secili).toEqual([
+      ['ag-tasarimi-ag', 'gebze'],
+      ['ag-tasarimi-kural', 'bugunku'],
+      ['ag-tasarimi-atama', 'hiz'],
+    ])
+    const bicim = (x: number, hane: number, isaret = false) =>
+      (isaret && x > 0 ? '+' : '') + x.toLocaleString('tr-TR', { minimumFractionDigits: hane, maximumFractionDigits: hane }).replace('-', '−')
+    type Satir = { ad: string; deger: string; ek?: string; hukum: string }
+    for (const [anahtar, { ozet, hukum, ...sonuc }] of Object.entries(veri.sonuclar)) {
+      const parca = sonucHtml(html, anahtar)
+      const kartlar: [string, string][] = [
+        ['Yıllık fatura (milyon TL)', bicim(ozet.yillik_fatura_mtl, 1)],
+        ['Fatura farkı, bugünkü ağa göre (milyon TL)', bicim(ozet.bugunku_farki_mtl, 1, true)],
+        ['Fatura farkı, düzeltilmiş ağa göre (milyon TL)', bicim(ozet.duzeltilmis_farki_mtl, 1, true)],
+        ['Ortalama teslim günü', bicim(ozet.ort_teslim_gunu, 2)],
+      ]
+      for (const [etiket, deger] of kartlar) expect(parca, `${anahtar}: ${etiket}`).toContain(`<dt>${etiket}</dt><dd>${deger}</dd>`)
+      expect(say(parca, /<dt>/g), anahtar).toBe(kartlar.length)
+      expect(metni(parca), anahtar).toContain(`${hukum.soz}: ${hukum.ad}. ${hukum.not}`)
+      // İki koşul her sonuçta görünür yerde: kutunun içinde değil.
+      expect(metni(parca), anahtar).toContain(hukum.kosul)
+      expect(hukum.kosul, anahtar).toMatch(/söz verdiği gün.*tarifesi bugünkü/)
+      // Satış tek sayıyla yazılmaz: ya üç ölçüm yan yana ya da farkın olmadığı söylenir.
+      const satis = 'satis' in sonuc ? (sonuc.satis as { satirlar: Satir[]; not: string }) : undefined
+      const govde = [...parca.matchAll(/<tr>\s*<th scope="row">[\s\S]*?<\/tr>/g)].map(([x]) => metni(x).trim())
+      expect(govde, anahtar).toEqual(
+        (satis?.satirlar ?? []).map(({ ad, deger, ek, hukum: h }) => `${ad}${deger}${ek ? ` ${ek}` : ''}${h}`),
+      )
+      expect([0, 3], anahtar).toContain(govde.length)
+      expect(satis === undefined, anahtar).toBe(anahtar.startsWith('gebze|bugunku|'))
+      if (satis) expect(metni(parca), anahtar).toContain(satis.not)
+      if (satis?.satirlar.length) {
+        expect(satis.satirlar.map((x) => x.ad.split(' ')[0]), anahtar).toEqual(['Sonucu', 'Sonradan', 'Sonradan'])
+        // "Hızlı teslim kârı düşürür" izlenimi bırakılmaz.
+        if (satis.satirlar.some((x) => x.deger.includes('−'))) expect(satis.not, anahtar).toContain('kârı düşürdüğünü göstermez')
+        // Satışı tek senaryoda ölçülen sonuç kazanan söylemez.
+        const tek = satis.satirlar[0].ek === 'tek senaryo'
+        expect(hukum.ad.includes('hüküm yok'), anahtar).toBe(tek)
+        if (tek) expect(hukum.ad + hukum.not, anahtar).not.toMatch(/ucuz|pahalı|berabere/i)
+      }
+    }
+    // Yalnız Gebze'de mağaza seçimi etkisizdir ve sayfa bunu söyler.
+    for (const k of ['bugunku', 'yuk'] as const) {
+      expect(veri.sonuclar[`gebze|${k}|hiz`]).toEqual(veri.sonuclar[`gebze|${k}|maliyet`])
+      expect(veri.sonuclar[`gebze|${k}|hiz`].hukum.not).toContain('son seçim bir şey değiştirmez')
+    }
+  })
+
+  it('demo: açıklama kuralları ve sınırları söyler; script, kol kodu ve tarih yok', async () => {
+    const { default: veri } = await import('../src/data/senaryolar/ag-tasarimi.json')
+    const html = oku(KOK + 'demo/index.html')
+    expect(say(html, /<p class="ag-acik">/g)).toBe(veri.aciklama.length)
+    const aciklama = metni(html.slice(html.indexOf('<details class="ag-ayrinti">')))
+    for (const paragraf of veri.aciklama) expect(aciklama).toContain(paragraf)
+    for (const soz of ['bizim varsayımımızdır', 'Yalnız Gebze varken bu seçim bir şey değiştirmez', 'ilkinin sonucu senaryodan senaryoya çok oynadığı için ekledik', 'orada yönü bilmiyoruz', 'yolda geciken kamyon sayılmaz']) {
+      expect(aciklama).toContain(soz)
+    }
+    expect(html).not.toMatch(SCRIPT_DESENI)
+    expect(tarihIzleri(metni(html))).toEqual([])
+    expect(metni(html)).not.toMatch(/\bA[0-6]\b|yol 0/)
+  })
+
+  it('demo haritaları: sonuç başına başlıklı tek resim, mağaza başına bir işaret, ortak anahtar; sayfa 400 KB’ı aşmaz', async () => {
+    const { default: veri } = await import('../src/data/senaryolar/ag-tasarimi.json')
+    const html = oku(KOK + 'demo/index.html')
+    for (const [anahtar, { dagitim }] of Object.entries(veri.sonuclar)) {
+      const parca = sonucHtml(html, anahtar)
+      const resimler = [...parca.matchAll(/<svg[^>]*role="img"[^>]*>\s*<title>([^<]+)<\/title>/g)].map(([, baslik]) => baslik)
+      expect(resimler.length, anahtar).toBe(1)
+      expect(say(parca, /<svg\b/g), anahtar).toBe(1)
+      const hane = (kod: string) => [...dagitim.magaza].filter((x) => x === kod).length
+      const baslik = resimler[0].replace(/&#39;/g, "'")
+      expect(baslik, anahtar).toContain(`Türkiye haritasında ${veri.ag.magazalar.length} mağaza. Gebze'den mal alan ${hane('k') + hane('p')} mağaza: ${hane('k')} çoğunlukla kamyonla, ${hane('p')} çoğunlukla parsiyelle.`)
+      // Aynı cümle ekranda da okunur.
+      expect(metni(parca.slice(parca.indexOf('<p class="ag-sayim"'))), anahtar).toContain(baslik)
+      expect(say(parca, /<use href="#ag-daire"/g), anahtar).toBe(hane('k') + hane('p') + hane('-'))
+      expect(say(parca, /<use href="#ag-baklava"/g), anahtar).toBe(hane('K') + hane('P'))
+      expect(say(parca, /<rect class="ag-tesis/g), anahtar).toBe(anahtar.startsWith('gebze|') ? 1 : 2)
+    }
+    for (const id of ['ag-ulke', 'ag-daire', 'ag-baklava']) expect(say(html, new RegExp(` id="${id}"`, 'g')), id).toBe(1)
+    for (const ad of ["Gebze'den, çoğunlukla kamyonla", "Gebze'den, çoğunlukla parsiyelle", 'İkinci tesisten, çoğunlukla kamyonla', 'İkinci tesisten, çoğunlukla parsiyelle']) {
+      expect(metni(html.slice(html.indexOf('<ul class="ag-anahtar"')))).toContain(ad)
+    }
+    expect(Buffer.byteLength(html)).toBeLessThan(400 * 1024)
   })
 
   it('yazılar: var olanlar sırasında ve yerinde, yayındakiler yazım kurallarına uyar (dosyalar geldikçe etkin)', () => {

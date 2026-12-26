@@ -16,11 +16,12 @@ interface Props {
 const { konumlar, dagitim } = Astro.props
 const baslik = konumlar && dagitim && agBasligi(konumlar, dagitim)
 const noktalar = konumlar ? aralikliNoktalar(konumlar) : []
+const gebze = konumlar && { ad: konumlar.tesisler.GEBZE.ad, yer: adYeri('GEBZE', konumlar, noktalar) }
 const tesisler =
   konumlar && dagitim
     ? ['GEBZE', ...(dagitim.tesis ? [dagitim.tesis] : [])].map((kimlik, sira) => {
         const [x, y] = haritaNoktasi(konumlar.tesisler[kimlik].nokta).map(Number)
-        return { ad: konumlar.tesisler[kimlik].ad, sinif: sira ? 'ag-ikinci' : 'ag-gebze', x, y, adi: adYeri(kimlik, konumlar, noktalar) }
+        return { ad: konumlar.tesisler[kimlik].ad, sinif: sira ? 'ag-ikinci' : 'ag-gebze', x, y, adi: adYeri(kimlik, konumlar, noktalar, sira ? gebze : undefined) }
       })
     : []
 ---

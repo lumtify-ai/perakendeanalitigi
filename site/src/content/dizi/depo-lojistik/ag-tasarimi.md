@@ -6,6 +6,7 @@ ozet: >-
   ikinci bir tesis açmaya değip değmeyeceğini sorar: böyle bir ağ kaça mal olur,
   malı kaç gün erken ulaştırır, erken varan mal ne kadar satış getirir?
 algoritmalar: [ag-tasarimi]
+demo: true
 ---
 
 Lumoda Gebze'deki deposunun yanına ikinci bir tesis açmalı mı? Levent uzak
@@ -26,6 +27,19 @@ yüküyle aynı araçta taşıyan nakliyeciyle gitmeli? Ardından İzmir, Ankara
 birer birer denenir; mağazalar önce malı en erken ulaştıran, sonra en ucuza
 ulaştıran tesise bağlanır. Son yazı hızı paraya çevirir: malın bir gün erken
 varması kaça gelir, karşılığında ne kadar satış getirir?
+
+En büyük kazanç tesissiz geldi. Her seferden önce kamyonun ve parsiyelin
+fiyatına bakıp ucuzunu seçmek yıllık faturayı 16,7 milyon TL azaltıyor. İki koşulu
+var: parsiyel firma malı söz verdiği gün getirecek, tarifesi de bugünkü gibi
+kalacak. İkinci tesisin rakibi bugünkü ağ değil, kuralı böyle düzeltilmiş ağ.
+Denenen sekiz ikinci tesis kurulumunun sekizinin de faturası onunkinden büyük.
+
+İzmir'de açılan tesis malı daha erken ulaştırmıyor, hesabı orada kapanıyor.
+Ankara ve Adana biraz erken ulaştırıyor. Bunun satışını üç ayrı ölçümle aradık.
+Sonucu görmeden planladığımız ölçümde bu ağlar düzeltilmiş ağla berabere, yani farkı
+ayırt edemedik. Sonradan eklediğimiz iki ölçümde pahalı. Üçünün hiçbirinde daha ucuz
+çıkan bir tesis yok. Dizinin önerisi bu yüzden bir sıra: önce kural, sonra gerekirse
+tesis.
 
 [Rota Optimizasyonu](/depo-lojistik/rota-optimizasyonu/) dizisi kamyonların
 yolunu tek depodan çizer; bu dizi yolun nereden başlaması gerektiğini sorar.

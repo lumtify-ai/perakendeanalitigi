@@ -51,6 +51,14 @@ describe('ağ haritası', () => {
     }
   })
 
+  it('ikinci tesisin adı Gebze’nin adına değmez', () => {
+    const p = aralikliNoktalar(konumlar)
+    // Gebze'nin adını Ankara'nın tek başına seçeceği yere koyunca Ankara kayar.
+    const yer = adYeri('ANKARA', konumlar, p)
+    const [x, y] = adYeri('ANKARA', konumlar, p, { ad: 'Gebze', yer })
+    expect(Math.abs(x - yer[0]) > 4.8 * ('Ankara'.length + 'Gebze'.length) || Math.abs(y - yer[1]) > 14).toBe(true)
+  })
+
   it('başlık sayıları verir', () => {
     expect(agBasligi(konumlar, { tesis: 'ANKARA', magaza: 'kkkppkK-P' })).toBe(
       "Türkiye haritasında 9 mağaza. Gebze'den mal alan 6 mağaza: 4 çoğunlukla kamyonla, 2 çoğunlukla parsiyelle. " +

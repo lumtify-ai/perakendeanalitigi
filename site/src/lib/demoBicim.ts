@@ -54,15 +54,14 @@ const ONDALIK: Record<string, number> = {
   siparis_basina_dakika: 2,
   // Ağ Tasarımı: rapor parayı milyon TL olarak bir, teslim gününü iki ondalıkla basar (DEMO tablosu;
   // vakalar/ag-tasarimi/senaryolar.py).
-  yillik_maliyet_mtl: 1,
-  maliyet_farki_mtl: 1,
+  yillik_fatura_mtl: 1,
+  bugunku_farki_mtl: 1,
+  duzeltilmis_farki_mtl: 1,
   ort_teslim_gunu: 2,
-  brut_kar_farki_mtl: 1,
-  ag_net_fark_mtl: 1,
 }
 
-/** Artısı da yazılan farklar: yan yana duran kartlarda artı ile eksi ters yöne iyidir. Eksi, hüküm cümlesindeki gibi "−" yazılır. */
-const ISARETLI = new Set(['maliyet_farki_mtl', 'brut_kar_farki_mtl', 'ag_net_fark_mtl'])
+/** Artısı da yazılan farklar. Eksi, satış tablosundaki gibi "−" yazılır. */
+const ISARETLI = new Set(['bugunku_farki_mtl', 'duzeltilmis_farki_mtl'])
 
 /** Bir demo ölçütünün değerini Türkçe sayı biçimiyle basar. */
 export function demoDegeri(olcut: string, deger: number): string {
