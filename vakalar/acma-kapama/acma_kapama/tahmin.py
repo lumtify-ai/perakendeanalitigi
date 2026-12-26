@@ -6,15 +6,20 @@
     ihtiyac   yeni mağazanın ihtiyacı: benzer mağazanın hızı, iki mağazanın plan oranıyla ölçeklenmiş
 """
 
+from functools import lru_cache
+
 import numpy as np
 import pandas as pd
 
 from acma_kapama import sabitler as sb
 
 
+@lru_cache(maxsize=32)
 def plan_araligi(w, bas: int, bit: int) -> np.ndarray:
-    """[C] [bas, bit) plan talebi (boş aralıkta 0)."""
-    return w.ileri_plan(bas, bit - bas) if bit > bas else np.zeros(len(w.hucre_option))
+    """[C] [bas, bit) plan talebi (boş aralıkta 0; salt okunur). Bir karar aynı aralığı her mağaza için sorar."""
+    p = w.ileri_plan(bas, bit - bas) if bit > bas else np.zeros(len(w.hucre_option))
+    p.setflags(write=False)
+    return p
 
 
 def _option_topla(w, c, deger) -> np.ndarray:
