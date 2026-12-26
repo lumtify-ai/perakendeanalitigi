@@ -19,11 +19,12 @@ anlatıyoruz.
 
 ## Bugünkü fatura
 
-Bugün mal Gebze'den çıkıyor ve mağazaya iki yoldan gidiyor. Gebze'den yolu 830
-kilometreye kadar olan mağazaya Lumoda araç gönderiyor. Daha uzaktakilerin malını
-<T k="parsiyel">parsiyel</T> firma götürüyor. İkisi birlikte yılda 55,7 milyon TL
-tutuyor: 35,8 milyonu Lumoda'nın gönderdiği araçlar, 19,9 milyonu parsiyel. Araçlara
-kısaca kamyon diyeceğiz. İçlerinde kamyonet, tır ve kiralık olanlar da var.
+Bugün mal Gebze'den çıkıyor ve mağazaya iki yoldan gidiyor. Gebze'ye yolu 830
+kilometreyi aşmayan mağazaya Lumoda araç gönderiyor. Daha uzaktakilerin malını
+<T k="parsiyel">parsiyel</T> firma, yani malı başka şirketlerin yüküyle aynı araçta
+taşıyan nakliyeci götürüyor. İkisi birlikte yılda 55,7 milyon TL tutuyor: 35,8
+milyonu Lumoda'nın gönderdiği araçlar, 19,9 milyonu parsiyel. Araçlara kısaca kamyon
+diyeceğiz. İçlerinde kamyonet, tır ve kiralık olanlar da var.
 
 Malın son çıktığı tesisten mağazaya kadar olan bu yola **son ayak** diyoruz. Tek
 depolu ağda saydığımız tek kalem o. Gebze'nin kirası ve işçisi bu toplamda yok.
@@ -84,7 +85,7 @@ gelir, görmek istedik.
 Aktarma tablodaki üç bedelde de depodan ucuz. Karşılığında bağımsız değil. Mağazaya
 ne gideceğine Gebze karar veriyor, tır gelmezse dağıtacak mal da olmuyor.
 
-Depolara karşı hesabımız biraz sert. Mal Gebze'de bir kez elden geçmişti, bölge
+Bu hesap depoların aleyhine. Mal Gebze'de bir kez elden geçmişti, bölge
 deposunda ikinci kez geçiyor ve bunun parası ödeniyor. Bölge deposu Gebze'nin işini
 bir miktar azaltır, ama o azalmayı hesaba yazmadık.
 
@@ -96,9 +97,10 @@ bir miktar azaltır, ama o azalmayı hesaba yazmadık.
 
 Tesisi açmak kararın yarısı. Öbür yarısı, hangi mağazanın malını oradan alacağı.
 Bunu iki türlü kuruyoruz. Birincisinde her mağaza, malı en erken ulaştıran tesise
-bağlanıyor. İkincisinde her şehir, malını en ucuza götüren tesise. İlki hızı, ikincisi
-faturayı kolluyor. Aynı tesis bu iki kurulumda iki ayrı ağ demek, faturası da günü
-de değişir. Dördüncü yazıda her tesisi iki haliyle de göreceksiniz.
+bağlanıyor; gün eşitse yakın olana. İkincisinde her şehir, malını en ucuza götüren
+tesise. İlki hızı, ikincisi faturayı kolluyor. Aynı tesis bu iki kurulumda iki ayrı
+ağ demek. Faturası değişir, günü de değişebilir. Dördüncü yazıda her tesisi iki
+haliyle de göreceksiniz.
 
 ## Mal kaç günde varıyor?
 
@@ -111,14 +113,14 @@ Yeni tesis bir mağazaya daha yakınsa o mağazanın günü kısalabilir. Her te
 mağazaya gün kazandırmaz, bunu dördüncü yazıda tek tek göreceğiz.
 
 Kazanılan günü sayarken yalnız **replenishment** malına bakıyoruz, yani mağazada
-satılanın yerine depodan gönderilen mala. Yeni ürünün ilk dağıtımı lansman gününe
-göre yola çıkıyor. Yol kısalırsa o mal mağazaya daha erken varmıyor.
+satılanın yerine depodan gönderilen mala. Yeni ürünün ilk dağıtımı, ürünün satışa
+çıkacağı güne göre yola çıkıyor. Yol kısalırsa o mal mağazaya daha erken varmıyor.
 
 ## Erken varan malın karşılığı
 
-Malı erken ulaştırmanın bir bedeli varsa bir getirisi de olabilir. Rafta biten ürün
-bir gün önce yerine konursa belki o gün bir satış daha yapılır. Belki de yapılmaz,
-çünkü mağazada o üründen hâlâ vardır.
+Malı erken ulaştırmanın bir bedeli varsa bir getirisi de olabilir. Rafta biten bir
+ürün bir gün önce gelirse belki o gün bir satış daha yapılır. Mağazada o üründen hâlâ
+varsa bir gün erken gelmesi satışı değiştirmeyebilir.
 
 Bunu tahmin etmiyoruz. Satışı baştan sona yeniden simüle ediyoruz ve yalnız teslim
 gününü değiştiriyoruz. Sonucu **brüt kâr** olarak sayıyoruz: satış tutarından
@@ -136,12 +138,19 @@ Bütün ağlar aynı 104 haftanın aynı teslimatlarını taşıyor. Değişen �
 hangi tesisler açık, hangi mağaza hangisinden mal alıyor, mal kamyonla mı parsiyelle
 mi gidiyor. Bir kamyon bugün olduğu gibi tek bir şehre gidiyor.
 
-Yoldaki trafiği ve mağazadaki boşaltmayı on kez yeniden çekiyor, on sonucun
-ortasındakini yazıyoruz. Böylece şanslı ya da şanssız bir hafta sonucu
-değiştirmiyor. Taşıma faturası bu on çekilişte neredeyse hiç oynamıyor.
+Yoldaki trafiğin ve mağazadaki boşaltmanın şansını değiştirip her ağı on kez
+ölçüyoruz, biri yayımlanan veri. Toplamlarda on sonucun medyanını, yani ortasını
+yazıyoruz. Böylece şanslı ya da şanssız tek bir çekiliş sonucu belirlemiyor. Tek tek
+şehirler için verdiğimiz sayılar ise yayımlanan veriden. Taşıma faturası bu on
+çekilişte zaten neredeyse hiç oynamıyor.
+
+İki ağın farkı, düzeltilmiş ağın maliyetinin yüzde ikisinden azsa ya da on çekilişin
+hepsinde aynı yönü göstermiyorsa **berabere** diyoruz.
+
 Bir kuralın ayarı varsa onu bu haftalardan önceki yılda seçiyoruz. Ölçtüğümüz
 haftalar seçime hiç girmiyor. Tesisi de baştan beri açıkmış gibi sayıyoruz. Açılış
-yılının karmaşası, yeni ekibin işi öğrenmesi, stoğun taşınması hesapta yok.
+yılının karmaşasını, yeni ekibin işi öğrenmesini, stoğun taşınmasını ayrıca
+hesaplamadık. Onların yerine yalnız açılış bedeli var.
 
 — Karşılaştırmayı bugünkü faturayla mı yapacağız? diyor Levent.
 
