@@ -42,7 +42,7 @@ def test_kararlar_gizli_okumaz(w, magaza):
     if sb.OLAYLAR[magaza].tur == "acilis":
         r = acilis.Rezerv(m, sim.karar_gunu(w, sb.OLAYLAR[magaza]))
         for p in (acilis.BenzerDepo(), acilis.Kural(rota_esigi=5), acilis.Opt(), kontrol.SezonlukKural(),
-                  kontrol.DegerliAcilis(), doluluk.DoluluklaSinirli(), r):
+                  kontrol.DegerliAcilis(), doluluk.DoluluklaSinirli(28), r):
             _ayni(p(g, m), p(v, m))
         _ayni(r.replenishment(g), r.replenishment(v))
     else:

@@ -7,6 +7,7 @@
 import argparse
 import json
 import time
+from functools import partial
 from pathlib import Path
 
 from perakende_veri.v4.politika import lumoda_kapanis
@@ -22,7 +23,7 @@ from acma_kapama.kontrol import DegerliAcilis, DegerliDagit, SezonlukKural
 CIKTI = Path(__file__).resolve().parents[1] / "cikti"
 SONUC = CIKTI / "sonuc.json"
 MANSET = {"acilis": "kural", "kapanis": "azalt_dagit"}
-ACILIS_KOLLARI = ("benzer_depo", "rezerv", "kural", "sezonluk_kural", "degerli_kural", "sinirli_deger", "opt")
+ACILIS_KOLLARI = ("benzer_depo", "rezerv", "kural", "sezonluk_kural", "degerli_kural", "sinirli_56", "sinirli_deger", "opt")
 SEZON_BASI_KOLLARI = ("rezerv", "kural")
 KAPANIS_KOLLARI = ("kes", "azalt", "dagit", "azalt_dagit", "azalt_degerli", "azalt_opt")
 
@@ -37,7 +38,9 @@ def yuvalar(w, olay: sb.Olay, kol: str) -> dict:
             _, tur, deger = kol.split("_")
             return {"acilis": Kural(**{{"ufuk": "ufuk", "rota": "rota_esigi"}[tur]: int(deger)})}
         return {"acilis": {"benzer_depo": BenzerDepo, "kural": Kural, "opt": Opt, "sezonluk_kural": SezonlukKural,
-                           "degerli_kural": DegerliAcilis, "sinirli_deger": DoluluklaSinirli}[kol]()}
+                           "degerli_kural": DegerliAcilis,
+                           "sinirli_56": partial(DoluluklaSinirli, sb.UFUK),
+                           "sinirli_deger": partial(DoluluklaSinirli, sb.DEVAMLI_UFUK)}[kol]()}
     azalt = {"replenishment": Replenishment("azalt", m)}
     if kol.startswith("azalt_dagit_"):
         _, _, tur, deger = kol.split("_")

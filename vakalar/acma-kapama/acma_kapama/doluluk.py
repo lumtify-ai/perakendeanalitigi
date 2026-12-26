@@ -2,7 +2,8 @@
 
 Doluluk = raf + yoldaki bütün mal ÷ mağaza kartındaki kapasite. Motor kapasiteyi zorlamaz (mağazaların çoğu 1'in
 üstünde çalışır); sınır karar anında görünen ortancadır. Önce deponun payı girer, kalan yere mağazalardan en değerli
-adetler. Modülün özeti kolun parametrelerine girer (`kontrol`daki gibi).
+adetler. `depo_ufku` 28 ise depo Lumoda'daki gibi dört haftalık gönderir (gerisi haftalık replenishment'la gelir) ve
+mağazalardan gelecek mala yer kalır. Modülün özeti kolun parametrelerine girer (`kontrol`daki gibi).
 """
 
 import hashlib
@@ -64,8 +65,11 @@ def sinirli(yer: int):
 
 
 class DoluluklaSinirli(Opt):
+    def __init__(self, depo_ufku: int):
+        self.ufuk = int(depo_ufku)          # Opt ufku yalnız deponun payında kullanır; adet değerleri sezon sonuna kadardır
+
     def parametreler(self) -> dict:
-        return {"kontrol": kontrol.OZET, "doluluk": OZET}
+        return {"kontrol": kontrol.OZET, "doluluk": OZET, "depo_ufku": self.ufuk}
 
     def __call__(self, g, m: int):
         w = g.dunya

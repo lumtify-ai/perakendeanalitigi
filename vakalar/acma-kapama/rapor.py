@@ -19,7 +19,8 @@ CIKTI = Path(__file__).resolve().parent / "cikti"
 KOL_ADI = {"benzer_depo": "ihtiyacı doğru hesapla, yalnız depo", "rezerv": "depoda pay ayır",
            "kural": "depo + derin mağazalar (kural)", "sezonluk_kural": "aynı kural, sezon sonuna bakarak",
            "degerli_kural": "adet adet değer, sıralamayla",
-           "sinirli_deger": "adet adet değer, doluluk sınırıyla", "opt": "depo + mağazalar (program)",
+           "sinirli_56": "doluluk sınırıyla, depodan 56 gün",
+           "sinirli_deger": "doluluk sınırıyla, depodan 28 gün", "opt": "depo + mağazalar (program)",
            "kes": "gönderimi kes", "azalt": "gönderimi azalt", "dagit": "gönderim sürsün, malı dağıt",
            "azalt_dagit": "azalt + dağıt (kural)", "azalt_degerli": "azalt + adet adet değer, sıralamayla", "azalt_opt": "azalt + dağıt (program)"}
 
@@ -151,6 +152,7 @@ def ayristirma(v: Veri) -> None:
             ("açılış: kural → sezon sonuna bakmak", a, "net_sez", "kural", "sezonluk_kural"),
             ("açılış: → adet adet değer", a, "net_sez", "sezonluk_kural", "degerli_kural"),
             ("açılış: adet adet değer → doluluk sınırı", a, "net_sez", "degerli_kural", "sinirli_deger"),
+            ("açılış: kural → doluluk sınırlı değer", a, "net_sez", "kural", "sinirli_deger"),
             ("açılış: adet adet değer → çözücü", a, "net_sez", "degerli_kural", "opt"),
             ("kapanış: Lumoda → azalt", k, "net_orta", None, "azalt"),
             ("kapanış: azalt → kuralla dağıt", k, "net_orta", "azalt", "azalt_dagit"),
