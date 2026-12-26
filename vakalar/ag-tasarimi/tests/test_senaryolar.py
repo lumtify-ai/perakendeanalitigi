@@ -78,7 +78,7 @@ def _bire(iki: str) -> set[str]:
 
 def rapordan_eksik(icerik: dict, metin: str) -> list[str]:
     """Raporda kendi satırında durmayan her sayı ve hüküm; boş liste = hepsi raporda. Kartlar ile harita DEMO'dan, düzeltilmiş ağa göre
-    fatura farkı ve ilk ölçüm ANA TABLO, SATIŞ ve ZAYIF TABAN'dan, sonradan eklenen iki ölçüm AYNI MAL'dandır."""
+    fatura farkı ve ilk ölçüm ANA TABLO, SATIŞ ve ZAYIF TABAN'dan, sonradan eklenen iki ölçüm AYNI MAL'ın iki tablosundandır (yüke göre kural, bugünkü kural)."""
     eksik = []
 
     def bak(anahtar, ad, bulunan, beklenen):
@@ -90,6 +90,7 @@ def rapordan_eksik(icerik: dict, metin: str) -> list[str]:
     onceden = {x[0]: x for x in _tablo(metin, "SATIŞ", 8)}
     var = "bekliyor" not in _bolum(metin, "AYNI MAL")
     [kar, net] = [{x[0]: x for x in _tablo(metin, "AYNI MAL", n, f"{b}, üç ölçüm yan yana")} for b, n in (("Brüt kâr farkı", 5), ("Net ve hüküm", 8))] if var else ({}, {})
+    bugunku = {x[0].removesuffix(", bugünkü kural"): x for n in (9, 11) for x in _tablo(metin, "AYNI MAL", n, "Bugünkü kuralla kurulan ağlar, üç ölçüm yan yana")} if var else {}
     for anahtar, r in icerik["sonuclar"].items():
         x, o, (ag, kural, atama) = _satir(metin, anahtar), r["ozet"], anahtar.split("|")
         ad = rapor.ad_({"gebze": {"yuk": "A2", "bugunku": "A0"}[kural]}.get(ag) or f"A{AGLAR.index(ag) + 2}_{atama}")
@@ -121,12 +122,13 @@ def rapordan_eksik(icerik: dict, metin: str) -> list[str]:
             say = re.match(r"(\d+) yolun (\d+) tanesinde artı, (\d+) tanesinde eksi", y[4])
             ilk_kar = f"{y[1].split(' ')[0]} ({'üst sınır; ' if 'üst sınır' in y[1] else ''}{y[2]} … {y[3]}; {say[2]} artı, {say[3]} eksi)"
         beklenen = [(*_parcala(ilk_kar), soz.get(x[10], x[10]))]
-        for i, sutun in ((2, 4), (3, 6)):
-            if ad not in kar or x[11] != "hepsi":
+        tek = x[11] != "hepsi"
+        for i in (1, 2):  # önceki yıl, sabit sipariş: (brüt kâr hücresi, hüküm)
+            hucre, h = (kar[ad][i + 1], net[ad][2 * i + 3]) if var and kural == "yuk" else (bugunku[ad][2 + 3 * i], bugunku[ad][-1] if tek else bugunku[ad][4 + 3 * i]) if var else ("koşulmadı", None)
+            if hucre == "koşulmadı":
                 beklenen.append(("—", None, senaryolar.OLCULMEDI))
-                continue
-            deger, _ = _parcala(kar[ad][i])
-            beklenen.append((deger, senaryolar.YONSUZ if i == 3 and "depo" in ad else None, net[ad][sutun + 1] if kural == "yuk" else senaryolar.OLCULMEDI))
+            else:
+                beklenen.append((_parcala(hucre)[0], "tek senaryo" if tek else senaryolar.YONSUZ if i == 2 and "depo" in ad else None, "hüküm yok" if tek else h))
         for z, b in zip(satir, beklenen, strict=True):
             bak(anahtar, z["ad"], (z["deger"], z.get("ek"), z["hukum"]), b)
         eksik += [f"{anahtar}: {n}" for n in re.findall(r"\d+", r["satis"]["not"])]
@@ -169,15 +171,14 @@ def test_sayilar_raporda(uc, kos, uret, h, am, var):  # noqa: F811
 
 
 def test_uc_olcum_yan_yana(uc, uret, h, am):  # noqa: F811
-    """Teslim gününü değiştiren ağ satışı üç ölçümle, asıl olan önde yazar; tek sayıyla hüküm vermez. Raporun üç ölçümle yazmadığı bileşim öyle der."""
+    """Teslim gününü değiştiren ağ satışı üç ölçümle, asıl olan önde yazar; tek sayıyla hüküm vermez. Üçü birleşirse cümle tektir."""
     d = uret(uc)["sonuclar"]
     x = d["ankara_depo|yuk|hiz"]
     assert [z["ad"] for z in x["satis"]["satirlar"]] == list(senaryolar.OLCUMLER.values()) and x["satis"]["satirlar"][0]["ad"].startswith("Sonucu görmeden")
     assert [z["hukum"] for z in x["satis"]["satirlar"]] == ["berabere", "pahalı", "pahalı"]
     assert x["hukum"]["ad"] == "sonucu görmeden planladığımız ölçümde berabere" and x["hukum"]["not"].startswith("Sonradan eklediğimiz iki ölçümde pahalı.")
-    y = d["ankara_depo|bugunku|hiz"]["satis"]["satirlar"]  # günler aynı, satış aynı koşu; hükmü raporda yok
-    assert [z["deger"] for z in y[1:]] == [z["deger"] for z in x["satis"]["satirlar"][1:]] and [z["hukum"] for z in y[1:]] == [senaryolar.OLCULMEDI] * 2
-    assert "Sonradan" not in d["ankara_depo|bugunku|hiz"]["hukum"]["not"]
+    y = d["ankara_depo|bugunku|hiz"]["satis"]["satirlar"]  # günler aynı, satış aynı koşu
+    assert [z["deger"] for z in y[1:]] == [z["deger"] for z in x["satis"]["satirlar"][1:]] and [z["hukum"] for z in y[1:]] == ["pahalı"] * 2
     for a in ("izmir|yuk|hiz", "izmir|yuk|maliyet", "gebze|yuk|hiz"):
         assert d[a]["satis"] == {"satirlar": [], "not": senaryolar.GUN_AYNI}
     assert "satis" not in d["gebze|bugunku|hiz"]
@@ -185,6 +186,9 @@ def test_uc_olcum_yan_yana(uc, uret, h, am):  # noqa: F811
     _am_kar(am, "A5_hiz", 90, 90, 90), _am_kar(am, "A4_hiz", 90, 90, 90)
     n = uret(uc)["sonuclar"]["ankara_depo|yuk|hiz"]
     assert "önceki yılda pahalı, sabit siparişle ucuz." in n["hukum"]["not"] and n["satis"]["satirlar"][2]["hukum"] == "ucuz"
+    _kar(uc, "A5_hiz", 1, 1, 1), _am_kar(am, "A5_hiz", 1, 1, 1), _am_kar(am, "A4_hiz", 1, 1, 1)
+    n = uret(kur(uc))["sonuclar"]["ankara_depo|yuk|hiz"]["hukum"]
+    assert n["ad"] == "üç ölçümde de pahalı" and "Sonradan" not in n["not"]
     # Ölçüm hiç yoksa
     assert [z["hukum"] for z in uret(uc, var=False)["sonuclar"]["adana|yuk|hiz"]["satis"]["satirlar"][1:]] == [senaryolar.OLCULMEDI] * 2
 
@@ -195,7 +199,7 @@ def test_hiz_kari_dusurur_denmez(uc, uret):
     for a, r in uret(uc)["sonuclar"].items():
         s = r.get("satis", {"satirlar": [], "not": ""})
         eksi = any("−" in z["deger"] for z in s["satirlar"])
-        assert (senaryolar.EKSI in s["not"]) == eksi, a
+        assert (senaryolar.EKSI in s["not"] or senaryolar.GEC in s["not"]) >= eksi and (eksi or senaryolar.EKSI not in s["not"]), a
         eksili += eksi
     assert eksili
 
@@ -228,7 +232,7 @@ def test_tek_yol_isaretli_hukumsuz(kosu, uret):  # noqa: F811
     assert tek and len(tek) == len(beklenen)
     for a in tek:
         r = d["sonuclar"][a]
-        assert [z["hukum"] for z in r["satis"]["satirlar"]] == ["hüküm yok", *[senaryolar.OLCULMEDI] * 2] and "hüküm yok" in r["hukum"]["ad"] and "Tek senaryodan hüküm çıkmaz" in r["satis"]["not"]
+        assert [z["hukum"] for z in r["satis"]["satirlar"]] == ["hüküm yok", "hüküm yok", senaryolar.OLCULMEDI] and r["satis"]["satirlar"][1]["ek"] == "tek senaryo" and r["satis"]["satirlar"][2]["deger"] == "—" and "hüküm yok" in r["hukum"]["ad"] and "Tek senaryodan hüküm çıkmaz" in r["satis"]["not"]
         assert not re.search(r"ucuz|pahalı|berabere", r["hukum"]["ad"] + r["hukum"]["not"], re.I)
     assert not any("hüküm yok" in r["hukum"]["ad"] for a, r in d["sonuclar"].items() if a not in tek)
 
@@ -249,7 +253,7 @@ def test_kosul_ve_ust_sinir(uc, uret):
         assert ("Düzeltilmiş ağ tek depoyla" in r["hukum"]["kosul"]) == (a.split("|")[:2] != ["gebze", "yuk"]), a
         satir = r.get("satis", {}).get("satirlar", [])
         depo = ag in ("ankara_depo", "adana")
-        assert [z["deger"].startswith("en çok ") for z in satir if z["deger"] != "—"] == ([depo] * 2 + [False] if len(satir) and atama + kural != "maliyetbugunku" else [depo] * bool(satir)), a
+        assert [z["deger"].startswith("en çok ") for z in satir if z["deger"] != "—"] == ([depo] * 2 + [False] * (atama + kural != "maliyetbugunku") if satir else []), a
         assert any(z.get("ek") == senaryolar.YONSUZ for z in satir) == (bool(satir) and depo and atama + kural != "maliyetbugunku"), a
         assert (senaryolar.EN_COK in r.get("satis", {}).get("not", "")) == (depo and bool(satir)), a
 
@@ -333,4 +337,10 @@ def test_site_dosyasi_kosudan_ve_rapordan():
     v = rapor.oku(rapor.KOSU)
     assert site == senaryolar.uret(v, senaryolar.dugumler(), surum=site["surum"]), "site demo dosyası eski: python senaryolar.py"
     assert rapordan_eksik(site, (rapor.KOSU.parent / "rapor.txt").read_text(encoding="utf-8")) == []
-    assert "daha geç varıyor" in site["sonuclar"]["izmir|bugunku|maliyet"]["satis"]["not"]
+    x = site["sonuclar"]["izmir|bugunku|maliyet"]
+    assert "daha geç varıyor" in x["satis"]["not"]
+    # Faturanın neden düşük olduğu cümlesi raporun hesabına dayanır ve yalnız bu ağdadır
+    assert [a for a, r in site["sonuclar"].items() if senaryolar.PARSIYELE in r["hukum"]["not"]] == ["izmir|bugunku|maliyet"]
+    assert "Gebze'den kamyonla gitseydi ağ her yolda bugünkünden pahalı olurdu" in _bolum((rapor.KOSU.parent / "rapor.txt").read_text(encoding="utf-8"), "ZAYIF TABAN")
+    assert all((senaryolar.BERABERE in r.get("satis", {}).get("not", "")) == ("berabere" in str([r["hukum"], r.get("satis", {}).get("satirlar")])) for r in site["sonuclar"].values())
+    assert sum(z["hukum"] == senaryolar.OLCULMEDI for r in site["sonuclar"].values() for z in r.get("satis", {}).get("satirlar", [])) == 4

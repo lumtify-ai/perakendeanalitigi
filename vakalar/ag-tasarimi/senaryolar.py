@@ -8,7 +8,7 @@
 tablosunun satırıdır (`rapor.demo_sonuclari`). Veriden yalnız mağaza ve tesislerin konumu okunur (yayımlanan `dugum` tablosu).
 
 Satış tek sayıyla hüküm vermez: teslim gününü değiştiren ağda raporun üç ölçümü (`Veri.olcum`) yazılardaki adlarıyla yan yanadır, asıl
-olan önceden yazılmış olandır. Raporun yazmadığı bileşim "bu bileşimde ölçmedik" der. Taban iki tanedir: bugünkü ağ ve düzeltilmiş ağ
+olan önceden yazılmış olandır. Koşulmayan ölçüm "bu bileşimde ölçmedik" der. Taban iki tanedir: bugünkü ağ ve düzeltilmiş ağ
 (tek depo, yüke göre kural).
 
 Harita (AgHaritasi.astro derleme anında SVG'ye çizer): konumlar bir kez `ag` alanında; her sonucun `dagitim`'i mağaza başına bir
@@ -79,8 +79,10 @@ OLCUMLER = {"onceden": "Sonucu görmeden planladığımız ölçüm", "kal": "So
             "ayni": "Sonradan eklediğimiz, aynı iki yıl sabit siparişle"}
 GUN_AYNI = "Mal mağazaya bugünkü günlerinde varıyor, satış değişmiyor."
 BERABERE = "Berabere eşit demek değil, ayırt edemedik demek."
+PARSIYELE = "Fatura bugünkünden düşük, çünkü bazı şehirlerin malı kamyondan parsiyele geçiyor; bunun için tesis gerekmez."  # raporun ZAYIF TABAN'ı
+GEC = "Mal bu ağda ortalama daha geç varıyor; tek senaryonun artısı da eksisi de kazanç ya da zarar sayılmaz."
 EKSI = "Eksi sayı, erken gelen malın kârı düşürdüğünü göstermez."
-EN_COK = "En çok: iki deponun stoğu tek havuz sayıldı, gerçekte satış daha az artar."
+EN_COK = "En çok: iki deponun stoğu tek havuz sayıldı, gerçekte bundan düşük beklenir."
 YONSUZ = "fazla mı eksik mi, bilmiyoruz"
 
 
@@ -89,12 +91,12 @@ def _fatura(fark: float, hukum: str) -> str:
     return "berabere" if hukum == "berabere" else f"yılda {_mtl(fark)} milyon TL {hukum}"
 
 
-def _uc_hukum(v: rapor.Veri, kol: str) -> dict[str, str]:
-    """Ölçüm → düzeltilmiş ağa göre hüküm; yalnız raporun üç ölçümle yazdığı ağlarda."""
-    return {o: x.hukum(kol, "A2")[0] for o, x in v.olcum.items()} if v.am and kol in v.am["karsilastirma"] else {}
+def _olculdu(v: rapor.Veri, kol: str, olcum: str) -> bool:
+    """Ağın satışı bu ölçümle koştu mu? Koşulmayanda `olcum["ayni"]` okunmaz, başka ölçümün sayısını taşır."""
+    return olcum == "onceden" or (olcum in v.olcum and (olcum != "ayni" or v.satis[kol]["kimlik"] in v.kosulan))
 
 
-def hukum(v: rapor.Veri, x: dict) -> dict:
+def hukum(v: rapor.Veri, x: dict, bugunku_gun: float) -> dict:
     """Kartların üstündeki hüküm; `kosul` altındaki küçük satırdır. Asıl taban düzeltilmiş ağdır: bugünkü ağdan ucuz görünmek tesisin kazandırdığını göstermez.
     Satışı tek senaryoda koşan sonuçta hüküm yoktur."""
     kol, a0, a2 = x["kol"], x["hukum"], x["hukum_a2"]
@@ -105,11 +107,14 @@ def hukum(v: rapor.Veri, x: dict) -> dict:
     if v.ayni_gun(kol):
         ad, notlar = _fatura(x["net_a2"], a2), [f"Bugünkü ağa göre {_fatura(x['net'], a0)}" + ("; bu kazanç tesisten değil, düzeltilen kuraldan geliyor." if a0 == "ucuz" and a2 == "pahalı" and x["kural"] == "yuk" else ".")]
     elif not x["tam"]:
-        ad, notlar = "hüküm yok, satışı tek senaryoda ölçtük", []
+        ad, notlar = "hüküm yok, satışı tek senaryoda ölçtük", [PARSIYELE] * (x["kural"] == "lumoda" and x["maliyet_farki"] < 0 and x["gun"] > bugunku_gun)
     else:
-        ek = {o: h for o, h in _uc_hukum(v, kol).items() if o != "onceden"}
-        ad = f"sonucu görmeden planladığımız ölçümde {a2}"
-        notlar = [f"Sonradan eklediğimiz iki ölçümde {ek['kal']}." if len(set(ek.values())) == 1 else f"Sonradan eklediğimiz iki ölçümden önceki yılda {ek['kal']}, sabit siparişle {ek['ayni']}."] if ek else []
+        ek = [v.olcum[o].hukum(kol, "A2")[0] for o in ("kal", "ayni") if _olculdu(v, kol, o)]
+        if ek == [a2, a2]:
+            ad, notlar = f"üç ölçümde de {a2}", []
+        else:
+            ad = f"sonucu görmeden planladığımız ölçümde {a2}"
+            notlar = [f"Sonradan eklediğimiz iki ölçümde {ek[0]}." if ek[0] == ek[1] else f"Sonradan eklediğimiz iki ölçümden önceki yılda {ek[0]}, sabit siparişle {ek[1]}."] if len(ek) == 2 else []
         notlar.append(f"Bugünkü ağa göre ilk ölçümde {a0}.")
     if x["asim"]:
         notlar.append(f"Tesis {rapor.s(x['hafta'])} haftanın {rapor.s(x['asim'])} tanesinde kapasitesini aşıyor; aşan malın ek gideri hesapta yok.")
@@ -118,28 +123,25 @@ def hukum(v: rapor.Veri, x: dict) -> dict:
 
 def satis(v: rapor.Veri, x: dict, bugunku_gun: float) -> dict | None:
     """Satışın üç ölçümü: `{satirlar: [{ad, deger, ek?, hukum}], not}`. Brüt kâr farkı bugünkü ağa göre, hüküm düzeltilmiş ağa göredir.
-    Brüt kâr yalnız teslim gününe bağlıdır: günleri aynı olan ağın ölçümü aynı koşudur, hükmü ise raporun yazdığı ağlarda vardır."""
+    Brüt kâr yalnız teslim gününe bağlıdır: günleri aynı olan ağlar aynı koşudur."""
     kol = x["kol"]
     if v.ayni_gun(kol):
         return None if kol == "A0" else {"satirlar": [], "not": GUN_AYNI}
-    es = {v.satis[ad]["kimlik"]: ad for ad in (v.am["karsilastirma"] if v.am else ()) if ad != "A2"}.get(v.satis[kol]["kimlik"])
-    uc, satir, medyan = _uc_hukum(v, kol), [], []
+    satir, eksi = [], False
     for o, ad in OLCUMLER.items():
-        if o == "onceden":
-            d, h = v.fark("kar", kol, "A0"), x["hukum_a2"] if x["tam"] else "hüküm yok"
-            ek = (f"{rapor.im2(d['en_az'])} ile {rapor.im2(d['en_cok'])} arasında; {rapor.s(len(d['yollar']))} senaryonun {rapor.s(d['arti'])} tanesinde artı, {rapor.s(d['eksi'])} tanesinde eksi"
-                  if x["tam"] else "tek senaryo")
-        elif es is None:
+        if not _olculdu(v, kol, o):
             satir.append({"ad": ad, "deger": "—", "hukum": OLCULMEDI})
             continue
-        else:
-            d, h, ek = v.olcum[o].fark("kar", es, "A0"), uc.get(o, OLCULMEDI), YONSUZ if x["ust_sinir"] and o == "ayni" else None
-        medyan.append(d["medyan"])
+        z = v if o == "onceden" else v.olcum[o]
+        d = z.fark("kar", kol, "A0")
+        ek = "tek senaryo" if not x["tam"] else YONSUZ if o == "ayni" and x["ust_sinir"] else None
+        if o == "onceden" and x["tam"]:
+            ek = (f"{rapor.im2(d['en_az'])} ile {rapor.im2(d['en_cok'])} arasında; {rapor.s(len(d['yollar']))} senaryonun {rapor.s(d['arti'])} tanesinde artı, {rapor.s(d['eksi'])} tanesinde eksi")
+        eksi |= d["medyan"] < 0
         # Sabit siparişte iki sapma ters yönedir, orada "en çok" yazılmaz (raporun kuralı).
-        satir.append({"ad": ad, "deger": "en çok " * (x["ust_sinir"] and o != "ayni") + rapor.im2(d["medyan"]), **({"ek": ek} if ek else {}), "hukum": h})
-    notlar = [BERABERE] * any(z["hukum"] == "berabere" for z in satir) + [EKSI] * any(m < 0 for m in medyan) + [EN_COK] * x["ust_sinir"] + ["Tek senaryodan hüküm çıkmaz."] * (not x["tam"])
-    if x["gun"] > bugunku_gun:
-        notlar.append("Mal bu ağda ortalama daha geç varıyor; artı çıkan fark kazanç sayılmaz.")
+        satir.append({"ad": ad, "deger": "en çok " * (x["ust_sinir"] and o != "ayni") + rapor.im2(d["medyan"]), **({"ek": ek} if ek else {}), "hukum": z.hukum(kol, "A2")[0] if x["tam"] else "hüküm yok"})
+    gec = x["gun"] > bugunku_gun
+    notlar = [BERABERE] * ("berabere" in (x["hukum"], *(z["hukum"] for z in satir))) + [EKSI] * (eksi and not gec) + [EN_COK] * x["ust_sinir"] + ["Tek senaryodan hüküm çıkmaz."] * (not x["tam"]) + [GEC] * gec
     return {"satirlar": satir, "not": " ".join(notlar)}
 
 
@@ -158,8 +160,8 @@ def aciklama(v: rapor.Veri, tek_var: bool) -> list[str]:
         "Hüküm, bu değişimi faturadaki farktan düşünce ağın düzeltilmiş ağın yanında nerede durduğunu söyler. Senaryoların hepsi aynı yönü göstermiyorsa ya da fark düzeltilmiş ağın faturasının yanında çok küçükse berabere deriz.",
         "Sonradan eklediğimiz iki ölçümü, ilkinin sonucu senaryodan senaryoya çok oynadığı için ekledik; onun yerine geçmezler. Önceki yıldan yalnız satışı aldık; erken gelen malın etkisi o yıl henüz birikmemiş olabilir. "
         "Sabit siparişte, her sezon satılan ürünlerin depo siparişini bugünkü ağınkine sabitledik: mal hızlı satılsa da depoya fazlası gelmiyor. "
-        "Bu yüzden iki ölçüm de aktarmada hızın getirisini az gösterebilir. Depolarda tek havuz sayılan stok ters yöne çeker, orada yönü bilmiyoruz.",
-        *([f"Bugünkü kuralla kurulup teslim gününü değiştiren ağları daha az ölçtük: en ucuz tesise bağlananlarda satışı tek senaryoda ölçtük, en hızlıya bağlananlarda hükmü yalnız ilk ölçümle verdik. Tabloda \"{OLCULMEDI}\" yazan yerler bunlardır."] if tek_var else []),
+        "Bu yüzden iki ölçüm de aktarmada hızın getirisini az gösterebilir. Depolarda tek havuz sayılan stok ters yöne çeker, ikisinin toplamının yönünü bilmiyoruz; \"en çok\" yalnız stoğu anlatır.",
+        *([f"Bugünkü kuralla kurulup teslim gününü değiştiren ağlardan en ucuz tesise bağlananlarda satışı tek senaryoda ölçtük, bu yüzden hüküm vermedik. Sabit siparişli ölçümü onlarda hiç yapmadık; tabloda \"{OLCULMEDI}\" yazan yerler bunlardır."] if tek_var else []),
         "Haritada her işaret bir mağazadır; aynı şehirdekiler üst üste binmesin diye biraz aralandı. İçi boş işaret teslimatlarının yarıdan çoğu parsiyelle, içi dolu işaret en az yarısı kamyonla giden mağazadır.",
     ]
 
@@ -173,7 +175,7 @@ def _sonuc(v: rapor.Veri, x: dict, tesis: str | None, bugunku_gun: float) -> dic
     uc = satis(v, x, bugunku_gun)
     return {"ozet": {"yillik_fatura_mtl": _kart(x["maliyet"] / 1e6, 1), "bugunku_farki_mtl": _kart(x["maliyet_farki"] / 1e6, 1),
                      "duzeltilmis_farki_mtl": _kart(v.fark("tl", x["kol"], "A2")["medyan"] / 1e6, 1), "ort_teslim_gunu": _kart(x["gun"], 2)},
-            "satirlar": [], "hukum": hukum(v, x), **({"satis": uc} if uc else {}), "dagitim": {**({"tesis": tesis} if tesis else {}), "magaza": x["dagitim"]}}
+            "satirlar": [], "hukum": hukum(v, x, bugunku_gun), **({"satis": uc} if uc else {}), "dagitim": {**({"tesis": tesis} if tesis else {}), "magaza": x["dagitim"]}}
 
 
 def satirlar(v: rapor.Veri) -> dict[str, dict]:

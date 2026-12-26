@@ -1756,7 +1756,7 @@ describe('Ağ Tasarımı dizisi', () => {
       if (satis?.satirlar.length) {
         expect(satis.satirlar.map((x) => x.ad.split(' ')[0]), anahtar).toEqual(['Sonucu', 'Sonradan', 'Sonradan'])
         // "Hızlı teslim kârı düşürür" izlenimi bırakılmaz.
-        if (satis.satirlar.some((x) => x.deger.includes('−'))) expect(satis.not, anahtar).toContain('kârı düşürdüğünü göstermez')
+        if (satis.satirlar.some((x) => x.deger.includes('−'))) expect(satis.not, anahtar).toMatch(/kârı düşürdüğünü göstermez|daha geç varıyor/)
         // Satışı tek senaryoda ölçülen sonuç kazanan söylemez.
         const tek = satis.satirlar[0].ek === 'tek senaryo'
         expect(hukum.ad.includes('hüküm yok'), anahtar).toBe(tek)
@@ -1776,7 +1776,7 @@ describe('Ağ Tasarımı dizisi', () => {
     expect(say(html, /<p class="ag-acik">/g)).toBe(veri.aciklama.length)
     const aciklama = metni(html.slice(html.indexOf('<details class="ag-ayrinti">')))
     for (const paragraf of veri.aciklama) expect(aciklama).toContain(paragraf)
-    for (const soz of ['bizim varsayımımızdır', 'Yalnız Gebze varken bu seçim bir şey değiştirmez', 'ilkinin sonucu senaryodan senaryoya çok oynadığı için ekledik', 'orada yönü bilmiyoruz', 'yolda geciken kamyon sayılmaz']) {
+    for (const soz of ['bizim varsayımımızdır', 'Yalnız Gebze varken bu seçim bir şey değiştirmez', 'ilkinin sonucu senaryodan senaryoya çok oynadığı için ekledik', 'ikisinin toplamının yönünü bilmiyoruz', 'yolda geciken kamyon sayılmaz']) {
       expect(aciklama).toContain(soz)
     }
     expect(html).not.toMatch(SCRIPT_DESENI)
