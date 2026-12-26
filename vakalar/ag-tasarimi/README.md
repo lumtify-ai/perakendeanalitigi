@@ -13,9 +13,10 @@ getirir, tarifesi bugünkü kalır.
   kazandırmıyor; en çok kazandıran Adana ortalama 0,42 gün.
 - **Satış sayılınca** Ankara ve Adana'nın altı ağı önceden yazılmış ölçümde A2 ile **berabere**: fark yoldan yola yön
   değiştiriyor. Sonucu gördükten sonra eklenen iki okumada (aynı koşunun 2023 yılı; devamlı siparişleri sabit tutan "aynı mal")
-  altısı da pahalı. Üçünün hiçbirinde A2'den ucuz ağ yok.
-- **Parsiyel hep bir gün geç gelirse** 16,7'lik kazançtan geriye, aynı sırayla, 7,55, 13,89 ve 15,13 kalıyor. İlkinde on yolun
-  üçünde kazanç hiç kalmıyor.
+  altısı da pahalı. Bu iki okuma aktarmada hızın getirisini az gösterebilir, depolarda sapmanın yönü bilinmez; önceden
+  yazılmış hükmün yerine geçmezler. Üçünün hiçbirinde A2'den ucuz ağ yok.
+- **Malı parsiyele geçen 23 mağazaya mal hep bir gün geç gelirse** 16,7'lik kazançtan geriye, aynı sırayla, 7,55, 13,89 ve
+  15,13 kalıyor. İlkinde on yolun üçünde kazanç hiç kalmıyor.
 
 | kol | ne |
 |---|---|
