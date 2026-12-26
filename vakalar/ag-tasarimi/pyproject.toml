@@ -1,0 +1,26 @@
+[project]
+name = "ag-tasarimi-vaka"
+version = "0.1.0"
+description = "Ag tasarimi vakasi: Gebze'nin yanina ikinci bir tesis acmak (lojistik katmani uzerinde A0-A6)"
+requires-python = ">=3.11"
+# Lojistik katmani ve satis simulasyonu perakende_veri'de, rota yontemleri yan vakada (rota_opt). Ikisi de salt okunur.
+# Kurulum README'de: numpy/pandas/duckdb/pyarrow/pulp sabit surumler, -e ../ortak, --no-deps -e ../../veri,
+# -e ../rota-optimizasyonu, -e ".[dev]".
+dependencies = ["perakende-analitik", "rota-optimizasyonu-vaka", "duckdb>=1.0", "pandas>=2.2,<3", "numpy>=1.26,<3",
+                "pyarrow>=16", "pulp==3.3.2"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["ag_opt*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+# Hizli takim (oyuncak veri) varsayilan; TAM katmani okuyan testler `-m veri` ile
+addopts = ["-m", "not veri"]
+markers = ["veri: yayimlanan TAM veriyi okur (v4_lojistik; satis esitligi testi v4, butun donem, yalniz gecti/kaldi)"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"

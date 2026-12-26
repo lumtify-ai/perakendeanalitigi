@@ -93,6 +93,18 @@ describe('demoDegeri', () => {
     expect(demoDegeri('gec_siparis', 0)).toBe('0')
   })
 
+  it('Ağ Tasarımı kartlarını raporun hanesiyle, farkları işaretiyle basar', () => {
+    // Rapor DEMO tablosu: para milyon TL bir ondalık, gün iki ondalık; farkta artı da yazılır.
+    expect(demoDegeri('yillik_fatura_mtl', 35)).toBe('35,0')
+    expect(demoDegeri('bugunku_farki_mtl', 6.4)).toBe('+6,4')
+    expect(demoDegeri('bugunku_farki_mtl', -16.1)).toBe('−16,1')
+    expect(demoDegeri('ort_teslim_gunu', 1.9)).toBe('1,90')
+    expect(demoDegeri('duzeltilmis_farki_mtl', 1.6)).toBe('+1,6')
+    expect(demoDegeri('duzeltilmis_farki_mtl', 0)).toBe('0,0')
+    expect(demoDegeri('duzeltilmis_farki_mtl', 0.04)).toBe('0,0')
+    expect(demoDegeri('duzeltilmis_farki_mtl', -0.04)).toBe('0,0')
+  })
+
   it('sözlükte olmayan ölçütü eskisi gibi basar', () => {
     for (const [olcut, deger] of [
       ['en_kucuk_kume', 7],

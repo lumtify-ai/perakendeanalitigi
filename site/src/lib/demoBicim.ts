@@ -52,7 +52,16 @@ const ONDALIK: Record<string, number> = {
   toplama_dakika: 1,
   siparis_basina_metre: 1,
   siparis_basina_dakika: 2,
+  // Ağ Tasarımı: rapor parayı milyon TL olarak bir, teslim gününü iki ondalıkla basar (DEMO tablosu;
+  // vakalar/ag-tasarimi/senaryolar.py).
+  yillik_fatura_mtl: 1,
+  bugunku_farki_mtl: 1,
+  duzeltilmis_farki_mtl: 1,
+  ort_teslim_gunu: 2,
 }
+
+/** Artısı da yazılan farklar. Eksi, satış tablosundaki gibi "−" yazılır. */
+const ISARETLI = new Set(['bugunku_farki_mtl', 'duzeltilmis_farki_mtl'])
 
 /** Bir demo ölçütünün değerini Türkçe sayı biçimiyle basar. */
 export function demoDegeri(olcut: string, deger: number): string {
@@ -60,8 +69,10 @@ export function demoDegeri(olcut: string, deger: number): string {
   if (ondalik === undefined) return deger.toLocaleString('tr-TR')
   // Yuvarlanınca sıfır çıkan değer eksi işaretsiz basılır ("-0,0" değil).
   if (Math.abs(deger) < 0.5 / 10 ** ondalik) deger = 0
-  return deger.toLocaleString('tr-TR', {
+  const metin = deger.toLocaleString('tr-TR', {
     minimumFractionDigits: ondalik,
     maximumFractionDigits: ondalik,
   })
+  if (!ISARETLI.has(olcut)) return metin
+  return deger > 0 ? `+${metin}` : metin.replace('-', '−')
 }

@@ -1,0 +1,46 @@
+---
+// site/src/components/AgHaritasi.astro
+//
+// Bir demo sonucunun ağ haritası (Ağ Tasarımı): derleme anında SVG, JavaScript yok. Demoda ağ yoksa hiçbir şey
+// basmaz; öteki demoların HTML'i değişmez. Sözleşme, işaretler ve metinler src/lib/agHaritasi.ts'te; ülke çizgisi
+// ve işaretlerin şekli AgAnahtari.astro'da bir kez tanımlanır.
+
+import { adYeri, agBasligi, aralikliNoktalar, isaretGruplari, type AgKonumlari, type Dagitim } from '../lib/agHaritasi'
+import { HARITA_GENISLIK, HARITA_YUKSEKLIK, haritaNoktasi } from '../lib/demoHaritasi'
+
+interface Props {
+  konumlar?: AgKonumlari
+  dagitim?: Dagitim
+}
+
+const { konumlar, dagitim } = Astro.props
+const baslik = konumlar && dagitim && agBasligi(konumlar, dagitim)
+const noktalar = konumlar ? aralikliNoktalar(konumlar) : []
+const gebze = konumlar && { ad: konumlar.tesisler.GEBZE.ad, yer: adYeri('GEBZE', konumlar, noktalar) }
+const tesisler =
+  konumlar && dagitim
+    ? ['GEBZE', ...(dagitim.tesis ? [dagitim.tesis] : [])].map((kimlik, sira) => {
+        const [x, y] = haritaNoktasi(konumlar.tesisler[kimlik].nokta).map(Number)
+        return { ad: konumlar.tesisler[kimlik].ad, sinif: sira ? 'ag-ikinci' : 'ag-gebze', x, y, adi: adYeri(kimlik, konumlar, noktalar, sira ? gebze : undefined) }
+      })
+    : []
+---
+
+{
+  konumlar && dagitim && (
+    <>
+      <svg class="ag-harita" viewBox={`0 0 ${HARITA_GENISLIK} ${HARITA_YUKSEKLIK}`} role="img" xmlns="http://www.w3.org/2000/svg">
+        <title>{baslik}</title>
+        <use class="ag-ulke" href="#ag-ulke" />
+        {isaretGruplari(dagitim, noktalar).map((grup) => (
+          <g class={grup.sinif}>
+            {grup.noktalar.map(([x, y]) => <use href={`#${grup.isaret}`} x={x} y={y} />)}
+          </g>
+        ))}
+        {tesisler.map(({ sinif, x, y }) => <rect class={`ag-tesis ${sinif}`} x={x - 7} y={y - 7} width="14" height="14" />)}
+        {tesisler.map(({ ad, adi }) => <text class="ag-yazi" x={adi[0]} y={adi[1]}>{ad}</text>)}
+      </svg>
+      <p class="ag-sayim" aria-hidden="true">{baslik}</p>
+    </>
+  )
+}

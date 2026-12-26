@@ -7,9 +7,9 @@ tanitim: Lojistik sorumlusu. Kamyonları, kiralık araçları, şoförleri ve pa
 Levent bir **lojistik sorumlusu**. Zincirin kendi kamyonlarını, yetmediği
 günlerde kiraladığı araçları ve şoförleri o yönetir. Her mağazanın malı
 belli bir saat aralığında teslim alması gerekir; o saatlere yetişmek onun
-işidir. Kendi kamyonuyla gitmeye değmeyecek kadar uzak ya da küçük
-teslimatları parsiyel firmalara, yani malı başka şirketlerin yüküyle aynı
-araçta taşıyan nakliyecilere verir.
+işidir. Kendi kamyonuyla gitmeye değmeyecek kadar uzak mağazaların malını
+parsiyel firmalara, yani malı başka şirketlerin yüküyle aynı araçta taşıyan
+nakliyecilere verir.
 
 Deniz ile arasındaki çizgi depo kapısıdır. Deniz malı toplayıp kolilerken
 Levent kamyonun ne zaman yükleneceğini ve nereye gideceğini bilir. Biri geç
