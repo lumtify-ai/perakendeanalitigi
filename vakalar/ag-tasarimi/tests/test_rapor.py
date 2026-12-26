@@ -819,6 +819,27 @@ def test_uc_olcum_ozeti(kosu, kos, am, h):
     assert "hiçbirinde AYNI MAL bölümündeki üç satış ölçümü aynı hükmü vermiyor" in _bolum(out, "NET")
 
 
+def test_bugunku_kuralla_uc_olcum(kosu, kos, am, h):
+    """Bugünkü kuralla kurulan hızlı ağ üç ölçümde de hüküm alır, satışı yüke göre kurulanınkidir; tek yolda koşanın hükmü yoktur,
+    aynı malla koşulmayanın sayısı yazılmaz. Üst sınır yalnız iki motor sütunundadır."""
+    k = _beklenen(kosu)  # A2: 30,0 30,2 30,4; ötekiler 40,0 40,2 40,4
+    for ad in ("A4_hiz", "A5_hiz", "A4x_hiz", "A5x_hiz"):
+        _kar(k, ad, -1, 30, 1), _kal_kar(k, h, ad, 2, 1, 3)
+        if ad in am["satis"]:
+            _am_kar(am, ad, -1, -2, -3)
+    kod, out, err = kos(kur(k), h, korunum=False, am=am)
+    assert kod == 0, err
+    m = _bolum(out, "AYNI MAL").split("Bugünkü kuralla kurulan ağlar, üç ölçüm yan yana ---")[1].split("\n---")[0]
+    x = {b[0]: b[1:] for b in (re.split(r"\s{2,}", a.strip()) for a in m.splitlines()) if len(b) > 6}
+    for ad, ek in (("A4x_hiz", ""), ("A5x_hiz", "üst sınır; ")):
+        assert x[rapor.ad_(ad)] == ["+10,00", f"+1,00 ({ek}−1,00 … +30,00; 2 artı, 1 eksi)", "+9,00 (−20,00 … +11,00; 2 artı, 1 eksi)", "berabere",
+                                    f"+2,00 ({ek}+1,00 … +3,00; 3 artı, 0 eksi)", "+8,00 (+7,00 … +9,00; 3 artı, 0 eksi)", "pahalı",
+                                    "−2,00 (−3,00 … −1,00; 0 artı, 3 eksi)", "+12,00 (+11,00 … +13,00; 3 artı, 0 eksi)", "pahalı"], ad
+    tek = [ad for ad in rapor.ZAYIF if len(k["satis"][ad]["brut_kar_farki"]["yollar"]) == 1]
+    assert tek and all(x[rapor.ad_(ad)].count("tek yol, hüküm yok") == 2 and x[rapor.ad_(ad)][-1] == "koşulmadı" for ad in tek)
+    assert "berabere; motorun kuralı, 2023: pahalı; aynı mal, 2023–2025: pahalı" in m
+
+
 def test_aynı_malda_eksi_farkin_nedeni(kosu, kos, am, monkeypatch):
     """Kayıt ne gösteriyorsa o: açık yolların çoğunda 2023'ün kazancını aşıyorsa stokla açıklanmaz ve olası neden ölçülmemiş diye yazılır; giren mal kayıttan hesaplanır."""
     def bolum():
@@ -905,8 +926,11 @@ def test_ayni_mal_korunumu(kosu, kos, am):
 
     def siparis(x):
         x["surekli_siparis"]["1"]["adet"] += 1
+
+    def es(x):
+        x["satis"]["A5_hiz"]["toplam"]["brut_kar_farki"]["yollar"]["1"] += 1000
     for boz, soz in ((motor, "motorun kuralıyla"), (grup, "sezonluk toplamı verir"), (option, "option'lar devamlıyı verir"), (maliyet, "maliyet farkları"), (hukum, "hükümler yeniden"),
-                     (kayit, "kayıtlar manşet penceresinde"), (imza, "istenen yolun"), (denetim, "saklanan satış kaydıyla"), (siparis, "istenen yolun")):
+                     (kayit, "kayıtlar manşet penceresinde"), (imza, "istenen yolun"), (denetim, "saklanan satış kaydıyla"), (siparis, "istenen yolun"), (es, "bugünkü kuralla kurulan ağlar")):
         x = copy.deepcopy(am)
         boz(x)
         kod, out, err = kos(kosu, am=x)

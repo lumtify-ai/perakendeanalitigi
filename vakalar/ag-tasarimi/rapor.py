@@ -226,6 +226,7 @@ class Veri:
         self.a2 = statistics.median(z["yillik_tl"] for z in self.ozet["A2"].values())
         self.am: dict | None = None  # ayni_mal.json, kayıtlarından toplanan `kayit` ile
         self.olcum: dict[str, Veri] = {}  # AYNI MAL'ın yan yana koyduğu üç satış ölçümü; ağlar ve maliyetler aynıdır
+        self.kosulan: set[str] = set()  # aynı malla koşulan gün vektörlerinin kimlikleri; ötekilerin `olcum["ayni"]`si okunmaz
         self.ust = True  # depoların satış etkisine "üst sınır" yazılır mı
         self.olcumler: Path | None = None  # saklanan ağ ölçümlerinin dizini, manşet penceresi
         self._magaza: dict[tuple[str, int], pd.DataFrame] = {}
@@ -242,7 +243,10 @@ class Veri:
     def ayni_mal_ekle(self, am: dict) -> None:
         self.am, sat = am, self.k["satis"]
         kal = {ad: x | {"brut_kar_farki": topla.dagilim(_kal_kar(self, ad))} for ad, x in sat.items()}
-        ayni = sat | {ad: sat[ad] | x["toplam"] for ad, x in am["satis"].items() if ad in sat}
+        # günleri aynı olan ağın satışı aynı koşudur: bugünkü kuralla kurulan hızlı ağ da ölçülmüş sayılır
+        kosulan = {sat[ad]["kimlik"]: x["toplam"] for ad, x in am["satis"].items() if ad in sat}
+        ayni = {ad: x | (am["satis"][ad]["toplam"] if ad in am["satis"] else kosulan.get(x["kimlik"], {})) for ad, x in sat.items()}
+        self.kosulan = set(kosulan)
         self.olcum = {ad: Veri(self.k | {"satis": x}, self.h) for ad, x in (("onceden", sat), ("kal", kal), ("ayni", ayni))}
         self.olcum["ayni"].ust = False  # orada ikinci bir sapma ters yöne iter, toplamının yönü bilinmez
 
@@ -724,6 +728,7 @@ def ayni_mal(v: Veri) -> None:
     yaz(f"aynı günler {yil} yılında motorun kuralıyla {im(k23['medyan'])}, aynı malla {im(a23['medyan'])} milyon TL (medyan; işaret: {isaret(k23)}; {isaret(a23)})")
     _neden_eksi(v, yil, list(tek.values()))
     _am_net(v, aglar)
+    _am_zayif(v)
     _am_gun(v, aglar)
     _am_geciken(v)
     _oynama(v)
@@ -802,6 +807,30 @@ def _am_net(v: Veri, aglar: Sequence[str]) -> None:
         else:
             yaz(f"üç ölçüm AYNI ŞEYİ SÖYLEMİYOR ({s(len(x))} ağ): {'; '.join(x)}. " + "; ".join(f"{_olcum_adi(v, o)}: {z}" for o, z in zip(v.olcum, h)) + ". Üçü birlikte yazılır")
     yaz(_uc_ozet(v, aglar))
+
+
+def _am_zayif(v: Veri) -> None:
+    """ZAYIF TABAN'ın ağları (bugünkü kural), üç ölçüm yan yana. Yalnız yol 0'da koşanın hükmü yoktur; aynı malla koşulmayanın sayısı da."""
+    alt("Bugünkü kuralla kurulan ağlar, üç ölçüm yan yana")
+    yaz("aynı tesisler, taşıma kuralı Lumoda'nınki (ZAYIF TABAN). Satışa bakan yalnız teslim günüdür: hızlı atamada günler, yüke göre kuralla kurulan aynı ağınkidir, satış koşusu da aynıdır. "
+        "Net ve hüküm düzeltilmiş tek depoya (A2) göre, aynı berabere kuralıyla; yılda milyon TL, artı net pahalı. Üç ölçümün sınırları yukarıdaki gibidir; ilk iki ölçümde depoların neti satış etkisi bakımından en iyi halidir")
+    satir, desen = [], {}
+    for ad in ZAYIF:
+        h = _uc_hukum(v, ad)
+        hucre = []
+        for o, z in v.olcum.items():
+            if o == "ayni" and v.satis[ad]["kimlik"] not in v.kosulan:
+                hucre += ["koşulmadı", "", ""]
+            else:
+                hucre += [yayilim(z, ad, z.fark("kar", ad, "A2")), yayilim(v.olcum["ayni"], ad, z.fark("net", ad, "A2")), h[o] if v.tam(ad) else "tek yol, hüküm yok"]
+        satir.append([ad_(ad), im2(v.fark("tl", ad, "A2")["medyan"]), *hucre])
+        if v.tam(ad):
+            desen.setdefault(tuple(h.values()), []).append(ad_(ad))
+    tablo(["ağ", "maliyet farkı", *(c for o in v.olcum for c in (f"brüt kâr farkı: {_olcum_adi(v, o)}", "net", "hüküm"))], satir)
+    for h, x in desen.items():
+        yaz(f"bugünkü kuralla, {s(len(v.yollar))} yolda koşan ağ ({s(len(x))}): {'; '.join(x)}. " + "; ".join(f"{_olcum_adi(v, o)}: {z}" for o, z in zip(v.olcum, h)))
+    if tek := [ad_(ad) for ad in ZAYIF if not v.tam(ad)]:
+        yaz(f"satışı yalnız yol 0'da koşan, hükmü olmayan ağ ({s(len(tek))}): {'; '.join(tek)}")
 
 
 def _yon_notu(aglar: Sequence[str]) -> str:
@@ -1770,7 +1799,17 @@ def _am_denetimleri(v: Veri) -> list[tuple[str, Callable[[], bool]]]:
          and all(yakin(kar(ad, "devamli", y) + kar(ad, "sezonluk", y), kar(ad, "toplam", y), y) for ad in sat for y in yol) and all(map(yillari, sat))
          and all(yakin(sum(sum(x[y]) for x in o.values()) * yil_carpani(v), kar(ad, "devamli", y), y) for ad, o in am["devamli_option_farki"].items() for y in yol)),
         ("aynı mal: maliyet farkları manşetinkidir; net farklar ve hükümler yeniden çıkar", lambda: _karsilastirma_tutar(v.olcum["ayni"], am["karsilastirma"])),
+        ("bugünkü kuralla kurulan ağlar: günleri aynı olan ağların satışı üç ölçümde de aynıdır; net, maliyet farkı eksi brüt kâr farkıdır; yalnız yol 0'da koşanın hükmü yoktur",
+         lambda: all(_zayif_tutar(v, ad) for ad in ZAYIF)),
     ]
+
+
+def _zayif_tutar(v: Veri, ad: str) -> bool:
+    kimlik, olcum = v.satis[ad]["kimlik"], {o: z for o, z in v.olcum.items() if o != "ayni" or v.satis[ad]["kimlik"] in v.kosulan}
+    esler = [x for x in v.am["satis"] if x in v.satis and v.satis[x]["kimlik"] == kimlik] or [x for x in TESISLI if v.satis[x]["kimlik"] == kimlik]
+    return (bool(esler) or not v.tam(ad)) and all(z.kar[ad] == z.kar[x] for x in esler for z in olcum.values() if v.tam(ad)) and all(
+        abs(z.net[ad][y] - z.net["A2"][y] - (v.tl[ad][y] - v.tl["A2"][y]) + z.kar[ad][y] - z.kar["A2"][y]) <= 1e-9 * v.satis["A0"]["brut_kar"][y] for z in olcum.values() for y in z.kar[ad]
+    ) and all((z.hukum(ad, "A2")[0] == "yok") != v.tam(ad) for z in olcum.values())
 
 
 def _sehir_tutar(v: Veri, ad: str, yol: int) -> bool:
