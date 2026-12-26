@@ -115,6 +115,14 @@
       "en": "/warehousing/returns-consolidation/demo/"
     },
     {
+      "tr": "/depo-lojistik/ag-tasarimi/",
+      "en": "/warehousing/network-design/"
+    },
+    {
+      "tr": "/depo-lojistik/ag-tasarimi/demo/",
+      "en": "/warehousing/network-design/demo/"
+    },
+    {
       "tr": "/indirim/indirim-takvimi/",
       "en": "/markdown/markdown-calendar/"
     },
@@ -581,6 +589,26 @@
     {
       "tr": "/depo-lojistik/iade-kolileme/once-araba-sonra-koli/",
       "en": "/warehousing/returns-consolidation/cart-first-then-carton/"
+    },
+    {
+      "tr": "/depo-lojistik/ag-tasarimi/ankaraya-bir-depo/",
+      "en": "/warehousing/network-design/a-dc-in-ankara/"
+    },
+    {
+      "tr": "/depo-lojistik/ag-tasarimi/bir-agin-maliyeti/",
+      "en": "/warehousing/network-design/what-a-network-costs/"
+    },
+    {
+      "tr": "/depo-lojistik/ag-tasarimi/once-bugunku-ag/",
+      "en": "/warehousing/network-design/todays-network-first/"
+    },
+    {
+      "tr": "/depo-lojistik/ag-tasarimi/ikinci-tesis-nereye/",
+      "en": "/warehousing/network-design/where-should-a-second-facility-go/"
+    },
+    {
+      "tr": "/depo-lojistik/ag-tasarimi/bir-gun-kaca/",
+      "en": "/warehousing/network-design/what-does-a-day-cost/"
     },
     {
       "tr": "/sozluk/asorti/",
