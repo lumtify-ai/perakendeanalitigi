@@ -4,6 +4,36 @@ Lumoda Gebze'nin yanına ikinci bir tesis açmalı mı: ne kadara mal olur, mal�
 satış getirir ("Ağ Tasarımı" dizisi)? Vaka lojistik katmanının (`perakende_veri.lojistik`) üstünde durur; katman ve yan
 vakalar değiştirilmez.
 
+**Sonuç.** 2024–2025, yılda milyon TL, on yolun medyanı. Parsiyelin kazancı iki koşula bağlıdır: firma söz verdiği gün
+getirir, tarifesi bugünkü kalır.
+
+- **Tesis açmadan, yalnız kuralı düzeltmek** (A2: her seferden önce kamyonla parsiyelin fiyatını karşılaştır) faturayı 55,7'den
+  39,0'a indiriyor (−%30,0). Manşet budur; 2023'te seçildi.
+- **İkinci tesisli sekiz ağın sekizi de** faturada A2'den pahalı (+5,0 … +23,4), on yolun onunda. İzmir hiç gün
+  kazandırmıyor; en çok kazandıran Adana ortalama 0,42 gün.
+- **Satış sayılınca** Ankara ve Adana'nın altı ağı önceden yazılmış ölçümde A2 ile **berabere**: fark yoldan yola yön
+  değiştiriyor. Sonucu gördükten sonra eklenen iki okumada (aynı koşunun 2023 yılı; devamlı siparişleri sabit tutan "aynı mal")
+  altısı da pahalı. Üçünün hiçbirinde A2'den ucuz ağ yok.
+- **Parsiyel hep bir gün geç gelirse** 16,7'lik kazançtan geriye, aynı sırayla, 7,55, 13,89 ve 15,13 kalıyor. İlkinde on yolun
+  üçünde kazanç hiç kalmıyor.
+
+| kol | ne |
+|---|---|
+| `A0` Lumoda | tek depo; 830 km'ye kadar kamyon, ötesi parsiyel. Yayımlanan kayıt, birebir |
+| `A1` Sınır | tek depo; sınır 500 km (2023'te seçildi) |
+| `A2` Yüke göre | tek depo; her seferde ucuz olan |
+| `A3` İzmir aktarma, `A4` Ankara aktarma, `A5` Ankara depo, `A6` Adana depo | A2'nin kuralıyla ikinci tesis. `_hiz`: mağaza malı en erken ulaştıran tesise; `_maliyet`: şehir en ucuza götürene |
+
+Ankara aktarma veride yoktur, bizim varsayımımızdır. Aday olmayan kontroller: bugünkü kuralla tesis (`A3x` … `A6x`), birden çok
+tesis (`coklu_*`), geriye bakınca (`geriye`), bütün mağazalara 1 ve 3 gün, geciken parsiyel, tarife ve hacim ızgaraları, Rota
+Optimizasyonu'nun yöntemiyle pazartesiler.
+
+**Sınırlar.** İki tarife de veri setinin varsayımıdır; oran değil yöntem taşınır. Parsiyelin geliş saati, hasarı ve kaybı
+veride yok. Satış simülasyonu iki deponun stoğunu tek havuz sayar: depoların satış etkisi, siparişi motorun verdiği iki ölçümde
+üst sınırdır. Lumoda haftada bir, dört haftalık hedefle dağıtır; daha az stokla çalışan zincirde bir gün daha değerli olabilir.
+Çalışmayan kamyonun gideri hesapta sıfıra iner; boşalan giderin %63,1'i kısılamazsa kazanç biter. Tamamı raporun SINIRLAR
+bölümündedir.
+
 ## Kurulum
 
 Python 3.12. Windows, vaka dizininden (`vakalar/ag-tasarimi`):
@@ -37,6 +67,7 @@ PYTHONIOENCODING=utf-8 .venv/Scripts/python -m ag_opt.hikaye               # sah
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m ag_opt.ayni_mal_kosucu      # aynı mal ölçümü, dört saate yakın
 PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py > cikti/rapor.txt     # yayımlanan bütün sayılar, saniyeler
 PYTHONIOENCODING=utf-8 .venv/Scripts/python sayi_denetimi.py               # yazılardaki her sayı raporda mı
+PYTHONIOENCODING=utf-8 .venv/Scripts/python senaryolar.py                  # site/src/data/senaryolar/ag-tasarimi.json
 ```
 
 Aynı mal ölçümü manşetten sonra eklendi: devamlı ürünlerin siparişleri her senaryoda bugünkü ağınkiyle aynı tutulur. Sonucu
