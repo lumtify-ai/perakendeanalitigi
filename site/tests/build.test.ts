@@ -2229,6 +2229,7 @@ describe('site geneli vaatler', () => {
       'depo-lojistik/depo-toplama/kac-siparis-beklemeli/index.html',
       'depo-lojistik/depo-yerlesimi/hangisi-once/index.html',
       'depo-lojistik/iade-kolileme/once-araba-sonra-koli/index.html',
+      'depo-lojistik/ag-tasarimi/bir-gun-kaca/index.html',
     ]
 
     const gecenler = tumSayfalar().filter(({ html }) => html.includes('lumtify-koprusu'))

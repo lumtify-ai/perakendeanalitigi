@@ -3,10 +3,182 @@ baslik: İkinci Tesis Nereye?
 tip: teknik
 sira: 4
 ozet: >-
-  İzmir, Ankara ya da Adana: düzeltilmiş tek depolu ağın yanına hangi tesis
-  açılmalı, mağazalar ona nasıl bağlanmalı ve kaça gelir?
+  İzmir, Ankara ya da Adana'da ikinci bir tesis, kuralı düzeltilmiş tek depolu
+  ağdan ucuza gelir mi? Mağazalar ona nasıl bağlanmalı ve tesis neden bugünkü
+  faturaya bakınca olduğundan iyi görünür?
 yazar: Sabri Suyunu
-durum: hazirlaniyor
+durum: yayinda
 ---
 
-Bu yazı hazırlanıyor.
+import T from '../../../../components/T.astro'
+
+Lumoda ikinci bir tesis açacaksa nereye açmalı: İzmir'e mi, Ankara'ya mı, Adana'ya
+mı? Üçüncü yazıda hiçbir tesis açmadan yalnız bir kuralı değiştirmiştik. Her seferden
+önce iki fiyata bakılıyor, mal kamyonla mı <T k="parsiyel">parsiyelle</T> mi ucuzsa
+onunla gidiyordu. Yıllık fatura 55,7 milyon TL'den 39,0 milyona inmişti. Bu ağa
+**düzeltilmiş ağ** diyeceğiz. Yeni tesisin rakibi o.
+
+Bu yazıda yalnız faturaya bakıyoruz. Erken gelen malın ne kadar satış getirdiği
+beşinci yazının konusu. Üçüncü yazının iki koşulu burada da geçerli: parsiyel firma
+malı söz verdiği gün getiriyor, tarifesi de bugünkü gibi kalıyor.
+
+## Sekiz ağ
+
+Dört aday var. Adana'daki ve Ankara'daki depo stok tutuyor. İzmir'deki <T
+k="aktarma">aktarma</T> stok tutmuyor, gece gelen malı sabah dağıtıyor. Ankara'daki
+aktarmayı ise biz ekledik, veride yok.
+
+Her adayı iki türlü kurduk. Birincisinde her mağaza, malı en erken ulaştıran tesise
+bağlanıyor. İkincisinde her şehir, malını en ucuza götüren tesise. Kamyonla parsiyel
+arasındaki seçim hepsinde düzeltilmiş kuralla yapılıyor. Tablodaki para, düzeltilmiş
+ağa göre yılda kaç milyon TL fazla ödendiği. Gün, mağazada satılanın yerine giden
+malın ortalama kaç gün erken vardığı.
+
+| Tesis | En hızlıya: fazla ödenen | Kazanılan gün | En ucuza: fazla ödenen | Kazanılan gün |
+|---|---:|---:|---:|---:|
+| İzmir, aktarma | 5,4 | yok | 5,0 | yok |
+| Ankara, aktarma (bizim varsayımımız) | 9,0 | 0,31 | 5,2 | 0,07 |
+| Ankara, depo | 17,7 | 0,31 | 11,3 | 0,07 |
+| Adana, depo | 23,4 | 0,42 | 10,4 | 0,08 |
+
+Sekiz ağın sekizinde de fatura büyüyor. Yoldaki trafiğin ve boşaltmanın şansını
+değiştirip on kez ölçtük, onunda da böyle çıktı.
+
+— Yine de hız almışız, diyor Levent.
+
+— Bazılarında, diyor Pars. İzmir'de hiç almamışız.
+
+## İzmir neden gün kazandırmıyor?
+
+Gebze'den çıkan mal İzmir'e bugün iki günde varıyor. Aktarma açılınca tır malı gece
+İzmir'e götürüyor, sabah dağıtım başlıyor. Mal mağazaya yine ikinci gün giriyor. En
+hızlı tesise bağlarken gün eşitse yakın olanı seçmiştik. İzmir'e bağlanan 11 mağaza
+bu yüzden orada, hiçbirinin günü değişmiyor.
+
+Gün değişmeyince satıştan beklenecek bir şey de kalmıyor. İzmir'in hesabı burada
+kapanıyor: iki kurulumda da düzeltilmiş ağdan pahalı.
+
+## Kısalan yolun parası nereye gidiyor?
+
+— Ama yol kısaldı, diyor Levent. O para nerede?
+
+Kısaldı. Tesisten mağazaya giden yola son ayak demiştik. İzmir, en hızlı kurulumda son
+ayağın parasını 38,98 milyon TL'den 35,56 milyona indiriyor. Karşısına <T
+k="ana-hat">ana hat</T> geliyor, yani Gebze'den İzmir'e giden tırlar. Onların yıllık
+parası 3,89 milyon TL. Kısalan yoldan kazanılan para tırlara yetmiyor. Üstüne
+tesisin kendi gideri biniyor: işletmesi ve açılışın yıllık payı, İzmir'de 4,5 milyon
+TL.
+
+Öteki ağlarda da son ayak küçülüyor. Ama ana hat ile malın tesiste elden geçmesi,
+sekiz ağın hepsinde bu kazançtan büyük. Binayı bedava verseler bile fatura
+düzeltilmiş ağınkinin altına inmiyor.
+
+Adana en uç örnek. Son ayağı en çok o kısaltıyor. Ama oraya giden bir tır seferi
+61.647 TL, Ankara'ya gidenin iki katından fazla.
+
+Depoların aleyhine bir şey yaptık, söyleyelim. Mal bölge deposunda ikinci kez elden
+geçiyor, Gebze'nin azalan işini ise düşmedik. O işi bölge deposundaki elden geçirme
+kadar saysak bile Ankara ve Adana depolarının faturası iki kurulumda da pahalı
+kalıyor.
+
+Ankara'nın iki satırına da bakın. Günler aynı, ama depo aktarmadan çok daha pahalı.
+Hem sabit gideri hem palet başına elden geçirme bedeli yüksek. Deniz stoğu bölmek
+istemiyordu. Faturaya göre de Ankara'da stok tutmak, tutmamaktan pahalı.
+
+## Kaç mağaza bağlanmalı?
+
+En ucuz kurulumda Ankara'daki tesisten yalnız Ankara'nın yedi mağazası mal alıyor.
+İzmir'de de yalnız İzmir'in mağazaları bağlanıyor, Adana'da bir de Mersin'inkiler.
+Öteki şehirlerin malı doğrudan Gebze'den daha ucuza gidiyor.
+
+En hızlı kurulumda ise mağazaların yarısından çoğu Ankara'ya bağlanıyor. Daha çok gün
+kazanılıyor, fatura da daha çok büyüyor.
+
+— O kadar mal o binadan geçer mi? diyor Deniz.
+
+— Her hafta geçmez, diyor Pars. Ankara aktarmasına haftada 350 palet yazdık. 104
+haftanın 15'inde daha fazlası geliyor. En yoğun haftada 684.
+
+Hızlı kurulan Ankara ve Adana depolarının kapasitesi de bazı haftalarda yetmiyor.
+Sığmayan malın ek giderini faturaya yazmadık. İzmir'de ve en ucuz kurulumların
+hiçbirinde kapasite aşılmıyor.
+
+## Zayıf rakip
+
+Levent masaya bir kâğıt koyuyor.
+
+— İzmir'i açtım, kuralı da düzelttim, diyor. Fatura 44,0 milyon. Bugünkünden 11,7
+milyon az. Sen buna nasıl pahalı dersin?
+
+— Kuralı tesissiz düzeltince 16,7 milyon az, diyor Pars. İzmir o kazancın bir
+kısmını geri almış.
+
+Tuzak burada. Tesisi açarken kuralı da değiştirirseniz iki işin sonucu tek kâğıtta
+toplanır ve hepsi binaya yazılır.
+
+Kuralı hiç değiştirmesek de tuzak duruyor. Lumoda'nın bugünkü kuralı, tesise yolu 830
+kilometreyi aşmayan mağazaya kamyon gönderiyor. Bu kuralla ve en ucuz kurulumla
+İzmir'i açınca fatura bugünkünden 0,87 milyon TL düşük çıkıyor. Küçük, ama on ölçümün
+onunda da var. Ne değişti diye bakınca Kayseri ile Samsun'u görüyoruz. İkisi İzmir'e
+bağlanmış. İkisi de oraya 830 kilometreden uzak, malları bu yüzden kamyondan parsiyele
+geçmiş. Samsun'un malı iki gün yerine dört günde varıyor.
+
+Malı parsiyele vermek için tesis gerekmiyordu. Düzeltilmiş ağ bu iki şehrin bütün
+malını Gebze'den, gününü uzatmadan parsiyele veriyor. Faturası da o ağınkinden 15,9
+milyon TL düşük. Karşılaştırdığınız ağ ne kadar kötü kurulmuşsa yeni bina o kadar iyi
+görünür.
+
+## Büyürsek, parsiyel pahalanırsa
+
+— Bugün az mal gidiyor, diyor Levent. İki katına çıkarsak?
+
+En hızlı kurulumlarda malı iki, üç ve beş katına çıkarıp faturayı yayımlanan veriyle
+yeniden ölçtük. Ankara'da ve Adana'da fark kapanmıyor, büyüyor. İzmir'de küçülüyor.
+Beş kat malda İzmir'li ağ hâlâ 1,8 milyon TL pahalı, ama bu artık yüzde ikinin
+altında, yani berabere: farkı ayırt edemiyoruz. O hacimde aktarmanın kapasitesi 14
+haftada yetmiyor. En ucuz kurulumları başka hacimlerde ölçmedik, onlar daha erken
+yetişebilir.
+
+Bütün parsiyel tarifesini de yükselttik. İki katına kadar en ucuz ağ yine tesissiz
+olan. İki buçuk katında, en hızlı kurulan Ankara aktarması düzeltilmiş ağa yetişiyor.
+Üç katında faturası 2,2 milyon TL düşük. Bir tesisin düzeltilmiş ağı faturada geçtiği
+tek deneme bu ve üç eksiği var. Satış hesapta yok. Tarifeyi on ölçümle değil, yalnız
+yayımlanan veriyle denedik. Aktarmanın kapasitesi yine 15 haftada aşılıyor, aşmanın
+bedelini de yazmadık. Tarifeniz bizimkinin çok üstündeyse Ankara'yı yeniden hesaplayın.
+
+## Peki nereye?
+
+Bugünkü malla ve bugünkü tarifeyle, faturaya bakarsak hiçbirine. En az pahalı iki
+seçenek İzmir ile Ankara aktarmasının en ucuz kurulumları. İkisi birbirine yakın, ama
+İzmir hiç gün kazandırmıyor, Ankara çok az kazandırıyor. Gün istiyorsanız en hızlı
+kurulum gerekiyor, onun da faturası daha büyük.
+
+## Aday çoğalırsa
+
+Üç şehir olunca bütün ağları tek tek ölçebiliyorsunuz. İki üç tesisi birlikte açmayı
+da denedik, dört bileşimin dördünün faturası da düzeltilmiş ağınkinden büyük. Yirmi
+aday şehriniz olsa açık kapalı bileşimlerin sayısı bir milyonu geçer. O zaman hangi
+tesisin açılacağını ve hangi mağazanın nereye bağlanacağını birlikte seçen bir
+optimizasyon modeli gerekir. Model rakibi değiştirmiyor: düzeltilmiş tek depolu ağ
+yine adaylardan biri olmalı.
+
+Hesabın bir sınırı daha var. Her kamyon tek bir şehre gidiyor. Bölgedeki tesisten
+çıkan bir kamyonun birkaç şehri dolaşmasını denemedik.
+
+## Sizin verinizde zor olan
+
+Rakibi kurmak tesisi kurmaktan zor olabilir. Elinizde bugünkü fatura vardır,
+düzeltilmiş ağın faturası yoktur, çünkü o ağ hiç çalışmadı. Tesis teklifini istemeden
+önce geçen yılın seferlerini iki fiyatla yeniden hesaplayın.
+
+Ana hattı dolu tırla hesaplamayın. Az mal geçen haftada da tır yola çıkar ve seferin
+tamamını ödersiniz. Hafta hafta sayın.
+
+Ortalama günle yetinmeyin, mağaza mağaza sorun: hangisinin günü değişiyor? İzmir'de
+gördüğümüz gibi, daha yakın bir bina malı daha erken getirmeyebilir.
+
+Bağlama kararı da eskir. Yeni mağaza açılır, mal bir şehirden öbürüne kayar. Hangi
+mağazanın hangi tesisten besleneceğini yılda bir yeniden hesaplayın.
+
+Beşinci yazıda hesabın öbür yanına geçiyoruz. Ankara ve Adana malı biraz daha erken
+ulaştırıyor. Bu erkenlik ne kadar satış getiriyor?
