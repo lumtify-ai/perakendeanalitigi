@@ -11,12 +11,13 @@ durum: yayinda
 
 import T from '../../../../components/T.astro'
 
-Hiçbir tesis açmadan, yalnız hangi malın kamyonla hangisinin
-<T k="parsiyel">parsiyelle</T> gideceğini değiştirerek Lumoda'nın faturası ne kadar
+Hiçbir tesis açmadan, yalnız hangi malın kamyonla hangisinin <T
+k="parsiyel">parsiyelle</T> gideceğini değiştirerek Lumoda'nın faturası ne kadar
 düşer? Parsiyel firma, malı başka şirketlerin yüküyle aynı araçta taşıyan
-nakliyecidir; parasını palet başına alır. Birinci yazıda Alanya'ya giden dört paletin kamyonet faturası parsiyelin iki
-katından çoktu. Ama o tek bir seferdi. Burada aynı soruyu iki yılın bütün
-teslimatlarına soruyoruz. Depo aynı, mal aynı, mağazaya söz verilen gün de aynı.
+nakliyecidir; parasını palet başına alır. Birinci yazıda Alanya'ya giden dört paletin
+kamyonet faturası parsiyelin iki katından çoktu. Ama o tek bir seferdi. Burada aynı
+soruyu iki yılın bütün teslimatlarına soruyoruz. Depo aynı, mal aynı, mağazaya söz
+verilen gün de aynı.
 
 Baştan iki koşul. Bu yazıdaki kazançlar parsiyel firma malı söz verdiği gün
 getirirse ve tarifesi bugünkü gibi kalırsa doğru. Kazancı her yazdığımızda "iki
@@ -52,8 +53,8 @@ düşecek bedel.
 | Denizli | 438 | 253 | 4.957 | 2.200 |
 
 Ortalamada kamyon Ankara'da parsiyelden biraz ucuz, İzmir'de neredeyse aynı.
-Denizli'de ise parsiyelin iki katından çok. Sınırı bu şehirlerin arasından geçirmek mümkün, ama
-farkı yaratan aradaki birkaç kilometre değil.
+Denizli'de ise parsiyelin iki katından çok. Sınırı bu şehirlerin arasından geçirmek
+mümkün, ama farkı yaratan aradaki birkaç kilometre değil.
 
 — Denizli'nin aracı boş gitmiyor ki, diyor Levent. Palet yerlerinin %76,4'ü dolu.
 Ankara'nınkinden az değil.
@@ -110,8 +111,9 @@ ucuz olamaz. Birinci yazıdaki Alanya seferinde sayı on bir palete yakın çık
 Oraya giden kamyonet ise dört palet alıyor. Bütün yerleri dolsa da yetmiyor.
 
 Kural plana bakıyor, yol başka türlü akabilir. Her seferin sonunda çıkan bedeli
-önceden bilseydik ne olurdu? Bu uygulanamaz, ama kuralın ne kaçırdığını gösterir:
-yılda yalnız 0,17 milyon TL daha.
+önceden bilseydik ne olurdu? Bu uygulanamaz, ama kuralın ne kaçırdığını gösterir.
+Seferler aynı kalsa, yalnız kamyonla parsiyel arasındaki seçim değişse yılda 0,17
+milyon TL daha kazanılırdı. Seferleri başka türlü kurmak bu hesapta yok.
 
 ## Tarifeye zam gelirse
 
@@ -126,17 +128,50 @@ bugünkü kuralından ucuz kaldı, yine firma gününü tutarsa. Fatura zamla b�
 bugünkü kuralınki daha da büyük kalıyor. Mesafe sınırı öyle değil:
 üç kat tarifede bugünkü kuraldan pahalıya geliyor, çünkü sınır fiyata hiç bakmıyor.
 
+Tarife üç katına çıktığında kazancın kaynağı da başka. Para artık malı parsiyele
+vermekten değil, Lumoda'nın uzak diye parsiyele verdiği malı kamyona almaktan
+geliyor.
+
 ## Söz verilen gün
 
 Öbür koşul gün. Parsiyelin malı ne zaman getirdiği verimizde yok. Hesap,
 parsiyelle giden malı hep söz verilen gün varmış sayıyor.
 
 Kamyonda bunu biliyoruz. Bugün kamyonla giden teslimatların %8,7'si mağazanın teslim
-saatini ya da gününü kaçırıyor. Yeni kuralda bu pay %7,8. Parsiyele geçen mal için
-böyle bir sayımız yok. O yüzden yeni kuralla daha az geç kalındığını söyleyemeyiz.
-Yalnız kamyonda kalan malın payını biliyoruz.
+saatini ya da gününü kaçırıyor. Yeni kuralda bu pay %7,8, mesafe sınırında daha da
+düşük. Parsiyele geçen mal için böyle bir sayımız yok. O yüzden yeni kuralla daha az
+geç kalındığını söyleyemeyiz.
 
-{/* GECİKME: ek ölçüm bekleniyor */}
+Peki parsiyel hep bir gün geç gelirse? Ölçtüğümüz iki yıldan önceki yılda
+teslimatlarının yarısından çoğu kamyondan parsiyele geçen 23 mağazayı aldık. Bütün
+mallarını, kamyonla gideni de, her seferinde habersiz bir gün geciktirdik. Satışı on
+ayrı talep senaryosuyla yeniden simüle ettik ve değişen brüt kârı taşıma kazancına
+ekledik. Tarife bugünkü gibi kalırsa kazançtan geriye kalan, on senaryonun medyanıyla:
+
+- **Baştan yazdığımız ölçüm, ölçtüğümüz iki yıl:** yılda 7,55 milyon TL. On senaryonun
+  yedisinde kazanç kalıyor, üçünde hiç kalmıyor.
+- **Aynı simülasyonun önceki yılı:** 13,89 milyon TL. Onunda da kazanç kalıyor.
+- **Aynı iki yıl, sabit siparişle:** 15,13 milyon TL. Onunda da kazanç kalıyor.
+
+Son ikisini, birincinin sonucunu gördükten sonra ekledik. Birincide satış farkı
+senaryodan senaryoya çok oynuyordu. Başka bir denemede bunun çoğunun, her sezon
+satılan ürünlerin depo siparişinden geldiğini gördük: teslim günü değişince sipariş de
+değişiyor. Üçüncü ölçümde o siparişleri bugünkü ağınkine sabitledik. İkisinin de
+sınırı var. Önceki yıl, kuralı seçtiğimiz yıl. Gecikmenin zararı da o yıl henüz
+birikmemiş olabilir. Sabit siparişin sonucu hangi yöne çektiğini ise bilmiyoruz. Bu
+yüzden birincinin yerine geçmiyorlar.
+
+— Bir gün geç gelse de kârdayız yani, diyor Levent.
+
+— Çoğu senaryoda, diyor Pars. Hepsinde diyemem.
+
+Gecikme, zam için kalan payı da daraltıyor. Önceki yılın ölçümünde, plan aynı kalırken
+yeni parsiyele geçen malın tarifesi 2,32 katına çıkınca kazanç bitiyor. Bu sayı
+iyimser olabilir.
+
+Önerimiz, etkisini ölçmediğimiz bir öneri: geçişe birkaç mağazayla başlayın. Firmanın
+söz verdiği günle malın vardığı günü yan yana yazın, sözünü tutmadığı mağazanın malını
+kamyonda bırakın.
 
 ## Yatan kamyon
 
@@ -170,12 +205,14 @@ koşulla %22,0 az. Bu, ayarı da aynı yılda seçilmiş tek bir deneme. O dizin
 fazla geniş cümleyi buna göre düzelttik.
 
 Peki birleştirme bizim basit kuralın üstüne ne ekliyor? İki yılın pazartesilerinde
-aradaki fark yüzde ikiden az. Bu kadar küçük farka berabere diyoruz. Parsiyel seçeneği açılınca, her
-kamyonu tek şehre gönderen kural da birleştiren yöntemler kadar ucuz.
+aradaki fark yüzde ikiden az. Bu kadar küçük farka berabere diyoruz. Parsiyel
+seçeneği açılınca, her kamyonu tek şehre gönderen kural birleştiren yöntemlere çok
+yakın bir fatura çıkarıyor.
 
 Bu, birleştirme işe yaramaz demek değil. O dizide araçlarla taşınan mal sabitken
-faturayı düşürmüş, ama geç teslimatı artırmıştı. Parsiyel tarifesi sizde yüksekse ya da firma gününü tutmuyorsa
-mal kamyonda kalır, o zaman kamyonu doldurmak yeniden önem kazanabilir.
+faturayı düşürmüş, ama geç teslimatı artırmıştı. Parsiyel tarifesi sizde yüksekse ya
+da firma gününü tutmuyorsa mal kamyonda kalır, o zaman kamyonu doldurmak yeniden önem
+kazanabilir.
 
 İkinci tesisi artık bugünkü faturayla değil, bu düzeltilmiş ağla yarıştıracağız.
 Dördüncü yazıda İzmir, Ankara ve Adana sırayla geliyor.
@@ -193,5 +230,5 @@ kendi teslimatlarınızın toplam faturasıyla karşılaştırın.
 Hasar ve kayıp hesapta yok. Parsiyelde palet birkaç kez araç değiştirebilir. Firmayı
 seçmeden önce birkaç hafta deneyin, gelen malı mağazada saydırın.
 
-En zoru gün. Parsiyelin malı mağazaya kaçta bıraktığını bugünden yazmaya başlayın.
-Karar değişince elinizde karşılaştıracak bir "öncesi" olsun.
+En zoru, geç gelen bir günün bedeli. Biz üç ölçümde üç ayrı sayı bulduk. Siz de tek
+bir sayıya güvenmeyin.

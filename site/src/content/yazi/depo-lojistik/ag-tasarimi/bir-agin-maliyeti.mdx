@@ -125,12 +125,18 @@ varsa bir gün erken gelmesi satışı değiştirmeyebilir.
 Bunu tahmin etmiyoruz. Satışı baştan sona yeniden simüle ediyoruz ve yalnız teslim
 gününü değiştiriyoruz. Sonucu **brüt kâr** olarak sayıyoruz: satış tutarından
 satılan malın alış fiyatını çıkarınca kalan, iadeler düşülmüş. İki ağın **net**
-farkı da maliyet farkından brüt kâr farkını çıkarınca bulunuyor. Bu ölçüyü son
-yazıda kullanacağız.
+farkı da maliyet farkından brüt kâr farkını çıkarınca bulunuyor. Satışı üçüncü yazıda
+geciken mal için, son yazıda erken gelen mal için kullanacağız.
 
-Orada bir uyarımız olacak. Simülasyon iki deponun stoğunu tek bir havuz gibi
-görüyor. Deniz'in korktuğu şey, ürünün öbür depoda kalması, hesapta hiç olmuyor. Bu
-yüzden bir depo için bulacağımız satış etkisi üst sınır olacak.
+Satış, müşterinin neyi ne zaman istediğine göre çok oynuyor. Onu on ayrı talep
+senaryosuyla ölçtük, sonuçlar birbirinden uzak çıktı. Bu yüzden satışı tek bir
+sayıyla yazmayacağız. Baştan yazdığımız ölçümün yanına, sonucu gördükten sonra
+eklediğimiz iki kontrolü de koyacağız.
+
+Bir uyarımız daha var. Simülasyon iki deponun stoğunu tek bir havuz gibi görüyor.
+Deniz'in korktuğu şey, ürünün öbür depoda kalması, hesapta hiç olmuyor. Bu, depoyu
+satışta olduğundan iyi gösterir. Baştan yazdığımız ölçümde depo için bulacağımız satış
+etkisini bu yüzden üst sınır sayacağız.
 
 ## Neyi aynı tutuyoruz?
 
@@ -145,7 +151,8 @@ yazıyoruz. Böylece şanslı ya da şanssız tek bir çekiliş sonucu belirlemi
 çekilişte zaten neredeyse hiç oynamıyor.
 
 İki ağın farkı, düzeltilmiş ağın maliyetinin yüzde ikisinden azsa ya da on çekilişin
-hepsinde aynı yönü göstermiyorsa **berabere** diyoruz.
+hepsinde aynı yönü göstermiyorsa **berabere** diyoruz. Berabere, eşit demek değil.
+Farkı bu ölçümle ayırt edemedik demek.
 
 Bir kuralın ayarı varsa onu bu haftalardan önceki yılda seçiyoruz. Ölçtüğümüz
 haftalar seçime hiç girmiyor. Tesisi de baştan beri açıkmış gibi sayıyoruz. Açılış
