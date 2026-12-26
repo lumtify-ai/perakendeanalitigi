@@ -30,6 +30,20 @@ Bloklar sırayla koşar; her birinin ne yaptığı `ag_opt/kosucu.py`'nin başı
 işçi sayısı boş bellekten hesaplanır. Aynı anda ikinci bir koşucu çalıştırılmaz. Öldürülen koşu aynı komutla kaldığı yerden
 sürer. Günlük `cikti/kosu.log`'dadır, sonuçlar `cikti/kosu.json`'da toplanır.
 
+Koşudan sonra, sırayla:
+
+```
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m ag_opt.hikaye               # sahne ve ek ölçüler, birkaç dakika
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m ag_opt.ayni_mal_kosucu      # aynı mal ölçümü, dört saate yakın
+PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py > cikti/rapor.txt     # yayımlanan bütün sayılar, saniyeler
+PYTHONIOENCODING=utf-8 .venv/Scripts/python sayi_denetimi.py               # yazılardaki her sayı raporda mı
+```
+
+Aynı mal ölçümü manşetten sonra eklendi: devamlı ürünlerin siparişleri her senaryoda bugünkü ağınkiyle aynı tutulur. Sonucu
+(`cikti/ayni_mal.json`) yoksa raporun AYNI MAL bölümü "bekliyor" der, gerisi çıkar; varsa koşu kayıtları da (`cikti/ayni_mal/`)
+yerinde olmalıdır. `rapor.py` veriyi okumaz, kol koşmaz; girdilerinden biri eskiyse ya da bir korunum denetimi tutmazsa hiçbir
+şey basmaz, çıkış kodu 1'dir.
+
 ## Önbellek
 
 `cikti/` git dışıdır. İş başına bir dosya vardır; dizini kodun ve verinin özetini taşır. Yorum ve belge dizgesi kod sayılmaz.
@@ -44,6 +58,9 @@ sürer. Günlük `cikti/kosu.log`'dadır, sonuçlar `cikti/kosu.json`'da toplan�
 | `ayrinti` | `olc` |
 | `secim`, `topla`, `kosucu` | `kalibre`, `pazartesi` (`topla`'da gerekmez) ve `olc`, ölçümler önbellekten; seçilenler değişirse `manset`, `duyarlilik` de |
 | `altyapi`, testler | koşu gerekmez |
+| `hikaye` | yalnız `ag_opt.hikaye`; `kalibrasyon.json` ya da ayrıntılar değişince de |
+| `ayni_mal`; `satis` satırındakiler | aynı mal koşularının hepsi |
+| `ayni_mal_kosucu`; `kosu.json`'un anahtarı | aynı malın yalnız toplanması, koşuları önbellekten |
 
 Anahtarın görmedikleri, değişirse `cikti/` silinir:
 
