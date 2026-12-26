@@ -175,8 +175,19 @@ def depolu(kol: str) -> bool:
     return kol in KOLLAR and not KOLLAR[kol].aktarma and any(_TUR.get(t) == "depo" for t in KOLLAR[kol].tesis)
 
 
-def en_cok(v: Veri, kol: str) -> str:
-    return "en çok " if depolu(kol) and not v.ayni_gun(kol) else ""
+def ust_sinir(v: Veri, kol: str) -> bool:
+    """Satış etkisi üst sınır mı: raporda yalnız bu sözle, "en çok" yolların en yükseğiyle karışmasın."""
+    return depolu(kol) and not v.ayni_gun(kol)
+
+
+def ust_(v: Veri, kol: str, metin: str) -> str:
+    return f"{metin} (üst sınır)" if ust_sinir(v, kol) else metin
+
+
+def yayilim(v: Veri, kol: str, d: Mapping) -> str:
+    """Tablo hücresi: medyan (yollarda en düşük … en yüksek; iki işaretin yol sayısı)."""
+    ek = ["üst sınır"] * ust_sinir(v, kol) + ([f"{im2(d['en_az'])} … {im2(d['en_cok'])}", f"{s(d['arti'])} artı, {s(d['eksi'])} eksi"] if len(d["yollar"]) > 1 else [])
+    return im2(d["medyan"]) + (f" ({'; '.join(ek)})" if ek else "")
 
 
 # ---------------------------------------------------------------------------
@@ -256,19 +267,18 @@ def karisik(d: Mapping) -> bool:
 
 
 def kar_hucre(v: Veri, ad: str) -> str:
-    """Tabloda brüt kâr farkı: medyan, aralık, iki işaretin yol sayısı."""
-    d = topla.dagilim(v.kar[ad])
-    return en_cok(v, ad) + im2(d["medyan"]) + ("" if v.ayni_gun(ad) or len(d["yollar"]) == 1 else f" ({im2(d['en_az'])} … {im2(d['en_cok'])}; {s(d['arti'])} artı, {s(d['eksi'])} eksi)")
+    """Tabloda brüt kâr farkı."""
+    return im2(0) if v.ayni_gun(ad) else yayilim(v, ad, topla.dagilim(v.kar[ad]))
 
 
 def satis_metni(v: Veri, ad: str, d: Mapping | None = None) -> str:
     """Brüt kâr farkının tek yazımı: yayılımı söylenmeden yazılmaz."""
     if ad in KOLLAR and v.ayni_gun(ad):
         return "brüt kâr farkı 0 (günler bugünküyle aynı, satış koşusu ortak)"
-    d = d or topla.dagilim(v.kar[ad])
+    d, ust = d or topla.dagilim(v.kar[ad]), "üst sınır; " if ust_sinir(v, ad) else ""
     if len(d["yollar"]) == 1:
-        return f"brüt kâr farkı {en_cok(v, ad)}{im(d['medyan'])} milyon TL (yalnız yol 0; tek yol, hüküm verilmez)"
-    return f"brüt kâr farkı {en_cok(v, ad)}{im(d['medyan'])} milyon TL (medyan; yollarda {im(d['en_az'])} ile {im(d['en_cok'])} arasında, {isaret(d)})"
+        return f"brüt kâr farkı {im(d['medyan'])} milyon TL ({ust}yalnız yol 0; tek yol, hüküm verilmez)"
+    return f"brüt kâr farkı {im(d['medyan'])} milyon TL ({ust}medyan; yollarda {im(d['en_az'])} ile {im(d['en_cok'])} arasında, {isaret(d)})"
 
 
 def hukum_metni(v: Veri, a: str, b: str) -> str:
@@ -332,7 +342,8 @@ def lumoda(v: Veri) -> None:
     tl, kamyon, parsiyel = v.maliyet("A0"), v.medyan("A0", "donem_kamyon_tl") * yil, v.medyan("A0", "donem_parsiyel_tl") * yil
     yaz(f"A0: Gebze'den yolu {s(ls.PARSIYEL_ESIK_KM)} km'ye kadar olan her mağazaya, yük ne olursa olsun, kendi kamyonuyla gider; ötesini parsiyele verir. Bir kamyon tek şehre gider")
     yaz(f"yıllık fatura {m(tl)} milyon TL: kendi kamyonları {m(kamyon)} milyon TL ({yd(kamyon / tl)}), parsiyel {m(parsiyel)} milyon TL ({yd(parsiyel / tl)}). Başka kalem yok: "
-        "Gebze'nin kendi gideri her ağda aynıdır, sayılmaz")
+        "Gebze'nin kendi gideri her ağda aynı sayılır ve yazılmaz; bu bir varsayımdır, ikinci tesis açılınca azalabilecek işi düşülmez")
+    yaz("bu raporda \"kendi kamyonları\" o gün kiralanan araçları da içerir: parsiyel olmayan bütün seferler")
     yaz(f"yılda {s(z[0]['kamyonlu_teslimat'] * yil)} teslimat kamyonla, {s(z[0]['parsiyel_teslimat'] * yil)} teslimat parsiyelle")
     k = a["kamyon"]["A0"]
     yaz(f"haftada {s(k['sefer_hafta'], 1)} sefer ({s(k['kiralik_sefer_hafta'], 1)} tanesi kiralık araçla), {s(k['arac_gun_hafta'], 1)} araç günü; aynı gün yolda en çok {s(k['en_cok'])} araç; "
@@ -347,12 +358,33 @@ def lumoda(v: Veri) -> None:
     for ucuz, soz in ((True, "parsiyel"), (False, "kendi kamyonu")):
         x = [_dilim_adi(d) for d in dilim if (d["parsiyel_tl_palet"] < d["kamyon_tl_palet"]) == ucuz]
         if x:
-            yaz(f"ortalamada {soz} ucuz olan dilimler: {'; '.join(x)}")
+            yaz(f"dilim ortalamasında {soz} ucuz olan dilimler: {'; '.join(x)}")
+    _kamyonu_ucuz(a["sehir"], dilim)
     alt("Şehirler")
     yaz("yol 0; kamyon bedeli, bütün malı kamyonla gitseydi. Fatura sütunları şehrin yıllık son ayağıdır, bin TL")
     tablo(["şehir", "mağaza", "km", "yılda palet", "yılda sefer", "palet yeri doluluğu", "kamyon TL/palet", "A0 bin TL", "A2 bin TL", "A2'nin parsiyel payı (palet)", "parsiyele geçen sefer payı"],
           [[x["sehir"], s(x["magaza"]), s(x["km"]), s(x["palet"]), s(x["sefer"]), yd(x["palet_doluluk"]), s(x["hep_kamyon_tl"] / x["palet"]), s(x["a0_tl"] / 1e3), s(x["a2_tl"] / 1e3),
             yd(x["a2_parsiyel_palet_pay"]), yd(v.h["manset"]["gecen_sefer_pay"][x["sehir"]])] for x in sorted(a["sehir"], key=lambda x: x["km"])])
+    donen = a["yeni_parsiyel"]["donen"]
+    if x := [f"{y['sehir']} ({isaretli((y['a2_tl'] - y['a0_tl']) / 1e3, 1)} bin TL)" for y in a["sehir"] if y["a2_tl"] - y["a0_tl"] > 0.5]:
+        yaz(f"A2'de faturası artan şehirler: {', '.join(x)}. Yüke göre kural {s(ls.PARSIYEL_ESIK_KM)} km'nin ötesinde yılda {s(donen['teslimat'])} teslimatı parsiyelden kamyona alıyor; kararı sefer çıkmadan, planlanan bedelle verir. "
+            f"O teslimatlar A0'da {s(donen['a0_tl'] / 1e3)}, A2'de ölçülen {s(donen['a2_tl'] / 1e3)} bin TL")
+
+
+def _kamyonu_ucuz(sehirler: Sequence[Mapping], dilim: Sequence[Mapping]) -> None:
+    """Bütün malı kamyonla gitse palet başına tarifeden ucuza gelen şehirler; dilimin ortalaması onları gizleyebilir."""
+    def yer(x):
+        return next(d for d in dilim if d["km_alt"] < x["km"] and (_yok(d["km_ust"]) or x["km"] <= d["km_ust"]))
+    ucuz = sorted((x for x in sehirler if x["hep_kamyon_tl"] / x["palet"] < yer(x)["parsiyel_tl_palet"]), key=lambda x: hikaye.sira(x["sehir"]))
+    if not ucuz:
+        yaz("kendi kamyonu şehir ortalamasında hiçbir şehirde ucuz değil")
+        return
+    yaz(f"şehir ortalamasında kendi kamyonu ucuz olan şehirler: {liste(x['sehir'] for x in ucuz)}")
+    for d in dilim:
+        x = [y for y in ucuz if yer(y) is d]
+        if x and d["parsiyel_tl_palet"] < d["kamyon_tl_palet"]:
+            yaz(f"{_dilim_adi(d)} diliminin ortalaması {liste(y['sehir'] for y in x)} şehirlerini gizliyor: kamyonla palet başına {' ve '.join(s(y['hep_kamyon_tl'] / y['palet']) for y in x)} TL, tarife {s(d['parsiyel_tl_palet'])} TL. "
+                f"Dilimin paletinin {yd(sum(y['palet'] for y in x) / d['palet'])} kadarı onlarındır")
 
 
 def _dilim_adi(d: Mapping) -> str:
@@ -369,10 +401,11 @@ def varsayimlar(v: Veri) -> None:
               "iki atama ölçülür. Hızlı: mağaza en erken varan tesise, eşitlikte yakın olana. Ucuz: şehir, kalibrasyon yılında malını en ucuza götüren tesise",
               "parsiyelin geç kaldığı veride yoktur; söz verdiği gün varmış sayılır. Habersiz gecikme GEÇ KALMA'da, tarife TARİFE'de sınanır",
               "kendi kamyonunun gideri sefer, kilometre ve şoför saatidir: çalışmayan kamyon ve şoför bedavadır. KISILAMAYAN KAMYON bunu sınar",
-              "satışta bölge deposunun stoğu Gebze'ninkiyle tek havuzdur. Gerçekte stok ikiye bölünür: depoların satış etkisi üst sınırdır, \"en çok\" diye yazılır",
+              "satışta bölge deposunun stoğu Gebze'ninkiyle tek havuzdur. Gerçekte stok ikiye bölünür: depoların satış etkisi üst sınırdır, sayının yanında öyle yazılır",
               "stoklu depo malı ikinci kez elden geçirir (palet başına 400 TL); Gebze'nin azalan işi düşülmez. Bu, depoların aleyhinedir" if ls.ADAY_TESISLER["ANKARA"][7] == 400 else
               "stoklu depo malı ikinci kez elden geçirir; Gebze'nin azalan işi düşülmez. Bu, depoların aleyhinedir",
-              f"ikinci tesisin bütün kamyonları kiralıktır (sefer bedeli × {s(ls.KIRALIK_PRIM, 2)}). Yüke göre kural bu primi görmez. {_prim(v)}",
+              f"kiralık araçta yalnız sabit sefer ücreti × {s(ls.KIRALIK_PRIM, 2)} olur; km ve şoför bedeli aynıdır. Sefer başına ek: "
+              + ", ".join(f"{ad} {s(x[4] * (ls.KIRALIK_PRIM - 1))} TL" for ad, x in ls.ARAC_TIPLERI.items()) + f". İkinci tesisin bütün kamyonları kiralıktır. Yüke göre kural bu primi görmez. {_prim(v)}",
               f"maliyette yol, trafik ve boşaltma şansıdır; satışta talebin şansıdır. İkisi birbirinden bağımsızdır, aynı numara yalnız eşlemek içindir. {s(len(p['YOLLAR']))} yol; yol 0 yayımlanan veridir",
               f"berabere: iki ağın net farkı A2'nin maliyetinin %{s(100 * p['BERABERE_PAY'])}'sinden azsa ya da {s(len(p['YOLLAR']))} yolun hepsinde aynı işarette değilse. Satışı yalnız yol 0'da koşan kolda hüküm verilmez",
               f"günün kazancı hedef günden ve yalnız replenishment malından sayılır: ilk dağıtım lansman gününe göre çıkar, yolun kısalması onu erken getirmez. {s(p['GUN_ESIGI'], 3)} günden az kazanan ağ gün kazandırmıyor sayılır"):
@@ -424,7 +457,7 @@ def kalibrasyon(v: Veri) -> None:
     alt("Adaylar")
     a = kal["adaylar"]
     tablo(["ağ", "maliyet", "brüt kâr farkı", "net", "kazanılan gün"],
-          [[ad_(ad), m2(x["maliyet"]), en_cok(v, ad) + im2(x["brut_kar_farki"]), m2(x["net"]), s(x["kazanilan_gun"], 2)] for ad, x in sorted(a.items(), key=lambda y: y[1]["net"])])
+          [[ad_(ad), m2(x["maliyet"]), ust_(v, ad, im2(x["brut_kar_farki"])), m2(x["net"]), s(x["kazanilan_gun"], 2)] for ad, x in sorted(a.items(), key=lambda y: y[1]["net"])])
     ilk, iki = sorted(a, key=lambda ad: a[ad]["net"])[:2]
     yaz(f"neti en az olan aday manşet ağdır: {ad_(sec['ag'])}, {m(a[ilk]['net'])} milyon TL; ikinci {ad_(iki)}, {m(a[iki]['net'])} milyon TL. Tek yol: berabere hükmü manşet penceresinde verilir")
 
@@ -433,8 +466,9 @@ def ana_tablo(v: Veri) -> None:
     bolum("ANA TABLO")
     yaz(f"yılda milyon TL, {s(len(v.yollar))} yolun medyanı; farklar yol yol eşleşik farkların medyanı, artı pahalı. Satış bu tabloda yoktur. A0'a göre bütün farklar şu koşulla okunur: {KOSUL}")
     olcek_notu(v, MERDIVEN)
-    oran = max(abs(statistics.median(v.satis[ad]["sevk_orani"].values()) - 1) for ad in MERDIVEN)
-    yaz(f"taşıma yayımlanan teslimatlarla ölçülür; bu tablodaki ağların simülasyonda sevk ettiği adet bugünkünden en çok {yd(oran, 2)} ayrılıyor, %{s(100 * sb.SEVK_ESIGI)} eşiğinin {'üstünde' if oran > sb.SEVK_ESIGI else 'altında'}")
+    sevk = {ad: [abs(x - 1) for x in v.satis[ad]["sevk_orani"].values()] for ad in MERDIVEN}
+    oran, tek = max(abs(statistics.median(v.satis[ad]["sevk_orani"].values()) - 1) for ad in MERDIVEN), max(sevk, key=lambda ad: max(sevk[ad]))
+    yaz(f"taşıma yayımlanan teslimatlarla ölçülür; bu tablodaki ağların simülasyonda sevk ettiği adet bugünkünden yolların medyanında en çok {yd(oran, 2)} ayrılıyor, %{s(100 * sb.SEVK_ESIGI)} eşiğinin {'üstünde' if oran > sb.SEVK_ESIGI else 'altında'}; tek yolda en çok {yd(max(sevk[tek]), 2)} ({ad_(tek)}). Eşik medyana bakar")
     maliyet_tablosu(v, MERDIVEN)
     print()
     tablo(["ağ", "1 gün", "2 gün", "3 gün", "ortalama gün", "replenishment günü", "A2'ye göre kazanılan gün", f"{s(v.gun // 7)} haftada kapasiteyi aşan (yol 0)", "en dolu hafta palet"],
@@ -443,6 +477,9 @@ def ana_tablo(v: Veri) -> None:
     print()
     for ad in list(MERDIVEN)[1:]:
         yaz(f"{ad_(ad)}: yılda {m(v.maliyet(ad))} milyon TL; {iki_taban(v, ad)}")
+    f = {ad: v.fark("tl", ad, "A2") for ad in TESISLI}
+    n = sum(x["eksi"] == 0 and x["en_az"] > 0 for x in f.values())
+    yaz(f"yalnız maliyette, ikinci tesisli {s(len(f))} adayın {'hepsi' if n == len(f) else f'{s(n)} tanesi'} {s(len(v.yollar))} yolun hepsinde A2'den pahalı; fark yollarda {im2(min(x['en_az'] for x in f.values()))} … {im2(max(x['en_cok'] for x in f.values()))} milyon TL")
 
 
 def maliyet_tablosu(v: Veri, adlar: Iterable[str]) -> None:
@@ -451,7 +488,7 @@ def maliyet_tablosu(v: Veri, adlar: Iterable[str]) -> None:
         f0, f2 = (v.fark("tl", ad, b) for b in ("A0", "A2"))
         satir.append([ad_(ad), *(m2(v.medyan(ad, k)) for k in KALEMLER), m2(v.maliyet(ad)), "" if ad == "A0" else im2(f0["medyan"]), "" if ad == "A0" else iyd(f0["medyan"] / v.maliyet("A0")),
                       "" if ad == "A2" else im2(f2["medyan"]), "" if ad == "A2" else f"{im2(f2['en_az'])} … {im2(f2['en_cok'])}"])
-    tablo(["ağ", *KALEMLER.values(), "toplam", "A0'a göre", "A0'a göre %", "A2'ye göre", "A2'ye göre, en az … en çok"], satir)
+    tablo(["ağ", *KALEMLER.values(), "toplam", "A0'a göre", "A0'a göre %", "A2'ye göre", "A2'ye göre, yollarda en düşük … en yüksek"], satir)
 
 
 def iki_taban(v: Veri, ad: str) -> str:
@@ -486,21 +523,23 @@ def satis(v: Veri) -> None:
     for ad in adlar:
         gosterilen.setdefault(v.satis[ad]["kimlik"], []).append(ad)
     for ayni_kosu in gosterilen.values():
-        ad = ayni_kosu[0]
-        d, x = topla.dagilim(v.kar[ad]), v.k["satis"][ad]
-        satir.append([" = ".join(map(ad_, ayni_kosu)), ("en çok " if any(map(depolu, ayni_kosu)) else "") + im2(d["medyan"]), im2(d["en_az"]), im2(d["en_cok"]), isaret(d) if len(d["yollar"]) > 1 else "yalnız yol 0",
-                      isaretli(x["adet_farki"]["medyan"] / 1e3, 1), isaretli(x["kayip_adet_farki"]["medyan"] / 1e3, 1), iyd(d["medyan"] / kar, 2)])
-    yaz("tablolar yılda milyon TL; adetler yılda bin adet, yolların medyanı")
-    tablo(["günler", "brüt kâr farkı, medyan", "en az", "en çok", "işaret", "satılan bin adet farkı", "kaçan talep bin adet farkı", "brüt kâra oranı"], satir)
+        for ad in ayni_kosu:
+            d, x = topla.dagilim(v.kar[ad]), v.k["satis"][ad]
+            satir.append([ad_(ad), ust_(v, ad, im2(d["medyan"])), im2(d["en_az"]), im2(d["en_cok"]), isaret(d) if len(d["yollar"]) > 1 else "yalnız yol 0",
+                          isaretli(x["adet_farki"]["medyan"] / 1e3, 1), isaretli(x["kayip_adet_farki"]["medyan"] / 1e3, 1), iyd(d["medyan"] / kar, 2)])
+    yaz("tablolar yılda milyon TL; adetler yılda bin adet, yolların medyanı. \"Üst sınır\": stok ikiye bölünmediği için depo olduğundan iyi görünür, gerçekte daha düşük beklenir; aktarma stok tutmaz, onda bu yoktur")
+    if ortak := [x for x in gosterilen.values() if len(x) > 1]:
+        yaz(f"günleri aynı olan ağlar tek koşudur, sayıları aynıdır: {'; '.join(' ile '.join(map(ad_, x)) for x in ortak)}")
+    tablo(["günler", "brüt kâr farkı, medyan", "yollarda en düşük", "yollarda en yüksek", "işaret", "satılan bin adet farkı", "kaçan talep bin adet farkı", "brüt kâra oranı"], satir)
     alt("Yol yol brüt kâr farkı")
     cok = [x for x in gosterilen.values() if len(v.kar[x[0]]) > 1]
-    tablo(["günler", *(f"yol {y}" for y in v.yollar), "standart sapma"], [[" = ".join(map(ad_, x)), *(im2(v.kar[x[0]][y]) for y in v.yollar), m2(_sapma(v, x[0]))] for x in cok])
+    tablo(["günler", *(f"yol {y}" for y in v.yollar), "standart sapma"], [[ad_(ad), *(im2(v.kar[ad][y]) for y in v.yollar), m2(_sapma(v, ad))] for x in cok for ad in x])
     agir = [ad for ad in TESISLI if not v.ayni_gun(ad)]
     for ad in agir:
         med, sap = statistics.median(v.kar[ad].values()), _sapma(v, ad)
         yaz(f"{ad_(ad)}: {satis_metni(v, ad)}; tek yolun standart sapması {m(sap)} milyon TL, " + ("medyanın kendisinden büyük" if sap >= abs(med) else f"medyanın {yd(sap / abs(med))} kadarı"))
-    zayif = [ad for ad in agir if _sapma(v, ad) >= 0.5 * abs(statistics.median(v.kar[ad].values()))]
-    yaz("sapma, talebin şansı değişince farkın ne kadar oynadığıdır; oynamanın nedeni ayrıca ölçülmedi. " + (f"Sapması medyanının yarısını bulan: {'; '.join(map(ad_, zayif))}. Bu farklar tek yoldan okunamaz" if zayif else "Hiçbir ağda sapma medyanın yarısını bulmuyor"))
+    zayif = [ad for x in cok for ad in x if _sapma(v, ad) >= 0.5 * abs(statistics.median(v.kar[ad].values()))]
+    yaz("sapma, talebin şansı değişince farkın ne kadar oynadığıdır; oynamanın nedeni ayrıca ölçülmedi. " + (f"Sapması medyanının yarısını bulan: {'; '.join(map(ad_, zayif))}. Bu farklar tek yoldan okunamaz" if zayif else "Hiçbir koşuda sapma medyanın yarısını bulmuyor"))
     _yillarda_salinim(v, cok)
 
 
@@ -514,17 +553,17 @@ def _yillarda_salinim(v: Veri, kosular: Sequence[Sequence[str]]) -> None:
     """Yolların en azı ile en çoğunun arası yıl yıl. Yalnız ölçü: nedeni burada yazılmaz."""
     alt("Fark yıldan yıla ne kadar oynuyor")
     yil = v.k["kalibrasyon"]["pencere"][0][:4]
-    yaz(f"aynı koşular üç dilimde: {yil} (kalibrasyon yılı) ve manşet penceresinin yılları. Hücre: medyan (en az … en çok; artı ve eksi yol sayısı), yılda milyon TL")
+    yaz(f"aynı koşular üç dilimde: {yil} (kalibrasyon yılı) ve manşet penceresinin yılları. Hücre: medyan (yollarda en düşük … en yüksek; artı ve eksi yol sayısı), yılda milyon TL")
     satir, aralik = [], []
     for x in kosular:
         d = [topla.dagilim(y) for y in (_kal_kar(v, x[0]), *_yil(v, x[0])[1])]
         aralik.append([y["en_cok"] - y["en_az"] for y in d])
-        satir.append([" = ".join(map(ad_, x)), *(("en çok " if any(map(depolu, x)) else "") + f"{im2(y['medyan'])} ({im2(y['en_az'])} … {im2(y['en_cok'])}; {s(y['arti'])} artı, {s(y['eksi'])} eksi)" for y in d), *(m2(y) for y in aralik[-1])])
+        satir += [[ad_(ad), *(yayilim(v, ad, y) for y in d), *(m2(y) for y in aralik[-1])] for ad in x]
     dilim = [yil, *(f"{i}. yıl ({bit[:4]})" for i, (_, bit) in enumerate(v.k["pencere"]["yillar"], 1))]
     tablo(["günler", *dilim, *(f"aralık {x}" for x in dilim)], satir)
     buyuyen = sum(min(x[1:]) > x[0] for x in aralik)
     en = [max(x[i] for x in aralik) for i in range(len(dilim))]
-    yaz(f"en az ile en çok arasındaki aralık {s(len(aralik))} koşunun " + ("hepsinde" if buyuyen == len(aralik) else f"{s(buyuyen)} tanesinde") + f" {yil}'ten sonraki her yılda {yil}'tekinden geniş"
+    yaz(f"yolların en düşüğü ile en yükseği arasındaki aralık ayrı {s(len(aralik))} koşunun " + ("hepsinde" if buyuyen == len(aralik) else f"{s(buyuyen)} tanesinde") + f" {yil}'ten sonraki her yılda {yil}'tekinden geniş"
         + f"; en geniş aralık {', '.join(f'{x} {m(y)}' for x, y in zip(dilim, en))} milyon TL. Bunun nedeni bu raporda ölçülmedi")
 
 
@@ -540,7 +579,7 @@ def net(v: Veri) -> None:
         n0, n2 = v.fark("net", ad, "A0"), v.fark("net", ad, "A2")
         satir.append([ad_(ad), im2(v.fark("tl", ad, "A0")["medyan"]), "" if ad == "A2" else im2(v.fark("tl", ad, "A2")["medyan"]), kar_hucre(v, ad),
                       im2(n0["medyan"]), hukum_metni(v, ad, "A0"), *(("", "", "") if ad == "A2" else (im2(n2["medyan"]), f"{im2(n2['en_az'])} … {im2(n2['en_cok'])}", hukum_metni(v, ad, "A2")))])
-    tablo(["ağ", "maliyet, A0'a göre", "maliyet, A2'ye göre", "brüt kâr farkı", "net, A0'a göre", "hüküm", "net, A2'ye göre", "en az … en çok", "hüküm (A2)"], satir)
+    tablo(["ağ", "maliyet, A0'a göre", "maliyet, A2'ye göre", "brüt kâr farkı", "net, A0'a göre", "hüküm", "net, A2'ye göre", "yollarda en düşük … en yüksek", "hüküm (A2)"], satir)
     ag = v.ag
     if ag == "A2":
         yaz(f"manşet ağ kalibrasyonda seçildi: {ad_(ag)}, ikinci tesis yok. Yılda {m(v.maliyet(ag))} milyon TL, {hukum_metni(v, ag, 'A0')}: {iki_taban(v, ag)}")
@@ -556,7 +595,7 @@ def net(v: Veri) -> None:
     y = {ad: v.hukum(ad, "A0")[0] for ad in TESISLI}
     yaz(f"aynı {s(len(y))} aday bugünkü ağa (A0) göre: pahalı {s(_say(y, 'pahalı'))}, berabere {s(_say(y, 'berabere'))}, ucuz {s(_say(y, 'ucuz'))} {KOSUL}")
     if _say(y, "ucuz") and not _say(x, "ucuz"):
-        yaz(f"A0'dan ucuz görünen ağların hiçbiri A2'den ucuz değil: kazanç tesisten değil, düzeltilen kuraldan gelir. Kural tek başına, tesissiz, {im(v.fark('net', 'A2', 'A0')['medyan'])} milyon TL {KOSUL}")
+        yaz(f"net olarak A0'dan ucuz çıkan {s(_say(y, 'ucuz'))} ağın ({'; '.join(ad_(ad) for ad, h in y.items() if h == 'ucuz')}) hiçbiri A2'den ucuz değil: onların kazancı tesisten değil, düzeltilen kuraldan gelir. Berabere kalan ağlar için bu net üstünden söylenemez; maliyette karşılaştırma ANA TABLO'dadır. Kural tek başına, tesissiz, {im(v.fark('net', 'A2', 'A0')['medyan'])} milyon TL {KOSUL}")
     f = v.fark("tl", "A1", "A2")
     yaz(f"yalnız mesafe sınırını {s(v.secilen['sinir'])} km'ye indirmek (A1): {iki_taban(v, 'A1')}; hüküm: {hukum_metni(v, 'A1', 'A2')}, A2'den fark yollarda {im2(f['en_az'])} … {im2(f['en_cok'])} milyon TL")
 
@@ -577,16 +616,16 @@ def bir_gun(v: Veri) -> None:
             satir.append([ad_(ad), s(v.gun_kazanci(ad), 2), im2(v.fark("tl", ad, "A2")["medyan"]), "gün kazandırmıyor", "", "", "", ""])
             continue
         fiyatli[ad] = (f, g)
-        satir.append([ad_(ad), s(f["gun"], 2), im2(v.fark("tl", ad, "A2")["medyan"]), m2(f["fiyat"]), en_cok(v, ad) + m2(f["getiri"]), f"{m2(g['en_az'])} … {m2(g['en_cok'])}", isaret(g), "yazılmaz: işaret değişiyor" if karisik(g) else yd(f["getiri"] / f["fiyat"])])
-    tablo(["ağ", "kazanılan gün", "A2'ye göre maliyet", "bir günün fiyatı", "bir günün getirdiği brüt kâr", "getiri, en az … en çok", "getirinin işareti", "getiri / fiyat"], satir)
+        satir.append([ad_(ad), s(f["gun"], 2), im2(v.fark("tl", ad, "A2")["medyan"]), m2(f["fiyat"]), ust_(v, ad, m2(f["getiri"])), f"{m2(g['en_az'])} … {m2(g['en_cok'])}", isaret(g), "yazılmaz: işaret değişiyor" if karisik(g) else yd(f["getiri"] / f["fiyat"])])
+    tablo(["ağ", "kazanılan gün", "A2'ye göre maliyet", "bir günün fiyatı", "bir günün getirdiği brüt kâr", "getiri, yollarda en düşük … en yüksek", "getirinin işareti", "getiri / fiyat"], satir)
     for ad in TESISLI:
         if ad in fiyatli:
             f, g = fiyatli[ad]
-            yaz(f"{ad_(ad)}: ortalama {s(f['gun'], 2)} gün kazandırıyor. Bir gün yılda {m(f['fiyat'])} milyon TL'ye geliyor; o güne düşen brüt kâr farkı {en_cok(v, ad)}{im(f['getiri'])} milyon TL "
-                f"(medyan; yollarda {im(g['en_az'])} ile {im(g['en_cok'])} arasında, {isaret(g)}). {_karsilar(v, ad)}")
+            yaz(f"{ad_(ad)}: ortalama {s(f['gun'], 2)} gün kazandırıyor. Bir gün yılda {m(f['fiyat'])} milyon TL'ye geliyor; o güne düşen brüt kâr farkı {im(f['getiri'])} milyon TL "
+                f"({'üst sınır; ' if ust_sinir(v, ad) else ''}medyan; yollarda {im(g['en_az'])} ile {im(g['en_cok'])} arasında, {isaret(g)}). {_karsilar(v, ad)}")
         else:
             x = v.gun_kazanci(ad)
-            yaz(f"{ad_(ad)}: gün kazandırmıyor" + (f", ortalama {s(-x, 2)} gün kaybettiriyor" if x <= -sb.GUN_ESIGI else "") + f"; A2'ye göre {im(v.fark('tl', ad, 'A2')['medyan'])} milyon TL")
+            yaz(f"{ad_(ad)}: gün kazandırmıyor" + (f", ortalama {s(-x, 2)} gün kaybettiriyor" if x <= -sb.GUN_ESIGI else "") + f"; A2'ye göre {im(v.fark('tl', ad, 'A2')['medyan'])} milyon TL{_neden_gunsuz(v, ad)}")
     alt("Hız en çok ne getirirdi")
     b, gun = topla.dagilim(v.kar["bir_gun"]), v.repl_gun("A0") - 1
     yaz(f"bütün mağazalara 1 günde ulaşılsa (kurulabilir bir ağ değil, sınır): ortalama {s(gun, 2)} gün kazanılır, {satis_metni(v, 'bir_gun', b)}; gün başına {m(b['medyan'] / gun)} milyon TL")
@@ -597,6 +636,18 @@ def bir_gun(v: Veri) -> None:
         hizli = max(fiyatli, key=lambda ad: v.gun_kazanci(ad))
         for ad, soz in ((ucuz, "gün kazandıran en ucuz ağ"), (hizli, "en çok gün kazandıran ağ")) if ucuz != hizli else ((ucuz, "gün kazandıran ağların hem en ucuzu hem en hızlısı"),):
             yaz(f"{soz} {ad_(ad)}, A2'ye göre {im(v.fark('tl', ad, 'A2')['medyan'])} milyon TL. {_sinir_yeter(v, ad)}")
+
+
+def _neden_gunsuz(v: Veri, ad: str) -> str:
+    """Aktarma neden gün kazandırmıyor: malı önce tesise, sonra mağazaya gider (gün: ikisinin toplamı eksi 1, motorun kuralı)."""
+    t = KOLLAR[ad].tesis[1]
+    a, b = (next(x["magaza"] for x in v.k["demo"] if x["kol"] == k) for k in ("A0", ad))
+    bagli = [(m_, x, y) for m_, x, y, yer in zip(b["magaza_id"], a["gun"], b["gun"], b["tesis_id"]) if yer == t and x is not None]
+    kendi = {x for m_, x, _ in bagli if v.h["magaza"][m_] == _TESIS_ADI[t]}
+    if depolu(ad) or len(kendi) != 1 or any(x != y for _, x, y in bagli):
+        return ""
+    return (f". Nedeni: {_TESIS_ADI[t]} Gebze'den zaten {s(next(iter(kendi)))} gündür. Aktarma malı önce oraya götürür, sonra mağazaya dağıtır; gün, iki yolun toplamı eksi 1'dir (gece yolda geçer). "
+            f"Tesise bağlanan {s(len(bagli))} mağazanın hepsi bugünküyle aynı günde alıyor")
 
 
 def _sinir_yeter(v: Veri, ad: str) -> str:
@@ -619,7 +670,7 @@ def _karsilar(v: Veri, ad: str) -> str:
     """Yol yol: o yolun brüt kâr farkı o yolun maliyet farkını karşılıyor mu (günün getirisi ile fiyatı aynı güne bölünür)."""
     x = v.fark("net", ad, "A2")["yollar"].values()
     n = sum(y <= 0 for y in x)
-    ek = " (satış etkisi üst sınırından)" if n and en_cok(v, ad) else ""
+    ek = " (satış etkisi üst sınırından)" if n and ust_sinir(v, ad) else ""
     if n in (0, len(x)):
         return f"Getirisi fiyatını {'hiçbir yolda karşılamıyor' if n == 0 else 'her yolda karşılıyor'}{ek}"
     return f"Getirisi fiyatını {s(len(x))} yolun {s(n)} tanesinde karşılıyor{ek}: yoldan yola işaret değişiyor, hüküm yok"
@@ -641,25 +692,30 @@ def yillar(v: Veri) -> None:
     if len(d) < 2:
         yaz("tek dilim: yıllar karşılaştırılmaz")
         return
-    satir, hukumler = [], []
+    satir, hukumler, yolda = [], [], {}
     for ad in MERDIVEN:
         tl, kar = _yil(v, ad)
         t0, _ = _yil(v, "A0")
         t2, k2 = _yil(v, "A2")
-        fark = [statistics.median(tl[i][y] - t2[i][y] - (kar[i][y] - k2[i][y]) for y in kar[i]) for i in range(len(d))]
+        yol_farki = [{y: tl[i][y] - t2[i][y] - (kar[i][y] - k2[i][y]) for y in kar[i]} for i in range(len(d))]
+        fark = [statistics.median(x.values()) for x in yol_farki]
+        if ad != "A2":
+            yolda[ad] = yol_farki
         hukumler.append((ad, fark))
         satir.append([ad_(ad), *(m2(statistics.median(x.values())) for x in tl), *("" if ad == "A0" else im2(statistics.median(tl[i][y] - t0[i][y] for y in tl[i])) for i in range(len(d))),
-                      *("" if v.ayni_gun(ad) else en_cok(v, ad) + im2(statistics.median(x.values())) for x in kar), *("" if ad == "A2" else im2(x) for x in fark)])
+                      *("" if v.ayni_gun(ad) else ust_(v, ad, im2(statistics.median(x.values()))) for x in kar), *("" if ad == "A2" else im2(x) for x in fark)])
     ekle = [f"{i}. yıl" for i in range(1, len(d) + 1)]
     tablo(["ağ", *(f"maliyet {x}" for x in ekle), *(f"A0'a göre {x}" for x in ekle), *(f"brüt kâr farkı {x}" for x in ekle), *(f"net, A2'ye göre {x}" for x in ekle)], satir)
     donen = [ad_(ad) for ad, f in hukumler if ad != "A2" and min(f) < 0 < max(f)]
     yaz("brüt kâr farkının yollara dağılımı yıl yıl SATIŞ bölümündedir")
     yaz(f"net farkın medyanı yıldan yıla işaret değiştiren ağ: {'; '.join(donen) or 'yok'}")
+    if x := [f"{e} {s(n)} ağ" for i, e in enumerate(ekle) if (n := sum(karisik(topla.dagilim(f[i])) for f in yolda.values()))]:
+        yaz(f"bu, kararlılık demek değildir: net farkı aynı yılın içinde yoldan yola işaret değiştiren ağ sayısı {', '.join(x)} ({s(len(yolda))} ağdan)")
     alt("Bir günün getirisi, yıl yıl")
     for ad in (*(x for x in TESISLI if v.gun_kazanci(x) >= sb.GUN_ESIGI), "bir_gun"):
         kar = [topla.dagilim(x) for x in _yil(v, ad)[1]]
         gun = _yil_gun(v, ad)
-        yaz(f"{ad_(ad)}: " + "; ".join(f"{i}. yıl {s(g, 2)} gün, {en_cok(v, ad)}{im(k['medyan'])} milyon TL, gün başına {im(k['medyan'] / g)} (medyan; yollarda {im(k['en_az'] / g)} … {im(k['en_cok'] / g)}, {isaret(k)}){_yil_fiyati(v, ad, i - 1)}"
+        yaz(f"{ad_(ad)}: " + "; ".join(f"{i}. yıl {s(g, 2)} gün, {im(k['medyan'])} milyon TL, gün başına {im(k['medyan'] / g)} ({'üst sınır; ' if ust_sinir(v, ad) else ''}medyan; yollarda {im(k['en_az'] / g)} … {im(k['en_cok'] / g)}, {isaret(k)}){_yil_fiyati(v, ad, i - 1)}"
                                          for i, (g, k) in enumerate(zip(gun, kar), 1)))
 
 
@@ -726,7 +782,8 @@ def _ucuz_gorunen(v: Veri, ad: str) -> None:
     a2 = "her yolda pahalı" if f2["eksi"] == 0 and f2["en_az"] > 0 else "her yolda ucuz" if f2["en_cok"] < 0 else "yoldan yola işaret değişiyor"
     yaz(f"{'tuzak' if a2 == 'her yolda pahalı' else 'bugünkü kuralla ucuz görünen'}: {ad_(ad)}. Maliyeti bugünkü ağa göre {kac} (medyan {im(f0['medyan'])} milyon TL{esikte}); "
         f"kuralı düzeltilmiş tek depoya (A2) göre {im(f2['medyan'])} milyon TL, {a2} {KOSUL}. "
-        + (f"Ortalama replenishment günü {s(gun, 2)} gün uzuyor, " if gun >= sb.GUN_ESIGI else f"Ortalama replenishment günü farkı {isaretli(gun, 2)}; ") + satis_metni(v, ad))
+        + (f"Ortalama replenishment günü {s(gun, 2)} gün uzuyor, " if gun >= sb.GUN_ESIGI else f"Ortalama replenishment günü farkı {isaretli(gun, 2)}; ") + satis_metni(v, ad)
+        + (". Yavaşlayan bir ağda artı çıkan bu fark kazanç sayılmaz: tek yoldur ve tek yolun oynaması bundan büyüktür" if gun >= sb.GUN_ESIGI and not v.tam(ad) and (z := tek_yol_sapmasi(v)) and 0 < statistics.median(v.kar[ad].values()) < z[0] else ""))
     parsiyel, kamyon = _uzayan(v, ad)
     if parsiyel:
         yaz(f"  kamyondan parsiyele geçip geciken şehirler: {_gun_listesi(parsiyel)}. Bugün Gebze'nin {s(ls.PARSIYEL_ESIK_KM)} km'si içindedirler ve kamyonla giderler; yeni tesise {s(ls.PARSIYEL_ESIK_KM)} km'den uzaktırlar")
@@ -761,7 +818,7 @@ def _uzayan(v: Veri, ad: str) -> tuple[dict, dict]:
 def coklu(v: Veri) -> None:
     bolum("ÇOKLU TESİS")
     olcek_notu(v, COKLU)
-    yaz("birden çok ikinci tesis, yüke göre kural, hızlı atama; Ankara stoklu depodur. Kontroldür, aday değildir. Satış etkisi üst sınırdır (\"en çok\")")
+    yaz("birden çok ikinci tesis, yüke göre kural, hızlı atama; Ankara stoklu depodur. Kontroldür, aday değildir. Ankara ile Adana depolarının satış etkisi üst sınırdır")
     tablo(["ağ", "maliyet", "A0'a göre", "A2'ye göre", "kazanılan gün (A2)", "brüt kâr farkı", "satış yolu", "net, A2'ye göre", "hüküm (A2)"],
           [[ad_(ad), m2(v.maliyet(ad)), im2(v.fark("tl", ad, "A0")["medyan"]), im2(v.fark("tl", ad, "A2")["medyan"]), s(v.gun_kazanci(ad), 2), kar_hucre(v, ad),
             "hepsi" if v.tam(ad) else "yalnız yol 0", im2(v.fark("net", ad, "A2")["medyan"]), hukum_metni(v, ad, "A2")] for ad in COKLU])
@@ -775,7 +832,7 @@ def coklu(v: Veri) -> None:
 def geriye(v: Veri) -> None:
     bolum("GERİYE BAKINCA")
     f = v.fark("tl", "geriye", "A2")
-    yaz("her sefer için ölçülen bedeli ucuz olan yol seçilir; sonucu gördüğü için uygulanamaz. Yüke göre kuralın kaçırdığı en çok parayı verir (kiralık prim payıyla)")
+    yaz("her sefer için ölçülen bedeli ucuz olan yol seçilir; sonucu gördüğü için uygulanamaz. Kuralın, aynı seferlerle, yalnız kamyon–parsiyel seçiminde kaçırdığı en çok parayı verir (kiralık prim payıyla). Seferleri değiştirmek, örneğin bir kamyona birkaç şehir vermek burada yoktur; o PAZARTESİ'dedir")
     yaz(f"yılda {m(v.maliyet('geriye'))} milyon TL; A2'ye göre {im(f['medyan'])} milyon TL (yollarda {im(f['en_az'])} … {im(f['en_cok'])}), A2 maliyetinin {yd(abs(f['medyan']) / v.maliyet('A2'))} kadarı. "
         f"A0'a göre {im(v.fark('tl', 'geriye', 'A0')['medyan'])} milyon TL {KOSUL}")
 
@@ -788,6 +845,8 @@ def gec_kalma(v: Veri) -> None:
     tablo(["ağ", "teslimat", "kamyonla", "geç kamyon", "kamyonlu teslimatta payı", "Rota dizisinin tanımıyla geç"],
           [[ad_(ad), s(v.ozet[ad][0]["teslimat"]), s(k), s(g), yd(g / k), s(v.medyan(ad, "gec_rota"))] for ad in ("A0", "A1", "A2") for k, g in ((v.medyan(ad, "kamyonlu_teslimat"), v.medyan(ad, "gec")),)])
     yaz("Rota dizisi, Lumoda'nın kamyonla gönderdiği malı parsiyele veren planda o teslimatı geç sayıyordu, çünkü saati bilinmiyor. O tanımla parsiyele geçen her mal geç görünür; bu yüzden o dizi bu seçeneği hiç denemedi")
+    (g1, k1), (g2, k2) = ((v.medyan(ad, "gec"), v.medyan(ad, "kamyonlu_teslimat")) for ad in ("A1", "A2"))
+    yaz(f"A2'nin geç kamyonu A1'inkinden {'çok' if g2 > g1 else 'az' if g2 < g1 else 'farklı değil'}: {s(g2)} ve {s(g1)}; kamyonlu teslimatta {yd(g2 / k2)} ve {yd(g1 / k1)}" + (". A2 daha ucuzdur ama bu bakımdan A1 daha iyidir" if g2 > g1 and v.maliyet("A2") < v.maliyet("A1") else ""))
     alt("Parsiyel habersiz bir gün geç kalırsa")
     p, gec = v.k["parsiyel"], v.secilen["geciken"]
     kazanc, kayip, kalan = (topla.dagilim(_yollu(p[k]["yollar"])) for k in ("kazanc", "geciken_brut_kar", "gecikince_kazanc"))
@@ -799,6 +858,8 @@ def gec_kalma(v: Veri) -> None:
     yaz(f"yüke göre kural (A2) yılda {m(kazanc['medyan'])} milyon TL kazandırıyor {KOSUL}" if kazanc["en_az"] > 0 else f"yüke göre kuralın (A2) maliyeti A0'a göre {im(-kazanc['medyan'])} milyon TL, {'her yolda pahalı' if kazanc['en_cok'] < 0 else 'yoldan yola işaret değişiyor'} {KOSUL}")
     yaz(f"bu mağazalara hep bir gün geç gelirse {satis_metni(v, 'geciken', kayip)}; A0'a göre geriye {m(kalan['medyan'])} milyon TL kalıyor (yollarda {m(kalan['en_az'])} … {m(kalan['en_cok'])}): "
         + _kalan(kazanc, kayip, kalan) + " [tarife bugünkü kalırsa]")
+    if kayip["arti"]:
+        yaz(f"{s(len(kayip['yollar']))} yolun {s(kayip['arti'])} tanesinde gecikme brüt kârı artırıyor görünüyor; o yollarda geriye kalan, gecikmesiz kazançtan ({m(kazanc['medyan'])}) büyük çıkıyor. Gecikme kâr getirir diye okunmaz: işaret yoldan yola dönüyor ve yukarıdaki {m(kalan['medyan'])} tek başına yazılmaz")
     yaz(f"bütün mağazalara habersiz bir gün geç gelirse: {satis_metni(v, 'hepsi_gec')}. Bu koşu parsiyelin değil, bütün taşımanın gecikmesidir")
 
 
@@ -823,11 +884,16 @@ def tarife(v: Veri) -> None:
     carpan = list(t)
     yaz("bütün parsiyel tarifesi çarpılır, eski ve yeni parsiyel mal birlikte; yol 0, yılda milyon TL, satış yok. Yüke göre kural her tarifede yeniden karar verir: parsiyel pahalandıkça malı kamyona geri alır")
     tablo(["ağ", *(f"× {_carpan(c)}" for c in carpan)], [[ad_(ad), *(m2(t[c][ad]["yillik_tl"]) for c in carpan)] for ad in MERDIVEN])
+    tablo(["harcama", *(f"× {_carpan(c)}" for c in carpan)], [[f"{ad_(ad)}, {soz}", *(m2(t[c][ad][alan]) for c in carpan)] for ad in ("A0", "A2") for soz, alan in (("kamyon", "kamyon_tl"), ("parsiyel", "parsiyel_tl"))])
     for ad in ("A1", "A2"):
         f = {c: t[c][ad]["yillik_tl"] - t[c]["A0"]["yillik_tl"] for c in carpan}
         biten = [c for c in carpan if f[c] >= 0]
         yaz(f"{ad_(ad)}, aynı tarifedeki A0'a göre: " + ", ".join(f"× {_carpan(c)} {im(x)}" for c, x in f.items()) + " milyon TL [parsiyel söz verdiği gün varırsa]; "
-            + (f"kazanç × {_carpan(biten[0])} tarifede bitmiş" if biten else f"ölçülen en yüksek tarifede (× {_carpan(carpan[-1])}) bile sürüyor"))
+            + (f"kazanç × {_carpan(biten[0])} tarifede bitmiş" if biten else f"ölçülen en yüksek tarifede (× {_carpan(carpan[-1])}) A0'dan hâlâ ucuz"))
+        son, dip = carpan[-1], max(carpan, key=lambda c: f[c])
+        if not biten and dip != son and t[son][ad]["kamyon_tl"] > t[son]["A0"]["kamyon_tl"]:
+            yaz(f"  bu aynı kazanç değildir: × {_carpan(dip)} tarifeye kadar {m(-f[dip])} milyon TL'ye iniyor, sonra yeniden büyüyor. × {_carpan(son)} tarifede {ad} kamyona {m(t[son][ad]['kamyon_tl'])} milyon TL harcıyor, A0 {m(t[son]['A0']['kamyon_tl'])}: "
+                f"kazanç artık malı parsiyele vermekten değil, A0'ın uzaklık yüzünden parsiyele verdiği malı kamyona almaktan geliyor. \"Parsiyel {_carpan(son)} kat pahalansa da malı parsiyele vermek kazandırır\" diye okunmaz")
     sira = {c: min(ADAYLAR, key=lambda ad: t[c][ad]["yillik_tl"]) for c in carpan}
     yaz("maliyeti en az olan aday " + (f"her tarifede {ad_(sira[carpan[0]])}" if len(set(sira.values())) == 1 else "tarifeye göre değişiyor: " + ", ".join(f"× {_carpan(c)} {ad_(ad)}" for c, ad in sira.items())) + " (yalnız maliyet, satış sayılmadan)")
     for c, ad in sira.items():
@@ -837,8 +903,8 @@ def tarife(v: Veri) -> None:
     alt("Kazancın bittiği tarife, plan sabitken")
     p, yil = v.k["parsiyel"], yil_carpani(v)
     yaz("burada A2 yeniden karar vermez: planı bugünkü tarifeyle kurulmuş halde kalır, yalnız fiyat değişir. Bu yüzden kazanç bir yerde biter; yukarıdaki tabloda ise kural kendini düzeltir")
-    b, g = p["basabas"], p["gecikince_basabas"]
-    yaz(f"yalnız yeni parsiyele geçen malın ({m(p['yeni_parsiyel_tl'])} milyon TL) tarifesi artarsa kazancın bittiği tarife: {_biter(b['tarife_carpani'], True)} [parsiyel söz verdiği gün varırsa]; {_gecikince(v, _biter(g['tarife_carpani'], True))}")
+    b = p["basabas"]
+    yaz(f"yalnız yeni parsiyele geçen malın ({m(p['yeni_parsiyel_tl'])} milyon TL) tarifesi artarsa kazancın bittiği tarife: {_biter(b['tarife_carpani'], True)} [parsiyel söz verdiği gün varırsa]; {_gecikince(v, 'tarife_carpani')}")
     fark = (v.medyan("A2", "donem_parsiyel_tl") - v.medyan("A0", "donem_parsiyel_tl")) * yil
     if fark > 0:
         yaz(f"bütün parsiyelin tarifesi artarsa (A0'ın parsiyeli de pahalanır; A2 yılda {m(fark)} milyon TL daha çok parsiyel ödüyor) kazancın bittiği tarife: {_biter(1 + p['kazanc']['medyan'] / fark, True)} [parsiyel söz verdiği gün varırsa]")
@@ -853,10 +919,25 @@ def _pay(x: float) -> str:
     return f"%{s(100 * x)}"
 
 
-def _gecikince(v: Veri, sinir: str) -> str:
-    """Gecikmeden sonraki başabaş medyandandır; kazancın kaç yolda kaldığı yanında yazılır."""
-    d = v.k["parsiyel"]["gecikince_kazanc"]
-    return f"geciken mağazalara hep bir gün geç gelirse medyanla {sinir}" + (f" (kazanç {s(len(d['yollar']))} yolun {s(len(d['yollar']) - d['arti'])} tanesinde zaten kalmıyor)" if d["arti"] < len(d["yollar"]) else "")
+def gecikince(v: Veri, kar: Mapping[int, float]) -> tuple[dict, dict]:
+    """Geciken mağazaların yol yol brüt kâr farkından: A2'nin geriye kalan kazancı ve başabaşları (`topla.parsiyel_kazanci`'nin
+    formülleri). Hangi satış ölçümü verilirse onunla hesaplar."""
+    p = v.k["parsiyel"]
+    kalan = topla.dagilim({y: v.ozet["A0"][y]["yillik_tl"] - v.ozet["A2"][y]["yillik_tl"] + x for y, x in kar.items()})
+    return kalan, secim.basabas(kalan["medyan"], p["yeni_parsiyel_tl"], p["kamyon_once_tl"], p["kamyon_sonra_tl"])
+
+
+def _gecikince(v: Veri, ad: str) -> str:
+    """Gecikince başabaşın cümlesi (`ad`: `secim.basabas`'ın alanı). Gecikmenin etkisi ya da kalan kazanç yoldan yola işaret
+    değiştiriyorsa medyanın başabaşı kararsızdır ve öyle yazılır."""
+    d = topla.dagilim(v.kar["geciken"])
+    kalan, b = gecikince(v, d["yollar"])
+    n, sinir = len(d["yollar"]), _biter(b[ad] if ad != "kamyon_pay" or (b["bosalan_pay"] or 0) > 0 else None, ad == "tarife_carpani")
+    soz = f"geciken mağazalara hep bir gün geç gelirse medyandan {sinir}"
+    if not karisik(d) and not karisik(kalan):
+        return soz
+    return (f"{soz}, KARARSIZ, tek başına yazılmaz: gecikme {s(n)} yolun {s(d['arti'])} tanesinde kârı artırıyor, {s(d['eksi'])} tanesinde azaltıyor; "
+            + (f"kazanç {s(n - kalan['arti'])} yolda hiç kalmıyor" if kalan["arti"] < n else "kazanç her yolda kalıyor"))
 
 
 def _biter(x: float | None, carpan: bool = False) -> str:
@@ -884,9 +965,13 @@ def hacim(v: Veri) -> None:
     yaz("yüke göre kuralın A0'a göre farkı: " + ", ".join(f"{c} katta {im(x)} ({iyd(x / h[c]['A0']['yillik_tl'])})" for c, x in zip(kat, f)) + f" milyon TL {KOSUL}")
     for kural, soz, taban, ek in (("yuk", "yüke göre kuralla, ", "A2", "den"), ("lumoda", "", "A0", "dan")):
         for ad in (x for x in tesisli if KOLLAR[x].kural == kural):
-            ilk = next((c for c in kat if _hacim_farki(h, c, ad) < 0), None)
-            yaz(f"{soz}{ad_(ad)}: " + (f"{taban}'{ek} ilk ucuz olduğu hacim {ilk} kat ({im(_hacim_farki(h, ilk, ad))} milyon TL; {_yakin_soz(_hacim_farki(h, ilk, ad), h[ilk][taban]['yillik_tl'])}; kapasite {s(h[ilk][ad]['hafta'])} haftanın {s(h[ilk][ad]['kapasite_ihlali_hafta'])} tanesinde aşılıyor)" + ("" if ilk == kat[-1] else f"; {kat[-1]} katta {im(_hacim_farki(h, kat[-1], ad))} milyon TL, {_yakin_soz(_hacim_farki(h, kat[-1], ad), h[kat[-1]][taban]['yillik_tl'])}")
-                                                if ilk else f"ölçülen hiçbir hacimde {taban}'{ek} ucuz değil; {kat[-1]} katta {im(_hacim_farki(h, kat[-1], ad))} milyon TL"))
+            f = {c: _hacim_farki(h, c, ad) for c in kat}
+            esit = [c for c in kat if abs(f[c]) < sb.BERABERE_PAY * h[c][taban]["yillik_tl"]]
+            ucuz, x = next((c for c in kat if f[c] < 0 and c not in esit), None), list(f.values())
+            yon = ", hacimle azalıyor" if all(a > b for a, b in zip(x, x[1:])) else ", hacimle artıyor" if all(a < b for a, b in zip(x, x[1:])) else ""
+            yaz(f"{soz}{ad_(ad)}: {taban}'{'ye' if taban == 'A2' else 'a'} göre fark " + ", ".join(f"{c} katta {im(z)}" for c, z in f.items()) + f" milyon TL{yon}. "
+                + (f"{taban}'{ek} açık farkla ilk ucuz olduğu hacim {ucuz} kat" if ucuz else f"Ölçülen hiçbir hacimde {taban}'{ek} açık farkla ucuz değil")
+                + (f"; ilk berabere sayıldığı hacim {esit[0]} kat ({im(f[esit[0]])} milyon TL, {taban} maliyetinin %{s(100 * sb.BERABERE_PAY)}'sinden az), o hacimde kapasite " + (f"{s(h[esit[0]][ad]['hafta'])} haftanın {s(n)} tanesinde aşılıyor" if (n := h[esit[0]][ad]["kapasite_ihlali_hafta"]) else "hiçbir haftada aşılmıyor") if esit else ""))
 
 
 def _hacim_farki(h: Mapping, c: str, ad: str) -> float:
@@ -898,10 +983,10 @@ def kamyon(v: Veri) -> None:
     p, a = v.k["parsiyel"], v.k["ayrinti"]["kamyon"]
     once, sonra, x = p["kamyon_once_tl"], p["kamyon_sonra_tl"], p["bosalan"]
     yaz(f"A2'de kendi kamyonlarının gideri yılda {m(once)} milyon TL'den {m(sonra)} milyon TL'ye iniyor: {m(once - sonra)} milyon TL boşalıyor. Haftada {s(x['sefer_hafta'], 1)} sefer ve {s(x['arac_gun_hafta'], 1)} araç günü azalıyor "
-        f"(azalan seferlerin {s(x['kiralik_sefer_hafta'], 1)} kadarı kiralıktı); aynı gün yolda en çok araç {s(a['A0']['en_cok'])} yerine {s(a['A2']['en_cok'])} (sefer ve araç sayıları yol 0'dan)")
-    b, g = p["basabas"], p["gecikince_basabas"]
-    yaz(f"birinci tanım, BOŞALAN giderin payı: boşalan {m(once - sonra)} milyon TL'nin bir kısmı kısılamayıp ödenmeye devam ederse kazancın bittiği pay: {_biter(b['bosalan_pay'])} {KOSUL}; {_gecikince(v, _biter(g['bosalan_pay']))}")
-    yaz(f"ikinci tanım, BUGÜNKÜ kamyon giderinin payı: bugünkü {m(once)} milyon TL'nin bir kısmı, kamyonlar çalışsa da yatsa da ödenecek olsaydı kazancın bittiği pay: {_biter(b['kamyon_pay'] if (b['bosalan_pay'] or 0) > 0 else None)} {KOSUL}; {_gecikince(v, _biter(g['kamyon_pay'] if (g['bosalan_pay'] or 0) > 0 else None))}")
+        f"(azalan seferlerin {s(x['kiralik_sefer_hafta'], 1)} kadarı kiralıktı: kiralık sefer bırakılınca gideri kalmaz, kısılması güç olabilecek kısım kalanıdır); aynı gün yolda en çok araç {s(a['A0']['en_cok'])} yerine {s(a['A2']['en_cok'])} (sefer ve araç sayıları yol 0'dan)")
+    b = p["basabas"]
+    yaz(f"birinci tanım, BOŞALAN giderin payı: boşalan {m(once - sonra)} milyon TL'nin bir kısmı kısılamayıp ödenmeye devam ederse kazancın bittiği pay: {_biter(b['bosalan_pay'])} {KOSUL}; {_gecikince(v, 'bosalan_pay')}")
+    yaz(f"ikinci tanım, BUGÜNKÜ kamyon giderinin payı: bugünkü {m(once)} milyon TL'nin bir kısmı, kamyonlar çalışsa da yatsa da ödenecek olsaydı kazancın bittiği pay (A2'nin kalan kamyon gideri, {m(sonra)} milyon TL, bu sabit payın içinde sayılır): {_biter(b['kamyon_pay'] if (b['bosalan_pay'] or 0) > 0 else None)} {KOSUL}; {_gecikince(v, 'kamyon_pay')}")
     d = v.h["manset"]["degismeyen"]
     if d["oynayan"]:
         yaz(f"yolu değişmeyen malın bedeli de biraz oynuyor: {s(d['teslimat'])} teslimatın {s(d['oynayan'])} tanesinde, toplam yılda {isaretli(-d['tl'] / 1e3, 1)} bin TL (yol 0, A2 eksi A0). Kendi araçları günün seferlerine sırayla verilir; "
@@ -917,9 +1002,9 @@ def en_cok_bedel(v: Veri) -> None:
         z, f = v.ozet[ad][0], v.fark("net", ad, "A2")
         gider = z["yillik_sabit_tl"] + z["yillik_acilis_tl"]
         d = topla.dagilim({y: secim.tesis_en_cok(gider, x) for y, x in f["yollar"].items()})
-        satir.append([ad_(ad), m2(gider), en_cok(v, ad) + im2(d["medyan"]), f"{im2(d['en_az'])} … {im2(d['en_cok'])}"])
+        satir.append([ad_(ad), m2(gider), ust_(v, ad, im2(d["medyan"])), f"{im2(d['en_az'])} … {im2(d['en_cok'])}"])
         cumle.append(f"{ad_(ad)}: tesis bugün yılda {m(gider)} milyon TL; {_bedava(v, ad, gider, d)}")
-    tablo(["ağ", "tesisin gideri", "en çok değeri", "yollarda en az … en çok"], satir)
+    tablo(["ağ", "tesisin gideri", "başa baş gideri", "yollarda en düşük … en yüksek"], satir)
     for x in cumle:
         yaz(x)
     alt("Satış kaç katı getirmeliydi")
@@ -940,7 +1025,7 @@ def en_cok_bedel(v: Veri) -> None:
 
 def _bedava(v: Veri, ad: str, gider: float, d: Mapping) -> str:
     """Tesisin sabit gideri ve açılışı sıfır olsaydı ağ ile A2: raporun berabere kuralıyla. `d`: `tesis_en_cok`'un yolları."""
-    ust = ", satış etkisi üst sınırından sayılırken" if en_cok(v, ad) else ""
+    ust = ", satış etkisi üst sınırından sayılırken" if ust_sinir(v, ad) else ""
     yollarda = f"(yollarda {im(-d['en_cok'])} … {im(-d['en_az'])})"
     if max(abs(d["en_az"]), abs(d["en_cok"])) < 1:
         return "ikinci tesisten hiç mal geçmiyor; bedava olsa ağ A2'nin aynısı"
@@ -949,7 +1034,7 @@ def _bedava(v: Veri, ad: str, gider: float, d: Mapping) -> str:
         return f"bedava olsa{ust} neti A2 ile BERABERE: medyan {im(-d['medyan'])} milyon TL {yollarda}; {_neden(neden)}"
     if d["medyan"] < 0:
         return f"bedava olsa da{ust} A2'den {m(-d['medyan'])} milyon TL pahalı {yollarda}"
-    return f"A2'yle başa baş gelmesi için {en_cok(v, ad)}{m(d['medyan'])} milyon TL olmalıydı"
+    return f"A2'yle başa baş gelmesi için yılda {ust_(v, ad, m(d['medyan']) + ' milyon TL')} olmalıydı"
 
 
 def pazartesi(v: Veri) -> None:
@@ -971,7 +1056,7 @@ def pazartesi(v: Veri) -> None:
     eski, yeni, yuk = d[f"K5_{esik}"], d[f"K5_{z['sinir']['K5']}"], d[f"K5_yuk_{z['sinir']['K5_yuk']}"]
     ucuz = min(yeni, yuk)
     yaz(f"Rota dizisinin birleşik yöntemi (K5, {s(esik)} km) bu yıl {m(eski)} milyon TL. Aynı yönteme parsiyel seçeneği verilince {m(yeni)} (sınır {s(z['sinir']['K5'])} km) ve {m(yuk)} (yüke göre) milyon TL: "
-        + (f"en iyisi {m(eski - ucuz)} milyon TL ({yd((eski - ucuz) / eski)}) daha ucuz {KOSUL}" if ucuz < eski else "hiçbiri daha ucuz değil")
+        + (f"en iyisi {m(eski - ucuz)} milyon TL ({yd((eski - ucuz) / eski)}) daha ucuz {KOSUL}. Baştaki sorunun cevabı: " + ("bir kamyon birkaç şehre uğrarken de malı parsiyele verebilmek kazandırıyor" if eski - ucuz >= sb.BERABERE_PAY * eski else "fark berabere eşiğinin altında, kazandırıyor denemez") if ucuz < eski else "hiçbiri daha ucuz değil")
         + ". Tek yoldan (yol 0) ve sınırı aynı yılın pazartesilerinde seçilmiş ölçümdür")
     yaz(f"o dizinin cümlesi: \"{ROTA_CUMLESI}\". " + (f"Bu seçenek o dizide denenmemişti; bulunan fark %{s(100 * sb.BERABERE_PAY)}'den büyük, cümle bu ölçümle çelişiyor" if eski - ucuz >= sb.BERABERE_PAY * eski
                                                     else f"Bulunan fark %{s(100 * sb.BERABERE_PAY)}'den az, cümle bu ölçümle çelişmiyor"))
@@ -986,11 +1071,11 @@ def pazartesi(v: Veri) -> None:
         return topla.dagilim({p: y[a][p]["yillik_tl"] - y[b][p]["yillik_tl"] for p in y[a]})
     def med(ad, alan):
         return statistics.median(q[alan] for q in y[ad].values())
-    tablo(["yöntem", "sınır km", "maliyet", "Lumoda'ya göre", "yüke göre tek şehre göre", "en az … en çok", "geç kamyon", "kamyonlu teslimat", "Rota tanımıyla geç"],
+    tablo(["yöntem", "sınır km", "maliyet", "Lumoda'ya göre", "yüke göre tek şehre göre", "yollarda en düşük … en yüksek", "geç kamyon", "kamyonlu teslimat", "Rota tanımıyla geç"],
           [[_YONTEM[ad], "" if ad in ("A0", "A2") else s(man[ad]["sinir"]), m2(med(ad, "yillik_tl")), "" if ad == "A0" else im2(f(ad, "A0")["medyan"]),
             *(("", "") if ad == "A2" else (im2((g := f(ad, "A2"))["medyan"]), f"{im2(g['en_az'])} … {im2(g['en_cok'])}")), *(s(med(ad, a)) for a in ("gec", "kamyonlu_teslimat", "gec_rota"))] for ad in man])
     taban = med("A2", "yillik_tl")
-    for ad in ("K5", "K5_yuk"):
+    for ad in ("K3", "K5", "K5_yuk"):
         esit, neden = secim.berabere([y[ad][p]["yillik_tl"] for p in v.yollar], [y["A2"][p]["yillik_tl"] for p in v.yollar], taban)
         x = f(ad, "A2")["medyan"]
         yaz(f"{_YONTEM[ad]} ({s(man[ad]['sinir'])} km), her kamyon tek şehre giden yüke göre kurala (A2) göre: " + (f"BERABERE ({_neden(neden)})" if esit else f"{'ucuz' if x < 0 else 'pahalı'}, {im(x)} milyon TL ({iyd(x / taban)})")
@@ -1015,6 +1100,7 @@ def sahne(v: Veri) -> None:
     yaz(f"o seferin bedeli: kamyonla {s(x['kamyon_tl'])} TL (palet başına {s(x['kamyon_tl'] / x['palet'])}), aynı mal parsiyelle {s(x['parsiyel_tl'])} TL (palet başına {s(x['parsiyel_tl'] / x['palet'])}). Ucuz olan {ucuz}: arası {s(abs(x['kamyon_tl'] - x['parsiyel_tl']))} TL, "
         f"kamyon parsiyelin {s(x['kamyon_tl'] / x['parsiyel_tl'], 1)} katı")
     yaz(f"şehrin yıllık faturası: bugün (A0) {s(x['a0_tl'] / 1e3)} bin TL, yüke göre (A2) {s(x['a2_tl'] / 1e3)} bin TL, fark {iyd(x['a2_tl'] / x['a0_tl'] - 1)} {KOSUL}")
+    yaz(f"ortanca sefer şehrin ortalama seferi değildir: şehrin kamyonları ortalama {yd(x['palet_doluluk'])} dolu (palet yeriyle), ortalama sefer {s(x['hep_kamyon_tl'] / x['sefer'])} TL. Tipik sefer diye okunmaz")
     k, sabit = x["a5_kalem"], v.ozet["A5_hiz"][0]
     tesis = liste(_TESIS_ADI[t] for t in x["tesis"])
     gun = f"günü değişmez ({_gunler(x['gun_a0'])})" if x["gun_a0"] == x["gun_a5"] else f"günü {_gunler(x['gun_a0'])} yerine {_gunler(x['gun_a5'])}"
@@ -1041,7 +1127,7 @@ def demo_sonuclari(v: Veri) -> list[dict]:
         sonuc.append({"kol": ad, "ag": x["ag"], "kural": x["kural"], "atama": x["atama"], "maliyet": v.maliyet(ad), "maliyet_farki": v.fark("tl", ad, "A0")["medyan"],
                       "gun": x["ort_gun"], "kar": v.fark("kar", ad, "A0")["medyan"], "net": v.fark("net", ad, "A0")["medyan"], "hukum": None if ad == "A0" else v.hukum(ad, "A0")[0],
                       "net_a2": v.fark("net", ad, "A2")["medyan"], "hukum_a2": None if ad == "A2" else v.hukum(ad, "A2")[0],
-                      "tam": v.tam(ad), "ust_sinir": bool(en_cok(v, ad)), "dagitim": dagitim, "sayim": [dagitim.count(c) for c in "kpKP-"],
+                      "tam": v.tam(ad), "ust_sinir": ust_sinir(v, ad), "dagitim": dagitim, "sayim": [dagitim.count(c) for c in "kpKP-"],
                       "asim": sum(z["kapasite_ihlali_hafta"] for z in tesis) if tesis else None, "hafta": v.gun // 7})
     return sonuc
 
@@ -1056,7 +1142,7 @@ def demo(v: Veri) -> None:
     bolum("DEMO")
     yaz(f"sitedeki demonun sonuçları. Yılda milyon TL, {s(len(v.yollar))} yolun medyanı, artı pahalı (brüt kârda artı kazanç); gün, bütün malın hedef gününün adetle ortalaması. A0'a göre farkların koşulu: {KOSUL}")
     if sapma := tek_yol_sapmasi(v):
-        yaz(f"satışı bütün yollarda koşan ağlarda tek yolun standart sapması {s(sapma[0] / 1e6, 1)} ile {s(sapma[1] / 1e6, 1)} milyon TL arasında; satışı yalnız yol 0'da koşanın hükmü yoktur. Brüt kâr farkının yollardaki aralığı ve işaret sayıları SATIŞ'tadır")
+        yaz(f"satışı bütün yollarda koşan ağlarda tek yolun standart sapması {s(sapma[0] / 1e6, 1)} ile {s(sapma[1] / 1e6, 1)} milyon TL arasında; satışı yalnız yol 0'da koşanın hükmü yoktur. Brüt kâr farkının yollardaki aralığı ve işaret sayıları SATIŞ'tadır. \"En çok\" demo kartının sözüdür, öteki bölümlerin \"üst sınır\"ıdır")
     yaz(f"bugünkü kural: tesisten {s(ls.PARSIYEL_ESIK_KM)} km'ye kadar kendi kamyonuyla. Teslimatlarının yarıdan çoğu parsiyelle giden mağaza parsiyel, öteki kamyon sayılır")
     yaz(f"kapasite: {s(v.gun // 7)} haftanın kaçında ikinci tesisin haftalık paleti aşılıyor (yol 0); aşan ağ elenmedi, aşan malın ek gideri sayılmadı")
     satir = []
@@ -1076,8 +1162,9 @@ def sinirlar(v: Veri) -> None:
               "parsiyelin saati, hasarı, kaybı ve teslim penceresi veride yok; kazanç bunları içermez",
               "yolda kalan kendi kamyonunun gecikmesi satışa taşınmaz, yalnız sayılır",
               "satış etkisi Lumoda'nın dağıtım kuralıyla ölçülür (haftada bir, dört haftalık hedefle). Daha az stokla çalışan bir zincirde bir gün daha değerli olabilir; ölçülmedi",
-              "bölge deposunun stoğu Gebze'ninkiyle tek havuz sayıldı; ikiye bölünen stoğun güvenlik payı ve yoldaki stok paraya çevrilmedi. Depoların satış etkisi bu yüzden \"en çok\"tur",
-              "depolar malı iki kez elden geçirir, Gebze'nin azalan işi düşülmedi; bu da depoların aleyhinedir ve ayrıca ölçülmedi",
+              "bölge deposunun stoğu Gebze'ninkiyle tek havuz sayıldı; ikiye bölünen stoğun güvenlik payı ve yoldaki stok paraya çevrilmedi. Depoların satış etkisi bu yüzden üst sınırdır",
+              "depolar malı iki kez elden geçirir, Gebze'nin azalan işi düşülmedi; bu da depoların aleyhinedir ve ayrıca ölçülmedi. Azalan iş depodaki elden geçirme kadar sayılsa bile fark en çok o kadar küçülürdü: yılda "
+              + ", ".join(f"{ad_(ad)} {m2(v.medyan(ad, 'yillik_el_degistirme_tl'))}" for ad in TESISLI if depolu(ad)) + " milyon TL",
               "teslim günü değişen mağazadan depoya dönen malın günü de değişir (motorun kuralı)",
               "habersiz gecikme koşusu mağazayı ya hep geciktirir ya hiç; tesisli ağların parsiyeli için ayrıca koşulmadı",
               "tesis baştan beri açıkmış gibi ölçülür; açılış yılının geçiş sancısı yalnız açılış bedeliyle temsil edilir",
@@ -1172,8 +1259,8 @@ def _gun_tutar(v: Veri, ad: str) -> bool:
 def _parsiyel_tutar(v: Veri) -> bool:
     p = v.k["parsiyel"]
     kazanc = topla.dagilim({y: z["yillik_tl"] - v.ozet["A2"][y]["yillik_tl"] for y, z in v.ozet["A0"].items()})
-    kalan = topla.dagilim({y: kazanc["yollar"][y] + x for y, x in v.kar["geciken"].items()})
-    return (_ayni(p["kazanc"], kazanc) and _ayni(p["gecikince_kazanc"], kalan) and _yakin(p["yeni_parsiyel_tl"], v.k["ayrinti"]["yeni_parsiyel"]["yeni"]["a2_tl"])
+    kalan, basabas = gecikince(v, v.kar["geciken"])
+    return (_ayni(p["gecikince_basabas"], basabas) and _ayni(p["kazanc"], kazanc) and _ayni(p["gecikince_kazanc"], kalan) and _yakin(p["yeni_parsiyel_tl"], v.k["ayrinti"]["yeni_parsiyel"]["yeni"]["a2_tl"])
             and _sifirlar(p, p["basabas"], kazanc["medyan"]) and _sifirlar(p, p["gecikince_basabas"], kalan["medyan"]))
 
 
