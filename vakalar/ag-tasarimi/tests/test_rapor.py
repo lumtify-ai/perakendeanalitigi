@@ -689,17 +689,17 @@ def test_ayni_mal_bolumu(kosu, kos, am, h):
     kod, out, err = kos(_beklenen(kosu), h, korunum=False, am=am)
     assert kod == 0, err
     m = _bolum(out, "AYNI MAL")
-    for soz in ("manşet koşusundan SONRA eklendi", "eklenme nedeni", "eşit tutulan: devamlı ürünlerin depo siparişleri", "sınırı iki yönlüdür", "İkisi de A2'nin lehinedir", "Toplamının yönü bilinmez",
+    for soz in ("manşet koşusundan SONRA eklendi", "eklenme nedeni", "eşit tutulan: devamlı ürünlerin depo siparişleri", "sapma A2'nin lehinedir", "gecikmede sınırı: sapmanın yönü bilinmez", "\"hızlı teslim kârı düşürür\" diye OKUNMAZ", "2023 kalibrasyon yılıdır", "taşıma maliyeti o yılın değil", "daha doğru yapmaz", "Toplamının yönü bilinmez",
                 "satış farkı üç ölçümde de sıfırdır, burada koşulmadılar: A1 Sınır; A3 İzmir", "motorun kuralı, 2023", "bütün dönemin toplamı ("):
         assert soz in m, soz
     assert "üst sınır" not in m and "üst sınır" in _bolum(out, "SATIŞ")
-    satir = [x for x in m.splitlines() if x.startswith("  bütün mağazalara 1 günde") and re.search(r"  (hepsi|devamlı|sezonluk)  ", x)]
+    satir = [x for x in m.splitlines() if x.startswith("  bütün mağazalara 1 günde") and re.search(r"\d  +(hepsi|devamlı|sezonluk)  |günde  +(hepsi|devamlı|sezonluk)  ", x)]
     assert len(satir) == 3
 
 
 @pytest.mark.parametrize("onceden, kal, ayni, soz", [
     ((1, 2, 1.4), (1, 1, 1), (1, 1, 1), "üç ölçümün üçü de pahalı diyor"),
-    ((1, 2, 1.4), (1, 1, 1), (12, 13, 14), "A5 Ankara depo, hızlı. önceden yazılmış ölçüm, 2023–2025: pahalı; motorun kuralı, 2023: pahalı; aynı mal, 2023–2025: ucuz. Üçü birlikte yazılır"),
+    ((1, 2, 1.4), (1, 1, 1), (12, 13, 14), ". önceden yazılmış ölçüm, 2023–2025: pahalı; motorun kuralı, 2023: pahalı; aynı mal, 2023–2025: ucuz. Üçü birlikte yazılır"),
     ((-1, 30, 1), (1, 1, 1), (1, 1, 1), "önceden yazılmış ölçüm, 2023–2025: berabere; motorun kuralı, 2023: pahalı; aynı mal, 2023–2025: pahalı"),
     ((-1, 30, 1), (5, 10, 15), (9, 10, 11), "üç ölçümün üçü de berabere diyor")])
 def test_uc_olcumun_hukmu(kosu, kos, am, h, onceden, kal, ayni, soz):
@@ -710,7 +710,7 @@ def test_uc_olcumun_hukmu(kosu, kos, am, h, onceden, kal, ayni, soz):
     x = [x for x in _bolum(out, "AYNI MAL").splitlines() if soz in x]
     assert x and "A5 Ankara depo, hızlı" in x[0]
     ucuz = "ucuz" in soz
-    assert ("hiçbirinde, 6 ağın hiçbiri A2'den ucuz çıkmıyor" in out) != ucuz and ("en az birinde A2'den ucuz çıkan ağ: A5 Ankara depo, hızlı (aynı mal" in out) == ucuz
+    assert ("ikinci tesisli 6 ağın hiçbiri, üç ölçümün hiçbirinde A2'den ucuz değil" in out) != ucuz and ("en az bir ölçümde A2'den ucuz çıkan ağ: A5 Ankara depo, hızlı (aynı mal" in out) == ucuz
     assert f"farklı 6 ağın {6 if 'üçü de pahalı' in soz else 5} tanesinde" in _bolum(out, "NET")  # A4 hızlı ile A5 hızlının 2023'ü tek koşudur
 
 
@@ -724,13 +724,50 @@ def test_gecikince_uc_olcum(kosu, kos, am, h):
     beklenen = [f"× {rapor.s(1 + x * 1e6 / yeni, 2)} ({ad})" for x, ad in ((17, "motorun kuralı, 2023"), (19, "aynı mal, 2023–2025"))]
     assert f"yeni parsiyele geçen malın tarifesi: {', '.join(beklenen)}" in m and "başabaşı kararlı olan ölçüm 2 / 3" in m
     assert "KARARSIZ" in t and f"AYNI MAL bölümünde kararlı olan ölçümlerden {', '.join(beklenen)}" in t
-    assert "üç ölçümün üçünde de geriye her yolda kazanç kalıyor; en azı 16,0" in m and "hayır, 3 yolun 1 tanesinde artı" in m
+    assert "medyanda 17,00 milyon TL, 3 yolun 3 tanesinde kazanç kalıyor" in m and "Üçünde de her yolda kazanç kalıyor" in m and "hayır, 3 yolun 1 tanesinde artı" in m
+    assert "onun başabaşı iyimser olabilir; aynı malınkinde sapmanın yönü bilinmez" in m and "o yılın zararı sonrakilerden küçük olabilir" in t
     _kal_kar(k, h, "geciken", -2, 3, -4)
     b = _bolum(kos(k, h, korunum=False, am=am)[1], "AYNI MAL")
     assert "başabaş YAZILMAZ: yalnız aynı mal ölçümünde kararlı" in b
     _am_kar(am, "geciken", -1, -30, -1)
     c = kos(k, h, korunum=False, am=am)[1]
-    assert "başabaş YAZILMAZ: hiçbir ölçümde kararlı değil" in c and "kazancın kalmadığı yol sayısı: önceden yazılmış ölçüm, 2023–2025 0" in c and "üç ölçümden de yazılacak bir değer çıkmıyor" in _bolum(c, "TARİFE")
+    assert "başabaş YAZILMAZ: hiçbir ölçümde kararlı değil" in c and "3 yolun 2 tanesinde kazanç kalıyor [tarife bugünkü kalırsa]. Medyan üçünde de artıdır, ama her yolda" in c and "üç ölçümden de yazılacak bir değer çıkmıyor" in _bolum(c, "TARİFE")
+
+
+def test_uc_olcum_ozeti(kosu, kos, am, h):
+    """Bütün ağlar önceden yazılmış ölçümde berabere, sonraki ikisinde pahalıysa özet öyle der ve berabereyi eşit saymaz."""
+    k = _beklenen(kosu)
+    aglar = [ad for ad in am["karsilastirma"] if ad != "A2"]
+    for ad in aglar:
+        _kar(k, ad, -1, 30, 1), _kal_kar(k, h, ad, 1, 1, 1), _am_kar(am, ad, -1, -1, -1)
+    kod, out, err = kos(kur(k), h, korunum=False, am=am)
+    assert kod == 0, err
+    m = _bolum(out, "AYNI MAL")
+    assert "Önceden yazılmış ölçümde 6 ağın hepsi berabere. Sonradan eklenen iki okumada: motorun kuralı, 2023: 6 ağın hepsi pahalı; aynı mal, 2023–2025: 6 ağın hepsi pahalı. Berabere \"eşit\" değil" in m
+    assert m.count("AYNI ŞEYİ SÖYLEMİYOR") == 1 and "A3 İzmir aktarma, hızlı pahalı" in m and "her ağda 1 yolda; motorun kuralı, 2023: hiçbir ağda, hiçbir yolda" in m
+    assert "hiçbirinde AYNI MAL bölümündeki üç satış ölçümü aynı hükmü vermiyor" in _bolum(out, "NET")
+
+
+def test_aynı_malda_eksi_farkin_nedeni(kosu, kos, am, monkeypatch):
+    """Kayıt ne gösteriyorsa o: satılan her yolda düşükse stokla açıklanmaz; nedeni her durumda ölçülmemiş diye yazılır."""
+    def bolum():
+        kod, out, err = kos(kosu, korunum=False, am=am)
+        assert kod == 0, err
+        return _bolum(out, "AYNI MAL").split("devamlı üründe ne oluyor")[1].split("\n---")[0]
+    a = bolum()
+    assert "Bu ÖLÇÜLMEDİ" in a and "stoktan yenmesiyle açıklanmıyor" not in a and "okunamaz" not in a
+    asil = rapor._kayitlar
+
+    def eksi(*x):
+        k = asil(*x)
+        for ad, olcu, fark in (("bir_gun", "adet", -9e3), ("bir_gun", "kayip", 1e4), ("bir_gun_motor", "kayip", -5e4)):
+            for grup, z in k[olcu][ad]["hepsi"].items():
+                for y in z:
+                    z[y] = k[olcu]["A0"]["hepsi"][grup][y] + fark * (1 if grup == "devamli" else -1)
+        return k
+    monkeypatch.setattr(rapor, "_kayitlar", eksi)
+    b = bolum()
+    assert "stoktan yenmesiyle açıklanmıyor" in b and "hızın tek başına sonucu diye okunamaz" in b and "siparişi oynatılmayan sezonluk ürün ise her yolda daha çok" in b and "Bu ÖLÇÜLMEDİ" in b
 
 
 def _motor(am, ayni, motor, devamli, option):
@@ -753,7 +790,7 @@ def test_oynamanin_nedeni_olcudugu_kadar(kosu, kos, am, h):
     assert "oynamanın çoğu, teslim günü" in a and "son 56 günün satışıyla" in a and "tek option 3 yolun 2 tanesinde yarıyı buluyor. Fark çoğu yolda tek option'da toplanıyor" in a
     assert re.search(r"yol 0 +−10,00 +−9,00 +−1,00 +\+9,00 +\+8,02 +\+1,00 +%80,0 +%100,0", a)
     b = bolum((-3, 10, 23), (-10, 10, 30), 0.9, {"X": (8, 1, 1), "Y": (1, 1, 1), "Z": (1, 1, 1)})
-    assert "oynamanın bir kısmı" in b and "kalanının nedeni ölçülmedi" in b and "genel olarak söylenemez, yalnız o yollarda böyledir" in b
+    assert "oynamanın bir kısmı" in b and "kalanının nedeni ölçülmedi" in b and "genel olarak söylenemez, yalnız o yolda böyledir" in b
     for c in (bolum((9, 10, 11), (-10, 10, 30), 0.3, {"X": (0, 0, 0)}), bolum((-20, 10, 40), (-10, 10, 30), 0.9, {"X": (0, 0, 0)})):
         assert "GÖSTERMİYOR; nedeni yazılmaz" in c and "günün satışıyla düzeltir" not in c and "genel olarak söylenemez" in c
     assert "çıkıyor: öncekinin %150,0 kadarı" in c
@@ -786,7 +823,7 @@ def test_ayni_mal_korunumu(kosu, kos, am):
     def denetim(x):
         x["denetim"]["satis_kaydiyla_ayni"].pop()
     for boz, soz in ((motor, "motorun kuralıyla"), (grup, "sezonluk toplamı verir"), (option, "option'lar devamlıyı verir"), (maliyet, "maliyet farkları"), (hukum, "hükümler yeniden"),
-                     (kayit, "kayıtlar manşet penceresinde"), (imza, "istenen yolun"), (denetim, "iki denetimi")):
+                     (kayit, "kayıtlar manşet penceresinde"), (imza, "istenen yolun"), (denetim, "saklanan satış kaydıyla")):
         x = copy.deepcopy(am)
         boz(x)
         kod, out, err = kos(kosu, am=x)

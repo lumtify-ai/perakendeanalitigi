@@ -12,7 +12,12 @@ A2'ninkiler A0'ınki; koşuları paylaşırlar.
 Koşulan her şey ölçümden önce kurulur ve denenir. İş başına bir dosya vardır (`cikti/ayni_mal/<anahtar>/`), öldürülen koşu aynı
 komutla sürer; işler tek işçide sırayla koşar, çünkü sonrakiler A0'ın dosyasını okur. Sonuç `cikti/ayni_mal.json`'dadır: farklar A0'a
 göre, yıllık, yol yol (`topla.satis_tablosu`), bütün ürünler ile devamlı ve sezonluk ayrı; ağların A2'ye göre neti ve beraberliği
-manşetin fonksiyonlarıyla ve aynı ölçülmüş taşıma maliyetiyle (`topla.karsilastir`, `secim.berabere`).
+manşetin fonksiyonlarıyla ve aynı ölçülmüş taşıma maliyetiyle (`topla.karsilastir`, `secim.berabere`). A1 ile A3'ün günleri
+A0'ınkidir, satış farkları sıfırdır, burada yokturlar.
+
+Koşu sürerken bu dosya DEĞİŞTİRİLMEZ: "kod değişti" denetimi onu kapsamaz, sonucun anahtarı ise en sonda diskten hesaplanır.
+Option başına farkların dilimleri (`topla.yillar`) koşu kayıtlarının içindedir ama anahtarlarında yoktur: dilimler değişirse
+`cikti/ayni_mal/` silinir. Kayıtların yolunu, imzasını ve option toplamlarını `rapor.py`'nin KORUNUM bölümü denetler.
 """
 
 from __future__ import annotations
