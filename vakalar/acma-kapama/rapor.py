@@ -152,7 +152,8 @@ def ayristirma(v: Veri) -> None:
             ("açılış: Lumoda → kural (56 gün)", a, "net_sez", None, "kural"),
             ("açılış: kural → sezon sonuna bakmak", a, "net_sez", "kural", "sezonluk_kural"),
             ("açılış: → adet adet değer", a, "net_sez", "sezonluk_kural", "degerli_kural"),
-            ("açılış: adet adet değer → doluluk sınırı", a, "net_sez", "degerli_kural", "sinirli_deger"),
+            ("açılış: adet adet değer → doluluk sınırı (depodan 56 gün)", a, "net_sez", "degerli_kural", "sinirli_56"),
+            ("açılış: doluluk sınırı, depodan 56 → 28 gün", a, "net_sez", "sinirli_56", "sinirli_deger"),
             ("açılış: kural → doluluk sınırlı değer", a, "net_sez", "kural", "sinirli_deger"),
             ("açılış: adet adet değer → çözücü", a, "net_sez", "degerli_kural", "opt"),
             ("kapanış: Lumoda → azalt", k, "net_orta", None, "azalt"),
@@ -297,14 +298,16 @@ def rapor(v: Veri) -> None:
             net = net_alani(ol_[0].tur)
             t = {a: v.toplam(ids, k, a) for a in ("net_dusuk", "net_orta", "net_yuksek", "net_sez", "d_sez_ciro", "d_tasima_orta", "d_dev_kar",
                                                   "d_tasima_dusuk", "d_tasima_yuksek")}
+            diger = "net_orta" if net == "net_sez" else "net_sez"
             dusuk, yuksek = t["net_dusuk"], t["net_yuksek"]
             if net == "net_sez":
                 dusuk, yuksek = ([a - b for a, b in zip(t["d_sez_ciro"], t[f"d_tasima_{x}"])] for x in ("dusuk", "yuksek"))
             satir.append([f"{ad}: {KOL_ADI[k]}", bin_(st.median(t[net])), onde(t[net]),
                           bin_(st.median(dusuk)), bin_(st.median(yuksek)), bin_(st.median(t["d_sez_ciro"])),
-                          bin_(st.median(t["d_tasima_orta"])), bin_(st.median(t["d_dev_kar"])), onde(t["d_dev_kar"])])
+                          bin_(st.median(t["d_tasima_orta"])), bin_(st.median(t["d_dev_kar"])), onde(t["d_dev_kar"]),
+                          bin_(st.median(t[diger])), onde(t[diger])])
     tablo(["kol", "net", "önde", "net, ucuz taşıma", "net, pahalı taşıma", "sezonluk ciro", "taşıma", "devamlı kâr",
-           "devamlı önde"], satir)
+           "devamlı önde", "öteki ölçü*", "önde*"], satir)
 
     ayristirma(v)
 

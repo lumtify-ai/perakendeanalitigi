@@ -11,7 +11,7 @@ Kararlar yalnız o gün bilinen açık alanları okur (`tests/test_sizinti.py`).
 |---|---|
 | Lumoda | açılışta yalnız depoda ne varsa; kapanışta replenishment sürer, kalan mal depoya |
 | `benzer_depo` | ihtiyaç benzer mağazadan, mal yalnız depodan |
-| `rezerv` | açılış kararından itibaren yeni mağazanın payı depoda ayrılır |
+| `rezerv` | açılış kararından itibaren yeni mağazanın 56 günlük payı depoda ayrılır (`benzer_depo` 28 günlük gönderir, yani iki şey birden değişir) |
 | `kural` | önce depo, kalanı derin mağazalar; 56 günlük ihtiyaç, en az 50 adet |
 | `sezonluk_kural` | aynı kural, 56 gün yerine sezon sonu |
 | `degerli_kural` | her adede beklenen satış değeri, sıralamayla |
@@ -23,11 +23,20 @@ Kararlar yalnız o gün bilinen açık alanları okur (`tests/test_sizinti.py`).
 
 **Ölçü.** Açılışta net = Δ sezonluk ciro − Δ taşıma; her sezon satılan ürünlerin kârı ayrı satırdır, çünkü siparişi kayan birkaç
 option bütün zincire gürültü yayar. Kapanışta net = Δ sezonluk ciro + Δ o ürünlerin kârı − Δ taşıma, çünkü karar doğrudan onlar
-üzerinedir. Rapor iki ölçüyü de her kol için basar. `sezonluk_kural`, `degerli_kural`, `azalt_degerli` ve `sinirli_deger` ilk
+üzerinedir. Rapor iki ölçüyü de her kol için basar. Açılışta dışarıda kalan kâr yalnız gürültü değildir: mağazadan mal alan
+kolların çoğunda beş yolun beşinde azalır, bu yüzden TOPLAM tablosu ikisini yan yana verir. `sezonluk_kural`, `degerli_kural`, `azalt_degerli` ve `sinirli_deger` ilk
 sonuçlar görüldükten sonra, kazancın kaynağını ve uygulanabilirliğini ayırmak için eklendi.
 
 **Sınırlar.** Raf kapasitesi, işçilik, açılış ve tasfiye indirimi modelde yok. Kargo rota başına sabittir, uzaklığa bakmaz. Adana'nın
 sezonu veride kapanmaz; toplamlar onsuz da basılır.
+
+**Açılış günü.** Simülatörde 150 km içindeki mağazadan çıkan mal ertesi gün varır; karar açılıştan iki gün önceyse mal kapalı
+kapıya gelir ve depoya döner. `teslim.py` mağazadan gelen malı açılış gününden önce vardırmaz ve henüz açıklanmamış kapanış ve
+tadilatları karardan gizler (`tests/test_teslim.py`, `tests/test_sizinti.py`). Kapanış kolları bu ikinci düzeltmeyi kullanmaz:
+planı bildikleri için en çok 9 adet başka bir yere gider.
+
+**Bilinen sadeleştirme.** Doluluk sınırlı kollar mağazalardan en değerli adetleri alır; bunların bir kısmı depoda da vardır. Hesap
+o adetlerin sonraki haftalarda replenishment'la gelebileceğini bilmez.
 
 ## Kurulum ve koşu
 

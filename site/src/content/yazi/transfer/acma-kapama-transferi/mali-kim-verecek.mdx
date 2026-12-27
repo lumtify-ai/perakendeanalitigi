@@ -48,8 +48,8 @@ depodan karşılıyoruz. Kalanı için bütün mağazalara bakıyoruz: kendi sek
 satışından fazla malı olan kim? En çok verebilenden başlıyoruz. Elli adet bile veremeyen
 mağazaya araç göndermiyoruz.
 
-Dört açılışta toplam 3.946 adet, 14 araçla mağazalardan geliyor. Zincir 2.948 bin TL
-kazanıyor. Malı verenler 507 bin TL az satıyor. Bu kayıp kazancın içinden zaten düşülmüş.
+Dört açılışta toplam 3.946 adet, 14 araçla mağazalardan geliyor. Zincir 2.938 bin TL
+kazanıyor. Malı verenler 505 bin TL az satıyor. Bu kayıp kazancın içinden zaten düşülmüş.
 
 — Yani kendi mağazalarımdan aldım, diyor Veli. Mal verenlerin neredeyse hepsi Anadolu'da.
 Mersin'in müdürü beni arar.
@@ -68,7 +68,7 @@ diye fazla görünen mal ise belki sezonun sonuna kadar satılırdı, belki indi
 
 Kuralın yalnız bu parçasını değiştirdik. Herkes için sekiz hafta yerine sezonun sonuna
 baktık. Bursa'da farkı görmek kolay: sekiz haftaya bakınca mağazalardan yalnız 192 adet
-geliyordu, sezonun sonuna bakınca 1.162. Dört mağazanın toplam kazancı 8.139 bin TL'ye
+geliyordu, sezonun sonuna bakınca 1.162. Dört mağazanın toplam kazancı 7.969 bin TL'ye
 çıktı. Bu yazıda en çok fark ettiren değişiklik bu, ve bir
 algoritma değil, bir soru: "ne zamana kadar?"
 
@@ -108,16 +108,16 @@ değil.
 | Yöntem | Zincirin kazancı, bin TL | Mağazalardan gelen adet | Araç |
 |---|---:|---:|---:|
 | Depoda pay ayırmak | −494 | 0 | 0 |
-| Kural, sekiz hafta | +2.948 | 3.946 | 14 |
-| Kural, sezon sonuna kadar | +8.139 | 14.554 | 36 |
-| Adet adet değer | +10.298 | 22.023 | 166 |
-| Adet adet değer, doluluk sınırıyla | +6.824 | 7.333 | 112 |
+| Kural, sekiz hafta | +2.938 | 3.946 | 14 |
+| Kural, sezon sonuna kadar | +7.969 | 14.554 | 36 |
+| Adet adet değer | +9.622 | 22.016 | 166 |
+| Adet adet değer, doluluk sınırıyla | +6.743 | 7.333 | 111 |
 
 Sayılar dört açılışın toplamı, beş senaryonun medyanı. Pay ayırmak dışındaki her satır beş
 senaryonun beşinde kazandırıyor.
 
 Aynı değerleri bir de en iyi dağıtımı arayan bir optimizasyon programına verdik. Kazancı
-sıralamanınkiyle neredeyse aynı çıktı, aradaki fark 32 bin TL. Sıralamayı bir planlamacıya
+sıralamanınkiyle neredeyse aynı çıktı, aradaki fark 9 bin TL. Sıralamayı bir planlamacıya
 anlatabilirsiniz, programı anlatmak zor. İşi yapan program değil, ona ne sorduğumuz.
 
 ## Sığar mı?
@@ -135,7 +135,7 @@ Bir de yer açtık: depo sekiz haftalık değil, Lumoda'nın bugün yaptığı g
 mal gönderiyor. Gerisi zaten haftalık kamyonla geliyor. Kalan yere, mağazalardan en değerli
 adetler giriyor.
 
-Tablonun son satırı bu. Kazanç 6.824 bin TL. Sınırsız hesaptan az, ama ilk kuralın iki
+Tablonun son satırı bu. Kazanç 6.743 bin TL. Sınırsız hesaptan az, ama ilk kuralın iki
 katından çok. Üstelik ilk kural, Bursa dışındaki üç mağazayı bundan daha çok dolduruyordu.
 
 — Az malla daha çok kazandık yani, diyor Veli.
@@ -144,10 +144,11 @@ katından çok. Üstelik ilk kural, Bursa dışındaki üç mağazayı bundan da
 zaten bir hafta sonra da gelir. Başka mağazanın rafındaki bedeni ise bugün istemezsen
 orada satılır ya da orada indirime kalır, sana gelmez.
 
-Aynı sınırı koyup depodan yine sekiz haftalık mal gönderince kazanç 867 bin TL'ye düştü.
+Aynı sınırı koyup depodan yine sekiz haftalık mal gönderince kazanç 869 bin TL'ye düştü.
 Yer bir kez depodan gelen malla dolunca değerli bedenlere yer kalmıyor. Bizim önerimiz bu
-yüzden iki cümle: depodan bugünkü kadar gönderin, kalan yeri mağazalardan gelecek, depoda
-bulunmayan bedenlere ayırın.
+yüzden iki cümle: depodan bugünkü kadar gönderin, kalan yeri başka mağazaların rafındaki en
+değerli bedenlere ayırın. Listeye depoda biraz kalmış bedenler de giriyor. Hesabımız onların
+sonraki haftalarda kamyonla gelebileceğini bilmiyor, siz listeyi gözden geçirirken bilirsiniz.
 
 ## Müşteri ne görüyor?
 

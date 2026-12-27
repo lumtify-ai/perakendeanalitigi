@@ -1,5 +1,5 @@
 {
- "surum": "52d4279c43f6",
+ "surum": "9e32eb62f000",
  "parametreler": [
   {
    "ad": "magaza",
@@ -152,10 +152,10 @@
     "tasinan_sezonluk": 1805,
     "magazalar_arasi": 452,
     "olay_rotasi": 3,
-    "sezonluk_ciro_bin": 191,
+    "sezonluk_ciro_bin": 176,
     "devamli_kar_bin": -47,
     "tasima_farki_bin": 4,
-    "net_farki_bin": 187
+    "net_farki_bin": 172
    },
    "satirlar": [],
    "hukum": {
@@ -169,10 +169,10 @@
     "tasinan_sezonluk": 1408,
     "magazalar_arasi": 722,
     "olay_rotasi": 23,
-    "sezonluk_ciro_bin": 247,
+    "sezonluk_ciro_bin": 231,
     "devamli_kar_bin": -46,
-    "tasima_farki_bin": 23,
-    "net_farki_bin": 228
+    "tasima_farki_bin": 20,
+    "net_farki_bin": 210
    },
    "satirlar": [],
    "hukum": {
@@ -288,10 +288,10 @@
     "tasinan_sezonluk": 7068,
     "magazalar_arasi": 1729,
     "olay_rotasi": 4,
-    "sezonluk_ciro_bin": 1289,
-    "devamli_kar_bin": -35,
-    "tasima_farki_bin": 67,
-    "net_farki_bin": 1221
+    "sezonluk_ciro_bin": 1277,
+    "devamli_kar_bin": -40,
+    "tasima_farki_bin": 54,
+    "net_farki_bin": 1225
    },
    "satirlar": [],
    "hukum": {
@@ -305,10 +305,10 @@
     "tasinan_sezonluk": 5140,
     "magazalar_arasi": 2453,
     "olay_rotasi": 30,
-    "sezonluk_ciro_bin": 3122,
-    "devamli_kar_bin": -46,
-    "tasima_farki_bin": 169,
-    "net_farki_bin": 2953
+    "sezonluk_ciro_bin": 3010,
+    "devamli_kar_bin": -44,
+    "tasima_farki_bin": 128,
+    "net_farki_bin": 2883
    },
    "satirlar": [],
    "hukum": {
