@@ -9,6 +9,7 @@ import numpy as np
 
 from acma_kapama import sabitler as sb
 from acma_kapama import simulasyon as sim
+from acma_kapama.teslim import erken_donen
 
 ILK_GUN = 84      # yeni mağazanın ilk 12 haftası
 
@@ -91,6 +92,8 @@ def korunum(t: sim.Taban, k: sim.Kosu, w, olay: sb.Olay) -> None:
     b = t.kosu(olay, w)
     if k.onceki != b.onceki:
         raise RuntimeError(f"{olay.magaza}/{k.ad}/y{k.yol}: karardan önce taban koşudan ayrılıyor")
+    if olay.tur == "acilis" and (n := erken_donen(w, sim.magaza_indisi(w, olay.magaza), k.tablo["sevkiyat"])):
+        raise RuntimeError(f"{olay.magaza}/{k.ad}/y{k.yol}: {n} adet açılıştan önce varıp depoya döndü")
     if k.son_stok is None:
         return
     if (k.son_stok < 0).any() or (k.son_depo < 0).any():

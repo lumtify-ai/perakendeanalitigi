@@ -19,6 +19,7 @@ from acma_kapama.acilis import BenzerDepo, Kural, Opt, Rezerv
 from acma_kapama.doluluk import DoluluklaSinirli
 from acma_kapama.kapanis import Dagit, DagitOpt, Replenishment
 from acma_kapama.kontrol import DegerliAcilis, DegerliDagit, SezonlukKural
+from acma_kapama.teslim import Teslim
 
 CIKTI = Path(__file__).resolve().parents[1] / "cikti"
 SONUC = CIKTI / "sonuc.json"
@@ -36,11 +37,13 @@ def yuvalar(w, olay: sb.Olay, kol: str) -> dict:
             return {"acilis": r, "replenishment": r.replenishment}
         if kol.startswith("kural_"):
             _, tur, deger = kol.split("_")
-            return {"acilis": Kural(**{{"ufuk": "ufuk", "rota": "rota_esigi"}[tur]: int(deger)})}
-        return {"acilis": {"benzer_depo": BenzerDepo, "kural": Kural, "opt": Opt, "sezonluk_kural": SezonlukKural,
+            return {"acilis": Teslim(Kural(**{{"ufuk": "ufuk", "rota": "rota_esigi"}[tur]: int(deger)}))}
+        if kol == "benzer_depo":
+            return {"acilis": BenzerDepo()}
+        return {"acilis": Teslim({"kural": Kural, "opt": Opt, "sezonluk_kural": SezonlukKural,
                            "degerli_kural": DegerliAcilis,
                            "sinirli_56": partial(DoluluklaSinirli, sb.UFUK),
-                           "sinirli_deger": partial(DoluluklaSinirli, sb.DEVAMLI_UFUK)}[kol]()}
+                           "sinirli_deger": partial(DoluluklaSinirli, sb.DEVAMLI_UFUK)}[kol]())}
     azalt = {"replenishment": Replenishment("azalt", m)}
     if kol.startswith("azalt_dagit_"):
         _, _, tur, deger = kol.split("_")
