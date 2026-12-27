@@ -46,3 +46,6 @@ vakalar/acma-kapama/cikti/
 
 # Müşteri terk vakasının gizli kaydı, ara çıktıları ve raporu
 vakalar/musteri-terk/cikti/
+
+# Tedarikci performansi vakasinin ara ciktilari (kosu onbellegi, rapor)
+vakalar/tedarikci-performans/cikti/

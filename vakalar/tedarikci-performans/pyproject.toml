@@ -1,0 +1,23 @@
+[project]
+name = "tedarikci-performans-vaka"
+version = "0.1.0"
+description = "Tedarikci performansi vakasi (v4): karne, adil fiyat, toplam bedel, secimin zincirde sinanmasi"
+requires-python = ">=3.11"
+# Kurulum README'de: ../ortak ve --no-deps ../../veri yol ile kurulur.
+dependencies = ["perakende-analitik", "duckdb>=1.0", "pandas>=2.0", "numpy>=1.26", "scipy>=1.10", "pyarrow>=14"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["tedarikci_performans*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+addopts = ["-m", "not veri"]
+markers = ["veri: yayimlanan v4 tablolarini gerektirir"]
+filterwarnings = ["ignore:.*generic.*unit:DeprecationWarning"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"

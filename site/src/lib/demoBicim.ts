@@ -65,6 +65,11 @@ const ONDALIK: Record<string, number> = {
   net_farki_bin: 0,
   // Müşteri Terk Tahmini: rapor harcamayı milyon TL olarak bir ondalıkla basar (DEMO tablosu; vakalar/musteri-terk/senaryolar.py).
   gelmeyen_harcama_mtl: 1,
+  // Tedarikçi Performansı: rapor farkları milyon TL olarak bir ondalıkla, tekrar siparişi adet olarak basar (DEMO tablosu; vakalar/tedarikci-performans/senaryolar.py).
+  alim_farki_mtl: 1,
+  ciro_farki_mtl: 1,
+  net_fark_mtl: 1,
+  rpt_farki_adet: 0,
 }
 
 /** Artısı da yazılan farklar. Eksi, satış tablosundaki gibi "−" yazılır. */
@@ -75,6 +80,10 @@ const ISARETLI = new Set([
   'devamli_kar_bin',
   'tasima_farki_bin',
   'net_farki_bin',
+  'alim_farki_mtl',
+  'ciro_farki_mtl',
+  'net_fark_mtl',
+  'rpt_farki_adet',
 ])
 
 /** Bir demo ölçütünün değerini Türkçe sayı biçimiyle basar. */
