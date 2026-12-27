@@ -80,6 +80,7 @@ def liste(d: pd.DataFrame) -> dict:
         o[str(n)] = {ad: listeler.olc(d, listeler.sec(d, ad, n)) for ad in listeler.LISTE_ADI}
     r = np.random.default_rng(TOHUM).choice(len(d), LISTE, replace=False)
     o["rastgele"] = listeler.olc(d, np.sort(r))
+    o["bugunu_bilen"] = float((d.net * d.birakti).nlargest(LISTE).sum())
     a, b = (set(listeler.sec(d, k, LISTE)) for k in ("sessizlik_x", "agac_x"))
     c = set(listeler.sec(d, "kural_harcama", LISTE))
     o["ortak"] = {"sessizlik_x, agac_x": len(a & b), "kural_harcama, sessizlik_x": len(a & c)}
@@ -96,13 +97,15 @@ def katki_orani(con, T: str) -> float:
 
 def sahne(con, d: pd.DataFrame) -> dict:
     """Ece'nin listesi (180+ gün) ve Pars'ın çektiği iki müşteri. Seçim kuralı: ikisi de 190–200 gündür sessiz.
-    Sık gelen: geçmişte 12+ ziyaret, sonra gelmemiş ve hakeme göre bırakmış. Seyrek gelen: 2 ziyaret, arası 170–200 gün,
-    sonra gelmiş. Her birinde koşulu sağlayanlardan harcaması ortanca olan."""
+    Sık gelen: geçmişte 12+ ziyaret, sonra gelmemiş ve hakeme göre bırakmış. Seyrek gelen: 2 ziyaret, arası 160–175 gün,
+    sonra gelmiş (sonucu bilinerek seçildi; aynı profilin dönme payı `*_profil`de). Her birinde koşulu sağlayanlardan harcaması ortanca olan."""
     e = d[d.sessizlik >= KURAL_GUN]
     s = e[(e.sessizlik >= 190) & (e.sessizlik <= 200)]
     a = s[(s.ziyaret >= 12) & (s.gelmedi == 1) & s.birakti]
     b = s[(s.ziyaret == 2) & (s.ilk_son.between(160, 175)) & (s.gelmedi == 0)]
     o = {"etiket": len(e), "sik_aday": len(a), "seyrek_aday": len(b)}
+    for ad, k in (("sik", s[s.ziyaret >= 12]), ("seyrek", s[(s.ziyaret == 2) & s.ilk_son.between(160, 175)])):
+        o[f"{ad}_profil"] = {"kisi": len(k), "donen": float(1 - k.gelmedi.mean())}
     for ad, k in (("sik", a), ("seyrek", b)):
         m = k.sort_values(["net", "no"]).iloc[(len(k) - 1) // 2]
         gunler = [str(x[0]) for x in con.execute(f"""SELECT t FROM ziyaret WHERE no = {int(m.no)} AND t > DATE '{OLCUM}' - 365

@@ -150,6 +150,9 @@ def liste(a):
     print(f"  tabandan sessizlik x harcamaya {milyon(s - taban, 1)} milyon TL; oradan ağaca {milyon(g - s, 1)} milyon TL ({yuzde(g / s - 1, 0, True)})")
     print(f"  en uzun sessizden tabana (yalnız parayla sıralamak) {milyon(taban - k, 1)} milyon TL, {sayi(taban / k, 1)} kat")
     print(f"  sonucu bilen listeye göre: taban {yuzde(taban / b)}, sessizlik x harcama {yuzde(s / b)}, ağaç x harcama {yuzde(g / b)}")
+    bb = a["liste"]["bugunu_bilen"]
+    print(f"  karar gününde kimin bıraktığını bilen (geleceği bilmeyen) liste {milyon(bb, 1)} milyon TL: ağaç listesinin sonucu bilene farkının "
+          f"{yuzde((bb - g) / (b - g))}'i bugünü, kalanı geleceği bilmemekten")
     for ad, v in a["liste"]["ortak"].items():
         x, y = ad.split(", ")
         print(f"  ortak müşteri: {LISTE_ADI[x]} ile {LISTE_ADI[y]} {sayi(v)} ({yuzde(v / LISTE)})")
@@ -206,13 +209,17 @@ def neden(a):
     print("\n  KAPANAN MAĞAZA: kapanıştan önceki 365 günde en çok gittiği mağaza orası olan müşteriler, sonraki 365 gün")
     for m, v in a["kapanis"].items():
         print(f"\n  {m} ({v['sehir']})")
-        tablo(["müşteri", "kişi", "hiç gelmedi", "online alışveriş", "mağazaya geldi", "hakem: önceden bırakmış", "hakem: yıl içinde bırakmış",
+        tablo(["müşteri", "kişi", "hiç gelmedi", "önceki yıl online", "sonraki yıl online", "mağazaya geldi", "hakem: önceden bırakmış", "hakem: yıl içinde bırakmış",
                "hakem: bırakmamış ama gelmemiş"],
-              [[g["grup"], sayi(g["kisi"]), *(yuzde(g[k]) for k in ("gelmedi", "onl", "mag", "once_birakti", "birakti", "kaldi_gelmedi"))] for g in v["grup"]])
+              [[g["grup"], sayi(g["kisi"]), *(yuzde(g[k]) for k in ("gelmedi", "onl_once", "onl", "mag", "once_birakti", "birakti", "kaldi_gelmedi"))] for g in v["grup"]])
         k, o = (next(g for g in v["grup"] if g["grup"] == ad) for ad in ("kapanan", "öteki şehirler"))
         f = {s: 100 * (k[s] - o[s]) for s in ("gelmedi", "kaldi_gelmedi")}
         print(f"  kapanan − öteki şehirler: gelmeyen {sayi(f['gelmedi'], 0, True)} puan; bunun {sayi(f['kaldi_gelmedi'], 0, True)} puanı bırakmamış, "
               f"{sayi(f['gelmedi'] - f['kaldi_gelmedi'], 0, True)} puanı bırakmış müşteri")
+        print(f"  gelmeyenler içinde hakeme göre bırakmış olan: {', '.join(g['grup'] + ' ' + yuzde(g['gelmeyende_birakan']) for g in v['grup'])}; "
+              f"bütün müşterilerde bırakan: {', '.join(g['grup'] + ' ' + yuzde(g['birakan']) for g in v['grup'])} "
+              f"(kapanan − öteki şehirler {sayi(100 * (k['birakan'] - o['birakan']), 0, True)} puan)")
+    print("\n  M004'ün önceki yılı 260 gündür (yayımlanan veri 2023-01-01'de başlar). M005 (2025-02-03) kapanışının sonraki yılı veride tamamlanmaz, ölçülmedi.")
 
 
 def sahne(a):
@@ -225,6 +232,8 @@ def sahne(a):
         if m["sonra"]:
             print(f"    karar gününden {(date.fromisoformat(m['sonra'][0]) - date.fromisoformat('2024-12-31')).days} gün sonra geldi")
         print(f"    ziyaretler {', '.join(m['gunler'])}; sonra {', '.join(m['sonra']) or 'yok'}")
+        p = s[k + "_profil"]
+        print(f"    aynı profildeki {sayi(p['kisi'])} müşterinin sonraki yıl geleni {yuzde(p['donen'])}")
         print(f"    gelmeme olasılığı: klasik model {yuzde(m['olasilik'])}, karar ağaçları {yuzde(m['agac'])}")
     k = s["kars"]
     print(f"  Kars mağazasının müşterisi: geçmişte gelen {sayi(k['gelen'])}, listede {sayi(k['listede'])}, sonraki yıl gelmeyen {sayi(k['sonra_gelmeyen'])}; "

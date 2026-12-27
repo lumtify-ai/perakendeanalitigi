@@ -21,10 +21,14 @@ kazancın kaynağını ayırmak içindir.
 **Hakem.** `hakem_uret.py` üreteci aynı tohumla yeniden koşar ve kimlikli fişlerin yayımlananla (müşteri, gün, kanal, tip) birebir tuttuğunu
 denetler; tutmazsa analiz durur. Online liste, yorum ve kargo adımları atlanır, onlar ziyareti ve terki etkilemez.
 
-**Sınırlar.** Veride kampanya yok: listenin ulaştığı para ölçülür, geri kazanılan para ölçülmez. Kupon tutarı varsayımdır ve geri
+**Sınırlar.** Veride müşteriye özel mesaj ya da kupon yok (herkese açık kampanyalar var): listenin ulaştığı para ölçülür, geri kazanılan para ölçülmez. Kupon tutarı varsayımdır ve geri
 kazanılanın, aynı listeden kendiliğinden gelen kadar harcayacağı kabul edilir. 180 gün kuralını biz koyduk, Lumoda'nın verisinde böyle bir
 kural yok. Üretecin terk kuralı (ay başında sabit olasılık, tetikleyicilerle çarpılır) Pareto/NBD'nin varsayımına yakındır; klasik modelin
-iyi çıkmasında bunun payı olabilir. `musteri.ev_magaza_id` kapanıştan sonraki durumu taşır, kullanılmaz; mağaza fişlerden bulunur.
+iyi çıkmasında bunun payı olabilir. Bırakma hızının dağılımı (s, beta) bu veriden
+belirlenemiyor: olabilirlik o yönde neredeyse düz, beta arama sınırında duruyor. Tahmini etkilemiyor (s = 1'e sabitlenince AUC 0,756), ama
+parametreler "müşteriler aynı hızla bırakıyor" diye okunmaz; gizli kayıttaki olasılık müşteriden müşteriye çok değişiyor. `musteri.ev_magaza_id` son durumu taşır (aynı ilde açık mağaza varsa
+kapanan mağazanın müşterilerinin bir kısmı taşınmıştır), kullanılmaz; mağaza fişlerden bulunur. Hikâyedeki seyrek gelen müşteri, sonradan geldiği
+bilinerek seçildi (rapor SAHNE).
 
 ## Kurulum ve koşu
 

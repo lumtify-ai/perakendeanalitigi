@@ -46,11 +46,16 @@ def kapanis(con, magaza: str, olay: str, sehirler: dict) -> list[dict]:
         g AS (SELECT CAST(substr(musteri_id, 2) AS INTEGER) AS no, MAX((kanal = 'online')::INTEGER) onl, MAX((kanal = 'magaza')::INTEGER) mag
               FROM fis WHERE fis_tipi = 'satis' AND musteri_id IS NOT NULL
                 AND CAST(tarih AS DATE) >= DATE '{olay}' AND CAST(tarih AS DATE) < DATE '{olay}' + 365 GROUP BY 1)
-        SELECT e.no, ev, COALESCE(onl, 0) onl, COALESCE(mag, 0) mag, (terk_gun >= 0 AND terk_gun < {g}) once_birakti,
+        , p AS (SELECT CAST(substr(musteri_id, 2) AS INTEGER) AS no, MAX((kanal = 'online')::INTEGER) onl FROM fis
+              WHERE fis_tipi = 'satis' AND musteri_id IS NOT NULL
+                AND CAST(tarih AS DATE) < DATE '{olay}' AND CAST(tarih AS DATE) >= DATE '{olay}' - 365 GROUP BY 1)
+        SELECT e.no, ev, COALESCE(g.onl, 0) onl, COALESCE(p.onl, 0) onl_once, COALESCE(mag, 0) mag, (terk_gun >= 0 AND terk_gun < {g}) once_birakti,
                (terk_gun >= {g} AND terk_gun < {g + 365}) birakti
-        FROM e LEFT JOIN g USING (no) JOIN h_musteri USING (no)""").df()
+        FROM e LEFT JOIN g USING (no) LEFT JOIN p USING (no) JOIN h_musteri USING (no)""").df()
     d["grup"] = np.where(d.ev == magaza, "kapanan", np.where(d.ev.isin(ayni), "aynı şehir", "öteki şehirler"))
     d["gelmedi"] = (d.onl == 0) & (d.mag == 0)
     d["kaldi_gelmedi"] = d.gelmedi & ~d.once_birakti & ~d.birakti
-    return [{"grup": k, "kisi": len(v), **{s: float(v[s].mean()) for s in ("gelmedi", "onl", "mag", "once_birakti", "birakti",
-                                                                           "kaldi_gelmedi")}} for k, v in d.groupby("grup")]
+    d["birakan"] = d.once_birakti | d.birakti
+    return [{"grup": k, "kisi": len(v), "gelmeyende_birakan": float(v.birakan[v.gelmedi].mean()),
+             **{s: float(v[s].mean()) for s in ("gelmedi", "onl_once", "onl", "mag", "once_birakti", "birakti", "birakan", "kaldi_gelmedi")}}
+            for k, v in d.groupby("grup")]

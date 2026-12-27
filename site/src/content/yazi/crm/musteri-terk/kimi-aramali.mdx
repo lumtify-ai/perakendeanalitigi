@@ -23,10 +23,11 @@ söylemiyoruz, belki çok azını alırız. Ama listede olmayan parayı hiç ala
 İkincisi, hiçbir şey yapmasak da gelecek olanlar. Ece bu kişilere de kupon verecek. Onlar indirimsiz
 gelecekken indirimli gelecek.
 
-İki sayı birbirini çeker. Hiç hata yapmak istemezseniz yalnız en kesin gidenleri alırsınız, onlar da az bırakanlardır. Yalnız paraya
+Bu iki sayı ters yönlere çeker. Hiç hata yapmak istemezseniz yalnız en kesin gidenleri alırsınız, onlar da az bırakanlardır. Yalnız paraya
 bakarsanız en iyi müşterilerinizi rahatsız edersiniz. Aradığımız liste ikisinin arasında bir yerde.
 
-Bu listeleri kâğıt üstünde kurduk. Lumoda'nın verisinde kampanya yok, kimse aranmadı. O yüzden "mesaj kaç
+Bu listeleri kâğıt üstünde kurduk. Lumoda'nın verisinde herkese açık indirimler var,
+ama müşteriye özel mesaj ya da kupon yok. O yüzden "mesaj kaç
 kişiyi döndürür" sorusunu burada cevaplamıyoruz.
 
 ## En uzun sessizden başlamak
@@ -41,7 +42,8 @@ yıl bıraktığı para 53,8 milyon TL. Müşterilerden rastgele elli bin kişi 
 — Rastgeleden kötü mü? diyor Ece.
 
 — Para olarak evet, diyor Pars. En uzun süredir gelmeyenler çoğunlukla bir yıl önce bir kez uğramış
-insanlar. Gitmişler, doğru. Ama zaten pek gelmemişlerdi.
+insanlar. Sonra da gelmemişler, doğru. Ama zaten pek
+gelmiyorlardı.
 
 Bu listeyi tek başına görseydik beğenirdik. Beş kişiden dördü gerçekten gelmemiş, kural çalışıyor derdik. Yalnız isabete
 bakan bir rapor, ona parayı sormadığınızı size söylemez.
@@ -64,7 +66,7 @@ musteri["puan"] = musteri.sessiz_gun * musteri.gecen_yil_harcama
 liste = musteri.nlargest(50_000, "puan")
 ```
 
-Çarpmanın mantığı günlük hayattan tanıdık. Şemsiyeyi yanınıza alırken iki şeyi birlikte düşünürsünüz: yağma ihtimali ve
+Çarpmanın mantığı günlük hayattan tanıdık. Şemsiyeyi yanınıza alırken iki şeyi birlikte düşünürsünüz: yağmur ihtimali ve
 ıslanırsanız ne olacağı. İnce bir ihtimal, üstünüzde yeni takım elbise varsa şemsiyeyi aldırır. Müşteride de böyle: gitme ihtimali
 ile giderse ne kaybedeceğiniz. İkisinden biri sıfıra yakınsa o müşteri listede üst sıraya çıkmaz.
 
@@ -72,7 +74,7 @@ Aynısını karar ağaçlarının olasılığıyla da yapıyoruz: gelmeme olası
 geleceği bilen bir liste var. Kimin gelmeyeceğini önceden biliyor, aralarından en çok harcayanları alıyor.
 Tablo, yayımladığımız veri setinden.
 
-| Elli bin kişilik liste | Gelmeyen | Kendiliğinden gelen | Gelmeyenlerin geçen yılki harcaması (milyon TL) |
+| Elli bin kişilik liste | Gelmeyen | Kendiliğinden gelen | Gelmeyenin harcaması (milyon TL) |
 |---|---:|---:|---:|
 | En uzun sessiz kalan | 40.143 | 9.857 | 53,8 |
 | 180 gün + en çok harcayan | 35.310 | 14.690 | 208,2 |
@@ -87,8 +89,7 @@ Tabloyu yukarıdan aşağıya okuyunca kazancın adımları görünüyor.
 En büyük adım en ucuzu. Aynı kuralın içinde sırayı sessizlikten paraya çevirmek, listenin ulaştığı parayı
 3,9 katına çıkarıyor. Yöntem değişmedi, model kurulmadı. Yalnız tablo başka bir sütuna göre dizildi.
 
-İkinci adım duvarı kaldırıp çarpmak: %24 daha. Bu da bir çarpma işlemi. Kazancın bir kısmı zaten duvarı
-indirmekten geliyor. Eşiği 90 güne çekip yine paraya göre dizseydik 237,8 milyon TL'ye ulaşırdık. Çarpım,
+İkinci adım duvarı kaldırıp çarpmak: %24 daha. Bu da bir çarpma işlemi. Kazancın yarısından fazlası zaten duvarı indirmekten geliyor. Eşiği 90 güne çekip yine paraya göre dizseydik 237,8 milyon TL'ye ulaşırdık. Çarpım,
 eşiğin nerede duracağı sorusunu ortadan kaldırıp biraz da üstüne koyuyor.
 
 Üçüncü adım makine öğrenmesi: %4 daha, 10,7 milyon TL. Küçümsemeyelim, var olan bir akışa eklemek bedavaya
@@ -106,22 +107,22 @@ Sonucun sırası da şaşırtmasın. Geçen yazıda yöntemler birbirine çok ya
 çıkıyor. Müşterilerin harcaması birbirinden çok farklı: biri tek tişört almış, öbürü bütün aileyi giydirmiş. Gitme olasılıkları ise bu kadar
 açılmıyor. Olasılıkla çarpınca ağır basan taraf harcama oluyor.
 
-Bu adımları beş ayrı karar gününde yineledik. Çarpım her seferinde tabanın önünde, en az %23,9 farkla. Model de her seferinde
+Bu adımları beş ayrı karar gününde, bu kez yarım yıl ileriye bakarak yineledik. Çarpım her seferinde tabanın önünde, en az %23,9 farkla. Model de her seferinde
 çarpımın biraz önünde, en çok %5,2 farkla.
 
-Geleceği bilen listeyle aradaki fark hâlâ büyük. En iyi listemiz onun %55'ine ulaşıyor. Gerisi, geçen yazıdaki
-tavanla aynı sebepten: bugün kimin bıraktığını kimse bilmiyor.
+Geleceği bilen listeyle aradaki fark hâlâ büyük. En iyi listemiz onun %55'ine ulaşıyor. Gizli kayda sorduk: açığın yarısı
+bugün kimin bırakmış olduğunu bilmemekten geliyor, öbür yarısı yarın kimin bırakacağını bilmemekten.
 
 ## Daha az isabet, daha çok para
 
-Tabloda bir şey tuhaf. Aşağı indikçe gelmeyenlerin sayısı azalıyor, para artıyor. En çok kişiyi doğru bilen
+Tabloda bir şey tuhaf. Geleceği bilen listeyi saymazsak, aşağı indikçe gelmeyenlerin sayısı azalıyor, para artıyor. En çok kişiyi doğru bilen
 liste en az parayı yakalıyor.
 
 Sebep, çarpımın bir pazarlık yapması. Çok harcayan ama gitme ihtimali yarı yarıya olan müşteriyi, az harcayan
 ama kesin gitmiş olana tercih ediyor. Sonuçta listede kendiliğinden gelecek olanlar da artıyor.
 Sessizlik × harcama listesinde bunlar 19.794 kişi, her beş kişiden ikisi.
 
-— O zaman on dokuz bin kuponu çöpe atıyorum, diyor Ece.
+— O zaman yirmi bine yakın kuponu çöpe atıyorum, diyor Ece.
 
 — Çöpe değil, zaten gelecek olana, diyor Pars. Kupon pahalıysa bu seni üzer. Ucuz bir mesajsa üzmez. Hangi listenin
 iyi olduğu biraz da ne göndereceğine bağlı.
@@ -151,7 +152,7 @@ Bir kez daha gizli kaydı açtık. Sessizlik × harcama listesindeki elli bin ki
 bırakmış. Onlara yazılacak mesaj aslında bir veda mektubuna cevap. Bir kısmı belki döner, bunu elimizdeki veri
 söylemiyor.
 
-Kalanların çoğu hâlâ müşteri. Bazıları yıl içinde bırakacak, çoğu kendi zamanında gelecek.
+Kalanlar o gün hâlâ müşteri. Bazıları yıl içinde bırakacak, çoğu kendi zamanında gelecek.
 
 — Yarısı gitmiş, yarısına yakını zaten gelecek, diyor Ece. Arada kalan, benim gerçekten bir şey
 yapabileceğim kişi kaç?
