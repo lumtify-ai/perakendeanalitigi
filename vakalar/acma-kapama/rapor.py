@@ -101,14 +101,14 @@ def manset(v: Veri, olaylar, kollari) -> None:
                "öteki ölçü*", "önde*"], satir)
 
 
-DEMO_KOLU = {"acilis": {"ucuz": "rezerv", "kural": "kural", "deger": "degerli_kural"},
+DEMO_KOLU = {"acilis": {"ucuz": "rezerv", "kural": "kural", "deger": "sinirli_deger"},
              "kapanis": {"ucuz": "azalt", "kural": "azalt_dagit", "deger": "azalt_degerli"}}
 DEMO_NOTU = {
     "acilis": {
         "lumoda": "Yeni mağazaya yalnız depoda ne kaldıysa gider.",
         "ucuz": "Açılış kararından itibaren yeni mağazanın payı depoda ayrılır, öteki mağazalara gitmez.",
         "kural": "Önce depo verir, sezonluğun kalanını derin mağazalar tamamlar.",
-        "deger": "Her adet, sezon sonuna kadar en çok para edeceği yere gider; kargosunu çıkarmayan araç kalkmaz."},
+        "deger": "Her adet, sezon sonuna kadar en çok para edeceği yere gider; yeni mağaza zincirin ortanca mağazasından daha dolu açılmaz."},
     "kapanis": {
         "lumoda": "Replenishment kapanışa kadar sürer, kalan mal depoya döner.",
         "ucuz": "Mağazaya yalnız kapanışa kadar satacağı gider, kalan mal depoya döner.",

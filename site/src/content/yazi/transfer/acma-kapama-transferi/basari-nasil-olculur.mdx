@@ -1,0 +1,187 @@
+---
+baslik: Başarı Nasıl Ölçülür
+tip: sonuc
+sira: 6
+ozet: >-
+  Yeni mağaza çok sattıysa karar iyi miydi? Aynı mağazaları ayrı kararlarla açıp
+  kapatarak kazancı bütün zincirde arıyoruz. Hangi beklentimiz tutmadı, onu da
+  yazıyoruz.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+import Lumtify from '../../../../components/Lumtify.astro'
+import T from '../../../../components/T.astro'
+
+Yeni mağaza ilk aylarında çok sattı. Malını doğru yerden mi aldık, yoksa zaten satacak bir
+mağaza mıydı? Bu dizide açılan ve kapanan mağazaların kararlarını değiştirdik, her seferinde
+bir kazanç ya da kayıp yazdık. Son yazıda o sayıların nereden geldiğini, nerede
+yanılabileceğimizi ve sizin nereden başlayabileceğinizi konuşuyoruz.
+
+## Aynı mağazayı iki kez açmak
+
+Gerçek hayatta bir mağaza bir kez açılır. Başka malla açılsaydı ne olurdu, kimse bilemez.
+Lumoda sentetik bir zincir, bu yüzden biz bilebiliyoruz.
+
+Her denemede yalnız bir şeyi değiştirdik: tek bir mağazanın açılış ya da kapanış kararı.
+Müşteriler aynı gün aynı mağazaya girdi, aynı ürünü istedi. Sezonun malı adedi adedine
+aynıydı, indirimler aynı gün başladı. Karar gününden önceki her satış ve her sevkiyat
+Lumoda'nınkiyle birebir aynı olmak zorundaydı. Tutmayan denemeyi ölçmeyecektik, hepsi
+tuttu.
+
+Tek bir şans yetmez. Müşterinin hangi gün geleceği biraz tesadüf. O yüzden her kararı beş
+ayrı talep senaryosunda yineledik ve hep iki şeyi birlikte yazdık: ortadaki sonucu ve beş
+senaryonun kaçında kazandırdığını.
+
+## Yalnız yeni mağazaya bakarsanız
+
+En kolay yanılma burada. Üçüncü yazıda depoda pay ayırmayı denemiştik. Yeni mağazalar 1.418
+bin TL fazla satmıştı. Toplantıda yalnız bu sayıyı gösterseydik herkes alkışlardı.
+
+Bütün zincire bakınca aynı karar 494 bin TL kaybettiriyordu. Kaybı yaşayan mağazalar
+toplantıda yoktu, satışlarının neden düştüğünü de bilmiyorlardı.
+
+— Benim mağazalarım mıydı onlar? diyor Ali.
+
+— Zincirin geri kalanı, diyor Pars. Seninkiler de içinde, Veli'nin öteki mağazaları da.
+Kimse onlara "malınızı Antalya için ayırdık" demedi, yalnız gönderim biraz eksik geldi.
+
+Tersi de olabiliyor. Mal veren mağazalar az satınca müdürleri arar, "bizi soydunuz" der. O
+telefonları dinleyip transferi durdursaydık bu kez zincirin kazancını kaçıracaktık. Önerdiğimiz
+yöntemde mal verenler 380 bin TL az satıyor, yeni mağazalar 4.369 bin TL fazla. İki sayı yan
+yana durmadıkça kimin haklı olduğu anlaşılmıyor.
+
+Bu yüzden bir transferin raporuna üç satır koyun: alan mağaza, veren mağaza, geri kalan
+herkes. Üçüncü satırı kimse istemez, en çok da orası öğretir.
+
+## Üç beklenti
+
+İşe başlamadan önce ne beklediğimizi yazmıştık. Şimdi yanlarına ne bulduğumuzu yazıyoruz.
+Sayılar dört mağazanın toplamı, bin TL.
+
+| Beklediğimiz | Bulduğumuz |
+|---|---|
+| İhtiyacı daha iyi hesaplamak tek başına az şey değiştirir | Tuttu: +8 |
+| Depoda pay ayırmak kazancın önemli kısmını verir | Tutmadı: −494 |
+| Kapanışta kazancın çoğu göndermeyi azaltmaktan gelir | Yarısı: +213, üstüne dağıtımdan +194 |
+
+Birincisi tuttu, çünkü açılışta eksik olan hesap değil maldı. İkincisi ters çıktı. Üçüncüsü
+yarı yarıya: son haftalarda gönderimi azaltmak kadar, kalan malın adresini iyi seçmek de
+kazandırdı. Ama yalnız çok mal kalan mağazalarda.
+
+— Tutmayan beklentiyi neden yazıyoruz? diyor Pelin. Kimse sormadı.
+
+— Çünkü bir dahaki sefere aynı şeyi yine düşüneceğiz, diyor Pars. Depoda pay ayırmak hâlâ
+kulağa doğru geliyor. Yazılı durmazsa altı ay sonra biri toplantıda yeniden önerir.
+
+Hiç beklemediğimiz bir şey de öğrendik. Açılışta en çok fark ettiren, yöntemin inceliği
+değil, ne kadar ileri baktığımızdı. Aynı basit kural sekiz hafta yerine sezonun sonuna
+bakınca kazanç 2.948'den 8.139 bin TL'ye çıktı.
+
+## Sonradan değiştirdiklerimiz
+
+Ölçümün nasıl yapılacağını sonuçları görmeden yazmıştık. İki yerde sonradan dokunduk,
+saklamayalım.
+
+Birincisi ölçünün kendisi. Açılışta kazancı yalnız sezonluk üründen okuyoruz. Her sezon
+satılan ürünlerin tedarikçi siparişi bir hafta kayınca etkisi aylar sonra bütün zincire
+yayılıyor, açılış kararıyla ilgisiz büyük sayılar çıkıyordu. Buna ilk denemelerde karar
+verdik, kapanışta da böyle yapacaktık. İlk kapanış sonuçları gelince vazgeçtik: kapanışta
+karar doğrudan o ürünler hakkında, onları dışarıda bırakmak musluğu kapatmayı kârlı
+gösteriyordu. Orada baştan yazdığımız ölçüye döndük, ikisini birlikte sayıyoruz. Açılıştaki
+kazançtan o ürünlerin kâr kaybını da düşseydik sonuç değişir miydi? Önerdiğimiz yöntem dört
+mağazanın dördünde de, ortanca senaryoda yine kazandırıyor.
+
+İkincisi eklediğimiz denemeler. İlk turda optimizasyon programı kuralın üç katından fazlasını
+kazandırıyordu. "Program kazandı" yazıp geçebilirdik. Geçmedik, programın kuraldan farkını
+parçalara ayırdık, her parçayı ayrı ayrı denedik. Kazancın sezon sonuna bakmaktan ve her adede ayrı değer biçmekten geldiği
+böyle çıktı. Mağazanın ne kadar dolacağını da ilk sonuçlardan sonra sorduk. İyi ki sorduk:
+sınırsız hesap, yeni mağazayı zincirin en dolu mağazalarından biri yapıyordu. O sınırı
+koyunca önerimiz değişti, depodan daha az göndermeyi de o zaman denedik.
+
+## Önerimiz
+
+Açılan mağaza için: ihtiyacı benzer bir mağazadan hesaplayın. Depodan bugünkü kadar, dört
+haftalık mal gönderin. Kalan yeri başka mağazaların rafında duran, depoda bulunmayan
+bedenlere ayırın. Hangisini isteyeceğinize karar verirken sezonun sonuna bakın ve verenin
+kaybını düşün. Dört açılışta bu, mağazaları zincirin ortancasından daha dolu yapmadan 6.824
+bin TL kazandırıyor.
+
+Kapanan mağaza için: göndermeyi kesmeyin, kapanışa kadar satacağı kadar gönderin. Rafta
+sezonun malından çok kaldıysa her adedi mağaza, internet ve outlet arasında en çok para
+edeceği yere yollayın. Az kaldıysa depoya gönderin.
+
+Dört kapanışın kazancı 406 bin TL, açılışlarınkinin yanında küçük. Zamanınız bir işe
+yetiyorsa açılışla başlayın. İkisi de yeni bir sistem istemiyor. Biri sıralanmış bir liste,
+öbürü mağaza kartında bir tarih.
+
+## Kendi verinizde ölçmek
+
+1. Son açtığınız mağazanın ilk ayında satılmak istenip rafta olmayan ürünleri listeleyin.
+2. O gün o ürünler nerede duruyordu? Depoda mı, başka mağazada mı?
+3. Başka mağazadaysa, o mağaza onları sezon sonuna kadar satabildi mi?
+4. Kapattığınız son mağazaya karar gününden sonra ne kadar mal gitti, ne kadarı geri döndü?
+5. Geri dönen sezonluk malı sonra kim sattı: mağaza mı, internet mi, outlet mi?
+6. Bir sonraki transferi yazarken alanın, verenin ve geri kalanın satışını ayrı satırlara
+   koyun.
+
+Dört açılış ve dört kapanışın her birini [demo
+sayfasında](/transfer/acma-kapama-transferi/demo/) tek tek görebilirsiniz.
+
+## Ölçümün göremedikleri
+
+Mağazaya gelen koliyi açan insanlar hesapta yok. Bir açılış haftasında binlerce parça daha
+karşılamak ayrı bir iş. Kargoyu araç başına sabit saydık, oysa uzak mağazadan gelen koli daha
+pahalıdır. Kapanan mağazada tasfiye indirimi yapmadık. İndirim malı yerinde eritirse
+dağıtılacak mal da azalır.
+
+Sayıların büyüklüğü de bizim zincirimize ait. Lumoda mağazalarını bol malla çalıştırıyor,
+yani verecek malı olan mağaza çok. Az stokla çalışan bir zincirde istenen beden kimsede
+olmayabilir. Adana'daki mağazanın sezonu elimizdeki veride bitmiyor, o yüzden onun sezon
+sonunu görmedik.
+
+## Sizin verinizde zor olan
+
+Veren mağazanın kaybı hiçbir raporda yazmaz. Müdür "malımı aldınız, satışım düştü" der,
+haklı da olabilir, abartıyor da olabilir. Sizde ikinci bir dünya yok. En iyisi, malı alınan
+mağazayı ona benzeyen ama malı alınmayan bir mağazayla yan yana izlemek. Kesin sonuç
+vermez, ama tartışmayı duygudan sayıya taşır.
+
+İkinci zorluk takvim. Açılışlar ve kapanışlar yılda birkaç tane olur, her biri başkadır. Bir
+açılıştan öğrenilen kural öbüründe tutmayabilir. Her birinin listesini saklayın: ne istendi,
+ne geldi, ne satıldı? Üçüncü açılışta elinizde bizimkinden değerli bir veri olur.
+
+## Üç dizinin sonu
+
+Transferde üç dizi yazdık. [Blok Transfer](/transfer/blok-transfer/) satmayan malı satacak
+mağazaya taşıdı. [Kırıklık Transferi](/transfer/kiriklik-transferi/) bedeni bozulan ürünleri
+tamamladı. Bu dizi, mağazanın kendisi açılıp kapanınca malın ne olacağını sordu. Üçünde de
+aynı soru vardı: bu adet burada mı daha çok işe yarar, orada mı?
+
+Veli yeni bir dosya açıyor. Üstünde bir şehir adı var, altında bir açılış günü. İki ay
+sonrası.
+
+— Bu kez malı önceden isteyeceğim, diyor. Hangi mağazadan ne alacağım belli olsun.
+
+— Benden de istersin artık, diyor Ali.
+
+Veli çekmecesinden Kars'ın koli bandını çıkarıyor, dosyanın yanına koyuyor.
+
+— Bununla bantlarsın, diyor. 🙂
+
+<Lumtify>
+
+Bu dizinin hesabı yayımlanabilir olması için sadeleştirildi. Lumoda sentetik bir zincir
+olduğu için aynı mağazayı ayrı kararlarla defalarca açıp kapatabildik. Gerçek bir zincirde
+mağaza bir kez açılır, stok kaydı tutmayabilir ve malı veren mağazanın neyi kaçırdığı hiçbir
+yerde yazmaz.
+
+<Fragment slot="son">
+
+Açılış ve kapanış takviminizi, mağaza stoğunuzu ve satışınızı birlikte okur. Yeni mağaza için
+hangi mağazadan hangi bedenin isteneceğini, kapanan mağazanın malının nereye gideceğini liste
+olarak çıkarır, verenin kaybını da yanına yazar. Listeyi siz onaylarsınız.
+
+</Fragment>
+
+</Lumtify>

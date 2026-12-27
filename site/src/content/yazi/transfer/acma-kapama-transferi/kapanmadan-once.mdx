@@ -1,0 +1,176 @@
+---
+baslik: Kapanmadan Önce
+tip: teknik
+sira: 4
+ozet: >-
+  Bir mağazanın kapanacağı belli olduktan sonra ona mal göndermeye devam etmeli mi?
+  Göndermeyi kesmeyi ve yalnız kapanışa kadar satacağını göndermeyi deniyoruz.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+import T from '../../../../components/T.astro'
+
+Bir mağazanın kapanacağı belli oldu. Son haftalarda ona mal göndermeye devam etmeli mi?
+Birinci yazıda Veli'nin Kars mağazasında bu soruyu kimse sormamıştı.
+<T k="replenishment">Replenishment</T>, yani satılanın yerine depodan yenisini gönderen
+haftalık sistem, kapanıştan habersiz çalışmaya devam etmişti. Kapanış günü rafta kalan
+malın hepsi de depoya geri dönmüştü.
+
+Akla ilk gelen, musluğu kapatmak. Nasıl olsa kapanacak, rafta da mal var. Gönderilen her
+koli birkaç hafta sonra geri dönecekse o yolu hiç yapmasın. Kulağa doğru geliyor. Bu
+yazıda önce onu deniyoruz, sonra daha ılımlı bir yolu.
+
+## Son altı hafta
+
+Kars'ta karar kapanıştan altı hafta önce çıkmış. O gün rafta 3.682 adet mal var. Altı
+haftada depodan 6.991 adet daha gitmiş, mağaza 7.905 adet satmış.
+
+Satılan mal raftakinin iki katından çok. Yani mağaza kapanana kadar yaşayan bir mağaza.
+Müşteri kapıda "kapanıyoruz" yazısını görse de çorabını, tişörtünü almaya devam ediyor.
+
+Lumoda'nın verisinde kapanan dört mağaza var, üçü İstanbul'da. Hepsinde aynı tablo:
+karar ile kapanış arasında dört ila altı hafta, bu sürede giden binlerce adet, kapanış
+günü depoya dönen dolu bir raf. Birinci yazıda Pars'ın takıldığı yer burasıydı: mal
+giderken de para verdik, dönerken de vereceğiz.
+
+## Musluğu kapatmak
+
+İlk denemede karar gününden sonra mağazaya hiçbir şey göndermedik. Rafta ne varsa o
+satılacak, kalan depoya dönecek. Gerisi aynı: aynı müşteri, aynı indirimler, aynı mal.
+
+Ölçü, bütün zincirin kazancı. Sezonluk ürünün parası zaten ödenmiş, satılan her adet
+cirosu kadar getiriyor. Satılmazsa elimizde kalıyor. Her sezon satılan ürünün yerine yenisi alınacağı için ondan
+yalnız kârı sayıyoruz. Taşıma giderindeki değişimi de çıkarıyoruz. Tablodaki sayılar
+Lumoda'nın yaptığına göre fark, bin TL, beş talep senaryosunun medyanı. Parantezdeki, beş
+senaryonun kaçında kazandırdığı.
+
+| Kapanan mağaza | Göndermeyi kesmek | Satacağı kadar göndermek |
+|---|---:|---:|
+| Kars | −777 (0) | +34 (5) |
+| İstanbul, büyük | −1.476 (0) | +49 (4) |
+| İstanbul, orta | −1.403 (0) | +35 (5) |
+| İstanbul, küçük | +229 (4) | +65 (5) |
+
+Son sütuna birazdan geleceğiz. Önce ortadaki: musluğu kapatmak üç mağazada açık bir
+zarar.
+
+— Rafta mal vardı ama, diyor Veli.
+
+— Rafta mal vardı, müşterinin istediği mal yoktu, diyor Pars.
+
+Kars'ta kesinti yapınca, rafta bulunamadığı için satılamayan ürün 1.531 adetten 6.094
+adede çıkıyor. Raftaki mal çok görünüyordu, ama altı haftanın satışına yetmiyordu. Üstelik
+mal eşit dağılmaz. Yavaş satan bedenin rafı kapanışa kadar dolu durur, çok satanınki
+erkenden boşalır ve yerine bir şey gelmez. Bunu kapanıştan altı hafta önce görmek
+mümkündü: beklenen satışı rafla beden beden karşılaştırınca 6.227 adet eksik çıkıyordu.
+
+— Müşteri başka mağazaya gitmez mi? diyor Pelin.
+
+— Bir kısmı internetten alır, diyor Pars. Kars'ta ikinci bir mağazamız yok ki.
+
+Kaybın çoğu sezonluk üründe değil, her sezon satılan üründe. Kars'ta onun kârı 822 bin TL
+düşüyor. Taşımadan edilen tasarruf 118 bin TL, bu kaybın yanında küçük kalıyor.
+
+Sezonluk üründe tablo daha yumuşak. Kars 444 bin TL'lik sezonluk satışı kaybediyor, ama
+ona gitmeyen mal başka yerde satılıyor: öteki mağazalar ve internet bu kaybın çoğunu
+topluyor. Sezonun malı sayılıdır, bir yere gitmeyen adet başka bir yere gider. Her sezon
+satılan üründe böyle bir teselli yok. Onun yenisi her zaman alınabiliyor, Kars'a gitmeyen
+çorap başka bir mağazaya fazladan satış getirmiyor. Kayıp zincirin toplamında da kayıp
+olarak kalıyor.
+
+## Küçük mağaza neden artıda?
+
+Tablonun son satırı öbürlerine benzemiyor. Orada kesmek beş senaryonun dördünde
+kazandırmış görünüyor. Bunu bulgu saymıyoruz.
+
+Beş senaryonun en kötüsünde kayıp 1.368 bin TL, en iyisinde kazanç 1.864 bin TL. Küçük bir
+mağazanın son dört haftası için bu çok geniş bir aralık. Mağazanın kendi içinde ise
+sonuç öteki üçüyle aynı yönde: sezonluk satışı azalıyor, müşterinin bulamadığı ürün
+artıyor. Oynayan, her sezon satılan ürünlerin bütün zincirdeki kârı. O ürünlerin
+tedarikçi siparişi stoğa göre veriliyor. Bir siparişin haftası kayınca etkisi aylar sonra
+başka mağazalarda çıkabiliyor. Bunu başka bir denememizde izini sürerek gördük, bu mağaza
+için ayrıca izlemedik.
+
+Dördünü toplayınca kesmek 3.514 bin TL kaybettiriyor, beş senaryonun beşinde de.
+
+## Satacağı kadar
+
+— O zaman hiçbir şeye dokunmayalım, diyor Veli.
+
+— Bir şeye dokunalım, diyor Pars. Son hafta giden kolilere.
+
+Kapanışa bir hafta kala sistem o rafı hâlâ dört hafta yetecek kadar doldurmaya
+çalışıyor. Mağaza gelen malın bir haftalığını satacak, kalanını bantlayıp geri
+yollayacak.
+
+İkinci deneme daha ılımlı. Her hafta şunu soruyoruz: bu mağaza kapanana kadar bu bedenden
+kaç tane satar, elinde ve yolda kaç tane var? Aradaki fark gidiyor, fazlası gitmiyor.
+
+```python
+# acma_kapama/kapanis.py, Replenishment (sadeleştirildi)
+def gonder(magaza, urun, istek, bugun):
+    satilacak = yukari(beklenen_satis(magaza, urun, bugun, kapanis_gunu(magaza)))
+    eksik = satilacak - raf(magaza, urun) - yolda(magaza, urun)
+    return min(istek, max(eksik, 0))      # sistemin istediğini aşma
+```
+
+Kapanış uzakken bu sınır pek bir şeyi tutmuyor, mağaza eskisi gibi besleniyor. Yaklaştıkça
+sıkılıyor. Son hafta yalnız o hafta satılacak bedenler gidiyor.
+
+Tablonun son sütunu bu denemenin sonucu, dört mağazada da artı. Dördünün toplamı 213 bin
+TL. Müşterinin bulamadığı ürün Kars'ta 1.531'den yalnız 1.605'e çıkıyor.
+
+— 213 bin TL az değil mi? diyor Ali. Dört mağaza kapattık.
+
+— Az, diyor Pars. Ama nereden geldiğine bak.
+
+Satıştan gelmiyor. Satışta küçük bir kayıp bile var. Kazancın tamamı taşımadan: 248 bin
+TL. Zincirde elden geçen mal yalnız Kars'ta 2.766 adet azalıyor. Bu mal önce depoda
+toplanacak, mağazaya gidip rafa konacak, sonra yeniden toplanıp depoya dönecekti.
+
+Bu yüzden kazancın büyüklüğü taşıma bedelinize bağlı. Bizim hesabımızda bir adedi bir kez
+elden geçirmek 10 TL. Taşımayı ucuz sayarsak toplam kazanç 92 bin TL'ye iniyor, pahalı
+sayarsak 436 bine çıkıyor. Beş senaryonun birinde toplam eksi.
+
+## Hangisi?
+
+Kural olarak şunu alıyoruz: kapanan mağazayı aç bırakmayın, kapanış gününü sisteme
+söyleyin. Replenishment'ın "dört hafta yetecek kadar" hedefi, dört haftası kalmamış
+mağazada yanlış hedeftir. Doğrusu "kapanışa kadar yetecek kadar".
+
+— Müdür ne der? diyor Ali. "Bana mal göndermiyorlar" diye arar.
+
+— Göndermiyor değiliz, diyor Pars. Satacağını gönderiyoruz. Rafı kapanış günü boşalmış
+bir mağaza, işini iyi yapmış bir mağazadır.
+
+Bunun için yeni bir algoritma gerekmiyor. Mağaza kartında bir tarih alanı ve gönderim
+hesabında ona bakan bir satır yetiyor. Lumoda'da o tarih haftalar öncesinden belliydi,
+hesaba girmiyordu. Dört mağazada kazanılan para büyük değil, ama karşılığında neredeyse
+hiçbir şey ödenmiyor. Musluğu kapatmanın bedeli ise ortada. İki seçenek dışarıdan
+birbirine çok benziyor: ikisi de "kapanan mağazaya daha az mal gönder" diyor. Biri
+milyonlarca lira kaybettiriyor, öbürü biraz kazandırıyor. Fark, müşterinin hâlâ içeride
+olduğunu hesaba katmakta.
+
+Bu karar kapanış günü rafta kalan malı da değiştiriyor, ama hepsini değil. Her sezon
+satılan ürün çok azalıyor. Sezonluk mal pek azalmıyor: İstanbul'daki büyük mağazada 2.730
+yerine 2.355 adet kalıyor. Göndermeyi azaltmak onu
+eritmeye yetmiyor.
+
+O mal nereye gidecek? Depoya dönmekten iyisi var mı? Sıradaki yazı bunu soruyor.
+
+## Sizin verinizde zor olan
+
+Kapanış günü çoğu zaman kayar. Kira görüşmesi uzar, tasfiye bir hafta sarkar. Sistem erken
+tarihe göre göndermeyi kısarsa mağaza son haftada boş kalır. Tarih kesinleşene kadar bir
+hafta pay bırakmak, etkisini ölçmediğimiz ama makul bir önlem. Tarihi değiştirme yetkisi
+de tek kişide olsun. Kira masasının bildiği günü depo bilmiyorsa bu hesap çalışmaz, mal da eski hedefe göre
+gitmeye devam eder.
+
+Bizim simülasyonda müşteri kapanıştan habersiz, eskisi gibi alışveriş ediyor. Gerçekte
+kapanan mağazada tasfiye indirimi olur, satış hızlanır. O durumda beklenen satışı geçmiş
+haftalardan değil, önceki kapanışlarınızdan okuyun.
+
+Personel de hesapta yok. Son haftalarda ekip dağılır, gelen koliyi açacak kişi bulunmaz.
+Göndermeyi azaltmanın bir faydası da orada olabilir, ama onu elimizdeki bu veriden
+göremeyiz.

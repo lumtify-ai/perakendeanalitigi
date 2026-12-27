@@ -1,0 +1,175 @@
+---
+baslik: Kapanan Mağazanın Malı
+tip: teknik
+sira: 5
+ozet: >-
+  Mağaza kapandı, rafta sezonun malı kaldı. Başka mağazalara mı gitsin, outlet'e
+  mi, depoya mı? İki ayrı dağıtımı, hepsini depoya göndermekle karşılaştırıyoruz.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+import T from '../../../../components/T.astro'
+
+Mağaza kapandı, rafında sezonun malı kaldı. Bu mal başka mağazalara mı gitmeli, outlet'e
+mi, yoksa hepsi depoya mı dönmeli? Lumoda bugün hepsini depoya çekiyor. Dördüncü yazıda
+son haftalarda ne göndereceğimizi değiştirmiştik. Burada o değişikliği yerinde bırakıp
+yalnız kalan malın adresini seçiyoruz.
+
+Birinci yazıda Veli'nin bir adresi vardı: "Kars'ınkini Antalya'ya gönderelim." Pelin iki
+listeyi eşleştirince Antalya'nın istediği yalnız 39 adet çıkmıştı. Peki o mal hiç mi
+kimsenin işine yaramaz?
+
+## Önce ayırmak
+
+Raftaki mal iki türlü. Her sezon satılan ürünler, yani düz tişört, çorap, klasik kot,
+depoda zaten bol. Onları depoya gönderiyoruz, haftaya satan mağazalara yeniden dağılıyor.
+Bir mağazadan ötekine ayrıca yollamak için neden yok.
+
+Sezonluk ürün başka. Onun bir son günü var. Sezonu bitince mağazalardan çekiliyor, outlet'te
+yarı fiyatına satılıyor ya da elde kalıyor. Yanlış yerde geçirdiği her hafta geri gelmiyor.
+Bu yazıdaki soru onun için.
+
+Kapanan dört mağazanın ikisinde bu maldan çok az var: İstanbul'daki küçük mağazada 108,
+Kars'ta 167 adet. İstanbul'daki büyük mağazada 2.355, ortancada 1.495 adet.
+
+## Kuralla dağıtmak
+
+İlk yöntemimiz bir planlamacının elle de yapabileceği bir kural. Her mağazanın önümüzdeki
+sekiz haftada satacağını hesaplıyoruz, elindeki ve yoldaki malı düşüyoruz. Kalan, o
+mağazanın ihtiyacı. En çok mal alabilecek mağazadan başlıyoruz. Bir mağaza en az elli adet
+alamıyorsa ona araç kaldırmıyoruz.
+
+Geriye bedeni bozulmuş tek tük ürünler kalıyor. Bunlara <T k="tekleme">tekleme</T> deniyor.
+Sezonun bitmesine sekiz haftadan az kaldıysa en yakın outlet'e, daha çok varsa depoya
+gidiyorlar.
+
+Kulağa makul geliyor. Mal onu isteyen mağazaya gidiyor, artanı outlet eritiyor.
+
+— Ben de böyle yapardım, diyor Veli.
+
+— Ben de, diyor Ali. Yıllardır da böyle yapıyoruz. Kapanan mağazanın listesini açarız,
+arayan mağazaya göndeririz.
+
+## Adet adet bakmak
+
+İkinci yöntem üçüncü yazıda yeni mağaza için kurduğumuzla aynı. İhtiyacı tek bir sayı
+olarak hesaplamıyor, her adede ayrı bir değer biçiyor. Rafı boş bir mağazaya giden ilk
+tişört büyük olasılıkla satılır, beşincisi belki satılır, onuncusu büyük olasılıkla
+satılmaz. Her adedi en çok para edeceği yere yazıyoruz.
+
+Burada bir aday daha var: depo. Depoya dönen mal ölü değil, internet mağazası onu oradan
+satıyor. Outlet'in de değeri var, ama orada ürün yarı fiyatına gidiyor. Yani mağaza, outlet
+ve depo aynı adet için yarışıyor. Kazandığı para kargosunu çıkarmayan araç da kalkmıyor.
+
+Diyelim bir gömleğin M'sinden üç tane kaldı. İzmir'deki mağazanın rafında hiç M yok,
+internette de bu gömleği arayanlar var ama depoda az kalmış. Kural İzmir'in ihtiyacına
+bakar, üçse üçünü de yollar. Adet adet bakınca ilki İzmir'e gider, çünkü orada kesin
+satılır. Üçüncüsü İzmir'de belki satılacak, internette ise büyük olasılıkla satılacaktır. O
+depoya gider.
+
+## Sonuç
+
+Tablodaki sayılar Lumoda'nın yaptığına göre fark, bin TL, beş talep senaryosunun medyanı.
+Parantezdeki, beş senaryonun kaçında kazandırdığı. Üç sütunda da son haftalardaki gönderim
+aynı biçimde azaltılmış. Değişen yalnız kalan malın adresi.
+
+| Kapanan mağaza | Hepsi depoya | Kuralla dağıtmak | Adet adet bakmak |
+|---|---:|---:|---:|
+| İstanbul, büyük | +49 (4) | +54 (4) | +203 (5) |
+| İstanbul, orta | +35 (5) | +19 (3) | +131 (5) |
+| Kars | +34 (5) | +30 (4) | +29 (4) |
+| İstanbul, küçük | +65 (5) | +65 (5) | +50 (5) |
+
+Kuralla dağıtmak hepsini depoya göndermekten iyi değil. Dördünün toplamında onun 55 bin TL
+gerisinde, beş senaryonun hiçbirinde önde değil.
+
+— Nasıl olur? diyor Veli. İhtiyacı olan mağazaya gönderdik.
+
+— Gönderdin, satıldı da, diyor Pars. Ama kimden aldığına bakmadın.
+
+— Kapanan mağazadan aldım. Orası zaten kapandı.
+
+— O mal akşam depoya dönseydi ertesi gün ne olacaktı?
+
+## Deponun hakkı
+
+İstanbul'daki büyük mağazada kural malın hepsini mağazalara ve outlet'e göndermiş. Malı
+alanlar 194 bin TL fazla satmış. Ama internet mağazası 139 bin, geri kalan mağazalar 86 bin
+TL az satmış. Bir cep dolarken öbürü boşalmış.
+
+Üçüncü yazıda yeni mağazaya mal veren mağazanın kaybını saymıştık. Burada mal veren mağaza
+kapanmış, kaybedecek bir şeyi yok. Kaybeden, malı depodan satacak olan internetmiş. Kural
+onu hiç görmüyordu, çünkü depoyu artanların gittiği yer sayıyordu.
+
+— İnternet benim mağazam değil ki, diyor Ali.
+
+— Şirketin mağazası, diyor Pars. Kasası ayrı, cebi aynı.
+
+Adet adet bakan yöntem aynı mağazada 1.724 adedi mağazalara ve outlet'e göndermiş, kalanını
+depoda bırakmış. Alanlar 320 bin TL fazla satmış, internetin kaybı 38 bin TL'de kalmış.
+
+Dört mağazanın toplamında, hepsini depoya göndermeye göre 194 bin TL daha kazandırıyor, beş
+senaryonun beşinde de. Aynı hesabı bir de en iyi dağıtımı arayan bir programa verdik,
+eklediği 9 bin TL. İşi yapan program değil, deponun da bir müşterisi olduğunu hesaba katmak.
+
+## Kars'ın kolileri
+
+Küçük mağazalarda tablo sönük. Kars'ta kalan sezonluk mal 167 adet. Hangi yöntemi
+denersek deneyelim depoya göndermekten iyisi çıkmıyor.
+
+Kars'ın malını alabilecek mağazalar yok değil. En çok alabilenler Antalya'daki başka bir
+mağaza ile Mersin'deki, ikisi de ülkenin öbür ucunda. En yakın outlet bile Gaziantep'te.
+Bizim hesabımızda kargo araç başına sabit, yani uzaklık sonucu değiştirmiyor. Gerçekte bu
+yollar daha da pahalıdır. Asıl mesele adet. Yüz küsur parçayı on beş ayrı yere bölünce
+araç başına düşen satış, kargosunu ve başka yerden eksilen satışı karşılamıyor.
+
+— Yani Kars'ınkini depoya yollasaydık doğru muydu? diyor Veli.
+
+— O kapanışta evet, diyor Pars. Senin için hazin bir son ama doğrusu buymuş.
+
+— Peki Lumoda boşuna mı değişsin?
+
+— Kars için değişmesin. İstanbul'daki iki mağaza için değişsin. Orada iki binden fazla,
+bin beş yüz kadar adet var. Bu karar maldan çok miktarla ilgili.
+
+Veli Kars'ın dosyasını kapatıyor. En azından artık o malın neden depoya döndüğünü biliyor.
+
+## Kural olarak
+
+Dört kapanıştan kesin bir eşik çıkmaz. Yine de elimizdeki işaret şu: rafta birkaç yüz
+sezonluk ürün kaldıysa depoya gönderin, uğraşmayın. Bin adedi geçiyorsa oturup hesaplayın.
+
+Büyük bir kapanışta bile hepsini dağıtmak gerekmiyor. İstanbul'daki büyük mağazada adet adet
+bakan yöntem sezonluk malın dörtte birinden çoğunu yine depoya bıraktı.
+
+Hesaplarken üç şeyi yan yana yazın. Bu adet o mağazada satılır mı, internet onu depodan
+satar mı, outlet yarı fiyatına satsa ne eder? En yüksek olan kazansın. Bir mağazanın "bana
+gönderin" demesi yetmiyor.
+
+Bir de sezonun saatine bakın. İstanbul'daki büyük mağaza kapandığında sezonun bitmesine
+beş hafta, ortancası kapandığında üç hafta kalmıştı. Koli yolda ve arka odada bir hafta
+geçirirse satış için geriye çok az gün kalıyor. Kapanış listesini kapanış günü değil,
+haftalar önceden hazırlamak bu yüzden iyi olur. Etkisini ölçmedik, ama mal beklediği her gün
+sezonundan yiyor.
+
+Mağazayı ve kararı [demo sayfasında](/transfer/acma-kapama-transferi/demo/) kendiniz
+seçebilirsiniz: açılan dört, kapanan dört mağazanın her birinde kim kazanıyor, kaç adet
+nereye gidiyor?
+
+Son yazıda bütün bu kararları yan yana koyup bir adım geri çekileceğiz. Bu kazançların
+gerçekten karardan geldiğini nereden biliyoruz?
+
+## Sizin verinizde zor olan
+
+Depodaki malın değeri çoğu şirkette hesaplanmaz. Mağaza müdürü arar, malını ister. İnternet
+ekibinin sesi o toplantıda çıkmaz. Deponun hakkını masaya getirmek için internetin geçen
+haftaki satışına ve deponun elindekine bakmanız yeter, ama birinin bakması gerekir.
+
+Kapanan mağazanın stok kaydı da genellikle bozuktur. Yıllardır sayılmamış ürünler, yeri
+değişmiş koliler çıkar. Dağıtım listesini kayıttan değil, kapanıştan önceki sayımdan
+yapın. Yoksa alıcı mağazaya söz verdiğiniz bedenler kolinin içinden çıkmaz.
+
+Bizim simülasyonda koliyi açan, etiketleyen, rafa dizen kişinin vakti yok. Alıcı mağazaya
+beklemediği elli parça gelince bir iş günü de gider. Küçük dağıtımlardan uzak durmak için
+iyi bir neden daha.
