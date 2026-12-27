@@ -63,6 +63,10 @@
       "en": "/warehousing/"
     },
     {
+      "tr": "/crm/",
+      "en": "/crm/"
+    },
+    {
       "tr": "/temeller/",
       "en": "/foundations/"
     },
@@ -193,6 +197,22 @@
     {
       "tr": "/transfer/kiriklik-transferi/demo/",
       "en": "/transfer/broken-size-transfer/demo/"
+    },
+    {
+      "tr": "/transfer/acma-kapama-transferi/",
+      "en": "/transfer/opening-closing-transfer/"
+    },
+    {
+      "tr": "/transfer/acma-kapama-transferi/demo/",
+      "en": "/transfer/opening-closing-transfer/demo/"
+    },
+    {
+      "tr": "/crm/musteri-terk/",
+      "en": "/crm/customer-churn/"
+    },
+    {
+      "tr": "/crm/musteri-terk/demo/",
+      "en": "/crm/customer-churn/demo/"
     },
     {
       "tr": "/sozluk/",
@@ -609,6 +629,54 @@
     {
       "tr": "/depo-lojistik/ag-tasarimi/bir-gun-kaca/",
       "en": "/warehousing/network-design/what-does-a-day-cost/"
+    },
+    {
+      "tr": "/transfer/acma-kapama-transferi/biri-aciliyor-biri-kapaniyor/",
+      "en": "/transfer/opening-closing-transfer/one-opens-one-closes/"
+    },
+    {
+      "tr": "/transfer/acma-kapama-transferi/yeni-magazanin-ihtiyaci/",
+      "en": "/transfer/opening-closing-transfer/what-a-new-store-needs/"
+    },
+    {
+      "tr": "/transfer/acma-kapama-transferi/mali-kim-verecek/",
+      "en": "/transfer/opening-closing-transfer/who-gives-the-stock/"
+    },
+    {
+      "tr": "/transfer/acma-kapama-transferi/kapanmadan-once/",
+      "en": "/transfer/opening-closing-transfer/before-it-closes/"
+    },
+    {
+      "tr": "/transfer/acma-kapama-transferi/kapanan-magazanin-mali/",
+      "en": "/transfer/opening-closing-transfer/the-closing-stores-stock/"
+    },
+    {
+      "tr": "/transfer/acma-kapama-transferi/basari-nasil-olculur/",
+      "en": "/transfer/opening-closing-transfer/how-success-is-measured/"
+    },
+    {
+      "tr": "/crm/musteri-terk/karstan-kimse-gelmedi/",
+      "en": "/crm/customer-churn/no-one-came-from-kars/"
+    },
+    {
+      "tr": "/crm/musteri-terk/kim-gitti-sayilir/",
+      "en": "/crm/customer-churn/who-counts-as-gone/"
+    },
+    {
+      "tr": "/crm/musteri-terk/gitme-olasiligi/",
+      "en": "/crm/customer-churn/the-probability-of-leaving/"
+    },
+    {
+      "tr": "/crm/musteri-terk/kimi-aramali/",
+      "en": "/crm/customer-churn/who-to-call/"
+    },
+    {
+      "tr": "/crm/musteri-terk/neden-gidiyorlar/",
+      "en": "/crm/customer-churn/why-they-leave/"
+    },
+    {
+      "tr": "/crm/musteri-terk/basari-nasil-olculur/",
+      "en": "/crm/customer-churn/how-success-is-measured/"
     },
     {
       "tr": "/sozluk/asorti/",
