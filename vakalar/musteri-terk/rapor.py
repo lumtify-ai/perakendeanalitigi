@@ -7,6 +7,7 @@ Girdi: cikti/analiz.json (musteri_terk.analiz). Hiçbir şey koşmaz, veri okuma
 
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 from musteri_terk.listeler import LISTE_ADI
@@ -72,6 +73,9 @@ def veri(a):
           f"({sayi(g['gelmeyen_net'] / 1e9, 1)} milyar; {yuzde(g['gelmeyen_net'] / g['net'])})")
     print(f"  tek ziyaretli müşteri payı {yuzde(g['tek'] / g['musteri'])}; gelmeyenlerin {yuzde(g['tek_gelmeyen'] / g['gelmeyen'])}'i tek ziyaretli")
     print(f"  en çok harcayan %10 müşterinin harcama payı {yuzde(g['ust10_pay'])}")
+    for ad, s in (("net", "geçmiş harcama (TL)"), ("agac", "gelmeme olasılığı, karar ağaçları"), ("olasilik", "gelmeme olasılığı, klasik model")):
+        x, y = g["yayilim"][ad]
+        print(f"  {s}: 10. yüzdelik {sayi(x, 0 if ad == 'net' else 2)}, 90. yüzdelik {sayi(y, 0 if ad == 'net' else 2)}, oranı {sayi(y / x)} kat")
     print("\n  HAKEM: gelmeyenler gerçekte ne yaptı?")
     t = g["gelmeyen"]
     tablo(["", "kişi", "gelmeyenlerin payı"],
@@ -163,6 +167,13 @@ def basabas(a):
     tablo(["liste", "dönenin yıllık harcaması (TL)", *(f"kupon {k} TL" for k in ks), f"boşa kupon, {KUPON} TL (mn TL)"],
           [[LISTE_ADI[x], sayi(l[x]["donen_ort"]), *(yuzde(v[k], 1) if v[k] != float("inf") else "–" for k in ks),
             milyon(l[x]["donen"] * KUPON, 1)] for x, v in a["basabas"].items() if x not in ("bilen_x",)])
+    v = l["sessizlik_x"]
+    k = a["katki"] * v["donen_ort"]
+    print(f"\n  sessizlik x harcama: dönen bir müşterinin yıllık katkısı {sayi(k)} TL; kupon {KUPON} TL")
+    for c in ks:
+        g = a["basabas"]["sessizlik_x"][c] * v["gelmeyen"]
+        print(f"  kupon {c} TL: başabaş için {sayi(g)} ek müşteri; listenin bütününde dönme payı {sayi(100 * g / LISTE, 1)} puan artmalı "
+              f"({yuzde(v['donen'] / LISTE, 1)} → {yuzde((v['donen'] + g) / LISTE, 1)})")
 
 
 def kontrol(a):
@@ -198,6 +209,10 @@ def neden(a):
         tablo(["müşteri", "kişi", "hiç gelmedi", "online alışveriş", "mağazaya geldi", "hakem: önceden bırakmış", "hakem: yıl içinde bırakmış",
                "hakem: bırakmamış ama gelmemiş"],
               [[g["grup"], sayi(g["kisi"]), *(yuzde(g[k]) for k in ("gelmedi", "onl", "mag", "once_birakti", "birakti", "kaldi_gelmedi"))] for g in v["grup"]])
+        k, o = (next(g for g in v["grup"] if g["grup"] == ad) for ad in ("kapanan", "öteki şehirler"))
+        f = {s: 100 * (k[s] - o[s]) for s in ("gelmedi", "kaldi_gelmedi")}
+        print(f"  kapanan − öteki şehirler: gelmeyen {sayi(f['gelmedi'], 0, True)} puan; bunun {sayi(f['kaldi_gelmedi'], 0, True)} puanı bırakmamış, "
+              f"{sayi(f['gelmedi'] - f['kaldi_gelmedi'], 0, True)} puanı bırakmış müşteri")
 
 
 def sahne(a):
@@ -205,8 +220,10 @@ def sahne(a):
     bolum("SAHNE", f"Ece'nin listesi: {KURAL_GUN} gündür gelmeyen {sayi(s['etiket'])} müşteri ({sayi(s['etiket'] / 1e3)} bin).")
     for ad, k in (("sık gelen", "sik"), ("seyrek gelen", "seyrek")):
         m = s[k]
-        print(f"  {ad} (aday {sayi(s[k + '_aday'])}): K{m['no']:07d}, {m['ziyaret']} ziyaret, {m['sessizlik']} gündür yok, ilk-son arası {m['ilk_son']} gün, "
+        print(f"  {ad} (aday {sayi(s[k + '_aday'])}): K{m['no']:07d}, {m['ziyaret']} ziyaret, {m['sessizlik']} gündür yok, ilk-son arası {m['ilk_son']} gün (ortalama {sayi(m['ilk_son'] / (m['ziyaret'] - 1))} günde bir), "
               f"harcama {sayi(m['net'])} TL; sonraki yıl {len(m['sonra'])} ziyaret")
+        if m["sonra"]:
+            print(f"    karar gününden {(date.fromisoformat(m['sonra'][0]) - date.fromisoformat('2024-12-31')).days} gün sonra geldi")
         print(f"    ziyaretler {', '.join(m['gunler'])}; sonra {', '.join(m['sonra']) or 'yok'}")
         print(f"    gelmeme olasılığı: klasik model {yuzde(m['olasilik'])}, karar ağaçları {yuzde(m['agac'])}")
     k = s["kars"]

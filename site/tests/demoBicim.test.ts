@@ -113,6 +113,11 @@ describe('demoDegeri', () => {
     }
   })
 
+  it('Müşteri Terk Tahmini harcamasını milyon TL, bir ondalıkla basar', () => {
+    expect(demoDegeri('gelmeyen_harcama_mtl', 300)).toBe('300,0')
+    expect(demoDegeri('gelmeyen_kisi', 35310)).toBe('35.310')
+  })
+
   it('sözlükte olmayan ölçütü eskisi gibi basar', () => {
     for (const [olcut, deger] of [
       ['en_kucuk_kume', 7],

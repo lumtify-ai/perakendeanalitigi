@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sys
 import time
+from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
@@ -25,7 +26,7 @@ KARARLILIK_LISTE = ("kural_harcama", "sessizlik_x", "ritim_x", "olasilik_x", "lo
 
 
 def eksi(T: str, g: int) -> str:
-    return str((pd.Timestamp(T) - pd.Timedelta(days=g)).date())
+    return str(date.fromisoformat(T) - timedelta(days=g))
 
 
 def genel(d: pd.DataFrame) -> dict:
@@ -33,6 +34,7 @@ def genel(d: pd.DataFrame) -> dict:
     return {"musteri": len(d), "gelmeyen": int(g.sum()), "net": float(d.net.sum()), "gelmeyen_net": float(d.net[g].sum()),
             "tek": int((d.ziyaret == 1).sum()), "tek_gelmeyen": int((g & (d.ziyaret == 1)).sum()),
             "ust10_pay": float(d.net.nlargest(len(d) // 10).sum() / d.net.sum()),
+            "yayilim": {s: [float(x) for x in d[s].quantile([.1, .9])] for s in ("net", "agac", "olasilik")},
             "h_birakti": int(d.birakti.sum()), "h_gelmedi_birakti": int((g & d.birakti).sum()),
             "h_gelmedi_birakacak": int((g & d.birakacak).sum()), "h_gelmedi_kaldi": int((g & ~d.birakti & ~d.birakacak).sum()),
             "h_gelmedi_kaldi_kartsiz": int((g & ~d.birakti & ~d.birakacak & d.kartsiz_geldi).sum()),
@@ -117,8 +119,7 @@ def sahne(con, d: pd.DataFrame) -> dict:
     kars = ev.no[ev.magaza_id == "M077"]
     k = d[d.no.isin(kars)]
     o["kars"] = {"gelen": len(k), "listede": int((k.sessizlik >= KURAL_GUN).sum()), "sonra_gelmeyen": int(k.gelmedi.sum()),
-                 "listede_birakti": int(k.birakti[k.sessizlik >= KURAL_GUN].sum()),
-                 "listede_magazaya_gelen": 0}
+                 "listede_birakti": int(k.birakti[k.sessizlik >= KURAL_GUN].sum())}
     return o
 
 
@@ -126,24 +127,55 @@ def hazirla(con, T: str, ogrenme: str, ufuk: int):
     ogr = tablo(con, ogrenme, ufuk)
     d = tablo(con, T, ufuk)
     p, bilgi = puanla(ogr, d, medyan_aralik(con, T), ufuk, tohum=0)
-    d = pd.concat([d, p], axis=1)
+    d = pd.concat([d, p.drop(columns="sessizlik")], axis=1)
     return hakem.ekle(con, d, T, ufuk), bilgi
 
 
-def main() -> None:
+def kararlilik(con) -> list[dict]:
+    """Beş karar gününde yöntemler ve listeler (180 gün ufuk). Ağır; `cikti/kararlilik.json`'a yazılır."""
+    o = []
+    for T in KARAR_GUNLERI:
+        e, _ = hazirla(con, T, eksi(T, KISA_UFUK), KISA_UFUK)
+        o.append({"T": T, "musteri": len(e), "gelmedi": float(e.gelmedi.mean()),
+                  "auc": {y: float(roc_auc_score(e.gelmedi, e[y])) for y in YONTEMLER},
+                  "liste": {ad: listeler.olc(e, listeler.sec(e, ad, LISTE))["gelmeyen_net"] for ad in KARARLILIK_LISTE}})
+        print(T, flush=True)
+    return o
+
+
+def yaz(ad: str, o) -> None:
+    (CIKTI / ad).write_text(json.dumps(o, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def oku(ad: str):
+    return json.loads((CIKTI / ad).read_text(encoding="utf-8"))
+
+
+def main(adimlar: list[str]) -> None:
+    """Adımlar: `puan` (cikti/olcum.parquet, bilgi.json), `kararlilik` (kararlilik.json), `olcu` (analiz.json; ötekileri okur)."""
     sys.stdout.reconfigure(encoding="utf-8")
     t0 = time.perf_counter()
     con = baglan()
     hakem.bagla(con)
-    o = {"dogrulama": hakem.dogrula(con)}
-    print("hakem yayımlananla birebir", o["dogrulama"], flush=True)
+    dogrulama = hakem.dogrula(con)
+    print("hakem yayımlananla birebir", dogrulama, flush=True)
+    if "puan" in adimlar:
+        d, bilgi = hazirla(con, OLCUM, OGRENME, UFUK)
+        d.to_parquet(CIKTI / "olcum.parquet", index=False)
+        yaz("bilgi.json", bilgi)
+    if "kararlilik" in adimlar:
+        yaz("kararlilik.json", kararlilik(con))
+    if "olcu" in adimlar:
+        yaz("analiz.json", olcu(con, pd.read_parquet(CIKTI / "olcum.parquet"), dogrulama))
+    print(f"bitti {time.perf_counter() - t0:.0f} sn", flush=True)
+
+
+def olcu(con, d: pd.DataFrame, dogrulama: dict) -> dict:
+    o = {"dogrulama": dogrulama}
     n = con.execute("""SELECT COUNT(*), AVG((musteri_id IS NOT NULL)::INTEGER) FROM fis WHERE fis_tipi = 'satis' AND kanal = 'magaza'""").fetchone()
     o["veri"] = {"magaza_fis": n[0], "kimlikli_pay": float(n[1]), "ziyaret": con.execute("SELECT COUNT(*) FROM ziyaret").fetchone()[0],
                  "medyan_aralik": medyan_aralik(con, OLCUM)}
-    d, bilgi = hazirla(con, OLCUM, OGRENME, UFUK)
-    d.to_parquet(CIKTI / "olcum.parquet", index=False)
-    print(f"puanlar hazır {time.perf_counter() - t0:.0f} sn", flush=True)
-    o["bilgi"], o["genel"], o["kural"], o["yontem"], o["liste"] = bilgi, genel(d), kural(d), yontem(d), liste(d)
+    o["bilgi"], o["genel"], o["kural"], o["yontem"], o["liste"] = oku("bilgi.json"), genel(d), kural(d), yontem(d), liste(d)
     k = katki_orani(con, OLCUM)
     o["katki"] = k
     o["basabas"] = {ad: {str(c): listeler.basabas(v["gelmeyen"], v["donen"], v["donen_ort"], k, c) for c in KUPONLAR}
@@ -154,17 +186,9 @@ def main() -> None:
     sehir = dict(con.execute(f"SELECT magaza_id, sehir FROM '{CEKIRDEK.as_posix()}/magaza.parquet'").fetchall())
     o["kapanis"] = {m: {"sehir": sehir[m], "grup": nedenler.kapanis(con, m, t, sehir)} for m, t in KAPANISLAR}
     o["sahne"] = sahne(con, d)
-    del d, s
-    o["kararlilik"] = []
-    for T in KARAR_GUNLERI:
-        e, _ = hazirla(con, T, eksi(T, KISA_UFUK), KISA_UFUK)
-        o["kararlilik"].append({"T": T, "musteri": len(e), "gelmedi": float(e.gelmedi.mean()),
-                                "auc": {y: float(roc_auc_score(e.gelmedi, e[y])) for y in YONTEMLER},
-                                "liste": {ad: listeler.olc(e, listeler.sec(e, ad, LISTE))["gelmeyen_net"] for ad in KARARLILIK_LISTE}})
-        print(T, f"{time.perf_counter() - t0:.0f} sn", flush=True)
-    (CIKTI / "analiz.json").write_text(json.dumps(o, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"bitti {time.perf_counter() - t0:.0f} sn", flush=True)
+    o["kararlilik"] = oku("kararlilik.json")
+    return o
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:] or ["puan", "kararlilik", "olcu"])

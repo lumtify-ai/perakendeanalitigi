@@ -1,0 +1,174 @@
+---
+baslik: Gitme Olasılığı
+tip: anlatici
+sira: 3
+ozet: >-
+  Sessizliği müşterinin kendi alışkanlığıyla okuyan beş yöntemi yan yana
+  deniyoruz. En basiti gün saymak, en karmaşığı makine öğrenmesi. Aradaki fark
+  beklediğimizden küçük çıkıyor.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+Bir müşterinin gitmiş olma olasılığını nasıl hesaplarız, ve bunun için makine öğrenmesi şart mı?
+Geçen yazıda gün saymanın yetmediğini gördük: aynı altı ay, her hafta gelen için kötü haber,
+yarım yılda bir gelen için sıradan bir ara. Şimdi bu farkı hesaba katan yöntemleri deniyoruz.
+
+## Beş yöntem
+
+**Sessizlik.** Son gelişten bu yana geçen gün. Uzun olan daha riskli. Ece'nin kuralının eşiksiz
+hâli, ötekileri bununla karşılaştıracağız.
+
+**Kendi ritmi.** Sessizliği müşterinin iki gelişi arasındaki ortalama süreye bölüyoruz. On günde bir
+gelen biri otuz gündür yoksa sonuç üç eder, yani normal arasının üç katı kadar susmuş.
+
+```python
+# musteri_terk/yontemler.py, ritim (sadeleştirildi)
+def ritim(ziyaret, ilk_son_arasi, sessizlik, zincir_medyani):
+    if ziyaret > 1:
+        aralik = ilk_son_arasi / (ziyaret - 1)
+    else:
+        aralik = zincir_medyani        # tek kez gelmiş: kendi ritmi yok
+    return sessizlik / max(aralik, 7)
+```
+
+**Klasik model.** Pazarlamacıların kırk yıla yakındır kullandığı bir hesap, adı Pareto/NBD. İki
+varsayımı var: her müşteri kendi hızında gelir, her müşterinin bir gün bırakma ihtimali vardır. Model
+şunu soruyor: bu hızda gelen biri hâlâ müşterimiz olsaydı, bu kadar susar mıydı?
+
+**Lojistik regresyon ve karar ağaçları.** İkisi de geçmişten öğreniyor. Bir yıl öncesine gidiyoruz,
+o günkü müşterilere bakıyoruz, sonraki yıl kimin gelmediğini artık biliyoruz. Yöntem bu örneklerden
+kural çıkarıyor. Ziyaret sayısı ve sessizliğin yanında harcamayı, iadeyi, online payını da görüyor.
+
+— Klasik model sonucu görmüyor mu? diyor Ece.
+
+— Görmüyor, diyor Pars. Kimin gelmediğini ona hiç söylemedik. Yalnız gelişlerin tarihine bakıp
+kendisi çıkarıyor. Ötekiler geçen yılın cevap anahtarına çalışıyor, bu soruyu düşünerek çözüyor.
+
+## Nasıl yarıştırdık
+
+Müşterilerden rastgele iki kişi seçin: biri sonraki yıl gelmemiş, öbürü gelmiş. Yönteme hangisinin
+gitmiş olma ihtimalinin yüksek olduğunu sorun. Yazı tura atan 100 çiftin 50'sini bilir. Kusursuz bir
+yöntem 100'ünü.
+
+Bir de her yöntemin en riskli bulduğu onda bire baktık. Oradaki müşterilerin kaçı gerçekten
+gelmemiş? Rastgele seçsek %43 olurdu.
+
+Son satır yarışmacı değil, tavan. Simülasyonun gizli kaydını açıp kimin karar gününde zaten bırakmış
+olduğunu, kalanların hangi hızla geldiğini oradan okuduk. Gerçek hayatta kimsede olmayan bir bilgi.
+Tablo, yayımladığımız veri setinden.
+
+| Yöntem | 100 çiftin kaçını bildi | En riskli onda birde gelmeyen |
+|---|---:|---:|
+| Sessizlik | 74 | %78 |
+| Kendi ritmi | 73 | %77 |
+| Klasik model | 75 | %80 |
+| Lojistik regresyon | 74 | %77 |
+| Karar ağaçları | 76 | %82 |
+| Gizli bilgiyle (tavan) | 90 | %100 |
+
+Tabloyu okurken iki şeye dikkat edin. Bütün yöntemler yazı turadan çok daha iyi. Yani sessizlik gerçekten
+bir şey söylüyor. Ama yöntemler birbirine çok yakın, en iyisiyle en kötüsü arasında 100 çiftte üç çift
+var.
+
+— Beş yöntem, aynı yer, diyor Ece. Ben makine öğrenmesinden daha fazlasını beklerdim.
+
+— Biz de, diyor Pars.
+
+## Neden bu kadar yakınlar?
+
+En şaşırtıcı satır ikincisi. Müşterinin kendi ritmine bakmak kulağa doğru geliyor, ilk yazıdaki iki
+müşteriyi de doğru ayırıyor. Yine de tek başına gün saymanın gerisinde kalıyor.
+
+Bizim açıklamamız şu: ritim az sayıda gelişten hesaplanınca kolay şişiyor. Bir müşteri iki hafta
+içinde üç kez gelip sonra iki ay ara vermiş olsun. Hesap onun normal arasını yedi gün sanıyor, iki
+ayı da felaket. Oysa o üç geliş belki bir düğün hazırlığıydı. Tek kez gelenlerde ise ritim hiç yok,
+orada bütün zincirin ortancasını koyduk.
+
+Klasik model aynı bilgiyi daha temkinli kullanıyor. Az gelen müşteride "bu kişinin hızını pek
+bilmiyorum" deyip bütün müşterilerin ortalamasına yaslanıyor. Geliş sayısı arttıkça kişinin kendisine
+güveniyor. Farkı bu temkin yaratıyor.
+
+Lojistik regresyon bütün bilgileri görüyor, yine de gün saymakla aynı yerde. O, her bilgiye tek bir ağırlık
+veriyor: çok gelmek iyi, uzun susmak kötü. Geçen yazının tablosunu hatırlayın, çok gelmek kısa sessizlikte iyi
+haberdi, uzun sessizlikte kötü. Tek bir ağırlık bu dönüşü anlatamaz.
+
+Karar ağaçları anlatabiliyor, çünkü soruları art arda soruyor: çok mu geliyordu, peki ne zamandır yok? Bir puan daha alıyor. Harcamayı, iadeyi, online payını da görüyor. Demek ki bu
+bilgilerin içinde bir şey var, ama az. Sessizlik ve geliş sayısı söylenebileceklerin çoğunu zaten
+söylüyor.
+
+Tavanla aradaki fark ise yöntemden değil, bilgiden geliyor. Gizli kayıt kimin o gün bırakmış olduğunu
+biliyor. Alışveriş kaydı bunu göstermez, yalnız sessizliği gösterir.
+
+## Tek bir güne güvenmedik
+
+Bir karar gününde önde olan yöntem başka bir günde geride kalabilir. Aynı yarışı üçer ay arayla beş
+karar gününde yineledik. Bu kez sonraki 180 güne baktık, yoksa verinin sonuna taşıyorduk.
+
+Sıra beş günün beşinde de aynı kaldı: karar ağaçları birinci, klasik model ikinci, lojistik regresyon üçüncü, gün saymak dördüncü,
+kendi ritmi sonuncu. Aradaki farklar da büyümedi. Yani farklar küçük, ama şans değil. Karar ağaçları gerçekten daha iyi, yalnız az
+daha iyi.
+
+## Olasılık doğru mu?
+
+Sıralamayı bilmek yetmeyebilir. Model "%80" dediğinde gerçekten on kişiden sekizi gelmiyor mu?
+Müşterileri söylenen olasılığa göre on eşit gruba böldük, her grupta gerçekte olana baktık.
+
+Karar ağaçlarında en riskli gruba ortalama %85 denmiş, gerçekte %82'si gelmemiş. En güvenli gruba %10
+denmiş, %9'u gelmemiş. Klasik modelde uçlar iyi, orta biraz karamsar: bir grupta %58 demiş, %52
+çıkmış.
+
+Sapmanın yönü de aynı: iki model de çoğu grupta gerçekleşenden biraz fazlasını söylüyor. Yani müşterileri olduklarından biraz daha
+kötü durumda sanıyorlar. Kendi verinizde de bu karşılaştırmayı yapın, çünkü sıralaması iyi olan bir model olasılığı baştan aşağı şişirebilir
+ve bunu sıralamaya bakarak göremezsiniz.
+
+İkisi de iş görecek kadar dürüst. Bu önemli, çünkü sessizlik size yalnız sıra verir. Olasılık ise
+hesap yaptırır: gruptan kaç kişinin döneceğini, kuponun kaçının boşa gideceğini baştan
+kestirebilirsiniz.
+
+## İki müşteriye dönelim
+
+Ece ilk yazıdaki iki müşterinin olasılığını soruyor. Karar ağaçları her hafta gelen için %97 diyor,
+yarım yılda bir gelen için %55. Klasik model %98 ve %61.
+
+Sonraki yıl birincisi hiç gelmemiş. İkincisi karar gününden dokuz ay sonra, bir sonbahar günü gelmiş ve
+alışveriş yapmış. Kimse onu aramamıştı.
+
+— Yani ikinciyi bilemedi, diyor Ece. %55 demek "gitti" demek değil mi?
+
+— %55 demek, buna benzeyen yüz kişinin elli beşi gelmez demek, diyor Pars. Bu, kırk beşin içinden
+çıktı.
+
+## Hangisini kullanalım?
+
+Elinizde hiçbir şey yoksa gün sayın. Beş yöntemin en basiti, en iyisinden 100 çiftte iki çift
+geride. Bu farkı kapatmak için bir yazılım projesine başlamadan önce geri kalan işi düzeltin.
+
+Müşteriye tek tek olasılık gerekiyorsa klasik model iyi bir başlangıç. Üç sütun istiyor, geçmiş sonuç
+istemiyor. Kaydınız bir yılı yeni geçmişse öğrenen yöntemlere verecek örnek bulamazsınız, bu model yine
+çalışır.
+
+Ortalama ritmi tek başına kullanmayın. Ekranda müşterinin yanına yazmak için güzel bir bilgi: "genelde ayda bir gelirdi,
+üç aydır yok." Müşteriyle konuşacak kişiye bunu gösterin. Ama listeyi ona göre dizmeyin.
+
+Zaten bir veri ekibiniz ve düzenli çalışan bir akışınız varsa karar ağaçları en iyisi. Yalnız ondan
+mucize beklemeyin.
+
+— O zaman liste nerede düzelecek? diyor Ece. Yöntem değiştirince pek düzelmiyormuş.
+
+— Listenin sırasında, diyor Pars. Biz şimdiye kadar yalnız kimin gideceğini sorduk. Gidenin sana ne
+bıraktığını sormadık.
+
+## Sizin verinizde zor olan
+
+Öğrenen yöntemler geçen yılın müşterisini görüp bu yılınkine karar veriyor. Arada mağaza açtıysanız,
+fiyat yükselttiyseniz, kart kuralını değiştirdiyseniz geçen yıl iyi bir öğretmen olmaz. Lumoda'da
+böyle büyük bir kırılma yok, bu yüzden yöntemlerimiz sizinkinden rahat bir sınava girdi.
+
+İkinci tuzak sızıntı. Müşteri tablonuzda bugün duran bir bilgi, karar gününde de öyle miydi? "Aktif mi"
+ya da "bağlı olduğu mağaza" gibi alanlar sonradan güncellenir. Böyle bir alanı modele verirseniz geleceği
+fısıldamış olursunuz, sınavda harika çıkar, işte çalışmaz. Biz her bilgiyi yalnız karar gününden önceki
+fişlerden hesapladık.
+
+Kampanya geçmişi de burada yok. Sizde vardır. Geçen yıl kupon gönderdiğiniz müşteri geldiyse, model onu
+"kendiliğinden gelir" diye öğrenir.
