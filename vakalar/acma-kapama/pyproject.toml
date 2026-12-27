@@ -1,0 +1,25 @@
+[project]
+name = "acma-kapama-vaka"
+version = "0.1.0"
+description = "Acma-kapama transferi vakasi (v4): acilan magazaya mali kim verir, kapanan magazanin mali nereye gider"
+requires-python = ">=3.11"
+# Kurulum README'de: ../ortak ve --no-deps ../../veri yol ile kurulur.
+dependencies = ["perakende-analitik", "duckdb>=1.0", "pandas>=2.0", "numpy>=1.26", "scipy>=1.10",
+                "pyarrow>=14"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["acma_kapama*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+# Hızlı takım varsayılan; TAM testler `-m veri` ile
+addopts = ["-m", "not veri"]
+markers = ["veri: gercek v4 verisi ve TAM olcekli kosu gerektirir (~4 dk, ~8 GB)"]
+filterwarnings = ["ignore:.*generic.*unit:DeprecationWarning"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"

@@ -105,6 +105,14 @@ describe('demoDegeri', () => {
     expect(demoDegeri('duzeltilmis_farki_mtl', -0.04)).toBe('0,0')
   })
 
+  it('Açma-Kapama Transferi farklarını bin TL, tam sayı ve işaretle basar', () => {
+    for (const olcut of ['sezonluk_ciro_bin', 'devamli_kar_bin', 'tasima_farki_bin', 'net_farki_bin']) {
+      expect(demoDegeri(olcut, 4633), olcut).toBe('+4.633')
+      expect(demoDegeri(olcut, -28), olcut).toBe('−28')
+      expect(demoDegeri(olcut, 0), olcut).toBe('0')
+    }
+  })
+
   it('sözlükte olmayan ölçütü eskisi gibi basar', () => {
     for (const [olcut, deger] of [
       ['en_kucuk_kume', 7],

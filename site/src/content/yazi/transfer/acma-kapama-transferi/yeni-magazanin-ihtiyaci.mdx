@@ -1,0 +1,183 @@
+---
+baslik: Yeni Mağazanın İhtiyacı
+tip: anlatici
+sira: 2
+ozet: >-
+  Hiç satış geçmişi olmayan bir mağazaya kaç adet mal gerekir? Benzer bir mağazaya
+  bakarak ihtiyacı hesaplıyoruz, sonra soruyoruz: açılışta eksik olan hesap mı, mal mı?
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+import T from '../../../../components/T.astro'
+
+Daha bir gün bile satış yapmamış bir mağazaya hangi üründen kaç adet göndermeli? Ve
+açılışta raf boş kalıyorsa suç bu hesapta mı, yoksa gönderecek malda mı? Birinci yazıda
+Veli'nin Antalya'sı depoda ne kaldıysa onunla açılmıştı. Bu yazıda önce o mağazanın
+gerçekte ne istediğini bulmaya çalışıyoruz.
+
+Lumoda'nın verisinde sezon ortasında açılan dört mağaza var: Bursa, Antalya, Kocaeli ve
+Adana'da birer AVM mağazası. Hepsi, sezon malının büyük kısmı mağazalara dağıtılmışken
+açılıyor. Bu şehirlerde Lumoda'nın başka mağazaları da var, ama bu yazıda şehrin adını
+söyleyince yeni açılanı kastediyoruz.
+
+## Geçmişi olmayan yer
+
+Açık bir mağazada ihtiyaç hesabı kolay başlar: geçen ay ne sattı? Yeni mağazada bu soru
+yok. Elinizde yalnız plan var. Plan, sezon başlamadan önce o mağaza için yazılmış satış
+tahminidir. Sezon ortasına gelindiğinde ise hangi ürünün tuttuğu, hangisinin rafta
+kaldığı artık biliniyor. Yalnız yeni mağazada değil, öteki mağazalarda biliniyor.
+
+— O zaman öteki mağazalara sorarız, diyor Pelin. Ama hangisine?
+
+— Yeni mağazaya en çok benzeyene, diyor Pars.
+
+Benzerliği basit tuttuk. Aynı tipte olacak, yani AVM mağazasına AVM mağazası. Yeterince
+uzun süredir açık olacak. Büyüklüğü yakın olacak. Bunları sağlayanların içinden haritada
+en yakın olanını alıyoruz. Antalya'da bu iş kolay: aynı şehirde, birkaç kilometre ötede,
+neredeyse aynı büyüklükte bir mağaza daha var. Ona ağabey diyelim.
+
+— Ağabeyin ne sattıysa sen de onu sat, diyor Pelin.
+
+— Aşağı yukarı, diyor Pars. Ama önce ağabeyin ne sattığını doğru okumamız gerek.
+
+## Satış değil, hız
+
+Benzer mağazanın satışını olduğu gibi almak olmaz. Bir ürün orada iki hafta rafta yoksa
+satışı düşük görünür. Müşteri istememiş değildir, bulamamıştır. Buna
+<T k="sansurlu-talep">sansürlü talep</T> deniyor: kayıtta talebin tamamı değil, yalnız
+satılabilen kısmı durur.
+
+Bu yüzden satışı geçen günlere değil, ürünün rafta olduğu günlere bölüyoruz. Son dört
+haftada yedi gün rafta durup yedi tane satan ürünün hızı günde bir tanedir. Dört haftaya
+bölseydik günde çeyrek tane derdik.
+
+Sonra bu hızı iki kez düzeltiyoruz. Yeni mağaza ağabeyinden büyük ya da küçük olabilir:
+iki mağazanın planlarını oranlıyoruz. Önümüzdeki haftalar geçen haftalardan hareketli
+olabilir: bunu da plan söylüyor.
+
+```python
+# acma_kapama/tahmin.py, ihtiyac (sadeleştirildi)
+def ihtiyac(urun, yeni, benzer, gelecek, son_28_gun):
+    rafta = rafta_gun(benzer, urun, son_28_gun)
+    if rafta < 7 or yas(urun) < 14:          # bilgi az: plana güven
+        return plan(yeni, urun, gelecek)
+    hiz = satis(benzer, urun, son_28_gun) / rafta
+    oran = plan(yeni, urun, gelecek) / plan(benzer, urun, son_28_gun)
+    return hiz * 28 * oran                   # sonra bedenlere bölünür
+```
+
+Yani plan çöpe gitmiyor. Mağazaların birbirine oranını ve mevsimin gidişini ondan
+alıyoruz. Hangi ürünün gerçekten sattığını ise benzer mağazadan öğreniyoruz. Ağabeyin
+hiç almadığı ürünlerde yine planın kendisi kalıyor. Bu az değil: Antalya'nın 34 sezonluk
+ürünü var, ağabeyinin rafında bunların yalnız 9'u duruyor. Zincirde her mağaza her ürünü
+almıyor, iki mağaza benzer diye rafları da aynı olmuyor.
+
+Son adım bedenler. Ağabeyin sattığı üç tane M'ye bakıp "burada L satılmaz" demek erken
+olur, çünkü tek mağazada tek bedenin satışı çok az. Bu yüzden beden payını bütün zincirden
+alıyoruz.
+
+## Tutuyor mu?
+
+Lumoda sentetik bir zincir. Müşterinin ne istediğini, raf boş olsa bile, simülasyondan
+okuyabiliyoruz. Hesap bunu görmüyor, biz sonradan karşılaştırmak için açıyoruz. Tabloda
+yeni mağazanın sezonluk ürünleri var, ilk sekiz hafta için, adet olarak. Son sütun,
+hesapladığımız ihtiyacın o gün depoda bulunan kısmı. Tablo, yayımladığımız veri setinden.
+
+| Yeni mağaza | Hesapladığımız ihtiyaç | Gerçek talep | İhtiyacın depoda olanı |
+|---|---:|---:|---:|
+| Bursa | 1.320 | 2.103 | 1.058 |
+| Antalya | 2.118 | 2.339 | 1.357 |
+| Kocaeli | 6.103 | 6.873 | 4.417 |
+| Adana | 7.359 | 7.208 | 5.339 |
+
+Üç mağazada hesap gerçeğe yakın. Bursa'da ise talebin çok altında kalıyor.
+
+— Ağabeyi yanlış mı seçtik? diyor Veli.
+
+— Yalnız ondan değil, diyor Pars. Plan da neredeyse aynı sayıyı söylüyordu: 1.314. Bursa'nın
+müşterisi ikisinin de beklediğinden çok istemiş.
+
+Toplamın tutması da yanıltıcı. Bir üründen on fazla, öbüründen on eksik derseniz toplam
+doğru çıkar, on müşteri eli boş döner. Ürün ürün baktığımızda hesabın hatası dört
+mağazada talebin %40'ı ile %45'i arasında. Hiç uğraşmayıp planı olduğu gibi alsaydık hata
+%41 ile %47 arasında kalacaktı. Benzer mağaza dördünde de önde, ama bir iki puanla.
+
+Bunu saklamıyoruz, çünkü bu yazının asıl bulgusu burada başlıyor: küçük de olsa daha iyi
+bir listemiz var, peki o liste rafı doldurmaya yetiyor mu?
+
+## Doğru hesap, aynı depo
+
+Mağazayı bir kez de bu yeni hesapla açtık. Geri kalan her şey aynı: mal yine yalnız
+depodan geliyor, yine dört haftalık gönderiyoruz. Değişen yalnız hangi üründen kaç
+istediğimiz.
+
+Hiçbir şey değişmedi. Bu dizide her kararı beş ayrı müşteri akışında deniyoruz, bunlara
+talep senaryosu diyoruz, ortadaki sonucu yazıyoruz. Dört mağazanın toplam kazancı bütün
+zincirde 8 bin TL. Dört mağaza açılışında bu, yuvarlama farkıdır. Mağaza mağaza
+bakınca da öyle, hiçbiri sıfırdan birkaç bin TL'den fazla uzaklaşmıyor.
+
+— Bu kadar uğraştık, diyor Pelin. Benzer mağaza, hız, oran. Hepsi boşuna mı?
+
+— Boşuna değil, diyor Pars. Neyin eksik olmadığını öğrendik. Listeyi düzelttin, ama
+dükkân aynı dükkân.
+
+Tablonun son sütunu bunu gösteriyor. Antalya'nın sekiz haftalık ihtiyacının 761 adedi
+depoda yok. Depoya ne kadar doğru bir liste götürürseniz götürün, o ürün o bedende rafta
+durmuyor.
+
+Bu, deponun boş olduğu anlamına gelmiyor. O gün depoda aynı ürünlerden 33.473 adet mal
+var. Yalnız yeni mağazanın istediği ürün ve bedende yeterince yok. Bir gömleğin XL'inden
+yüzlercesi durabilir, M'si çoktan bitmiş olabilir. Depodaki toplam stoğa bakıp "mal var"
+demek bu yüzden kimseyi giydirmez.
+
+## Eksik mal nerede?
+
+O 761 adedin 694'ü başka mağazaların rafında duruyor. Hem de çoğu orada fazla: 489 adedi,
+bulunduğu mağazanın kendi iki aylık satışından artan mal.
+
+Öteki üç mağazada da durum aynı. Kocaeli'nin depoda bulamadığı 1.686 adedin 1.649'u
+başka mağazaların rafında.
+
+Yani zincirde mal var. Yeni mağazanın istediği bedenler var. Yalnız depoda değiller,
+haftalar önce başka mağazalara gönderilmişler. Yeni mağaza masaya geç oturmuş.
+
+— Biz bunu hep tahmin hatası diye konuşurduk, diyor Veli. Açılış kötü geçince "plan
+tutmadı" derdik.
+
+— Plan da tutmamış, diyor Pars. Ama tutsaydı da raf boş kalacaktı.
+
+Boş rafın sebebini bilmek işe yarar, çünkü iki sebep iki ayrı iş ister. Hesap yanlışsa
+daha iyi bir tahmin yaparsınız. Mal yanlış yerdeyse önce malı bulunduğu yerden almanız
+gerekir. İyi tahmin o zaman işe yarar: kimden hangi bedeni isteyeceğinizi söyler. Yani bu
+yazıda kurduğumuz ihtiyaç hesabı çöpe gitmiyor, sonraki yazının alışveriş listesi
+oluyor.
+
+## Sezon başında açılsaydı?
+
+Karşılaştırmak için sezon başında açılan iki mağazaya da baktık. Ankara'daki, eski sezonun
+son haftasında açılmış. Açılış transferine kalan, bir hafta sonra raftan kalkacak mal: hesap
+ondan yalnız 89 adet istiyor. Mağazanın asıl malı yeni sezonunki, o da bütün mağazalarla aynı
+günlerde dağıtılıyor. Orada sorulacak soru transfer değil,
+[ilk sevkiyat](/allocation/ilk-sevkiyat/). Mal henüz depodadır, herkes masaya birlikte oturur.
+
+Bu yüzden dizinin geri kalanında açılış deyince sezon ortasını kastediyoruz.
+
+Sıradaki yazıda malı kimin vereceğini soruyoruz. İki yol var: açılıştan önce depoda pay
+ayırmak ya da malı fazla olan mağazalardan toplamak. İlki kulağa daha kolay geliyor.
+
+## Sizin verinizde zor olan
+
+Benzer mağaza bizde metrekare ve uzaklıkla bulundu, çünkü elimizde başka bilgi yok.
+Sizde müşteri profili, kira sınıfı, komşu markalar olabilir. Açtığınız son birkaç
+mağazaya geri dönüp bakın: seçtiğiniz ağabey gerçekten benzemiş mi? Benzememişse nesi farklıydı,
+müşterisi mi, katı mı, yanındaki mağaza mı? Bizim Bursa'da plan da ağabey de talebi düşük
+gördü. Böyle bir mağazayı ilk haftaların satışından yakalamaya çalışın. Tek ağabeyle yetinmeyip birkaç mağazanın
+ortalamasını almak da mümkün, biz denemedik.
+
+Rafta olma günü çoğu sistemde hazır durmaz. Stok kaydı mal varken sıfır, yokken bir
+gösterebilir. Bölme bu kayda dayandığı için hatası doğrudan ihtiyaca geçer.
+
+En zoru, sizde gerçek talep sütununun olmaması. Biz iki hesabı o sütunla karşılaştırdık.
+Siz ancak satışı görürsünüz, boş rafta satış da olmaz. O yüzden tahmininizi yarıştırmadan
+önce daha basit soruyu sorun: istediğim mal depoda var mıydı?

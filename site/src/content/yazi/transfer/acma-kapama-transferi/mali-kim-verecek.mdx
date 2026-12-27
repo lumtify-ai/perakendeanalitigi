@@ -1,0 +1,187 @@
+---
+baslik: Malı Kim Verecek
+tip: teknik
+sira: 3
+ozet: >-
+  Yeni mağazanın depoda bulunmayan malını kim vermeli? Depoda önceden pay ayırmayı,
+  malı fazla olan mağazalardan toplamayı ve ne kadar ileri bakmak gerektiğini deniyoruz.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+import T from '../../../../components/T.astro'
+
+Yeni mağazanın istediği mal depoda yoksa kim vermeli? İkinci yazıda gördük: sezon ortasında
+açılan mağazanın eksik bedenleri başka mağazaların rafında duruyor. O mağazalardan mal
+istemek zor bir telefon konuşması demek. Bu yüzden önce kimseden bir şey istemeyen yolu
+deneyelim: açılıştan haftalar önce depoda pay ayırmak.
+
+## Depoda pay ayırmak
+
+Yeni mağazanın hangi gün açılacağı haftalar öncesinden belli. Belli olduğu günden başlayarak
+sekiz haftalık payını depoda kenara koyuyoruz. Haftalık gönderim o paya dokunamıyor. Açılış günü ayrılan mal
+yeni mağazaya gidiyor.
+
+Bu yazıda kazanç dediğimiz, sezonluk ürünün bütün zincirdeki satışından taşımayı düşünce
+kalan. Her sezon satılan ürünleri son yazıda ayrıca konuşuyoruz.
+
+Yeni mağazalar bu işten memnun. Dördü toplam 1.418 bin TL fazla satıyor. Ama aynı günlerde
+Lumoda'nın öteki mağazaları 2.667 bin TL az satıyor. Ayırdığımız mal yalnız mağazalara
+kapalıydı, internet ondan satabildiği için 875 bin TL kazandı. Hepsi hesaba girince zincir 494 bin TL kaybediyor, beş talep senaryosunun beşinde de.
+
+— Kenara koyduğum mal boş durmuyordu ki, diyor Veli.
+
+— Durmuyordu, diyor Pars. Açık mağazaların müşterisi onu bekliyordu. Sen açılmamış bir
+kapının önüne koydun.
+
+Suçu tahmine de atamayız. Yeni mağazanın payını her hafta yeniden hesapladık, ayrılan mal
+eski bir listeye göre beklemedi. Yine de bekledi. Açık mağazaların rafında satılabilecek mal,
+haftalarca depoda bir kapının açılmasını izledi.
+
+Beklentimiz tersiydi. Bu işi yazmaya başlarken pay ayırmanın, hiç kamyon kaldırmadan
+kazancın önemli kısmını vereceğini düşünüyorduk. Vermedi.
+
+## Malı fazla olandan
+
+O halde telefonu açıyoruz. Kural basit. Yeni mağazanın sekiz haftalık ihtiyacını önce
+depodan karşılıyoruz. Kalanı için bütün mağazalara bakıyoruz: kendi sekiz haftalık
+satışından fazla malı olan kim? En çok verebilenden başlıyoruz. Elli adet bile veremeyen
+mağazaya araç göndermiyoruz.
+
+Dört açılışta toplam 3.946 adet, 14 araçla mağazalardan geliyor. Zincir 2.938 bin TL
+kazanıyor. Malı verenler 505 bin TL az satıyor. Bu kayıp kazancın içinden zaten düşülmüş.
+
+— Yani kendi mağazalarımdan aldım, diyor Veli. Mal verenlerin neredeyse hepsi Anadolu'da.
+Mersin'in müdürü beni arar.
+
+— Arar, diyor Pars. O biraz kaybetti, yeni mağazalar kat kat fazlasını kazandı.
+
+## Ne kadar ileri bakmalı?
+
+Kuralda bir varsayım gizli: sekiz hafta. Mağazaya ne lazım diye sorarken de, veren mağaza
+kendine ne ayırsın derken de sekiz haftaya bakıyoruz. Haftalık gönderimde bu mantıklı, çünkü
+yanılırsak gelecek hafta düzeltiriz.
+
+Ama mağazadan mağazaya bir kez taşıyoruz, gelecek hafta düzeltmek yok. Depoda biten
+bedenlerde yeni mağaza sekiz haftadan sonrasını da bu transferle geçirecek. Veren mağazanın rafında sekiz haftada satılmayacak
+diye fazla görünen mal ise belki sezonun sonuna kadar satılırdı, belki indirime kalırdı.
+
+Kuralın yalnız bu parçasını değiştirdik. Herkes için sekiz hafta yerine sezonun sonuna
+baktık. Bursa'da farkı görmek kolay: sekiz haftaya bakınca mağazalardan yalnız 192 adet
+geliyordu, sezonun sonuna bakınca 1.162. Dört mağazanın toplam kazancı 7.969 bin TL'ye
+çıktı. Bunu yapan yeni bir algoritma değil, bir soru: "ne zamana kadar?"
+
+## Adet adet bakmak
+
+Bir adım daha var. Kural ihtiyacı tek bir sayı olarak yazıyor: bu bedenden üç tane. Ama o
+üç tanenin değeri aynı değil. Rafta hiç yokken gelen ilk adet büyük olasılıkla satılır,
+üçüncüsü belki satılır, belki indirime kalır.
+
+Bu yüzden her adede ayrı bir değer biçiyoruz: satılma olasılığı çarpı fiyatı. Veren mağazada
+da aynı hesap var. Orada kaybedilen, rafın en arkasındaki adet, yani satılması en az beklenen.
+
+```python
+# acma_kapama/eniyi.py, deger (sadeleştirildi)
+def deger(fiyat, talep_indirime_kadar, talep_indirimde, raftaki, n):
+    j = raftaki + n                               # rafa konan n'inci adet
+    tam = olasilik(talep_indirime_kadar >= j)
+    hepsi = olasilik(talep_indirime_kadar + talep_indirimde >= j)
+    return fiyat * (tam + 0.70 * (hepsi - tam))   # kalanı indirimli satılır
+```
+
+Sonra bütün adetleri sıraya diziyoruz. Yeni mağazaya kazandırdığı, verene kaybettirdiğinden
+ve taşımasından en çok fazla olan adet en önde. Fark sıfıra inince duruyoruz. Kargosunu
+çıkarmayan aracı da iptal ediyoruz.
+
+— Mersin'den isteyeceğim malı da bu mu seçiyor? diyor Veli.
+
+— Evet. Hızlı satan bedenlere kolay kolay dokunmuyor, çünkü onları oradan almak pahalı.
+Rafın arkasında bekleyenleri istiyor.
+
+— Bekleyen malı müdür de vermek ister, diyor Veli. Telefonu öyle açayım.
+
+— Listeyi de yolla, diyor Pars. Hangi beden, kaç tane, neden sen. "Bana mal lazım" demekle
+"sende şu bedenden dört tane var, sezon sonuna kadar birini satarsın" demek aynı telefon
+değil.
+
+| Yöntem | Zincirin kazancı, bin TL | Mağazalardan gelen adet | Araç |
+|---|---:|---:|---:|
+| Depoda pay ayırmak | −494 | 0 | 0 |
+| Kural, sekiz hafta | +2.938 | 3.946 | 14 |
+| Kural, sezon sonuna kadar | +7.969 | 14.554 | 36 |
+| Adet adet değer | +9.622 | 22.016 | 166 |
+| Adet adet değer, doluluk sınırıyla | +6.743 | 7.333 | 111 |
+
+Sayılar dört açılışın toplamı, beş senaryonun medyanı. Pay ayırmak dışındaki her satır beş
+senaryonun beşinde kazandırıyor.
+
+Aynı değerleri bir de en iyi dağıtımı arayan bir optimizasyon programına verdik. Kazancı
+sıralamanınkiyle neredeyse aynı çıktı, aradaki fark 9 bin TL. Sıralamayı bir planlamacıya
+anlatabilirsiniz, programı anlatmak zor. İşi yapan program değil, ona ne sorduğumuz.
+
+## Sığar mı?
+
+— Durun, diyor Pelin. Yirmi iki bin adet. Bu mal o mağazalara sığıyor mu?
+
+Soru yerinde. Simülasyonda rafın bir sınırı yok. Mağaza kartında ise kapasite yazıyor.
+Lumoda'nın mağazaları zaten o kapasitenin üstünde çalışıyor, ortancası Kocaeli açılırken
+1,67 katındaydı. Adet adet değer biçince Kocaeli 2,90 katıyla açılıyor. Zincirde bu kadar dolu
+mağaza parmakla sayılır. Gerçekte bu malın bir kısmı arka odada beklerdi, tablodaki kazanç da o kadar
+küçülürdü.
+
+Bu yüzden bir sınır koyduk. Yeni mağaza, zincirin ortanca mağazasından daha dolu açılamaz.
+Bir de yer açtık: depo sekiz haftalık değil, Lumoda'nın bugün yaptığı gibi dört haftalık
+mal gönderiyor. Gerisi zaten haftalık kamyonla geliyor. Kalan yere, mağazalardan en değerli
+adetler giriyor.
+
+Tablonun son satırı bu. Kazanç 6.743 bin TL. Sınırsız hesaptan az, ama ilk kuralın iki
+katından çok. Üstelik ilk kural, Bursa dışındaki üç mağazayı bundan daha çok dolduruyordu.
+
+— Az malla daha çok kazandık yani, diyor Veli.
+
+— Doğru malla, diyor Pars. Kural yerin çoğunu depodan gelen mala veriyordu. Depodaki mal
+zaten bir hafta sonra da gelir. Başka mağazanın rafındakini ise bugün istemezsen orada
+satılır ya da orada indirime kalır.
+
+Aynı sınırı koyup depodan yine sekiz haftalık mal gönderince kazanç 869 bin TL'ye düştü.
+Yer bir kez depodan gelen malla dolunca değerli bedenlere yer kalmıyor. Bizim önerimiz bu
+yüzden iki cümle: depodan bugünkü kadar gönderin, kalan yeri başka mağazaların rafındaki en
+değerli bedenlere ayırın.
+
+Burada hesabımızın bir kusuru var. Listedeki adetlerin yarısından çoğu, depoda da hâlâ bulunan
+bedenlerden. Hesap onların sonraki haftalarda kamyonla gelebileceğini bilmiyor, kazancın ne
+kadarının onlardan geldiğini de ayrıca ölçmedik. Siz önce depoda bitenleri isteyin.
+
+## Müşteri ne görüyor?
+
+Bunca hesabın kapıdan giren kişi için anlamı şu. Kocaeli'deki yeni mağazada ilk on iki
+haftada istenen sezonluk ürünlerin %39,7'si rafta bulunamıyordu. Önerimizle bu pay %33,4'e
+iniyor. Sınır koymasaydık %12,2'ye inecekti.
+
+Burada önerimizin zayıf yanı da görünüyor. İlk kural bu payı %26,2'ye indiriyordu, çünkü
+mağazayı daha çok dolduruyordu. Bursa dışındaki üç mağazada böyle: önerimiz ilk haftalarda
+biraz daha boş rafa razı oluyor, sezonun sonuna kadar bakınca daha çok kazandırıyor.
+
+Yani sorunu bitirmedik. Sezon ortasında açılan mağaza masaya geç oturmuş oluyor, transfer bu
+gecikmenin bir kısmını kapatıyor. Tamamını kapatmanın yolu daha erken: sezonun malı ilk
+dağıtılırken o mağazanın da listede olması. Bunu bu dizide denemedik.
+
+Açılışı planladık. Sıradaki yazıda Veli'nin öbür dosyasına geçiyoruz: kapanacağı belli olan
+bir mağazaya son haftalarda ne kadar mal gitmeli?
+
+## Sizin verinizde zor olan
+
+Verenin kaybını kimse size söylemez, siz hesaplamak zorundasınız. Bir mağazanın rafındaki
+fazlayı bulmak için o mağazanın sezon sonuna kadar ne satacağını tahmin etmeniz gerekir. O
+tahmin yanılırsa veren mağaza haklı olarak kızar. Küçük başlayın: önce rafta uzun süredir
+satmadan duran bedenleri isteyin.
+
+Yüz küsur araç az değil. Bizim hesabımızda her aracın sabit bir bedeli var ve kazanç bunu
+çıkarıyor. Sizde o araçların her biri bir mağazada koli toplayan insan demek, onun vakti
+hesapta yok. Yeni mağazaya aynı hafta yüzlerce koli gelmesi de ayrı bir iş. Listeyi
+en kârlı araçtan başlayarak sıralayın, ekibinizin yetiştiği yerde kesin. İlk birkaç araç
+kazancın büyük parçası mı, küçük parçası mı, kendi listenizde görürsünüz.
+
+Yeni mağazanın ne kadar mal alabileceğini de kart kapasitesinden değil, benzer bir mağazaya
+gidip arka odasına bakarak öğrenin.
+

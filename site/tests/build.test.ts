@@ -1580,8 +1580,9 @@ describe('İade Kolileme dizisi', () => {
   })
 
   it('öteki dizilerin demo HTML’i bu dizinin eklediği seçenek ve çizimle değişmedi', () => {
-    // Özetler, bu dizinin demosu eklenmeden önceki build'den; İade Kolileme'ninki Ağ Tasarımı'ndan öncekinden. Bir demo bilerek değiştirilirse yalnız onun özeti yenilenir.
+    // Özetler, bu dizinin demosu eklenmeden önceki build'den; İade Kolileme'ninki Ağ Tasarımı'ndan, Ağ Tasarımı'nınki Açma-Kapama Transferi'nden öncekinden. Bir demo bilerek değiştirilirse yalnız onun özeti yenilenir.
     const ONCEKI: Record<string, string> = {
+      'ag-tasarimi': '207e1427cbfe93ae',
       'beden-koli': '63eb660223c37fde',
       'blok-transfer': 'fd2eedfd994a9d5f',
       'depo-toplama': 'd270ffcdc1406c2f',
@@ -1833,6 +1834,98 @@ describe('Ağ Tasarımı dizisi', () => {
       const baslik = html.indexOf('<h2')
       if (baslik > -1) expect(html.indexOf('kadro-kutusu'), x.ad).toBeLessThan(baslik)
     }
+  })
+})
+
+describe('Açma-Kapama Transferi dizisi', () => {
+  const KOK = 'transfer/acma-kapama-transferi/'
+  const YAZILAR = join(YAZI_KOKU, 'transfer', 'acma-kapama-transferi')
+  const DIZI_MD = join(__dirname, '..', 'src', 'content', 'dizi', 'transfer', 'acma-kapama-transferi.md')
+  /** Dizinin altı yazısı, sırayla. */
+  const SIRA = [
+    'biri-aciliyor-biri-kapaniyor',
+    'yeni-magazanin-ihtiyaci',
+    'mali-kim-verecek',
+    'kapanmadan-once',
+    'kapanan-magazanin-mali',
+    'basari-nasil-olculur',
+  ]
+  const yazilar = () =>
+    readdirSync(YAZILAR)
+      .filter((ad) => ad.endsWith('.mdx'))
+      .map((ad) => {
+        const kaynak = readFileSync(join(YAZILAR, ad), 'utf-8')
+        const { data } = matter(kaynak)
+        return { ad, slug: ad.replace(/\.mdx$/, ''), kaynak, tip: String(data.tip), sira: Number(data.sira), durum: String(data.durum) }
+      })
+      .sort((a, b) => a.sira - b.sira)
+  const metni = (html: string) =>
+    html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ')
+
+  it('dizi harita kimliğine bağlı; alan kapağı diziyi listeler, dizi kapağı demoya bağlanır', () => {
+    const kaynak = readFileSync(DIZI_MD, 'utf-8')
+    const { data, content } = matter(kaynak)
+    expect(data).toMatchObject({ baslik: 'Açma-Kapama Transferi', alan: 'transfer', algoritmalar: ['acma-kapama-transferi'], demo: true })
+    expect(algoritmaBul('acma-kapama-transferi')?.asama.slug).toBe('transfer')
+    expect(oku('transfer/index.html')).toContain(`href="/${KOK}"`)
+    expect(oku(KOK + 'index.html')).toContain(`href="/${KOK}demo/"`)
+    expect(bloklar(content)[0]).toContain('?')
+    expect(tarihIzleri(kaynak)).toEqual([])
+  })
+
+  it('demo: 8 mağaza × 4 karar, Kars seçili açılır; kartlar ve hüküm senaryo dosyasından; script, tarih yok', async () => {
+    const { default: veri } = await import('../src/data/senaryolar/acma-kapama-transferi.json')
+    const { demoDegeri } = await import('../src/lib/demoBicim')
+    const html = oku(KOK + 'demo/index.html')
+    const [magaza, karar] = veri.parametreler
+    expect([magaza.degerler.length, karar.degerler.length]).toEqual([8, 4])
+    expect(Object.keys(veri.sonuclar)).toEqual(magaza.degerler.flatMap((m) => karar.degerler.map((k) => `${m}|${k}`)))
+    const secili = [...html.matchAll(/<input[^>]*\bchecked\b[^>]*>/g)].map(([x]) => x.match(/value="([^"]+)"/)![1])
+    expect(secili).toEqual(['M077', 'kural'])
+    const ETIKET: Record<string, string> = {
+      tasinan_sezonluk: 'Olay günü taşınan sezonluk mal (adet)',
+      magazalar_arasi: 'Bunun mağazalar arası gideni (adet)',
+      olay_rotasi: 'Mağazalar arası rota',
+      sezonluk_ciro_bin: "Sezonluk ciro, Lumoda'ya göre (bin TL)",
+      devamli_kar_bin: "Her sezon satılan ürünlerin kârı, Lumoda'ya göre (bin TL)",
+      tasima_farki_bin: "Taşıma gideri, Lumoda'ya göre (bin TL)",
+      net_farki_bin: "Net, Lumoda'ya göre (bin TL)",
+    }
+    for (const [anahtar, { ozet, hukum }] of Object.entries(veri.sonuclar)) {
+      const bas = html.indexOf(`<div class="demo-sonuc" data-anahtar="${anahtar}"`)
+      expect(bas, anahtar).toBeGreaterThan(-1)
+      const son = html.indexOf('<div class="demo-sonuc"', bas + 1)
+      const parca = html.slice(bas, son > -1 ? son : html.indexOf('<p class="demo-not">', bas))
+      expect(Object.keys(ozet), anahtar).toEqual(Object.keys(ETIKET))
+      for (const [olcut, deger] of Object.entries(ozet)) {
+        expect(parca, `${anahtar}: ${olcut}`).toContain(`<dt>${ETIKET[olcut].replace(/'/g, '&#39;')}</dt><dd>${demoDegeri(olcut, deger)}</dd>`)
+      }
+      expect(metni(parca), anahtar).toContain(`${hukum.soz}: ${hukum.ad}. ${hukum.not}`)
+      if (anahtar.endsWith('|lumoda')) expect([ozet.sezonluk_ciro_bin, ozet.net_farki_bin], anahtar).toEqual([0, 0])
+    }
+    expect(html).not.toMatch(SCRIPT_DESENI)
+    expect(tarihIzleri(metni(html))).toEqual([])
+  })
+
+  it('yazılar: altısı da yayında, yazım kurallarına uyar, sırası ve yeri bellidir', () => {
+    const y = yazilar()
+    expect(y.map((x) => x.slug)).toEqual(SIRA)
+    expect(y.filter((x) => x.durum !== 'yayinda').map((x) => x.ad)).toEqual([])
+    expect(y.map((x) => x.sira)).toEqual([1, 2, 3, 4, 5, 6])
+    for (const x of y) {
+      expect(x.tip === 'hikaye', x.ad).toBe(x.sira === 1)
+      expect(x.tip === 'sonuc', x.ad).toBe(x.sira === SIRA.length)
+      expect((x.kaynak.match(/<Lumtify\b/g) ?? []).length, x.ad).toBe(x.sira === SIRA.length ? 1 : 0)
+      // Terim: depodan mağazaya giden mal "replenishment"tır; mağaza kimlikleri yazıya geçmez.
+      expect(x.kaynak, x.ad).not.toMatch(/ikmal|\bM0\d\d\b/i)
+    }
+    expect(y.flatMap((x) => yazimIhlalleri(x.kaynak, x))).toEqual([])
+    const kapak = oku(KOK + 'index.html')
+    const yerler = y.map((x) => kapak.indexOf(`href="/${KOK}${x.slug}/"`))
+    expect(yerler.every((yer) => yer > -1)).toBe(true)
+    expect([...yerler].sort((a, b) => a - b)).toEqual(yerler)
+    expect(oku(`${KOK}${SIRA[0]}/index.html`)).toContain('kadro-kutusu')
+    expect(oku(`${KOK}${SIRA[4]}/index.html`)).toContain(`<a href="/${KOK}demo/">`)
   })
 })
 
@@ -2348,6 +2441,7 @@ describe('site geneli vaatler', () => {
       'depo-lojistik/depo-yerlesimi/hangisi-once/index.html',
       'depo-lojistik/iade-kolileme/once-araba-sonra-koli/index.html',
       'depo-lojistik/ag-tasarimi/bir-gun-kaca/index.html',
+      'transfer/acma-kapama-transferi/basari-nasil-olculur/index.html',
     ]
 
     const gecenler = tumSayfalar().filter(({ html }) => html.includes('lumtify-koprusu'))

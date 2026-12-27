@@ -58,10 +58,22 @@ const ONDALIK: Record<string, number> = {
   bugunku_farki_mtl: 1,
   duzeltilmis_farki_mtl: 1,
   ort_teslim_gunu: 2,
+  // Açma-Kapama Transferi: rapor farkları bin TL olarak tam sayı basar (DEMO tablosu; vakalar/acma-kapama/senaryolar.py).
+  sezonluk_ciro_bin: 0,
+  devamli_kar_bin: 0,
+  tasima_farki_bin: 0,
+  net_farki_bin: 0,
 }
 
 /** Artısı da yazılan farklar. Eksi, satış tablosundaki gibi "−" yazılır. */
-const ISARETLI = new Set(['bugunku_farki_mtl', 'duzeltilmis_farki_mtl'])
+const ISARETLI = new Set([
+  'bugunku_farki_mtl',
+  'duzeltilmis_farki_mtl',
+  'sezonluk_ciro_bin',
+  'devamli_kar_bin',
+  'tasima_farki_bin',
+  'net_farki_bin',
+])
 
 /** Bir demo ölçütünün değerini Türkçe sayı biçimiyle basar. */
 export function demoDegeri(olcut: string, deger: number): string {

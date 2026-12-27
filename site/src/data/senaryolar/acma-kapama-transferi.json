@@ -1,0 +1,593 @@
+{
+ "surum": "9e32eb62f000",
+ "parametreler": [
+  {
+   "ad": "magaza",
+   "etiket": "Mağaza",
+   "degerler": [
+    "M033",
+    "M037",
+    "M041",
+    "M044",
+    "M004",
+    "M077",
+    "M006",
+    "M005"
+   ],
+   "deger_etiketleri": {
+    "M033": "Bursa 2 açılıyor",
+    "M037": "Antalya 1 açılıyor",
+    "M041": "Kocaeli 1 açılıyor",
+    "M044": "Adana 1 açılıyor",
+    "M004": "İstanbul 4 kapanıyor",
+    "M077": "Kars 1 kapanıyor",
+    "M006": "İstanbul 6 kapanıyor",
+    "M005": "İstanbul 5 kapanıyor"
+   },
+   "baslangic": "M077"
+  },
+  {
+   "ad": "karar",
+   "etiket": "Karar",
+   "degerler": [
+    "lumoda",
+    "ucuz",
+    "kural",
+    "deger"
+   ],
+   "deger_etiketleri": {
+    "lumoda": "Lumoda bugün",
+    "ucuz": "depoda pay ayır / gönderimi azalt",
+    "kural": "sekiz haftalık kural",
+    "deger": "adet adet değer"
+   },
+   "baslangic": "kural"
+  }
+ ],
+ "sonuclar": {
+  "M033|lumoda": {
+   "ozet": {
+    "tasinan_sezonluk": 538,
+    "magazalar_arasi": 0,
+    "olay_rotasi": 0,
+    "sezonluk_ciro_bin": 0,
+    "devamli_kar_bin": 0,
+    "tasima_farki_bin": 0,
+    "net_farki_bin": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Bursa 2 açılıyor",
+    "ad": "Lumoda'nın kararı",
+    "not": "Yeni mağazaya yalnız depoda ne kaldıysa gider."
+   }
+  },
+  "M033|ucuz": {
+   "ozet": {
+    "tasinan_sezonluk": 1059,
+    "magazalar_arasi": 0,
+    "olay_rotasi": 0,
+    "sezonluk_ciro_bin": 8,
+    "devamli_kar_bin": 3,
+    "tasima_farki_bin": 0,
+    "net_farki_bin": 8
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Bursa 2 açılıyor",
+    "ad": "depoda pay ayır",
+    "not": "Açılış kararından itibaren yeni mağazanın payı depoda ayrılır, öteki mağazalara gitmez. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M033|kural": {
+   "ozet": {
+    "tasinan_sezonluk": 1241,
+    "magazalar_arasi": 192,
+    "olay_rotasi": 2,
+    "sezonluk_ciro_bin": 127,
+    "devamli_kar_bin": -18,
+    "tasima_farki_bin": 3,
+    "net_farki_bin": 123
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Bursa 2 açılıyor",
+    "ad": "sekiz haftalık kural",
+    "not": "Önce depo verir, sezonluğun kalanını malı fazla olan mağazalar tamamlar. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M033|deger": {
+   "ozet": {
+    "tasinan_sezonluk": 2931,
+    "magazalar_arasi": 2402,
+    "olay_rotasi": 34,
+    "sezonluk_ciro_bin": 1109,
+    "devamli_kar_bin": -102,
+    "tasima_farki_bin": 32,
+    "net_farki_bin": 1077
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Bursa 2 açılıyor",
+    "ad": "adet adet değer",
+    "not": "Her adet, sezon sonuna kadar en çok para edeceği yere gider; yeni mağaza zincirin ortanca mağazasından daha dolu açılmaz. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M037|lumoda": {
+   "ozet": {
+    "tasinan_sezonluk": 662,
+    "magazalar_arasi": 0,
+    "olay_rotasi": 0,
+    "sezonluk_ciro_bin": 0,
+    "devamli_kar_bin": 0,
+    "tasima_farki_bin": 0,
+    "net_farki_bin": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Antalya 1 açılıyor",
+    "ad": "Lumoda'nın kararı",
+    "not": "Yeni mağazaya yalnız depoda ne kaldıysa gider."
+   }
+  },
+  "M037|ucuz": {
+   "ozet": {
+    "tasinan_sezonluk": 1370,
+    "magazalar_arasi": 0,
+    "olay_rotasi": 0,
+    "sezonluk_ciro_bin": -95,
+    "devamli_kar_bin": -12,
+    "tasima_farki_bin": -2,
+    "net_farki_bin": -93
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Antalya 1 açılıyor",
+    "ad": "depoda pay ayır",
+    "not": "Açılış kararından itibaren yeni mağazanın payı depoda ayrılır, öteki mağazalara gitmez. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M037|kural": {
+   "ozet": {
+    "tasinan_sezonluk": 1805,
+    "magazalar_arasi": 452,
+    "olay_rotasi": 3,
+    "sezonluk_ciro_bin": 176,
+    "devamli_kar_bin": -47,
+    "tasima_farki_bin": 4,
+    "net_farki_bin": 172
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Antalya 1 açılıyor",
+    "ad": "sekiz haftalık kural",
+    "not": "Önce depo verir, sezonluğun kalanını malı fazla olan mağazalar tamamlar. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M037|deger": {
+   "ozet": {
+    "tasinan_sezonluk": 1408,
+    "magazalar_arasi": 722,
+    "olay_rotasi": 23,
+    "sezonluk_ciro_bin": 231,
+    "devamli_kar_bin": -46,
+    "tasima_farki_bin": 20,
+    "net_farki_bin": 210
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Antalya 1 açılıyor",
+    "ad": "adet adet değer",
+    "not": "Her adet, sezon sonuna kadar en çok para edeceği yere gider; yeni mağaza zincirin ortanca mağazasından daha dolu açılmaz. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M041|lumoda": {
+   "ozet": {
+    "tasinan_sezonluk": 2253,
+    "magazalar_arasi": 0,
+    "olay_rotasi": 0,
+    "sezonluk_ciro_bin": 0,
+    "devamli_kar_bin": 0,
+    "tasima_farki_bin": 0,
+    "net_farki_bin": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kocaeli 1 açılıyor",
+    "ad": "Lumoda'nın kararı",
+    "not": "Yeni mağazaya yalnız depoda ne kaldıysa gider."
+   }
+  },
+  "M041|ucuz": {
+   "ozet": {
+    "tasinan_sezonluk": 4560,
+    "magazalar_arasi": 0,
+    "olay_rotasi": 0,
+    "sezonluk_ciro_bin": -298,
+    "devamli_kar_bin": -21,
+    "tasima_farki_bin": -1,
+    "net_farki_bin": -297
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kocaeli 1 açılıyor",
+    "ad": "depoda pay ayır",
+    "not": "Açılış kararından itibaren yeni mağazanın payı depoda ayrılır, öteki mağazalara gitmez. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M041|kural": {
+   "ozet": {
+    "tasinan_sezonluk": 5983,
+    "magazalar_arasi": 1571,
+    "olay_rotasi": 5,
+    "sezonluk_ciro_bin": 1402,
+    "devamli_kar_bin": -122,
+    "tasima_farki_bin": 15,
+    "net_farki_bin": 1399
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kocaeli 1 açılıyor",
+    "ad": "sekiz haftalık kural",
+    "not": "Önce depo verir, sezonluğun kalanını malı fazla olan mağazalar tamamlar. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M041|deger": {
+   "ozet": {
+    "tasinan_sezonluk": 3935,
+    "magazalar_arasi": 1673,
+    "olay_rotasi": 25,
+    "sezonluk_ciro_bin": 2596,
+    "devamli_kar_bin": -11,
+    "tasima_farki_bin": 17,
+    "net_farki_bin": 2600
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kocaeli 1 açılıyor",
+    "ad": "adet adet değer",
+    "not": "Her adet, sezon sonuna kadar en çok para edeceği yere gider; yeni mağaza zincirin ortanca mağazasından daha dolu açılmaz. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M044|lumoda": {
+   "ozet": {
+    "tasinan_sezonluk": 2721,
+    "magazalar_arasi": 0,
+    "olay_rotasi": 0,
+    "sezonluk_ciro_bin": 0,
+    "devamli_kar_bin": 0,
+    "tasima_farki_bin": 0,
+    "net_farki_bin": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Adana 1 açılıyor",
+    "ad": "Lumoda'nın kararı",
+    "not": "Yeni mağazaya yalnız depoda ne kaldıysa gider."
+   }
+  },
+  "M044|ucuz": {
+   "ozet": {
+    "tasinan_sezonluk": 5401,
+    "magazalar_arasi": 0,
+    "olay_rotasi": 0,
+    "sezonluk_ciro_bin": -206,
+    "devamli_kar_bin": 43,
+    "tasima_farki_bin": -3,
+    "net_farki_bin": -202
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Adana 1 açılıyor",
+    "ad": "depoda pay ayır",
+    "not": "Açılış kararından itibaren yeni mağazanın payı depoda ayrılır, öteki mağazalara gitmez. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M044|kural": {
+   "ozet": {
+    "tasinan_sezonluk": 7068,
+    "magazalar_arasi": 1729,
+    "olay_rotasi": 4,
+    "sezonluk_ciro_bin": 1277,
+    "devamli_kar_bin": -40,
+    "tasima_farki_bin": 54,
+    "net_farki_bin": 1225
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Adana 1 açılıyor",
+    "ad": "sekiz haftalık kural",
+    "not": "Önce depo verir, sezonluğun kalanını malı fazla olan mağazalar tamamlar. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M044|deger": {
+   "ozet": {
+    "tasinan_sezonluk": 5140,
+    "magazalar_arasi": 2453,
+    "olay_rotasi": 30,
+    "sezonluk_ciro_bin": 3010,
+    "devamli_kar_bin": -44,
+    "tasima_farki_bin": 128,
+    "net_farki_bin": 2883
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Adana 1 açılıyor",
+    "ad": "adet adet değer",
+    "not": "Her adet, sezon sonuna kadar en çok para edeceği yere gider; yeni mağaza zincirin ortanca mağazasından daha dolu açılmaz. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M004|lumoda": {
+   "ozet": {
+    "tasinan_sezonluk": 151,
+    "magazalar_arasi": 0,
+    "olay_rotasi": 0,
+    "sezonluk_ciro_bin": 0,
+    "devamli_kar_bin": 0,
+    "tasima_farki_bin": 0,
+    "net_farki_bin": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "İstanbul 4 kapanıyor",
+    "ad": "Lumoda'nın kararı",
+    "not": "Replenishment kapanışa kadar sürer, kalan mal depoya döner."
+   }
+  },
+  "M004|ucuz": {
+   "ozet": {
+    "tasinan_sezonluk": 108,
+    "magazalar_arasi": 0,
+    "olay_rotasi": 0,
+    "sezonluk_ciro_bin": 6,
+    "devamli_kar_bin": 17,
+    "tasima_farki_bin": -44,
+    "net_farki_bin": 65
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "İstanbul 4 kapanıyor",
+    "ad": "gönderimi azalt",
+    "not": "Mağazaya yalnız kapanışa kadar satacağı gider, kalan mal depoya döner. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M004|kural": {
+   "ozet": {
+    "tasinan_sezonluk": 108,
+    "magazalar_arasi": 0,
+    "olay_rotasi": 0,
+    "sezonluk_ciro_bin": 7,
+    "devamli_kar_bin": 17,
+    "tasima_farki_bin": -43,
+    "net_farki_bin": 65
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "İstanbul 4 kapanıyor",
+    "ad": "sekiz haftalık kural",
+    "not": "Gönderim azalır, sezonluk mal ihtiyacı olan mağazalara gider; kalanı, sezonun bitmesine sekiz haftadan az varsa outlet'e, yoksa depoya. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M004|deger": {
+   "ozet": {
+    "tasinan_sezonluk": 108,
+    "magazalar_arasi": 89,
+    "olay_rotasi": 17,
+    "sezonluk_ciro_bin": 6,
+    "devamli_kar_bin": 17,
+    "tasima_farki_bin": -37,
+    "net_farki_bin": 50
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "İstanbul 4 kapanıyor",
+    "ad": "adet adet değer",
+    "not": "Gönderim azalır, her sezonluk adet en çok para edeceği mağazaya, outlet'e ya da depoya gider. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M077|lumoda": {
+   "ozet": {
+    "tasinan_sezonluk": 280,
+    "magazalar_arasi": 0,
+    "olay_rotasi": 0,
+    "sezonluk_ciro_bin": 0,
+    "devamli_kar_bin": 0,
+    "tasima_farki_bin": 0,
+    "net_farki_bin": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kars 1 kapanıyor",
+    "ad": "Lumoda'nın kararı",
+    "not": "Replenishment kapanışa kadar sürer, kalan mal depoya döner."
+   }
+  },
+  "M077|ucuz": {
+   "ozet": {
+    "tasinan_sezonluk": 167,
+    "magazalar_arasi": 0,
+    "olay_rotasi": 0,
+    "sezonluk_ciro_bin": -9,
+    "devamli_kar_bin": 18,
+    "tasima_farki_bin": -46,
+    "net_farki_bin": 34
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kars 1 kapanıyor",
+    "ad": "gönderimi azalt",
+    "not": "Mağazaya yalnız kapanışa kadar satacağı gider, kalan mal depoya döner. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M077|kural": {
+   "ozet": {
+    "tasinan_sezonluk": 167,
+    "magazalar_arasi": 67,
+    "olay_rotasi": 1,
+    "sezonluk_ciro_bin": -28,
+    "devamli_kar_bin": 18,
+    "tasima_farki_bin": -46,
+    "net_farki_bin": 30
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kars 1 kapanıyor",
+    "ad": "sekiz haftalık kural",
+    "not": "Gönderim azalır, sezonluk mal ihtiyacı olan mağazalara gider; kalanı, sezonun bitmesine sekiz haftadan az varsa outlet'e, yoksa depoya. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M077|deger": {
+   "ozet": {
+    "tasinan_sezonluk": 167,
+    "magazalar_arasi": 129,
+    "olay_rotasi": 15,
+    "sezonluk_ciro_bin": -31,
+    "devamli_kar_bin": 16,
+    "tasima_farki_bin": -39,
+    "net_farki_bin": 29
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kars 1 kapanıyor",
+    "ad": "adet adet değer",
+    "not": "Gönderim azalır, her sezonluk adet en çok para edeceği mağazaya, outlet'e ya da depoya gider. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M006|lumoda": {
+   "ozet": {
+    "tasinan_sezonluk": 2730,
+    "magazalar_arasi": 0,
+    "olay_rotasi": 0,
+    "sezonluk_ciro_bin": 0,
+    "devamli_kar_bin": 0,
+    "tasima_farki_bin": 0,
+    "net_farki_bin": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "İstanbul 6 kapanıyor",
+    "ad": "Lumoda'nın kararı",
+    "not": "Replenishment kapanışa kadar sürer, kalan mal depoya döner."
+   }
+  },
+  "M006|ucuz": {
+   "ozet": {
+    "tasinan_sezonluk": 2355,
+    "magazalar_arasi": 0,
+    "olay_rotasi": 0,
+    "sezonluk_ciro_bin": -5,
+    "devamli_kar_bin": -43,
+    "tasima_farki_bin": -97,
+    "net_farki_bin": 49
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "İstanbul 6 kapanıyor",
+    "ad": "gönderimi azalt",
+    "not": "Mağazaya yalnız kapanışa kadar satacağı gider, kalan mal depoya döner. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M006|kural": {
+   "ozet": {
+    "tasinan_sezonluk": 2355,
+    "magazalar_arasi": 2355,
+    "olay_rotasi": 7,
+    "sezonluk_ciro_bin": -19,
+    "devamli_kar_bin": -47,
+    "tasima_farki_bin": -115,
+    "net_farki_bin": 54
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "İstanbul 6 kapanıyor",
+    "ad": "sekiz haftalık kural",
+    "not": "Gönderim azalır, sezonluk mal ihtiyacı olan mağazalara gider; kalanı, sezonun bitmesine sekiz haftadan az varsa outlet'e, yoksa depoya. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M006|deger": {
+   "ozet": {
+    "tasinan_sezonluk": 2355,
+    "magazalar_arasi": 1724,
+    "olay_rotasi": 62,
+    "sezonluk_ciro_bin": 245,
+    "devamli_kar_bin": -109,
+    "tasima_farki_bin": -66,
+    "net_farki_bin": 203
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "İstanbul 6 kapanıyor",
+    "ad": "adet adet değer",
+    "not": "Gönderim azalır, her sezonluk adet en çok para edeceği mağazaya, outlet'e ya da depoya gider. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M005|lumoda": {
+   "ozet": {
+    "tasinan_sezonluk": 1574,
+    "magazalar_arasi": 0,
+    "olay_rotasi": 0,
+    "sezonluk_ciro_bin": 0,
+    "devamli_kar_bin": 0,
+    "tasima_farki_bin": 0,
+    "net_farki_bin": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "İstanbul 5 kapanıyor",
+    "ad": "Lumoda'nın kararı",
+    "not": "Replenishment kapanışa kadar sürer, kalan mal depoya döner."
+   }
+  },
+  "M005|ucuz": {
+   "ozet": {
+    "tasinan_sezonluk": 1495,
+    "magazalar_arasi": 0,
+    "olay_rotasi": 0,
+    "sezonluk_ciro_bin": -4,
+    "devamli_kar_bin": -28,
+    "tasima_farki_bin": -65,
+    "net_farki_bin": 35
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "İstanbul 5 kapanıyor",
+    "ad": "gönderimi azalt",
+    "not": "Mağazaya yalnız kapanışa kadar satacağı gider, kalan mal depoya döner. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M005|kural": {
+   "ozet": {
+    "tasinan_sezonluk": 1495,
+    "magazalar_arasi": 1495,
+    "olay_rotasi": 4,
+    "sezonluk_ciro_bin": -60,
+    "devamli_kar_bin": -16,
+    "tasima_farki_bin": -75,
+    "net_farki_bin": 19
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "İstanbul 5 kapanıyor",
+    "ad": "sekiz haftalık kural",
+    "not": "Gönderim azalır, sezonluk mal ihtiyacı olan mağazalara gider; kalanı, sezonun bitmesine sekiz haftadan az varsa outlet'e, yoksa depoya. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
+   }
+  },
+  "M005|deger": {
+   "ozet": {
+    "tasinan_sezonluk": 1495,
+    "magazalar_arasi": 1048,
+    "olay_rotasi": 55,
+    "sezonluk_ciro_bin": 132,
+    "devamli_kar_bin": -45,
+    "tasima_farki_bin": -28,
+    "net_farki_bin": 131
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "İstanbul 5 kapanıyor",
+    "ad": "adet adet değer",
+    "not": "Gönderim azalır, her sezonluk adet en çok para edeceği mağazaya, outlet'e ya da depoya gider. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
+   }
+  }
+ }
+}
