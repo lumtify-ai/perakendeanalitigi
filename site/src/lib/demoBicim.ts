@@ -68,7 +68,7 @@ const ONDALIK: Record<string, number> = {
   // Tedarikçi Performansı: rapor farkları milyon TL olarak bir ondalıkla, tekrar siparişi adet olarak basar (DEMO tablosu; vakalar/tedarikci-performans/senaryolar.py).
   alim_farki_mtl: 1,
   ciro_farki_mtl: 1,
-  net_fark_mtl: 1,
+  alim_sonrasi_fark_mtl: 1,
   rpt_farki_adet: 0,
 }
 
@@ -82,7 +82,7 @@ const ISARETLI = new Set([
   'net_farki_bin',
   'alim_farki_mtl',
   'ciro_farki_mtl',
-  'net_fark_mtl',
+  'alim_sonrasi_fark_mtl',
   'rpt_farki_adet',
 ])
 

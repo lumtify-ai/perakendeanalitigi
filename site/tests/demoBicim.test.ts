@@ -118,6 +118,14 @@ describe('demoDegeri', () => {
     expect(demoDegeri('gelmeyen_kisi', 35310)).toBe('35.310')
   })
 
+  it('Tedarikçi Performansı farklarını milyon TL, tekrar siparişi adet olarak işaretle basar', () => {
+    for (const olcut of ['alim_farki_mtl', 'ciro_farki_mtl', 'alim_sonrasi_fark_mtl']) {
+      expect(demoDegeri(olcut, 4), olcut).toBe('+4,0')
+      expect(demoDegeri(olcut, -12.3), olcut).toBe('−12,3')
+    }
+    expect(demoDegeri('rpt_farki_adet', -13040)).toBe('−13.040')
+  })
+
   it('sözlükte olmayan ölçütü eskisi gibi basar', () => {
     for (const [olcut, deger] of [
       ['en_kucuk_kume', 7],

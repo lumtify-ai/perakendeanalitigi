@@ -55,7 +55,7 @@ def demo_satirlari(a: dict) -> dict:
     """(kategori, kol) → kartlar, raporun bastığı haneyle."""
     altlar = [k for k, _ in sorted(a["demo"]["toplam"].items(), key=lambda x: -x[1]["option"])]
     return {(alt, kol): {"alim_farki_mtl": round(a["demo"][kol][alt]["alim"]["medyan"] / 1e6, 1), "ciro_farki_mtl": round(a["demo"][kol][alt]["ciro"]["medyan"] / 1e6, 1),
-                         "net_fark_mtl": round(a["demo"][kol][alt]["net"]["medyan"] / 1e6, 1), "rpt_farki_adet": int(round(a["demo"][kol][alt]["rpt"]["medyan"]))}
+                         "alim_sonrasi_fark_mtl": round(a["demo"][kol][alt]["net"]["medyan"] / 1e6, 1), "rpt_farki_adet": int(round(a["demo"][kol][alt]["rpt"]["medyan"]))}
             for alt in altlar for kol in DEMO_KOL}
 
 
@@ -144,7 +144,7 @@ def main() -> None:
     tablo(("varsayım", "değişen", "yerli payı"), [({"gecikme_yok": "gecikmenin bedeli sıfır", "hiz_yari": "hız tablosu yarıya", "hiz_bir_bucuk": "hız tablosu bir buçuk katına"}[x], yuzde(v["degisen"]), yuzde(v["yerli"])) for x, v in a["duyarlilik"].items()])
 
     bolum("DEMO", "Kategori × kural, tamamlanan iki sezon, Lumoda'ya göre, milyon TL (beş yolun medyanı).")
-    tablo(("kategori", "kural", "alım", "ciro", "ciro − alım", "RPT adet"), [(alt, KOL_ADI[kol], sayi(v["alim_farki_mtl"], 1, True), sayi(v["ciro_farki_mtl"], 1, True), sayi(v["net_fark_mtl"], 1, True), sayi(v["rpt_farki_adet"], 0, True))
+    tablo(("kategori", "kural", "alım", "ciro", "ciro − alım", "RPT adet"), [(alt, KOL_ADI[kol], sayi(v["alim_farki_mtl"], 1, True), sayi(v["ciro_farki_mtl"], 1, True), sayi(v["alim_sonrasi_fark_mtl"], 1, True), sayi(v["rpt_farki_adet"], 0, True))
                                                                    for (alt, kol), v in demo_satirlari(a).items()])
 
 
