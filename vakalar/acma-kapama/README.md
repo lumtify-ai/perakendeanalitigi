@@ -43,6 +43,7 @@ python -m venv .venv
 .venv/Scripts/python -m acma_kapama.oyun kos          # bütün koşular (cikti/kosular; üç süreçte ~5 saat, --yol ile bölünür)
 .venv/Scripts/python -m acma_kapama.analiz            # karar anı dökümü (cikti/analiz.json, lumoda.json)
 .venv/Scripts/python -m acma_kapama.oyun olc          # cikti/sonuc.json
+.venv/Scripts/python -m acma_kapama.adres             # cikti/adres.json (malı kim verdi, nereye gitti)
 PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py > cikti/rapor.txt
 PYTHONIOENCODING=utf-8 .venv/Scripts/python sayi_denetimi.py     # yazılardaki her sayı raporda mı
 PYTHONIOENCODING=utf-8 .venv/Scripts/python senaryolar.py        # sitenin demo dosyası

@@ -13,7 +13,7 @@ from pathlib import Path
 import rapor
 
 HEDEF = Path(__file__).resolve().parents[2] / "site" / "src" / "data" / "senaryolar" / "acma-kapama-transferi.json"
-KARARLAR = {"lumoda": "Lumoda bugün", "ucuz": "yalnız depo ve replenishment", "kural": "56 günlük kural",
+KARARLAR = {"lumoda": "Lumoda bugün", "ucuz": "depoda pay ayır / gönderimi azalt", "kural": "sekiz haftalık kural",
             "deger": "adet adet değer"}
 
 

@@ -82,7 +82,7 @@ alıyoruz.
 Lumoda sentetik bir zincir. Müşterinin ne istediğini, raf boş olsa bile, simülasyondan
 okuyabiliyoruz. Hesap bunu görmüyor, biz sonradan karşılaştırmak için açıyoruz. Tabloda
 yeni mağazanın sezonluk ürünleri var, ilk sekiz hafta için, adet olarak. Son sütun,
-hesapladığımız ihtiyacın o gün depoda bulunan kısmı.
+hesapladığımız ihtiyacın o gün depoda bulunan kısmı. Tablo, yayımladığımız veri setinden.
 
 | Yeni mağaza | Hesapladığımız ihtiyaç | Gerçek talep | İhtiyacın depoda olanı |
 |---|---:|---:|---:|
@@ -95,8 +95,8 @@ hesapladığımız ihtiyacın o gün depoda bulunan kısmı.
 
 — Ağabeyi yanlış mı seçtik? diyor Veli.
 
-— Bursa'ya İstanbul'dan bir mağaza düştü, diyor Pars. Yakında uygun büyüklükte başka
-yok. Benzer diye bulduğun mağaza bazen o kadar da benzemez.
+— Yalnız ondan değil, diyor Pars. Plan da neredeyse aynı sayıyı söylüyordu: 1.314. Bursa'nın
+müşterisi ikisinin de beklediğinden çok istemiş.
 
 Toplamın tutması da yanıltıcı. Bir üründen on fazla, öbüründen on eksik derseniz toplam
 doğru çıkar, on müşteri eli boş döner. Ürün ürün baktığımızda hesabın hatası dört
@@ -112,8 +112,9 @@ Mağazayı bir kez de bu yeni hesapla açtık. Geri kalan her şey aynı: mal yi
 depodan geliyor, yine dört haftalık gönderiyoruz. Değişen yalnız hangi üründen kaç
 istediğimiz.
 
-Hiçbir şey değişmedi. Dört mağazanın toplam kazancı, beş talep senaryosunun medyanıyla,
-bütün zincirde 8 bin TL. Dört mağaza açılışında bu, yuvarlama farkıdır. Mağaza mağaza
+Hiçbir şey değişmedi. Bu dizide her kararı beş ayrı müşteri akışında deniyoruz, bunlara
+talep senaryosu diyoruz, ortadaki sonucu yazıyoruz. Dört mağazanın toplam kazancı bütün
+zincirde 8 bin TL. Dört mağaza açılışında bu, yuvarlama farkıdır. Mağaza mağaza
 bakınca da öyle, hiçbiri sıfırdan birkaç bin TL'den fazla uzaklaşmıyor.
 
 — Bu kadar uğraştık, diyor Pelin. Benzer mağaza, hız, oran. Hepsi boşuna mı?
@@ -154,15 +155,13 @@ oluyor.
 
 ## Sezon başında açılsaydı?
 
-Karşılaştırmak için sezon başında açılan iki mağazaya da baktık. Ankara'daki açılırken o
-sezonun ürünlerinden henüz pek azı çıkmış. Hesap ona yalnız 89 adet sezonluk mal
-yazıyor. Mağazanın asıl malı sonraki haftalarda, bütün mağazalarla aynı anda
-dağıtılıyor. Orada sorulacak soru transfer değil,
-[ilk sevkiyat](/allocation/ilk-sevkiyat/).
+Karşılaştırmak için sezon başında açılan iki mağazaya da baktık. Ankara'daki, eski sezonun
+son haftasında açılmış. Açılış transferine kalan, bir hafta sonra raftan kalkacak mal: hesap
+ondan yalnız 89 adet istiyor. Mağazanın asıl malı yeni sezonunki, o da bütün mağazalarla aynı
+günlerde dağıtılıyor. Orada sorulacak soru transfer değil,
+[ilk sevkiyat](/allocation/ilk-sevkiyat/). Mal henüz depodadır, herkes masaya birlikte oturur.
 
 Bu yüzden dizinin geri kalanında açılış deyince sezon ortasını kastediyoruz.
-
-Orada mal henüz depodadır, herkes masaya aynı anda oturur.
 
 Sıradaki yazıda malı kimin vereceğini soruyoruz. İki yol var: açılıştan önce depoda pay
 ayırmak ya da malı fazla olan mağazalardan toplamak. İlki kulağa daha kolay geliyor.
@@ -172,8 +171,8 @@ ayırmak ya da malı fazla olan mağazalardan toplamak. İlki kulağa daha kolay
 Benzer mağaza bizde metrekare ve uzaklıkla bulundu, çünkü elimizde başka bilgi yok.
 Sizde müşteri profili, kira sınıfı, komşu markalar olabilir. Açtığınız son birkaç
 mağazaya geri dönüp bakın: seçtiğiniz ağabey gerçekten benzemiş mi? Benzememişse nesi farklıydı,
-müşterisi mi, katı mı, yanındaki mağaza mı? Bizim Bursa'da düştüğümüz hatayı siz bir
-mağaza müdürüne sorarak da yakalayabilirsiniz. Tek ağabeyle yetinmeyip birkaç mağazanın
+müşterisi mi, katı mı, yanındaki mağaza mı? Bizim Bursa'da plan da ağabey de talebi düşük
+gördü. Böyle bir mağazayı ilk haftaların satışından yakalamaya çalışın. Tek ağabeyle yetinmeyip birkaç mağazanın
 ortalamasını almak da mümkün, biz denemedik.
 
 Rafta olma günü çoğu sistemde hazır durmaz. Stok kaydı mal varken sıfır, yokken bir

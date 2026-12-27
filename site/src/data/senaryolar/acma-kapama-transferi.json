@@ -1,5 +1,5 @@
 {
- "surum": "992e6256d3e9",
+ "surum": "52d4279c43f6",
  "parametreler": [
   {
    "ad": "magaza",
@@ -37,8 +37,8 @@
    ],
    "deger_etiketleri": {
     "lumoda": "Lumoda bugün",
-    "ucuz": "yalnız depo ve replenishment",
-    "kural": "56 günlük kural",
+    "ucuz": "depoda pay ayır / gönderimi azalt",
+    "kural": "sekiz haftalık kural",
     "deger": "adet adet değer"
    },
    "baslangic": "kural"
@@ -75,7 +75,7 @@
    "satirlar": [],
    "hukum": {
     "soz": "Bursa 2 açılıyor",
-    "ad": "yalnız depo ve replenishment",
+    "ad": "depoda pay ayır",
     "not": "Açılış kararından itibaren yeni mağazanın payı depoda ayrılır, öteki mağazalara gitmez. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
    }
   },
@@ -92,8 +92,8 @@
    "satirlar": [],
    "hukum": {
     "soz": "Bursa 2 açılıyor",
-    "ad": "56 günlük kural",
-    "not": "Önce depo verir, sezonluğun kalanını derin mağazalar tamamlar. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
+    "ad": "sekiz haftalık kural",
+    "not": "Önce depo verir, sezonluğun kalanını malı fazla olan mağazalar tamamlar. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
    }
   },
   "M033|deger": {
@@ -143,7 +143,7 @@
    "satirlar": [],
    "hukum": {
     "soz": "Antalya 1 açılıyor",
-    "ad": "yalnız depo ve replenishment",
+    "ad": "depoda pay ayır",
     "not": "Açılış kararından itibaren yeni mağazanın payı depoda ayrılır, öteki mağazalara gitmez. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
    }
   },
@@ -160,8 +160,8 @@
    "satirlar": [],
    "hukum": {
     "soz": "Antalya 1 açılıyor",
-    "ad": "56 günlük kural",
-    "not": "Önce depo verir, sezonluğun kalanını derin mağazalar tamamlar. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
+    "ad": "sekiz haftalık kural",
+    "not": "Önce depo verir, sezonluğun kalanını malı fazla olan mağazalar tamamlar. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
    }
   },
   "M037|deger": {
@@ -211,7 +211,7 @@
    "satirlar": [],
    "hukum": {
     "soz": "Kocaeli 1 açılıyor",
-    "ad": "yalnız depo ve replenishment",
+    "ad": "depoda pay ayır",
     "not": "Açılış kararından itibaren yeni mağazanın payı depoda ayrılır, öteki mağazalara gitmez. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
    }
   },
@@ -228,8 +228,8 @@
    "satirlar": [],
    "hukum": {
     "soz": "Kocaeli 1 açılıyor",
-    "ad": "56 günlük kural",
-    "not": "Önce depo verir, sezonluğun kalanını derin mağazalar tamamlar. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
+    "ad": "sekiz haftalık kural",
+    "not": "Önce depo verir, sezonluğun kalanını malı fazla olan mağazalar tamamlar. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
    }
   },
   "M041|deger": {
@@ -279,7 +279,7 @@
    "satirlar": [],
    "hukum": {
     "soz": "Adana 1 açılıyor",
-    "ad": "yalnız depo ve replenishment",
+    "ad": "depoda pay ayır",
     "not": "Açılış kararından itibaren yeni mağazanın payı depoda ayrılır, öteki mağazalara gitmez. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
    }
   },
@@ -296,8 +296,8 @@
    "satirlar": [],
    "hukum": {
     "soz": "Adana 1 açılıyor",
-    "ad": "56 günlük kural",
-    "not": "Önce depo verir, sezonluğun kalanını derin mağazalar tamamlar. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
+    "ad": "sekiz haftalık kural",
+    "not": "Önce depo verir, sezonluğun kalanını malı fazla olan mağazalar tamamlar. Net, sezonluk cirodan taşımayı düşer; öteki ürünlerin kârı ayrı durur. Her sayı beş senaryonun ortancasıdır."
    }
   },
   "M044|deger": {
@@ -347,7 +347,7 @@
    "satirlar": [],
    "hukum": {
     "soz": "İstanbul 4 kapanıyor",
-    "ad": "yalnız depo ve replenishment",
+    "ad": "gönderimi azalt",
     "not": "Mağazaya yalnız kapanışa kadar satacağı gider, kalan mal depoya döner. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
    }
   },
@@ -364,8 +364,8 @@
    "satirlar": [],
    "hukum": {
     "soz": "İstanbul 4 kapanıyor",
-    "ad": "56 günlük kural",
-    "not": "Gönderim azalır, sezonluk mal ihtiyacı olan mağazalara, tekleme outlet'e gider. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
+    "ad": "sekiz haftalık kural",
+    "not": "Gönderim azalır, sezonluk mal ihtiyacı olan mağazalara gider; kalanı, sezonun bitmesine sekiz haftadan az varsa outlet'e, yoksa depoya. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
    }
   },
   "M004|deger": {
@@ -415,7 +415,7 @@
    "satirlar": [],
    "hukum": {
     "soz": "Kars 1 kapanıyor",
-    "ad": "yalnız depo ve replenishment",
+    "ad": "gönderimi azalt",
     "not": "Mağazaya yalnız kapanışa kadar satacağı gider, kalan mal depoya döner. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
    }
   },
@@ -432,8 +432,8 @@
    "satirlar": [],
    "hukum": {
     "soz": "Kars 1 kapanıyor",
-    "ad": "56 günlük kural",
-    "not": "Gönderim azalır, sezonluk mal ihtiyacı olan mağazalara, tekleme outlet'e gider. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
+    "ad": "sekiz haftalık kural",
+    "not": "Gönderim azalır, sezonluk mal ihtiyacı olan mağazalara gider; kalanı, sezonun bitmesine sekiz haftadan az varsa outlet'e, yoksa depoya. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
    }
   },
   "M077|deger": {
@@ -483,7 +483,7 @@
    "satirlar": [],
    "hukum": {
     "soz": "İstanbul 6 kapanıyor",
-    "ad": "yalnız depo ve replenishment",
+    "ad": "gönderimi azalt",
     "not": "Mağazaya yalnız kapanışa kadar satacağı gider, kalan mal depoya döner. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
    }
   },
@@ -500,8 +500,8 @@
    "satirlar": [],
    "hukum": {
     "soz": "İstanbul 6 kapanıyor",
-    "ad": "56 günlük kural",
-    "not": "Gönderim azalır, sezonluk mal ihtiyacı olan mağazalara, tekleme outlet'e gider. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
+    "ad": "sekiz haftalık kural",
+    "not": "Gönderim azalır, sezonluk mal ihtiyacı olan mağazalara gider; kalanı, sezonun bitmesine sekiz haftadan az varsa outlet'e, yoksa depoya. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
    }
   },
   "M006|deger": {
@@ -551,7 +551,7 @@
    "satirlar": [],
    "hukum": {
     "soz": "İstanbul 5 kapanıyor",
-    "ad": "yalnız depo ve replenishment",
+    "ad": "gönderimi azalt",
     "not": "Mağazaya yalnız kapanışa kadar satacağı gider, kalan mal depoya döner. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
    }
   },
@@ -568,8 +568,8 @@
    "satirlar": [],
    "hukum": {
     "soz": "İstanbul 5 kapanıyor",
-    "ad": "56 günlük kural",
-    "not": "Gönderim azalır, sezonluk mal ihtiyacı olan mağazalara, tekleme outlet'e gider. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
+    "ad": "sekiz haftalık kural",
+    "not": "Gönderim azalır, sezonluk mal ihtiyacı olan mağazalara gider; kalanı, sezonun bitmesine sekiz haftadan az varsa outlet'e, yoksa depoya. Net, sezonluk ciroya öteki ürünlerin kârını ekler, taşımayı düşer. Her sayı beş senaryonun ortancasıdır."
    }
   },
   "M005|deger": {

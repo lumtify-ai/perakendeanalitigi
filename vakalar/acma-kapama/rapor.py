@@ -103,16 +103,17 @@ def manset(v: Veri, olaylar, kollari) -> None:
 
 DEMO_KOLU = {"acilis": {"ucuz": "rezerv", "kural": "kural", "deger": "sinirli_deger"},
              "kapanis": {"ucuz": "azalt", "kural": "azalt_dagit", "deger": "azalt_degerli"}}
+UCUZ_ADI = {"acilis": "depoda pay ayır", "kapanis": "gönderimi azalt"}
 DEMO_NOTU = {
     "acilis": {
         "lumoda": "Yeni mağazaya yalnız depoda ne kaldıysa gider.",
         "ucuz": "Açılış kararından itibaren yeni mağazanın payı depoda ayrılır, öteki mağazalara gitmez.",
-        "kural": "Önce depo verir, sezonluğun kalanını derin mağazalar tamamlar.",
+        "kural": "Önce depo verir, sezonluğun kalanını malı fazla olan mağazalar tamamlar.",
         "deger": "Her adet, sezon sonuna kadar en çok para edeceği yere gider; yeni mağaza zincirin ortanca mağazasından daha dolu açılmaz."},
     "kapanis": {
         "lumoda": "Replenishment kapanışa kadar sürer, kalan mal depoya döner.",
         "ucuz": "Mağazaya yalnız kapanışa kadar satacağı gider, kalan mal depoya döner.",
-        "kural": "Gönderim azalır, sezonluk mal ihtiyacı olan mağazalara, tekleme outlet'e gider.",
+        "kural": "Gönderim azalır, sezonluk mal ihtiyacı olan mağazalara gider; kalanı, sezonun bitmesine sekiz haftadan az varsa outlet'e, yoksa depoya.",
         "deger": "Gönderim azalır, her sezonluk adet en çok para edeceği mağazaya, outlet'e ya da depoya gider."}}
 
 
@@ -137,7 +138,7 @@ def demo_satirlari(v: Veri) -> dict:
                         "net_farki_bin": m(net_alani(o.tur), 1e3)}
             sonuc[o.magaza, karar] = {"kart": kart, "hukum": {
                 "soz": f"{o.ad} {'açılıyor' if o.tur == 'acilis' else 'kapanıyor'}",
-                "ad": {"lumoda": "Lumoda'nın kararı", "ucuz": "yalnız depo ve replenishment", "kural": "56 günlük kural",
+                "ad": {"lumoda": "Lumoda'nın kararı", "ucuz": UCUZ_ADI[o.tur], "kural": "sekiz haftalık kural",
                        "deger": "adet adet değer"}[karar], "not": DEMO_NOTU[o.tur][karar] + ("" if karar == "lumoda" else DEMO_NET[o.tur])}}
     return sonuc
 
@@ -316,6 +317,18 @@ def rapor(v: Veri) -> None:
                      + [bin_(v.s[o.magaza, k, 0][n]) for k in kollar(o, "duyarlilik")])
     tablo(["olay", "56 gün, 50 adet", "28 gün", "84 gün", "25 adet", "100 adet"], satir)
 
+    print("\n=== ADRES === (sezonluk adet, yol medyanı: açılışta malı veren, kapanışta malı alan)")
+    satir = []
+    for o in sb.OLAYLAR.values():
+        for kol in ACILIS_KOLLARI if o.tur == "acilis" else KAPANIS_KOLLARI:
+            r = [x for x in v.adres["satirlar"] if x["olay"] == o.magaza and x["kol"] == kol]
+            if r:
+                satir.append([f"{o.ad}, {KOL_ADI[kol]}"] + [sayi(st.median(x[a] for x in r)) for a in ("depo", "magaza", "outlet", "istanbul")]
+                             + [", ".join(f"{ad} {sayi(n)}" for ad, n in r[0]["en_cok"][:3])])
+    tablo(["olay, kol", "depo", "mağaza", "outlet", "bunların İstanbul'da olanı", "en çok (yol 0)"], satir)
+    print("  açılış günü çeşitteki sezonluk option: " + "; ".join(
+        f"{sb.OLAYLAR[m].ad} {x['option']}, bir ay içinde çıkan {x['bir_ayda_cikan']}, ilk çıkışa {x['en_erken']} gün" for m, x in v.adres["sezon_basi"].items()))
+
     print("\n=== SAHNE === (yol 0)")
     s, k, a = v.an("M077", 0, "sahne"), v.an("M077"), v.an("M037")
     print(f"  Kars 1 kapanış günü rafında {sayi(k['stok_sez'] + k['stok_dev'])} adet: {sayi(k['stok_sez'])} sezonluk, "
@@ -342,6 +355,9 @@ def oku(sonuc: Path = CIKTI / "sonuc.json", analiz: Path = CIKTI / "analiz.json"
     v = Veri(json.loads(sonuc.read_text(encoding="utf-8")), json.loads(analiz.read_text(encoding="utf-8")))
     if v.kod != sim.kod_ozeti():
         raise RuntimeError("sonuc.json bugünkü koddan değil: python -m acma_kapama.oyun olc")
+    v.adres = json.loads((CIKTI / "adres.json").read_text(encoding="utf-8"))
+    if v.adres["kod"] != v.kod:
+        raise RuntimeError("adres.json bugünkü koddan değil: python -m acma_kapama.adres")
     lum = json.loads((CIKTI / "lumoda.json").read_text(encoding="utf-8"))
     v.lumoda_kars = {m: [100 * x["karsilanmayan_sez"] / x["talep_sez"] for x in d] for m, d in lum.items()}
     v.lumoda_kapanis = {m: [x["karsilanmayan_sez"] + x["karsilanmayan_dev"] for x in d] for m, d in lum.items()}
