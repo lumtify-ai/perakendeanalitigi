@@ -63,6 +63,8 @@ const ONDALIK: Record<string, number> = {
   devamli_kar_bin: 0,
   tasima_farki_bin: 0,
   net_farki_bin: 0,
+  // Müşteri Terk Tahmini: rapor harcamayı milyon TL olarak bir ondalıkla basar (DEMO tablosu; vakalar/musteri-terk/senaryolar.py).
+  gelmeyen_harcama_mtl: 1,
 }
 
 /** Artısı da yazılan farklar. Eksi, satış tablosundaki gibi "−" yazılır. */

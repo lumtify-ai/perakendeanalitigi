@@ -1,0 +1,176 @@
+---
+baslik: Kimi Aramalı
+tip: anlatici
+sira: 4
+ozet: >-
+  Ece elli bin kişiye yazabiliyor. En uzun süredir gelmeyenleri mi seçmeli, en çok
+  harcayanları mı, gitme olasılığı en yüksek olanları mı? Listeleri yan yana
+  koyuyoruz.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+Elli bin kişiye yazabiliyorsanız kimi seçersiniz? Altı aydır gelmeyen 298 bin müşteri var, bütçe altıda
+birine yetiyor. Geçen yazıda yöntem değiştirmenin az şey kazandırdığını görmüştük. Bu yazıda sıralamayı
+değiştiriyoruz, orada iş başka.
+
+## Neyi saymalı?
+
+Bir listeyi değerlendirmek için iki sayıya bakacağız. Birincisi, listedekilerden sonraki yıl gelmeyecek
+olanların geçen yıl harcadığı para. Bu, listenin ulaşmaya çalıştığı para. Tamamını geri alacağımızı
+söylemiyoruz, belki çok azını alırız. Ama listede olmayan parayı hiç alamayız.
+
+İkincisi, hiçbir şey yapmasak da gelecek olanlar. Ece bu kişilere de kupon verecek. Onlar indirimsiz
+gelecekken indirimli gelecek.
+
+Bu iki sayı ters yönlere çeker. Hiç hata yapmak istemezseniz yalnız en kesin gidenleri alırsınız, onlar da az bırakanlardır. Yalnız paraya
+bakarsanız en iyi müşterilerinizi rahatsız edersiniz. Aradığımız liste ikisinin arasında bir yerde.
+
+Bu listeleri kâğıt üstünde kurduk. Lumoda'nın verisinde herkese açık indirimler var,
+ama müşteriye özel mesaj ya da kupon yok. O yüzden "mesaj kaç
+kişiyi döndürür" sorusunu burada cevaplamıyoruz.
+
+## En uzun sessizden başlamak
+
+İlk akla gelen, listeyi sessizliğe göre dizip en üstten elli bin kişi almak. En uzun süredir gelmeyen, en
+kesin gidendir.
+
+Gerçekten de öyle çıkıyor. Bu elli bin kişinin %80'i sonraki yıl gelmemiş, isabet yüksek. Ama hepsinin geçen
+yıl bıraktığı para 53,8 milyon TL. Müşterilerden rastgele elli bin kişi çekseydik gelmeyenlerin parası
+60,6 milyon TL olacaktı.
+
+— Rastgeleden kötü mü? diyor Ece.
+
+— Para olarak evet, diyor Pars. En uzun süredir gelmeyenler çoğunlukla bir yıl önce bir kez uğramış
+insanlar. Sonra da gelmemişler, doğru. Ama zaten pek
+gelmiyorlardı.
+
+Bu listeyi tek başına görseydik beğenirdik. Beş kişiden dördü gerçekten gelmemiş, kural çalışıyor derdik. Yalnız isabete
+bakan bir rapor, ona parayı sormadığınızı size söylemez.
+
+Tersini de denedik. Yalnız harcamaya bakıp en çok harcayan elli bin müşteriyi alsak, listenin %84'ü
+kendiliğinden geliyor. En iyi müşterilerimize, gittiklerini sanıp özür mektubu yazmış oluyoruz.
+
+## Beş liste
+
+Sırada ikisini birleştirmek var. Ece'nin kuralını tutup içeride parayla sıralamak en kolayı: 180 gündür
+gelmeyenlerin en çok harcayanları. Karşılaştırmanın tabanı bu olsun, çünkü biraz düşünen herkes buraya
+varır.
+
+Sonra 180 gün duvarını kaldırıyoruz. Her müşterinin sessiz geçen gün sayısını geçen yılki harcamasıyla
+çarpıyoruz, büyükten küçüğe diziyoruz.
+
+```python
+# musteri_terk/listeler.py (sadeleştirildi)
+musteri["puan"] = musteri.sessiz_gun * musteri.gecen_yil_harcama
+liste = musteri.nlargest(50_000, "puan")
+```
+
+Çarpmanın mantığı günlük hayattan tanıdık. Şemsiyeyi yanınıza alırken iki şeyi birlikte düşünürsünüz: yağmur ihtimali ve
+ıslanırsanız ne olacağı. İnce bir ihtimal, üstünüzde yeni takım elbise varsa şemsiyeyi aldırır. Müşteride de böyle: gitme ihtimali
+ile giderse ne kaybedeceğiniz. İkisinden biri sıfıra yakınsa o müşteri listede üst sıraya çıkmaz.
+
+Aynısını karar ağaçlarının olasılığıyla da yapıyoruz: gelmeme olasılığı çarpı harcama. Son satırda ise
+geleceği bilen bir liste var. Kimin gelmeyeceğini önceden biliyor, aralarından en çok harcayanları alıyor.
+Tablo, yayımladığımız veri setinden.
+
+| Elli bin kişilik liste | Gelmeyen | Kendiliğinden gelen | Gelmeyenin harcaması (milyon TL) |
+|---|---:|---:|---:|
+| En uzun sessiz kalan | 40.143 | 9.857 | 53,8 |
+| 180 gün + en çok harcayan | 35.310 | 14.690 | 208,2 |
+| Sessizlik × harcama | 30.206 | 19.794 | 257,8 |
+| Gitme olasılığı × harcama | 29.499 | 20.501 | 268,5 |
+| Geleceği bilen | 50.000 | 0 | 491,4 |
+
+## Para nereden geldi?
+
+Tabloyu yukarıdan aşağıya okuyunca kazancın adımları görünüyor.
+
+En büyük adım en ucuzu. Aynı kuralın içinde sırayı sessizlikten paraya çevirmek, listenin ulaştığı parayı
+3,9 katına çıkarıyor. Yöntem değişmedi, model kurulmadı. Yalnız tablo başka bir sütuna göre dizildi.
+
+İkinci adım duvarı kaldırıp çarpmak: %24 daha. Bu da bir çarpma işlemi. Kazancın yarısından fazlası zaten duvarı indirmekten geliyor. Eşiği 90 güne çekip yine paraya göre dizseydik 237,8 milyon TL'ye ulaşırdık. Çarpım,
+eşiğin nerede duracağı sorusunu ortadan kaldırıp biraz da üstüne koyuyor.
+
+Üçüncü adım makine öğrenmesi: %4 daha, 10,7 milyon TL. Küçümsemeyelim, var olan bir akışa eklemek bedavaya
+yakınsa alın. Ama iki liste zaten birbirine çok benziyor: elli bin kişinin %77'si ikisinde de var.
+
+— Yani asıl iş çarpma işlemiymiş, diyor Ece.
+
+— Asıl iş doğru soruyu sormakmış, diyor Pars. Çarpma onun hesabı.
+
+Bu, modelin gereksiz olduğu anlamına gelmiyor. Sessizlik × harcama bir sıra verir, ama yanına "bu müşterinin gitmiş olma ihtimali
+yüzde altmış" diye yazamazsınız. Kuponun hesabını yapmak, listeyi bir yerde kesmek ya da müşteriyi arayacak kişiye bir şey söylemek
+istediğinizde olasılık gerekir.
+
+Sonucun sırası da şaşırtmasın. Geçen yazıda yöntemler birbirine çok yakındı, hepsi aynı harcamayla çarpılınca listeler de yakın
+çıkıyor. Müşterilerin harcaması birbirinden çok farklı: biri tek tişört almış, öbürü bütün aileyi giydirmiş. Gitme olasılıkları ise bu kadar
+açılmıyor. Olasılıkla çarpınca ağır basan taraf harcama oluyor.
+
+Bu adımları beş ayrı karar gününde, bu kez yarım yıl ileriye bakarak yineledik. Çarpım her seferinde tabanın önünde, en az %23,9 farkla. Model de her seferinde
+çarpımın biraz önünde, en çok %5,2 farkla.
+
+Geleceği bilen listeyle aradaki fark hâlâ büyük. En iyi listemiz onun %55'ine ulaşıyor. Gizli kayda sorduk: açığın yarısı
+bugün kimin bırakmış olduğunu bilmemekten geliyor, öbür yarısı yarın kimin bırakacağını bilmemekten.
+
+## Daha az isabet, daha çok para
+
+Tabloda bir şey tuhaf. Geleceği bilen listeyi saymazsak, aşağı indikçe gelmeyenlerin sayısı azalıyor, para artıyor. En çok kişiyi doğru bilen
+liste en az parayı yakalıyor.
+
+Sebep, çarpımın bir pazarlık yapması. Çok harcayan ama gitme ihtimali yarı yarıya olan müşteriyi, az harcayan
+ama kesin gitmiş olana tercih ediyor. Sonuçta listede kendiliğinden gelecek olanlar da artıyor.
+Sessizlik × harcama listesinde bunlar 19.794 kişi, her beş kişiden ikisi.
+
+— O zaman yirmi bine yakın kuponu çöpe atıyorum, diyor Ece.
+
+— Çöpe değil, zaten gelecek olana, diyor Pars. Kupon pahalıysa bu seni üzer. Ucuz bir mesajsa üzmez. Hangi listenin
+iyi olduğu biraz da ne göndereceğine bağlı.
+
+— Peki kuponu yalnız kesin gidenlere versem?
+
+— O zaman listenin başına döneriz. Kesin gidenlerin çoğu, senden zaten az alanlardı.
+
+Bu soruyu son yazıda hesaba dökeceğiz. Şimdilik akılda kalsın: pahalı bir teklif için isabeti yüksek, dar bir liste;
+bir mesaj için geniş bir liste.
+
+## Liste boyu değişince
+
+Elli bin, Ece'nin bütçesi. Sizinki başka olabilir. Liste on bin kişiyken çarpım tabandan %17 fazla paraya
+ulaşıyor. Yüz bin kişide bu fark %32. Liste büyüdükçe 180 gün duvarının arkasında kalan müşteriler
+daha çok önem kazanıyor.
+
+Listeyi büyütmenin de bir bedeli var. Aşağı indikçe eklediğiniz müşterinin ya parası az oluyor ya gitme ihtimali. Çarpımın on bin kişilik
+listesinde kendiliğinden gelecek olanlar %30, yüz bin kişilik listesinde %43. Bütçeyi iki katına çıkarmak etkiyi iki katına
+çıkarmaz.
+
+Listeleri ve boyları [demo sayfasında](/crm/musteri-terk/demo/) kendiniz değiştirebilirsiniz.
+
+## Listede kimler var?
+
+Bir kez daha gizli kaydı açtık. Sessizlik × harcama listesindeki elli bin kişinin %52'si karar gününde çoktan
+bırakmış. Onlara yazılacak mesaj aslında bir veda mektubuna cevap. Bir kısmı belki döner, bunu elimizdeki veri
+söylemiyor.
+
+Kalanlar o gün hâlâ müşteri. Bazıları yıl içinde bırakacak, çoğu kendi zamanında gelecek.
+
+— Yarısı gitmiş, yarısına yakını zaten gelecek, diyor Ece. Arada kalan, benim gerçekten bir şey
+yapabileceğim kişi kaç?
+
+Pars omuz silkiyor.
+
+— Onu liste söyleyemez. Onu ancak bir kısmına yazıp bir kısmına yazmayarak öğrenirsin. Bir de neden gittiklerini
+bilsek fena olmazdı.
+
+## Sizin verinizde zor olan
+
+Harcamayı nasıl saydığınız listeyi değiştirir. Biz iadeleri düştük. Düşmezseniz listenin başına çok alıp çoğunu
+geri gönderen müşteriler çıkar. Elinizde kâr varsa ciro yerine onu kullanın: hep indirimde alışveriş yapan
+müşterinin cirosu büyük, bıraktığı küçük olabilir.
+
+Bir yıllık harcama tek bir büyük alışverişten de gelebilir. Düğün için takım elbise alıp bir daha gelmeyen
+müşteri, listede her ay gelenin yanına oturur. Biz ikisini ayırmadık.
+
+Bir de izin var. Müşteri mesaj almak istemiyorsa listede olması bir şey değiştirmez. Önce izinli müşterileri
+ayırın, listeyi sonra kurun. Yoksa bütçenin bir kısmı gönderilemeyen mesaja ayrılır. Lumoda'nın verisinde izin bilgisi yok, bizim
+listelerimiz herkese yazılabileceğini varsayıyor.

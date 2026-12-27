@@ -1580,8 +1580,9 @@ describe('İade Kolileme dizisi', () => {
   })
 
   it('öteki dizilerin demo HTML’i bu dizinin eklediği seçenek ve çizimle değişmedi', () => {
-    // Özetler, bu dizinin demosu eklenmeden önceki build'den; İade Kolileme'ninki Ağ Tasarımı'ndan, Ağ Tasarımı'nınki Açma-Kapama Transferi'nden öncekinden. Bir demo bilerek değiştirilirse yalnız onun özeti yenilenir.
+    // Özetler, bu dizinin demosu eklenmeden önceki build'den; İade Kolileme'ninki Ağ Tasarımı'ndan, Ağ Tasarımı'nınki Açma-Kapama Transferi'nden, onunki Müşteri Terk Tahmini'nden öncekinden. Bir demo bilerek değiştirilirse yalnız onun özeti yenilenir.
     const ONCEKI: Record<string, string> = {
+      'acma-kapama-transferi': 'a8564100fe0fb1c8',
       'ag-tasarimi': '207e1427cbfe93ae',
       'beden-koli': '63eb660223c37fde',
       'blok-transfer': 'fd2eedfd994a9d5f',
@@ -1926,6 +1927,95 @@ describe('Açma-Kapama Transferi dizisi', () => {
     expect([...yerler].sort((a, b) => a - b)).toEqual(yerler)
     expect(oku(`${KOK}${SIRA[0]}/index.html`)).toContain('kadro-kutusu')
     expect(oku(`${KOK}${SIRA[4]}/index.html`)).toContain(`<a href="/${KOK}demo/">`)
+  })
+})
+
+describe('Müşteri Terk Tahmini dizisi', () => {
+  const KOK = 'crm/musteri-terk/'
+  const YAZILAR = join(YAZI_KOKU, 'crm', 'musteri-terk')
+  const DIZI_MD = join(__dirname, '..', 'src', 'content', 'dizi', 'crm', 'musteri-terk.md')
+  /** Dizinin altı yazısı, sırayla. */
+  const SIRA = [
+    'karstan-kimse-gelmedi',
+    'kim-gitti-sayilir',
+    'gitme-olasiligi',
+    'kimi-aramali',
+    'neden-gidiyorlar',
+    'basari-nasil-olculur',
+  ]
+  const yazilar = () =>
+    readdirSync(YAZILAR)
+      .filter((ad) => ad.endsWith('.mdx'))
+      .map((ad) => {
+        const kaynak = readFileSync(join(YAZILAR, ad), 'utf-8')
+        const { data } = matter(kaynak)
+        return { ad, slug: ad.replace(/\.mdx$/, ''), kaynak, tip: String(data.tip), sira: Number(data.sira), durum: String(data.durum) }
+      })
+      .sort((a, b) => a.sira - b.sira)
+  const metni = (html: string) =>
+    html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ')
+
+  it('dizi harita kimliğine bağlı; alan kapağı diziyi listeler, dizi kapağı demoya bağlanır', () => {
+    const kaynak = readFileSync(DIZI_MD, 'utf-8')
+    const { data, content } = matter(kaynak)
+    expect(data).toMatchObject({ baslik: 'Müşteri Terk Tahmini', alan: 'crm', algoritmalar: ['musteri-terk'], demo: true })
+    expect(algoritmaBul('musteri-terk')?.asama.slug).toBe('crm')
+    expect(oku('crm/index.html')).toContain(`href="/${KOK}"`)
+    expect(oku(KOK + 'index.html')).toContain(`href="/${KOK}demo/"`)
+    expect(bloklar(content)[0]).toContain('?')
+    expect(tarihIzleri(kaynak)).toEqual([])
+  })
+
+  it('demo: 5 liste kuralı × 4 liste boyu, Ece’nin kuralı ve 50.000 seçili açılır; kartlar ve hüküm senaryo dosyasından; script, tarih yok', async () => {
+    const { default: veri } = await import('../src/data/senaryolar/musteri-terk.json')
+    const { demoDegeri } = await import('../src/lib/demoBicim')
+    const html = oku(KOK + 'demo/index.html')
+    const [kural, boy] = veri.parametreler
+    expect([kural.degerler.length, boy.degerler.length]).toEqual([5, 4])
+    expect(Object.keys(veri.sonuclar)).toEqual(kural.degerler.flatMap((k) => boy.degerler.map((n) => `${k}|${n}`)))
+    const secili = [...html.matchAll(/<input[^>]*\bchecked\b[^>]*>/g)].map(([x]) => x.match(/value="([^"]+)"/)![1])
+    expect(secili).toEqual(['kural_harcama', '50000'])
+    const ETIKET: Record<string, string> = {
+      gelmeyen_kisi: 'Sonraki yıl gelmeyen müşteri',
+      donen_kisi: 'Kendiliğinden gelen müşteri',
+      gelmeyen_harcama_mtl: 'Gelmeyenlerin geçen yılki harcaması (milyon TL)',
+      medyan_sessizlik: 'Ortanca sessizlik (gün)',
+    }
+    for (const [anahtar, { ozet, hukum }] of Object.entries(veri.sonuclar)) {
+      const bas = html.indexOf(`<div class="demo-sonuc" data-anahtar="${anahtar}"`)
+      expect(bas, anahtar).toBeGreaterThan(-1)
+      const son = html.indexOf('<div class="demo-sonuc"', bas + 1)
+      const parca = html.slice(bas, son > -1 ? son : html.indexOf('<p class="demo-not">', bas))
+      expect(Object.keys(ozet), anahtar).toEqual(Object.keys(ETIKET))
+      for (const [olcut, deger] of Object.entries(ozet)) {
+        expect(parca, `${anahtar}: ${olcut}`).toContain(`<dt>${ETIKET[olcut].replace(/'/g, '&#39;')}</dt><dd>${demoDegeri(olcut, deger)}</dd>`)
+      }
+      expect(metni(parca), anahtar).toContain(`${hukum.soz}: ${hukum.ad}. ${hukum.not}`)
+      expect(ozet.gelmeyen_kisi + ozet.donen_kisi, anahtar).toBe(Number(anahtar.split('|')[1]))
+    }
+    expect(html).not.toMatch(SCRIPT_DESENI)
+    expect(tarihIzleri(metni(html))).toEqual([])
+  })
+
+  it('yazılar: altısı da yayında, yazım kurallarına uyar, sırası ve yeri bellidir', () => {
+    const y = yazilar()
+    expect(y.map((x) => x.slug)).toEqual(SIRA)
+    expect(y.filter((x) => x.durum !== 'yayinda').map((x) => x.ad)).toEqual([])
+    expect(y.map((x) => x.sira)).toEqual([1, 2, 3, 4, 5, 6])
+    for (const x of y) {
+      expect(x.tip === 'hikaye', x.ad).toBe(x.sira === 1)
+      expect(x.tip === 'sonuc', x.ad).toBe(x.sira === SIRA.length)
+      expect((x.kaynak.match(/<Lumtify\b/g) ?? []).length, x.ad).toBe(x.sira === SIRA.length ? 1 : 0)
+      // Mağaza kimlikleri yazıya geçmez; veride kampanya yok, listenin müşteri "kurtardığı" söylenmez.
+      expect(x.kaynak, x.ad).not.toMatch(/kurtar|\bM0\d\d\b/i)
+    }
+    expect(y.flatMap((x) => yazimIhlalleri(x.kaynak, x))).toEqual([])
+    const kapak = oku(KOK + 'index.html')
+    const yerler = y.map((x) => kapak.indexOf(`href="/${KOK}${x.slug}/"`))
+    expect(yerler.every((yer) => yer > -1)).toBe(true)
+    expect([...yerler].sort((a, b) => a - b)).toEqual(yerler)
+    expect(oku(`${KOK}${SIRA[0]}/index.html`)).toContain('kadro-kutusu')
+    expect(oku(`${KOK}${SIRA[3]}/index.html`)).toContain(`<a href="/${KOK}demo/">`)
   })
 })
 
@@ -2442,6 +2532,7 @@ describe('site geneli vaatler', () => {
       'depo-lojistik/iade-kolileme/once-araba-sonra-koli/index.html',
       'depo-lojistik/ag-tasarimi/bir-gun-kaca/index.html',
       'transfer/acma-kapama-transferi/basari-nasil-olculur/index.html',
+      'crm/musteri-terk/basari-nasil-olculur/index.html',
     ]
 
     const gecenler = tumSayfalar().filter(({ html }) => html.includes('lumtify-koprusu'))

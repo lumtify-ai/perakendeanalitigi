@@ -43,3 +43,6 @@ site/.wrangler/
 
 # Açma-kapama vakasının koşu önbelleği ve raporu
 vakalar/acma-kapama/cikti/
+
+# Müşteri terk vakasının gizli kaydı, ara çıktıları ve raporu
+vakalar/musteri-terk/cikti/

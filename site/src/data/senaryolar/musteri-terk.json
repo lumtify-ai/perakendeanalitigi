@@ -1,0 +1,323 @@
+{
+ "surum": "a2233c64381b",
+ "parametreler": [
+  {
+   "ad": "kural",
+   "etiket": "Liste nasıl seçilsin?",
+   "degerler": [
+    "kural_uzun",
+    "kural_harcama",
+    "sessizlik_x",
+    "agac_x",
+    "bilen_x"
+   ],
+   "deger_etiketleri": {
+    "kural_uzun": "en uzun sessiz kalan",
+    "kural_harcama": "180 gündür gelmeyen, en çok harcayan",
+    "sessizlik_x": "sessizlik × harcama",
+    "agac_x": "gitme olasılığı × harcama",
+    "bilen_x": "geleceği bilen"
+   },
+   "baslangic": "kural_harcama"
+  },
+  {
+   "ad": "boy",
+   "etiket": "Listede kaç kişi olsun?",
+   "degerler": [
+    "10000",
+    "20000",
+    "50000",
+    "100000"
+   ],
+   "deger_etiketleri": {
+    "10000": "10.000",
+    "20000": "20.000",
+    "50000": "50.000",
+    "100000": "100.000"
+   },
+   "baslangic": "50000"
+  }
+ ],
+ "sonuclar": {
+  "kural_uzun|10000": {
+   "ozet": {
+    "gelmeyen_kisi": 8089,
+    "donen_kisi": 1911,
+    "gelmeyen_harcama_mtl": 9.9,
+    "medyan_sessizlik": 360
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "10.000 kişilik liste",
+    "ad": "en uzun sessiz kalan",
+    "not": "En az 180 gündür gelmeyenler, en uzun süredir yok olandan başlayarak. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "kural_uzun|20000": {
+   "ozet": {
+    "gelmeyen_kisi": 16183,
+    "donen_kisi": 3817,
+    "gelmeyen_harcama_mtl": 20.4,
+    "medyan_sessizlik": 355
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "20.000 kişilik liste",
+    "ad": "en uzun sessiz kalan",
+    "not": "En az 180 gündür gelmeyenler, en uzun süredir yok olandan başlayarak. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "kural_uzun|50000": {
+   "ozet": {
+    "gelmeyen_kisi": 40143,
+    "donen_kisi": 9857,
+    "gelmeyen_harcama_mtl": 53.8,
+    "medyan_sessizlik": 344
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "50.000 kişilik liste",
+    "ad": "en uzun sessiz kalan",
+    "not": "En az 180 gündür gelmeyenler, en uzun süredir yok olandan başlayarak. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "kural_uzun|100000": {
+   "ozet": {
+    "gelmeyen_kisi": 77683,
+    "donen_kisi": 22317,
+    "gelmeyen_harcama_mtl": 116.5,
+    "medyan_sessizlik": 322
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "100.000 kişilik liste",
+    "ad": "en uzun sessiz kalan",
+    "not": "En az 180 gündür gelmeyenler, en uzun süredir yok olandan başlayarak. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "kural_harcama|10000": {
+   "ozet": {
+    "gelmeyen_kisi": 7359,
+    "donen_kisi": 2641,
+    "gelmeyen_harcama_mtl": 74.5,
+    "medyan_sessizlik": 228
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "10.000 kişilik liste",
+    "ad": "180 gündür gelmeyen, en çok harcayan",
+    "not": "En az 180 gündür gelmeyenler, geçen yıl en çok harcayandan başlayarak. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "kural_harcama|20000": {
+   "ozet": {
+    "gelmeyen_kisi": 14472,
+    "donen_kisi": 5528,
+    "gelmeyen_harcama_mtl": 118.7,
+    "medyan_sessizlik": 233
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "20.000 kişilik liste",
+    "ad": "180 gündür gelmeyen, en çok harcayan",
+    "not": "En az 180 gündür gelmeyenler, geçen yıl en çok harcayandan başlayarak. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "kural_harcama|50000": {
+   "ozet": {
+    "gelmeyen_kisi": 35310,
+    "donen_kisi": 14690,
+    "gelmeyen_harcama_mtl": 208.2,
+    "medyan_sessizlik": 240
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "50.000 kişilik liste",
+    "ad": "180 gündür gelmeyen, en çok harcayan",
+    "not": "En az 180 gündür gelmeyenler, geçen yıl en çok harcayandan başlayarak. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "kural_harcama|100000": {
+   "ozet": {
+    "gelmeyen_kisi": 69769,
+    "donen_kisi": 30231,
+    "gelmeyen_harcama_mtl": 300.0,
+    "medyan_sessizlik": 246
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "100.000 kişilik liste",
+    "ad": "180 gündür gelmeyen, en çok harcayan",
+    "not": "En az 180 gündür gelmeyenler, geçen yıl en çok harcayandan başlayarak. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "sessizlik_x|10000": {
+   "ozet": {
+    "gelmeyen_kisi": 6955,
+    "donen_kisi": 3045,
+    "gelmeyen_harcama_mtl": 87.4,
+    "medyan_sessizlik": 228
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "10.000 kişilik liste",
+    "ad": "sessizlik × harcama",
+    "not": "Kaç gündür gelmediği, geçen yıl harcadığıyla çarpılır; çarpımı büyük olan önce. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "sessizlik_x|20000": {
+   "ozet": {
+    "gelmeyen_kisi": 13065,
+    "donen_kisi": 6935,
+    "gelmeyen_harcama_mtl": 140.5,
+    "medyan_sessizlik": 224
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "20.000 kişilik liste",
+    "ad": "sessizlik × harcama",
+    "not": "Kaç gündür gelmediği, geçen yıl harcadığıyla çarpılır; çarpımı büyük olan önce. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "sessizlik_x|50000": {
+   "ozet": {
+    "gelmeyen_kisi": 30206,
+    "donen_kisi": 19794,
+    "gelmeyen_harcama_mtl": 257.8,
+    "medyan_sessizlik": 215
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "50.000 kişilik liste",
+    "ad": "sessizlik × harcama",
+    "not": "Kaç gündür gelmediği, geçen yıl harcadığıyla çarpılır; çarpımı büyük olan önce. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "sessizlik_x|100000": {
+   "ozet": {
+    "gelmeyen_kisi": 56577,
+    "donen_kisi": 43423,
+    "gelmeyen_harcama_mtl": 395.9,
+    "medyan_sessizlik": 202
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "100.000 kişilik liste",
+    "ad": "sessizlik × harcama",
+    "not": "Kaç gündür gelmediği, geçen yıl harcadığıyla çarpılır; çarpımı büyük olan önce. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "agac_x|10000": {
+   "ozet": {
+    "gelmeyen_kisi": 6954,
+    "donen_kisi": 3046,
+    "gelmeyen_harcama_mtl": 93.6,
+    "medyan_sessizlik": 186
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "10.000 kişilik liste",
+    "ad": "gitme olasılığı × harcama",
+    "not": "Karar ağaçlarının verdiği gelmeme olasılığı, geçen yılki harcamayla çarpılır. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "agac_x|20000": {
+   "ozet": {
+    "gelmeyen_kisi": 13027,
+    "donen_kisi": 6973,
+    "gelmeyen_harcama_mtl": 147.8,
+    "medyan_sessizlik": 188
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "20.000 kişilik liste",
+    "ad": "gitme olasılığı × harcama",
+    "not": "Karar ağaçlarının verdiği gelmeme olasılığı, geçen yılki harcamayla çarpılır. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "agac_x|50000": {
+   "ozet": {
+    "gelmeyen_kisi": 29499,
+    "donen_kisi": 20501,
+    "gelmeyen_harcama_mtl": 268.5,
+    "medyan_sessizlik": 181
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "50.000 kişilik liste",
+    "ad": "gitme olasılığı × harcama",
+    "not": "Karar ağaçlarının verdiği gelmeme olasılığı, geçen yılki harcamayla çarpılır. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "agac_x|100000": {
+   "ozet": {
+    "gelmeyen_kisi": 54236,
+    "donen_kisi": 45764,
+    "gelmeyen_harcama_mtl": 413.3,
+    "medyan_sessizlik": 166
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "100.000 kişilik liste",
+    "ad": "gitme olasılığı × harcama",
+    "not": "Karar ağaçlarının verdiği gelmeme olasılığı, geçen yılki harcamayla çarpılır. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "bilen_x|10000": {
+   "ozet": {
+    "gelmeyen_kisi": 10000,
+    "donen_kisi": 0,
+    "gelmeyen_harcama_mtl": 171.3,
+    "medyan_sessizlik": 69
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "10.000 kişilik liste",
+    "ad": "geleceği bilen",
+    "not": "Sonraki yıl kimin gelmeyeceğini önceden bilen liste. Gerçekte kurulamaz, üst sınırı gösterir. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "bilen_x|20000": {
+   "ozet": {
+    "gelmeyen_kisi": 20000,
+    "donen_kisi": 0,
+    "gelmeyen_harcama_mtl": 275.5,
+    "medyan_sessizlik": 78
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "20.000 kişilik liste",
+    "ad": "geleceği bilen",
+    "not": "Sonraki yıl kimin gelmeyeceğini önceden bilen liste. Gerçekte kurulamaz, üst sınırı gösterir. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "bilen_x|50000": {
+   "ozet": {
+    "gelmeyen_kisi": 50000,
+    "donen_kisi": 0,
+    "gelmeyen_harcama_mtl": 491.4,
+    "medyan_sessizlik": 94
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "50.000 kişilik liste",
+    "ad": "geleceği bilen",
+    "not": "Sonraki yıl kimin gelmeyeceğini önceden bilen liste. Gerçekte kurulamaz, üst sınırı gösterir. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  },
+  "bilen_x|100000": {
+   "ozet": {
+    "gelmeyen_kisi": 100000,
+    "donen_kisi": 0,
+    "gelmeyen_harcama_mtl": 722.6,
+    "medyan_sessizlik": 110
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "100.000 kişilik liste",
+    "ad": "geleceği bilen",
+    "not": "Sonraki yıl kimin gelmeyeceğini önceden bilen liste. Gerçekte kurulamaz, üst sınırı gösterir. Kimse aranmadan, kimseye kupon gönderilmeden sonraki yıl ne olduğunu gösterir."
+   }
+  }
+ }
+}
