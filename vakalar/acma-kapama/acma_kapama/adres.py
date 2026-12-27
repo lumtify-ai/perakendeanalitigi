@@ -28,10 +28,14 @@ def adres(w, olay: sb.Olay, sevkiyat: pd.DataFrame) -> dict:
     mag = uc >= 0
     outlet = mag & (tip[uc] == "Outlet")
     ist = mag & (il[uc] == "İstanbul")
+    # Mağazalardan istenen SKU'lardan hangileri depoda da vardı: kararı izleyen hafta depo onları herhangi bir mağazaya gönderdi
+    gun = int(s["gun"].iloc[0]) if len(s) else 0
+    v = sevkiyat[(sevkiyat["kaynak"] < 0) & (sevkiyat["hedef"] >= 0) & (sevkiyat["gun"] > gun) & (sevkiyat["gun"] <= gun + 7)]
+    depoda_da = mag & np.isin(s["sku"].to_numpy(), v["sku"].to_numpy())
     paylar = np.bincount(uc[mag], weights=adet[mag], minlength=len(w.magazalar)).astype(int)
     sira = [i for i in np.argsort(-paylar, kind="stable")[:6] if paylar[i] > 0]
     return {"depo": int(adet[~mag].sum()), "magaza": int(adet[mag & ~outlet].sum()), "outlet": int(adet[outlet].sum()),
-            "istanbul": int(adet[ist].sum()), "en_cok": [[w.magazalar["ad"].iloc[i], int(paylar[i])] for i in sira]}
+            "istanbul": int(adet[ist].sum()), "depoda_da": int(adet[depoda_da].sum()), "en_cok": [[w.magazalar["ad"].iloc[i], int(paylar[i])] for i in sira]}
 
 
 def sezon_basi(w, olay: sb.Olay) -> dict:

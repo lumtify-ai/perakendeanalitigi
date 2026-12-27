@@ -329,6 +329,16 @@ def rapor(v: Veri) -> None:
                 satir.append([f"{o.ad}, {KOL_ADI[kol]}"] + [sayi(st.median(x[a] for x in r)) for a in ("depo", "magaza", "outlet", "istanbul")]
                              + [", ".join(f"{ad} {sayi(n)}" for ad, n in r[0]["en_cok"][:3])])
     tablo(["olay, kol", "depo", "mağaza", "outlet", "bunların İstanbul'da olanı", "en çok (yol 0)"], satir)
+    print("\n  açılışta mağazalardan istenen adetlerin depoda da bulunan SKU'lardan olanı (kararı izleyen 7 günde depo o SKU'yu bir "
+          "mağazaya gönderdi); 4 olayın toplamı, yol medyanı")
+    satir = []
+    for kol in ("kural", "sezonluk_kural", "degerli_kural", "sinirli_56", "sinirli_deger", "opt"):
+        r = [[x for x in v.adres["satirlar"] if x["kol"] == kol and x["yol"] == y and x["olay"] in {o.magaza for o in ACILIS}]
+             for y in sb.YOLLAR]
+        satir.append([KOL_ADI[kol], sayi(st.median(sum(x["magaza"] + x["outlet"] for x in q) for q in r)),
+                      sayi(st.median(sum(x["depoda_da"] for x in q) for q in r)),
+                      "%" + sayi(st.median(100 * sum(x["depoda_da"] for x in q) / sum(x["magaza"] + x["outlet"] for x in q) for q in r))])
+    tablo(["kol", "mağazalardan", "depoda da olan", "pay"], satir)
     print("  açılış günü çeşitteki sezonluk option: " + "; ".join(
         f"{sb.OLAYLAR[m].ad} {x['option']}, bir ay içinde çıkan {x['bir_ayda_cikan']}, ilk çıkışa {x['en_erken']} gün" for m, x in v.adres["sezon_basi"].items()))
 

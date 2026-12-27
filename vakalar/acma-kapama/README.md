@@ -33,10 +33,11 @@ sezonu veride kapanmaz; toplamlar onsuz da basılır.
 **Açılış günü.** Simülatörde 150 km içindeki mağazadan çıkan mal ertesi gün varır; karar açılıştan iki gün önceyse mal kapalı
 kapıya gelir ve depoya döner. `teslim.py` mağazadan gelen malı açılış gününden önce vardırmaz ve henüz açıklanmamış kapanış ve
 tadilatları karardan gizler (`tests/test_teslim.py`, `tests/test_sizinti.py`). Kapanış kolları bu ikinci düzeltmeyi kullanmaz:
-planı bildikleri için en çok 9 adet başka bir yere gider.
+inceleme sırasında bakıldı, o mağazalara koşu başına en çok 9 adet gidiyor (raporda satırı yok).
 
-**Bilinen sadeleştirme.** Doluluk sınırlı kollar mağazalardan en değerli adetleri alır; bunların bir kısmı depoda da vardır. Hesap
-o adetlerin sonraki haftalarda replenishment'la gelebileceğini bilmez.
+**Bilinen sadeleştirme.** Doluluk sınırlı kollar mağazalardan en değerli adetleri alır; bunların yarısından çoğu depoda da
+bulunan SKU'lardandır (raporun ADRES bölümü). Hesap o adetlerin sonraki haftalarda replenishment'la gelebileceğini bilmez;
+kazancın ne kadarının onlardan geldiğini ayıran bir kol koşulmadı.
 
 ## Kurulum ve koşu
 
