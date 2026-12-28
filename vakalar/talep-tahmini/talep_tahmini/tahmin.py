@@ -11,9 +11,10 @@ import pandas as pd
 from talep_tahmini import aylik, talep, veri
 from talep_tahmini import sabitler as sb
 
-DUZ = {"x090": 0.90, "x110": 1.10, "x120": 1.20, "x130": 1.30}
+# x150 ve kahin_x120 ilk akışın sonuçları görüldükten sonra eklendi: eğrinin tepesi nerede, pay büyürken iyi tahmin hâlâ işe yarıyor mu?
+DUZ = {"x090": 0.90, "x110": 1.10, "x120": 1.20, "x130": 1.30, "x150": 1.50}
 YONTEMLER = ("gecen_satis", "gecen_buyume", "temiz", "agac", "sapma", "sapma_kategori")
-KAHINLER = ("kahin_toplam", "kahin")
+KAHINLER = ("kahin_toplam", "kahin", "kahin_x120")
 KOLLAR = ("lumoda", *YONTEMLER, *DUZ, *KAHINLER)
 
 
@@ -98,8 +99,8 @@ def tahmin(kol: str, b: Bilgi) -> pd.Series:
 
 def alim(kol: str, b: Bilgi, gercek: pd.Series | None = None) -> pd.Series:
     """Kategori başına ilk alım. `gercek`: hakemin gizli talebi, yalnız kâhin kollarında."""
-    if kol == "kahin":
-        return sb.ALIM_ORANI * gercek.reindex(b.ilk.index)
+    if kol in ("kahin", "kahin_x120"):
+        return sb.ALIM_ORANI * (1.2 if kol == "kahin_x120" else 1.0) * gercek.reindex(b.ilk.index)
     if kol == "kahin_toplam":
         return b.ilk * (sb.ALIM_ORANI * gercek.sum() / b.ilk.sum())
     t = tahmin(kol, b)

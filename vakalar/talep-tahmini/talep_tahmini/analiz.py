@@ -48,16 +48,24 @@ def iade_kanal(con) -> dict:
 
 
 def ornek_option(con) -> dict:
-    """Yazı 2'nin örneği: SS24 eteklerinden, dönemin yarısından önce raflardan çekilen en çok satan."""
+    """Yazı 2'nin örneği: SS24 eteklerinin çok satan yarısından, raflarda en az kalanı."""
     T = sb.KARAR["SS25"]
     h = veri.pencere_hucreleri(con, ["SS24"], T)
     g = tahmin.geri_kurulan(con, T)
     g = g[(g["sezon"] == "SS24") & (g["alt"] == "Etek")].merge(hakem.gercek_talep()[["option_id", "gercek"]], on="option_id")
-    x = g[g["raf_payi"] < 0.6].sort_values("satis", ascending=False).iloc[0]
+    x = g[g["satis"] >= g["satis"].median()].sort_values("raf_payi").iloc[0]
     e = h[h["option_id"] == x["option_id"]].groupby("yas").agg(satis=("satis", "sum"), gun=("gun", "sum"))
     ad = con.execute("SELECT any_value(model_adi)::VARCHAR, any_value(renk)::VARCHAR, any_value(alt_kategori)::VARCHAR FROM urun WHERE option_id::VARCHAR = ?", [x["option_id"]]).fetchone()
     return {"option_id": x["option_id"], "ad": " / ".join(map(str, ad)), **{k: float(x[k]) for k in ("satis", "iade", "talep", "gercek", "ilk", "raf_payi")},
             "hafta": [(int(i), float(r.satis), float(r.gun)) for i, r in e.iterrows()]}
+
+
+def kampanya_gunleri(con) -> dict:
+    """Ay ay, bütün zinciri kapsayan kampanyalı gün (ikinci ürün ve Black Friday): bu yıl ve geçen yıl."""
+    k = veri.kampanyalar(con)
+    k = k[k["tip"].isin(["ikinci_urun", "black_friday"])]
+    say = lambda p: sum(((k["baslangic"] <= g) & (k["bitis"] >= g)).any() for g in pd.date_range(p.start_time, p.end_time.normalize()))
+    return {s: {str(a): [int(say(a)), int(say(a - 12))] for a in aylik.aylar(s)} for s in SEZONLAR}
 
 
 def butce(con) -> tuple[dict, dict]:
@@ -67,6 +75,7 @@ def butce(con) -> tuple[dict, dict]:
         b = aylik.Butce(con, sezon)
         g = aylik.gercek(con, b)
         s = {**b.adimlar, "agac": b.agac(), "plan": aylik.plan(con, b)}
+        s["hedefle"] = s["magaza"] * sb.HEDEF_BUYUME
         s["buyume_bilinse"] = s["magaza"] * (g.sum() / s["magaza"].sum())
         s["agac_duzey_bilinse"] = s["agac"] * (g.sum() / s["agac"].sum())
         q = b.buyume_gunluk.groupby(b.buyume_gunluk["tarih"].dt.to_period("M")).agg(bu=("bu", "sum"), gecen=("gecen", "sum"), n=("bu", "size"))
@@ -133,11 +142,15 @@ def para() -> dict:
         d["kol"][k] = t
         d["demo"][k] = {alt: {c: oz([F[k, y].loc[F[k, y]["sezon"].isin(olcum) & (F[k, y]["alt"] == alt), c].sum() for y in yol])["medyan"] for c in OLC}
                         for alt in sorted(L[0].loc[L[0]["sezon"].isin(olcum), "alt"].unique())}
+        d.setdefault("demo_sezon", {})[k] = {s: {alt: {c: oz([F[k, y].loc[(F[k, y]["sezon"] == s) & (F[k, y]["alt"] == alt), c].sum() for y in yol])["medyan"] for c in OLC}
+                                                  for alt in sorted(L[0].loc[L[0]["sezon"] == s, "alt"].unique())} for s in SEZONLAR}
+    d["taban_kat"] = {s: {alt: {c: float(np.median([L[y].loc[(L[y]["sezon"] == s) & (L[y]["alt"] == alt), c].sum() for y in yol])) for c in ("ilk", "rpt", "satilan", "satilan_tam", "ciro")}
+                          for alt in sorted(L[0].loc[L[0]["sezon"] == s, "alt"].unique())} for s in SEZONLAR}
     n = lambda k, y, c="net", s=olcum: F[k, y].loc[F[k, y]["sezon"].isin(s), c].sum()
-    for a, b in (("sapma", "x110"), ("sapma", "sapma_kategori"), ("kahin", "sapma"), ("kahin", "kahin_toplam"), ("kahin", "temiz"), ("temiz", "gecen_buyume"), ("x120", "x110")):
+    for a, b in (("sapma", "x110"), ("sapma", "sapma_kategori"), ("kahin", "sapma"), ("kahin", "kahin_toplam"), ("kahin", "temiz"), ("temiz", "gecen_buyume"), ("x120", "x110"), ("x130", "x120"), ("x150", "x130"), ("x120", "sapma"), ("x130", "kahin"), ("kahin_x120", "x120"), ("kahin_x120", "kahin")):
         d["cift"][f"{a}-{b}"] = {c: oz([n(a, y, c) - n(b, y, c) for y in yol]) for c in ("net", "net_kalan")}
     # Üç sezonun toplamı tek bir kategoriden mi geliyor?
-    d["yogun"] = {k: sorted(((a, v["net"]) for a, v in d["demo"][k].items()), key=lambda t: -abs(t[1]))[:5] for k in ("sapma", "temiz", "gecen_satis", "x110")}
+    d["yogun"] = {k: sorted(((a, v["net"]) for a, v in d["demo"][k].items()), key=lambda t: -abs(t[1]))[:5] for k in ("sapma", "temiz", "gecen_satis", "x110", "x130")}
     return d
 
 
@@ -148,12 +161,17 @@ def main() -> None:
     con = veri.baglan()
     yer = CIKTI / "analiz.json"
     d = json.loads(yer.read_text(encoding="utf-8")) if yer.exists() else {}
-    if a.parasiz or "butce" not in d:
-        b, bt = butce(con)
-        d |= {"geri": geri_kurma(con), "iade": iade_kanal(con), "ornek": ornek_option(con), "butce": b, "butce_toplam": bt, "kategori": kategori(con)}
+    yaz = lambda: yer.write_text(json.dumps(d, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
+    if a.parasiz or "kategori" not in d:
+        d |= {"geri": geri_kurma(con), "iade": iade_kanal(con), "ornek": ornek_option(con), "kampanya_gun": kampanya_gunleri(con)}
+        yaz()
+        d["butce"], d["butce_toplam"] = butce(con)
+        yaz()
+        d["kategori"] = kategori(con)
+        yaz()
     if not a.parasiz:
         d["para"] = para()
-    yer.write_text(json.dumps(d, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
+        yaz()
 
 
 if __name__ == "__main__":

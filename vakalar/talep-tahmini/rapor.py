@@ -11,14 +11,15 @@ from pathlib import Path
 
 CIKTI = Path(__file__).resolve().parent / "cikti"
 OLCUM = ("SS24", "AW24", "SS25")
-SEZON = {"SS23": "ilk yaz", "AW23": "ilk kış", "SS24": "yaz 1", "AW24": "kış 1", "SS25": "yaz 2", "AW25": "kış 2 (yarım)"}
+SEZON = {"SS23": "ilk yaz", "AW23": "ilk kış", "SS24": "ikinci yaz", "AW24": "ikinci kış", "SS25": "üçüncü yaz", "AW25": "üçüncü kış (yarım)"}
 KOL_ADI = {
     "lumoda": "Lumoda'nın alımı", "gecen_satis": "geçen yılın satışı", "gecen_buyume": "geçen yılın satışı × büyüme", "temiz": "geçen yılın geri kurulan talebi × büyüme",
     "agac": "ağaç modeli", "sapma": "PLAN × TEK SAPMA (manşet)", "sapma_kategori": "plan × kategori sapması", "x090": "Lumoda × 0,90", "x110": "Lumoda × 1,10 (ucuz çözüm)",
-    "x120": "Lumoda × 1,20", "x130": "Lumoda × 1,30", "kahin_toplam": "toplam talebi bilen (hakem)", "kahin": "kategori talebini bilen (hakem)",
+    "x120": "Lumoda × 1,20", "x130": "Lumoda × 1,30", "x150": "Lumoda × 1,50 (sonradan eklendi)", "kahin_toplam": "toplam talebi bilen (hakem)", "kahin": "kategori talebini bilen (hakem)",
+    "kahin_x120": "kategori talebini bilen × 1,20 (hakem, sonradan eklendi)",
 }
 ADIM = {"gecen": "geçen yılın aynı haftası", "kampanya": "+ kampanya", "magaza": "+ mağaza", "buyume": "+ büyüme", "agac": "ağaç modeli", "plan": "Lumoda'nın bütçesi",
-        "buyume_bilinse": "büyüme bilinseydi", "agac_duzey_bilinse": "ağaç, düzey bilinseydi"}
+        "hedefle": "büyüme yerine hep hedef", "buyume_bilinse": "büyüme bilinseydi", "agac_duzey_bilinse": "ağaç, düzey bilinseydi"}
 DEMO_KOL = ("gecen_satis", "temiz", "sapma", "x110")
 
 
@@ -80,6 +81,8 @@ def main() -> None:
           [(SEZON[s], x["option"], sayi(x["satis"]), sayi(x["iade"]), sayi(x["satis"] - x["iade"]), sayi(x["talep"]), sayi(x["gercek"]), sayi(x["ilk"]), yuzde(x["satis"] / x["gercek"]),
             yuzde((x["satis"] - x["iade"]) / x["gercek"]), yuzde(x["talep"] / x["gercek"]), yuzde(x["raf_payi"])) for s, x in a["geri"].items()])
     print()
+    tablo(("bin adet", "satış", "geri kurulan", "gerçek"), [(SEZON[s], *(sayi(x[c] / 1e3) for c in ("satis", "talep", "gercek"))) for s, x in a["geri"].items()])
+    print()
     tablo(("sezon", "kategori hatası: satış", "geri kurulan", "ürün ürün hata: satış", "geri kurulan"),
           [(SEZON[s], h(x["hata_satis"]), h(x["hata_talep"]), h(x["option_hata_satis"]), h(x["option_hata_talep"])) for s, x in a["geri"].items()])
     t = {c: sum(x[c] for x in a["geri"].values()) for c in ("satis", "iade", "talep", "gercek")}
@@ -109,6 +112,10 @@ def main() -> None:
         print(f"\n  {SEZON[s]}: ay ay toplam sapma")
         tablo(("ay", "gerçek", *(ADIM[k] for k in adim[:6])), [(m[-2:], sayi(v["gercek"]), *(yuzde(v[k] / v["gercek"] - 1, 0, True) for k in adim[:6])) for m, v in x["ay"].items()])
         print("   " + " | ".join(f"{k}: " + ", ".join(f"{ADIM[q]} {yuzde(v[q] / v['gercek'] - 1, 0, True)}" for q in ("gecen", "buyume", "plan")) for k, v in x["kanal"].items()))
+
+    print("\n  Bütün zinciri kapsayan kampanyalı gün sayısı, bu yıl (geçen yıl):")
+    for s, x in a["kampanya_gun"].items():
+        print(f"    {SEZON[s]}: " + ", ".join(f"{m[-2:]}. ay {b} ({g})" for m, (b, g) in x.items()))
 
     K = a["kategori"]
     bolum("KATEGORİ TAHMİNİ", "Alt kategori başına tam fiyat talebi, gizli gerçeğe göre mutlak hata (toplam sapma). geçen yılın satışı kollarında iade düşülmüş satış.")
@@ -150,6 +157,12 @@ def main() -> None:
     print("\n  Farkın en çok geldiği kategoriler (net, mn TL):")
     for k, v in P["yogun"].items():
         print(f"    {KOL_ADI[k]}: " + ", ".join(f"{alt} {mn(x)}" for alt, x in v))
+
+    print("\n  Etek, üçüncü yaz (hikâyenin sahnesi); Lumoda'ya göre fark, beş akışın medyanı:")
+    b = P["taban_kat"]["SS25"]["Etek"]
+    print(f"    Lumoda: ilk alım {sayi(b['ilk'])}, RPT {sayi(b['rpt'])}, satılan {sayi(b['satilan'])}, tam fiyattan satılan {sayi(b['satilan_tam'])}, ciro {mn(b['ciro'], 1, False)} mn")
+    tablo(("kol", "ilk alım", "RPT", "satılan", "tam fiyat satılan", "ciro mn", "alım mn", "kalan mal mn", "net mn"),
+          [(KOL_ADI[k], *(sayi(P["demo_sezon"][k]["SS25"]["Etek"][c], 0, True) for c in ("ilk", "rpt", "satilan", "satilan_tam")), *(mn(P["demo_sezon"][k]["SS25"]["Etek"][c]) for c in ("ciro", "alim", "kalan", "net"))) for k in P["kol"]])
 
     bolum("DEMO", "Üç sezonun toplamı. tahmin farkı = tahmin ÷ gerçek talep − 1; ötekiler Lumoda'ya göre, beş akışın medyanı.")
     tablo(("kategori", "kol", "tahmin farkı", "ilk alım farkı", "kalan mal mn", "net mn"),
