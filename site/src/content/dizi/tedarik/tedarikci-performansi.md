@@ -21,7 +21,7 @@ Dört satır tek bir bedelde toplanınca sipariş başka yerlere gidiyor. Aynı 
 alışkanlığıyla ve bu bedelle yan yana oynattık.
 
 Yanına bedava bir çözüm de koyduk: tedarikçilere hiç dokunmadan, yalnız yetişmeyecek siparişi vermemek.
-Son yazı ikisini karşılaştırıyor ve hangi beklentimizin tutmadığını yazıyor.
+Son yazı ikisini karşılaştırıyor, kazancın hangi şarta bağlı olduğunu ve hangi beklentimizin tutmadığını yazıyor.
 
 Lumoda'nın verisinde pazarlık, ödeme vadesi, eksik teslim ve tedarikçinin çalışma koşulları yok. Gerçek bir
 seçimde dördü de masada olur.

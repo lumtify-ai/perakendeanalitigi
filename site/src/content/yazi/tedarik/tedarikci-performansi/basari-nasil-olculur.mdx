@@ -4,8 +4,8 @@ tip: sonuc
 sira: 6
 ozet: >-
   Yeni dağıtım iki sezonda kasada daha çok para bıraktı. Bunun ne kadarını kimseyi
-  değiştirmeden de alabilirdik? Bedava çözümü, tutmayan beklentimizi ve
-  ölçümün göremediklerini yazıyoruz.
+  değiştirmeden de alabilirdik, ne kadarı hangi şarta bağlı? Bedava çözümü, dolu
+  makineleri ve tutmayan beklentimizi yazıyoruz.
 yazar: Sabri Suyunu
 durum: yayinda
 ---
@@ -80,7 +80,24 @@ Aynı malı daha pahalıya aldı, hıza ihtiyacı olmayan ürüne de hız satın
 
 Bir de fiyatı, hatayı ve gecikmeyi kesin bilseydik ne olurdu, ona baktık. Gerçek değerleri simülasyonun gizli kaydından alıp aynı hesabı daha geniş bir aday listesiyle yaptık. 68,3 milyon
 çıktı, bizimkinden yalnız biraz fazla. Gerçek fiyatı bilip hızı saymayan seçim ise 40,0 milyonda kaldı. Demek ki asıl eksik, daha iyi bir fiyat tahmini
-değilmiş. Tahtadaki dördüncü satırmış.
+değilmiş. Tahtadaki dördüncü satırmış. Bir şartla.
+
+## Dolu makine
+
+— Bir şeyi atladık, diyor Banu. Bursa'yı ağzına kadar doldurdunuz. Elbise tutunca Bursa'yı arayacağım. Hangi makinede dikecek?
+
+Haklı. Kapasiteyi yalnız ilk siparişte saymıştık. Simülasyonda dolu tedarikçi de tekrar siparişi dikebiliyor, Lumoda'nın bugünkü düzeninde de böyle. Ama bizim dağıtımımız tekrar
+siparişe Lumoda'dan daha çok yaslanıyor, bu varsayımdan da daha çok yararlanıyor.
+
+Sezonları bir de tekrar siparişi kapasiteden düşerek oynattık. Yer kalmadıysa sipariş verilemiyor, bu kural Lumoda için de geçerli. Toplam bedelin kazancı 29,0 milyona indi. Basit birleşik kuralınki
+50,2 milyonda kaldı ve öne geçti. Siparişleri dağıtırken tekrar siparişe baştan yer ayırınca toplam bedel 46,7 milyona çıktı, basit kuralı yine geçemedi. Yalnız elde kalan malı
+alış fiyatından sayarsak önde.
+
+— Yani hız, boş makine varsa para ediyor, diyor Banu.
+
+— Evet, diyor Pars. Yoksa olmayan bir hızın parasını ödüyoruz.
+
+Yangın merdiveni gibi. Binayı seçerken değerli bir şeydir, önüne dolap koyduysanız değildir.
 
 ## Beklentilerimiz
 
@@ -90,7 +107,7 @@ Yarıştan önce ne beklediğimizi yazmıştık.
 |---|---|
 | Ortalaması en ucuz olanı seçmek kaybettirir | Tutmadı: +20,6 |
 | Denenmişler içinden en ucuzu seçmek kaybettirir | Tuttu, zayıf: −7,0 |
-| Toplam bedel kazandırır | Tuttu: +65,5 |
+| Toplam bedel kazandırır | Tuttu: +65,5, makine doluysa +29,0 |
 | Gerçek değerleri bilen seçim daha çok kazandırır | Tuttu, ama az: +68,3 |
 | Bedava çözüm kazancın bir kısmını getirir | Tuttu, kalan mal değersizse: +27,1 |
 
@@ -102,10 +119,12 @@ geliyor. O model çıkınca sıfıra yakın kalıyor.
 Sırayla gidin. Bu hafta yapılacak iş, uzaktaki tedarikçiye verilen tekrar siparişe tek bir soru eklemek: mal geldiğinde sezonun kaç haftası kalmış olacak? Kalan haftada
 satılmayacaksa sipariş vermeyin.
 
-Sonra karneye dört satır yazın: adil fiyat, hatalı mal, gecikme, hız. Dördünü de liraya çevirin, ilk seferde kaba olması önemli değil. Sipariş kararını bu bedelle verin, puanla değil. Yüz puanlık
-karneyle seçmeyi de denedik, kaybettirdi. Puan kimin iyi olduğunu söylüyor, bu elbise için kimin iyi olduğunu söylemiyor.
+Sonra aday listesini açın ve aynı ürünü en ucuza yapanı seçin, hatalı malını ve gecikmesini de liraya çevirip ekleyerek. Bu iki adım, yani basit birleşik kural, makineler dolu olsa da olmasa da
+kazandırdı. Kazancın çoğu yeni adaylarda, riskin çoğu da. Yalnız denenmiş tedarikçilerden seçince toplam bedel bile ancak 2,9 milyon getirmişti. Her sezon birkaç ürünü, uzmanlığı uyan ama o ürünü hiç dikmemiş bir tedarikçiye küçük bir siparişle verin.
 
-En son aday listesini açın. Kazancın çoğu orada, riskin çoğu da. Yalnız denenmiş tedarikçilerden seçince aynı bedel ancak 2,9 milyon getirmişti. Her sezon birkaç ürünü, uzmanlığı uyan ama o ürünü hiç dikmemiş bir tedarikçiye küçük bir siparişle verin.
+Hız satırını en son yazın, o da tedarikçiden tekrar sipariş için söz aldığınız ürünlerde. "Tutarsa beş haftada şu kadar daha dikerim" diyen tedarikçinin hızı para eder.
+
+Bunların hiçbirini tek bir puana çevirmeyin. Yüz puanlık karneyle seçmeyi de denedik, kaybettirdi. Puan kimin iyi olduğunu söylüyor, bu elbise için kimin iyi olduğunu söylemiyor.
 
 ## Kendi verinizde ölçmek
 
@@ -114,9 +133,12 @@ En son aday listesini açın. Kazancın çoğu orada, riskin çoğu da. Yalnız 
 3. Tedarikçileri aynı üründe karşılaştırın. Ortak ürünü olmayanları işaretleyin.
 4. Ürün başına kaç adayınız olduğunu sayın. Tek adaylı ürünler için fiyat isteyin.
 5. Satın almanın başarısını tasarrufla değil, satış eksi alımla raporlayın.
-6. Yeni kuralı ürünlerin yarısında deneyin, yarısını kurayla eski düzende bırakın.
+6. Tedarikçiye sorun: sezon ortasında bana ayrılmış kaç günlük makine var?
+7. Yeni kuralı ürünlerin yarısında deneyin, yarısını kurayla eski düzende bırakın.
 
 ## Ölçümün göremedikleri
+
+Dolu makine sınamasını, birleşik denemeyi ve kalan malın hesabını ilk sonuçları gördükten sonra ekledik. Manşetteki sayı ise baştan yazdığımız ölçünün sayısı, onu değiştirmedik.
 
 Bu iki sezona daha önce de bakmıştık. Konuyu keşfederken önce yerliyi ve gerçekten en ucuzu seçen kaba kuralları aynı sezonlarda oynattık, ikisi de kazandırmıştı. Hız tablosunun biçimini seçerken de sonraki sezonları görmüş
 olduk. Kuralın kullandığı sayılar karar gününden önceki kayıtlardan geliyor, ama fikrin kendisi biraz geleceği görmüş sayılır.

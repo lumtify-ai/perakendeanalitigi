@@ -22,12 +22,12 @@ sipariş geçmişte para kazandırmışsa bedelden düşüyoruz, kaybettirmişse
 
 Sezonun son dalgasında mağazaya çıkacak bir elbise için hesap böyle, hepsi TL. Altı adayın dördü tabloda. Tablo, yayımladığımız veri setinden.
 
-| Tedarikçi | Adil | Hatalı | Geç | Hız | Toplam |
+| Kim | Adil | Hata | Geç | Hız | Toplam |
 |---|---:|---:|---:|---:|---:|
-| Bursa Dokuma | 95 | +2 | 0 | −12 | 85 |
-| Kahire Nil | 96 | +1 | 0 | 0 | 97 |
-| Ege Tekstil | 112 | +1 | 0 | −12 | 101 |
-| Ningbo Hengtai | 100 | +3 | +2 | 0 | 105 |
+| Bursa | 95 | +2 | 0 | −12 | 85 |
+| Kahire | 96 | +1 | 0 | 0 | 97 |
+| Ege | 112 | +1 | 0 | −12 | 101 |
+| Ningbo | 100 | +3 | +2 | 0 | 105 |
 
 — Ege, Ningbo'dan ucuzmuş, diyor Banu.
 
@@ -84,7 +84,8 @@ Yani ürün ürün en ucuzu seçemeyiz. Bursa'nın son boş makinesini elbise mi
 başka iyi bir tedarikçisi varsa makine elbisenin olur. Bir düğünde masaları dağıtmak gibi: en iyi masaya en çok sevdiğinizi değil, başka yere
 oturtamayacağınızı koyarsınız.
 
-Elle yapılacak iş değil. Bütün ürünlere aynı anda bakan, bedellerin toplamını en küçük yapan bir hesap kurduk.
+Elle yapılacak iş değil. Bütün ürünlere aynı anda bakan, bedellerin toplamını en küçük yapan bir hesap kurduk. Hesap kapasiteye ilk siparişleri sığdırıyor. Sonradan gelecek tekrar
+siparişe yer ayırmıyor.
 
 ```python
 # tedarikci_performans/secim.py (sadeleştirildi)
@@ -128,8 +129,11 @@ milyon fazla. Satış ise 118,2 milyon arttı.
 
 — Etmedik, diyor Pars. Kazandık.
 
-Bu iki cümle arasındaki fark, satın almanın karnesini de değiştirir. Banu'nun başarısı bugüne kadar alış fiyatını ne kadar düşürdüğüyle ölçülüyordu. O ölçüyle
-bakınca bu dağıtım kötü bir yıl demek, daha çok ödemiş. Satışla birlikte bakınca aynı yıl, yayımlanan kayıtlarla kurduğumuz kuralların en iyisi.
+Bu kazancın büyük bir şartı var: ürün tutunca tedarikçide onu dikecek boş makine olması. Tekrar siparişi de kapasiteden düşünce kazanç yarıdan fazla azalıyor. Son yazıda
+buna döneceğiz.
+
+Tasarruf ile kazanç arasındaki fark, satın almanın karnesini de değiştirir. Banu'nun başarısı bugüne kadar alış fiyatını ne kadar düşürdüğüyle ölçülüyordu. O ölçüyle
+bakınca bu dağıtım kötü bir yıl demek, daha çok ödemiş. Satışla birlikte bakınca aynı yıl, o şart sağlanıyorsa, yayımlanan kayıtlarla kurduğumuz kuralların en iyisi.
 
 Aynı bedeli dar listeyle kullanınca ise kazanç 2,9 milyonda kaldı. Hesap ne kadar iyi olursa olsun, seçilecek kimse yoksa işe yaramıyor. Kazancın
 neredeyse tamamı, yeni eşleşmelere izin verince geliyor: o ürünü hiç ya da neredeyse hiç dikmemiş ama uzmanlığı uyan tedarikçiler. Bu dağıtımda ürünlerin üçte ikisi böyle birine

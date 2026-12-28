@@ -18,7 +18,8 @@ türer: ucuz alış etiketi de düşürürdü. Burada etiket Lumoda'nınkinde ka
 **Gizli kayıt.** `hakem.py` tedarikçinin gerçek maliyetini, hatalı oranını ve gecikme eğilimini üreteçten okur; yalnız ölçümde ve `kahin_*` kollarında
 kullanılır.
 
-**Sınırlar.** Kapasite yayımlanan veride yok, planlamacının bildiği varsayılır. Hatalı malın parası ödenmiş, sezon sonunda kalan mal sıfır değerli
+**Sınırlar.** Kapasite yayımlanan veride yok, planlamacının bildiği varsayılır; ana koşularda yalnız ilk siparişi sınırlar. Tekrar sipariş de kapasiteden yenince
+(`kapasite.py`, sonradan eklendi) manşet yarıdan fazla azalır ve `genis_rptsiz` öne geçer. Hatalı malın parası ödenmiş, sezon sonunda kalan mal sıfır değerli
 sayılır. Hız tablosu tek kapanmış sezondan gelir; biçimi seçilirken sonraki iki sezona da bakıldı. Gecikmenin günlük bedeli üst sınırdır. Pazarlık, teklif,
 ödeme vadesi, eksik teslim ve sosyal uygunluk veride yok; yakındaki tedarikçiye siparişi geç vermenin tahmine getirisi modellenmez.
 
@@ -34,6 +35,7 @@ python -m venv .venv
 
 .venv/Scripts/python -m tedarikci_performans.oyun ata            # seçimler (~12 dk)
 .venv/Scripts/python -m tedarikci_performans.oyun kos            # 13 kol × 5 yol; koşu başına 4–8 dk; en çok dört süreç (bellek), --yol ile bölünür
+.venv/Scripts/python -m tedarikci_performans.kapasite           # duyarlılık: 5 kol × 5 yol
 .venv/Scripts/python -m tedarikci_performans.analiz              # cikti/analiz.json
 PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py > cikti/rapor.txt
 PYTHONIOENCODING=utf-8 .venv/Scripts/python sayi_denetimi.py     # yazılardaki her sayı raporda mı
