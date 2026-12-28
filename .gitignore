@@ -49,3 +49,6 @@ vakalar/musteri-terk/cikti/
 
 # Tedarikci performansi vakasinin ara ciktilari (kosu onbellegi, rapor)
 vakalar/tedarikci-performans/cikti/
+
+# Talep tahmini vakasinin ara ciktilari (kosu onbellegi, rapor)
+vakalar/talep-tahmini/cikti/
