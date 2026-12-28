@@ -9,6 +9,7 @@ tedarikçisini yeniden seçer ve seçimi aynı zincirde yeniden koşar; üreteç
 **Kollar.** Taban `lumoda`, manşet `toplam` (adil fiyat + hatalı mal + gecikme − tekrar siparişin geçmişteki getirisi), ucuz çözüm
 `lumoda_rptsiz` (tedarikçi aynı, Uzak Doğu'ya tekrar sipariş yok). Öteki kollar kazancın kaynağını ayırmak içindir; liste `oyun.py`de.
 Manşet ve ölçü (net ciro − alım, tamamlanan iki sezon, beş yolun medyanı) vaka koşularından önce spec'e yazıldı.
+`toplam_rptsiz` (önerinin iki adımı bir arada) ve kalan malın alıştan değerlendiği satır ilk sonuçlar görüldükten sonra eklendi; manşet değişmedi.
 
 **Neden kendi koşucusu var?** Üretecin iki huyu karşılaştırmayı bozardı. Teslim gecikmeleri tek akıştan sırayla çekilir: bir option'ın menşei değişince
 ondan sonraki herkesin gecikmesi yeniden çekilir. Burada her option'ın şansı (yol, option)'a bağlıdır ve bütün kollarda aynıdır. Liste fiyatı alış fiyatından
@@ -32,7 +33,7 @@ python -m venv .venv
 .venv/Scripts/python -m pip install -e ".[dev]"
 
 .venv/Scripts/python -m tedarikci_performans.oyun ata            # seçimler (~12 dk)
-.venv/Scripts/python -m tedarikci_performans.oyun kos            # 12 kol × 5 yol; koşu başına ~4 dk; en çok iki süreç (bellek), --yol ile bölünür
+.venv/Scripts/python -m tedarikci_performans.oyun kos            # 13 kol × 5 yol; koşu başına 4–8 dk; en çok dört süreç (bellek), --yol ile bölünür
 .venv/Scripts/python -m tedarikci_performans.analiz              # cikti/analiz.json
 PYTHONIOENCODING=utf-8 .venv/Scripts/python rapor.py > cikti/rapor.txt
 PYTHONIOENCODING=utf-8 .venv/Scripts/python sayi_denetimi.py     # yazılardaki her sayı raporda mı

@@ -1,0 +1,1019 @@
+{
+ "surum": "e55773de06c4",
+ "parametreler": [
+  {
+   "ad": "kategori",
+   "etiket": "Hangi kategori?",
+   "degerler": [
+    "Gömlek",
+    "Jean",
+    "Tişört",
+    "Pantolon",
+    "Bluz",
+    "Elbise",
+    "Kazak",
+    "Sweatshirt",
+    "Ceket",
+    "Mont",
+    "Etek",
+    "Şort",
+    "Çanta",
+    "Şal",
+    "Tulum",
+    "Trençkot",
+    "Kemer"
+   ],
+   "deger_etiketleri": {
+    "Gömlek": "Gömlek",
+    "Jean": "Jean",
+    "Tişört": "Tişört",
+    "Pantolon": "Pantolon",
+    "Bluz": "Bluz",
+    "Elbise": "Elbise",
+    "Kazak": "Kazak",
+    "Sweatshirt": "Sweatshirt",
+    "Ceket": "Ceket",
+    "Mont": "Mont",
+    "Etek": "Etek",
+    "Şort": "Şort",
+    "Çanta": "Çanta",
+    "Şal": "Şal",
+    "Tulum": "Tulum",
+    "Trençkot": "Trençkot",
+    "Kemer": "Kemer"
+   },
+   "baslangic": "Elbise"
+  },
+  {
+   "ad": "kural",
+   "etiket": "Tedarikçi nasıl seçilsin?",
+   "degerler": [
+    "ham",
+    "dar",
+    "toplam",
+    "lumoda_rptsiz"
+   ],
+   "deger_etiketleri": {
+    "ham": "ortalama alışı en düşük olan",
+    "dar": "aynı ürüne en ucuz olan",
+    "toplam": "toplam bedeli en düşük olan",
+    "lumoda_rptsiz": "tedarikçi aynı, uzağa tekrar sipariş yok"
+   },
+   "baslangic": "toplam"
+  }
+ ],
+ "sonuclar": {
+  "Gömlek|ham": {
+   "ozet": {
+    "alim_farki_mtl": -1.1,
+    "ciro_farki_mtl": -11.6,
+    "alim_sonrasi_fark_mtl": -10.5,
+    "rpt_farki_adet": -14360
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Gömlek",
+    "ad": "ortalama alışı en düşük olan",
+    "not": "Tedarikçinin bütün ürünlerinin ortalama alış fiyatına bakar; ne ürettiğine bakmaz. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Gömlek|dar": {
+   "ozet": {
+    "alim_farki_mtl": -1.0,
+    "ciro_farki_mtl": -2.4,
+    "alim_sonrasi_fark_mtl": -1.4,
+    "rpt_farki_adet": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Gömlek",
+    "ad": "aynı ürüne en ucuz olan",
+    "not": "Aynı ürünü kaça yaptığına, hatalı malına ve gecikmesine bakar; yalnız o kategoride denenmiş tedarikçiler arasından seçer. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Gömlek|toplam": {
+   "ozet": {
+    "alim_farki_mtl": -4.3,
+    "ciro_farki_mtl": -5.4,
+    "alim_sonrasi_fark_mtl": -1.0,
+    "rpt_farki_adet": -3070
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Gömlek",
+    "ad": "toplam bedeli en düşük olan",
+    "not": "Fiyat, hatalı mal ve gecikmenin yanına tekrar siparişin geçmişte kazandırdığını da koyar. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Gömlek|lumoda_rptsiz": {
+   "ozet": {
+    "alim_farki_mtl": 0.0,
+    "ciro_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 0.0,
+    "rpt_farki_adet": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Gömlek",
+    "ad": "tedarikçi aynı, uzağa tekrar sipariş yok",
+    "not": "Lumoda'nın tedarikçileri değişmez; yalnız Uzak Doğu'dan gelen ürünlere tekrar sipariş verilmez. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Jean|ham": {
+   "ozet": {
+    "alim_farki_mtl": 10.9,
+    "ciro_farki_mtl": 19.8,
+    "alim_sonrasi_fark_mtl": 8.9,
+    "rpt_farki_adet": 23630
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Jean",
+    "ad": "ortalama alışı en düşük olan",
+    "not": "Tedarikçinin bütün ürünlerinin ortalama alış fiyatına bakar; ne ürettiğine bakmaz. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Jean|dar": {
+   "ozet": {
+    "alim_farki_mtl": 0.0,
+    "ciro_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 0.0,
+    "rpt_farki_adet": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Jean",
+    "ad": "aynı ürüne en ucuz olan",
+    "not": "Aynı ürünü kaça yaptığına, hatalı malına ve gecikmesine bakar; yalnız o kategoride denenmiş tedarikçiler arasından seçer. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Jean|toplam": {
+   "ozet": {
+    "alim_farki_mtl": 25.4,
+    "ciro_farki_mtl": 32.3,
+    "alim_sonrasi_fark_mtl": 6.8,
+    "rpt_farki_adet": 32470
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Jean",
+    "ad": "toplam bedeli en düşük olan",
+    "not": "Fiyat, hatalı mal ve gecikmenin yanına tekrar siparişin geçmişte kazandırdığını da koyar. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Jean|lumoda_rptsiz": {
+   "ozet": {
+    "alim_farki_mtl": -7.9,
+    "ciro_farki_mtl": -2.1,
+    "alim_sonrasi_fark_mtl": 5.8,
+    "rpt_farki_adet": -16000
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Jean",
+    "ad": "tedarikçi aynı, uzağa tekrar sipariş yok",
+    "not": "Lumoda'nın tedarikçileri değişmez; yalnız Uzak Doğu'dan gelen ürünlere tekrar sipariş verilmez. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Tişört|ham": {
+   "ozet": {
+    "alim_farki_mtl": 2.7,
+    "ciro_farki_mtl": 0.4,
+    "alim_sonrasi_fark_mtl": -2.4,
+    "rpt_farki_adet": 16090
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Tişört",
+    "ad": "ortalama alışı en düşük olan",
+    "not": "Tedarikçinin bütün ürünlerinin ortalama alış fiyatına bakar; ne ürettiğine bakmaz. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Tişört|dar": {
+   "ozet": {
+    "alim_farki_mtl": -1.4,
+    "ciro_farki_mtl": -2.3,
+    "alim_sonrasi_fark_mtl": -1.0,
+    "rpt_farki_adet": -13330
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Tişört",
+    "ad": "aynı ürüne en ucuz olan",
+    "not": "Aynı ürünü kaça yaptığına, hatalı malına ve gecikmesine bakar; yalnız o kategoride denenmiş tedarikçiler arasından seçer. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Tişört|toplam": {
+   "ozet": {
+    "alim_farki_mtl": -0.9,
+    "ciro_farki_mtl": -1.0,
+    "alim_sonrasi_fark_mtl": 0.0,
+    "rpt_farki_adet": -10070
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Tişört",
+    "ad": "toplam bedeli en düşük olan",
+    "not": "Fiyat, hatalı mal ve gecikmenin yanına tekrar siparişin geçmişte kazandırdığını da koyar. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Tişört|lumoda_rptsiz": {
+   "ozet": {
+    "alim_farki_mtl": -0.2,
+    "ciro_farki_mtl": -0.1,
+    "alim_sonrasi_fark_mtl": 0.1,
+    "rpt_farki_adet": -2230
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Tişört",
+    "ad": "tedarikçi aynı, uzağa tekrar sipariş yok",
+    "not": "Lumoda'nın tedarikçileri değişmez; yalnız Uzak Doğu'dan gelen ürünlere tekrar sipariş verilmez. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Pantolon|ham": {
+   "ozet": {
+    "alim_farki_mtl": 3.2,
+    "ciro_farki_mtl": 7.0,
+    "alim_sonrasi_fark_mtl": 3.8,
+    "rpt_farki_adet": 8250
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Pantolon",
+    "ad": "ortalama alışı en düşük olan",
+    "not": "Tedarikçinin bütün ürünlerinin ortalama alış fiyatına bakar; ne ürettiğine bakmaz. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Pantolon|dar": {
+   "ozet": {
+    "alim_farki_mtl": 0.0,
+    "ciro_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 0.0,
+    "rpt_farki_adet": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Pantolon",
+    "ad": "aynı ürüne en ucuz olan",
+    "not": "Aynı ürünü kaça yaptığına, hatalı malına ve gecikmesine bakar; yalnız o kategoride denenmiş tedarikçiler arasından seçer. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Pantolon|toplam": {
+   "ozet": {
+    "alim_farki_mtl": 1.7,
+    "ciro_farki_mtl": 8.9,
+    "alim_sonrasi_fark_mtl": 7.2,
+    "rpt_farki_adet": 9770
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Pantolon",
+    "ad": "toplam bedeli en düşük olan",
+    "not": "Fiyat, hatalı mal ve gecikmenin yanına tekrar siparişin geçmişte kazandırdığını da koyar. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Pantolon|lumoda_rptsiz": {
+   "ozet": {
+    "alim_farki_mtl": -8.1,
+    "ciro_farki_mtl": -3.5,
+    "alim_sonrasi_fark_mtl": 4.6,
+    "rpt_farki_adet": -13920
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Pantolon",
+    "ad": "tedarikçi aynı, uzağa tekrar sipariş yok",
+    "not": "Lumoda'nın tedarikçileri değişmez; yalnız Uzak Doğu'dan gelen ürünlere tekrar sipariş verilmez. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Bluz|ham": {
+   "ozet": {
+    "alim_farki_mtl": 2.4,
+    "ciro_farki_mtl": -0.8,
+    "alim_sonrasi_fark_mtl": -3.3,
+    "rpt_farki_adet": 1760
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Bluz",
+    "ad": "ortalama alışı en düşük olan",
+    "not": "Tedarikçinin bütün ürünlerinin ortalama alış fiyatına bakar; ne ürettiğine bakmaz. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Bluz|dar": {
+   "ozet": {
+    "alim_farki_mtl": 0.2,
+    "ciro_farki_mtl": 1.0,
+    "alim_sonrasi_fark_mtl": 0.7,
+    "rpt_farki_adet": 1880
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Bluz",
+    "ad": "aynı ürüne en ucuz olan",
+    "not": "Aynı ürünü kaça yaptığına, hatalı malına ve gecikmesine bakar; yalnız o kategoride denenmiş tedarikçiler arasından seçer. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Bluz|toplam": {
+   "ozet": {
+    "alim_farki_mtl": 6.4,
+    "ciro_farki_mtl": 4.1,
+    "alim_sonrasi_fark_mtl": -2.3,
+    "rpt_farki_adet": 18380
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Bluz",
+    "ad": "toplam bedeli en düşük olan",
+    "not": "Fiyat, hatalı mal ve gecikmenin yanına tekrar siparişin geçmişte kazandırdığını da koyar. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Bluz|lumoda_rptsiz": {
+   "ozet": {
+    "alim_farki_mtl": 0.0,
+    "ciro_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 0.0,
+    "rpt_farki_adet": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Bluz",
+    "ad": "tedarikçi aynı, uzağa tekrar sipariş yok",
+    "not": "Lumoda'nın tedarikçileri değişmez; yalnız Uzak Doğu'dan gelen ürünlere tekrar sipariş verilmez. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Elbise|ham": {
+   "ozet": {
+    "alim_farki_mtl": -7.3,
+    "ciro_farki_mtl": -2.6,
+    "alim_sonrasi_fark_mtl": 4.7,
+    "rpt_farki_adet": -7900
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Elbise",
+    "ad": "ortalama alışı en düşük olan",
+    "not": "Tedarikçinin bütün ürünlerinin ortalama alış fiyatına bakar; ne ürettiğine bakmaz. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Elbise|dar": {
+   "ozet": {
+    "alim_farki_mtl": -24.5,
+    "ciro_farki_mtl": -32.0,
+    "alim_sonrasi_fark_mtl": -7.2,
+    "rpt_farki_adet": -45150
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Elbise",
+    "ad": "aynı ürüne en ucuz olan",
+    "not": "Aynı ürünü kaça yaptığına, hatalı malına ve gecikmesine bakar; yalnız o kategoride denenmiş tedarikçiler arasından seçer. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Elbise|toplam": {
+   "ozet": {
+    "alim_farki_mtl": -9.6,
+    "ciro_farki_mtl": -4.7,
+    "alim_sonrasi_fark_mtl": 4.9,
+    "rpt_farki_adet": -12420
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Elbise",
+    "ad": "toplam bedeli en düşük olan",
+    "not": "Fiyat, hatalı mal ve gecikmenin yanına tekrar siparişin geçmişte kazandırdığını da koyar. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Elbise|lumoda_rptsiz": {
+   "ozet": {
+    "alim_farki_mtl": -0.8,
+    "ciro_farki_mtl": -0.2,
+    "alim_sonrasi_fark_mtl": 0.6,
+    "rpt_farki_adet": -2180
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Elbise",
+    "ad": "tedarikçi aynı, uzağa tekrar sipariş yok",
+    "not": "Lumoda'nın tedarikçileri değişmez; yalnız Uzak Doğu'dan gelen ürünlere tekrar sipariş verilmez. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Kazak|ham": {
+   "ozet": {
+    "alim_farki_mtl": 29.5,
+    "ciro_farki_mtl": 32.8,
+    "alim_sonrasi_fark_mtl": 2.7,
+    "rpt_farki_adet": 61700
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kazak",
+    "ad": "ortalama alışı en düşük olan",
+    "not": "Tedarikçinin bütün ürünlerinin ortalama alış fiyatına bakar; ne ürettiğine bakmaz. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Kazak|dar": {
+   "ozet": {
+    "alim_farki_mtl": 0.1,
+    "ciro_farki_mtl": 0.1,
+    "alim_sonrasi_fark_mtl": 0.0,
+    "rpt_farki_adet": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kazak",
+    "ad": "aynı ürüne en ucuz olan",
+    "not": "Aynı ürünü kaça yaptığına, hatalı malına ve gecikmesine bakar; yalnız o kategoride denenmiş tedarikçiler arasından seçer. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Kazak|toplam": {
+   "ozet": {
+    "alim_farki_mtl": 30.9,
+    "ciro_farki_mtl": 33.7,
+    "alim_sonrasi_fark_mtl": 2.2,
+    "rpt_farki_adet": 68810
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kazak",
+    "ad": "toplam bedeli en düşük olan",
+    "not": "Fiyat, hatalı mal ve gecikmenin yanına tekrar siparişin geçmişte kazandırdığını da koyar. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Kazak|lumoda_rptsiz": {
+   "ozet": {
+    "alim_farki_mtl": -2.8,
+    "ciro_farki_mtl": -0.8,
+    "alim_sonrasi_fark_mtl": 2.0,
+    "rpt_farki_adet": -11680
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kazak",
+    "ad": "tedarikçi aynı, uzağa tekrar sipariş yok",
+    "not": "Lumoda'nın tedarikçileri değişmez; yalnız Uzak Doğu'dan gelen ürünlere tekrar sipariş verilmez. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Sweatshirt|ham": {
+   "ozet": {
+    "alim_farki_mtl": -2.2,
+    "ciro_farki_mtl": -6.4,
+    "alim_sonrasi_fark_mtl": -4.2,
+    "rpt_farki_adet": -21050
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Sweatshirt",
+    "ad": "ortalama alışı en düşük olan",
+    "not": "Tedarikçinin bütün ürünlerinin ortalama alış fiyatına bakar; ne ürettiğine bakmaz. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Sweatshirt|dar": {
+   "ozet": {
+    "alim_farki_mtl": -2.8,
+    "ciro_farki_mtl": -1.9,
+    "alim_sonrasi_fark_mtl": 0.8,
+    "rpt_farki_adet": -3380
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Sweatshirt",
+    "ad": "aynı ürüne en ucuz olan",
+    "not": "Aynı ürünü kaça yaptığına, hatalı malına ve gecikmesine bakar; yalnız o kategoride denenmiş tedarikçiler arasından seçer. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Sweatshirt|toplam": {
+   "ozet": {
+    "alim_farki_mtl": 0.2,
+    "ciro_farki_mtl": 2.7,
+    "alim_sonrasi_fark_mtl": 2.5,
+    "rpt_farki_adet": 990
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Sweatshirt",
+    "ad": "toplam bedeli en düşük olan",
+    "not": "Fiyat, hatalı mal ve gecikmenin yanına tekrar siparişin geçmişte kazandırdığını da koyar. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Sweatshirt|lumoda_rptsiz": {
+   "ozet": {
+    "alim_farki_mtl": -1.5,
+    "ciro_farki_mtl": -0.9,
+    "alim_sonrasi_fark_mtl": 0.6,
+    "rpt_farki_adet": -8910
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Sweatshirt",
+    "ad": "tedarikçi aynı, uzağa tekrar sipariş yok",
+    "not": "Lumoda'nın tedarikçileri değişmez; yalnız Uzak Doğu'dan gelen ürünlere tekrar sipariş verilmez. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Ceket|ham": {
+   "ozet": {
+    "alim_farki_mtl": -1.2,
+    "ciro_farki_mtl": 0.6,
+    "alim_sonrasi_fark_mtl": 1.8,
+    "rpt_farki_adet": -2280
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Ceket",
+    "ad": "ortalama alışı en düşük olan",
+    "not": "Tedarikçinin bütün ürünlerinin ortalama alış fiyatına bakar; ne ürettiğine bakmaz. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Ceket|dar": {
+   "ozet": {
+    "alim_farki_mtl": -0.7,
+    "ciro_farki_mtl": -1.7,
+    "alim_sonrasi_fark_mtl": -1.0,
+    "rpt_farki_adet": -1200
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Ceket",
+    "ad": "aynı ürüne en ucuz olan",
+    "not": "Aynı ürünü kaça yaptığına, hatalı malına ve gecikmesine bakar; yalnız o kategoride denenmiş tedarikçiler arasından seçer. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Ceket|toplam": {
+   "ozet": {
+    "alim_farki_mtl": -7.1,
+    "ciro_farki_mtl": -2.1,
+    "alim_sonrasi_fark_mtl": 5.4,
+    "rpt_farki_adet": -5740
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Ceket",
+    "ad": "toplam bedeli en düşük olan",
+    "not": "Fiyat, hatalı mal ve gecikmenin yanına tekrar siparişin geçmişte kazandırdığını da koyar. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Ceket|lumoda_rptsiz": {
+   "ozet": {
+    "alim_farki_mtl": -4.9,
+    "ciro_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 4.9,
+    "rpt_farki_adet": -8230
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Ceket",
+    "ad": "tedarikçi aynı, uzağa tekrar sipariş yok",
+    "not": "Lumoda'nın tedarikçileri değişmez; yalnız Uzak Doğu'dan gelen ürünlere tekrar sipariş verilmez. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Mont|ham": {
+   "ozet": {
+    "alim_farki_mtl": 13.2,
+    "ciro_farki_mtl": 30.0,
+    "alim_sonrasi_fark_mtl": 17.1,
+    "rpt_farki_adet": 7540
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Mont",
+    "ad": "ortalama alışı en düşük olan",
+    "not": "Tedarikçinin bütün ürünlerinin ortalama alış fiyatına bakar; ne ürettiğine bakmaz. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Mont|dar": {
+   "ozet": {
+    "alim_farki_mtl": 0.0,
+    "ciro_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 0.0,
+    "rpt_farki_adet": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Mont",
+    "ad": "aynı ürüne en ucuz olan",
+    "not": "Aynı ürünü kaça yaptığına, hatalı malına ve gecikmesine bakar; yalnız o kategoride denenmiş tedarikçiler arasından seçer. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Mont|toplam": {
+   "ozet": {
+    "alim_farki_mtl": 14.6,
+    "ciro_farki_mtl": 27.1,
+    "alim_sonrasi_fark_mtl": 12.5,
+    "rpt_farki_adet": 6200
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Mont",
+    "ad": "toplam bedeli en düşük olan",
+    "not": "Fiyat, hatalı mal ve gecikmenin yanına tekrar siparişin geçmişte kazandırdığını da koyar. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Mont|lumoda_rptsiz": {
+   "ozet": {
+    "alim_farki_mtl": -5.8,
+    "ciro_farki_mtl": -2.4,
+    "alim_sonrasi_fark_mtl": 3.4,
+    "rpt_farki_adet": -7350
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Mont",
+    "ad": "tedarikçi aynı, uzağa tekrar sipariş yok",
+    "not": "Lumoda'nın tedarikçileri değişmez; yalnız Uzak Doğu'dan gelen ürünlere tekrar sipariş verilmez. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Etek|ham": {
+   "ozet": {
+    "alim_farki_mtl": -21.0,
+    "ciro_farki_mtl": -14.1,
+    "alim_sonrasi_fark_mtl": 6.9,
+    "rpt_farki_adet": -12640
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Etek",
+    "ad": "ortalama alışı en düşük olan",
+    "not": "Tedarikçinin bütün ürünlerinin ortalama alış fiyatına bakar; ne ürettiğine bakmaz. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Etek|dar": {
+   "ozet": {
+    "alim_farki_mtl": -0.1,
+    "ciro_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 0.0,
+    "rpt_farki_adet": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Etek",
+    "ad": "aynı ürüne en ucuz olan",
+    "not": "Aynı ürünü kaça yaptığına, hatalı malına ve gecikmesine bakar; yalnız o kategoride denenmiş tedarikçiler arasından seçer. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Etek|toplam": {
+   "ozet": {
+    "alim_farki_mtl": -13.0,
+    "ciro_farki_mtl": -4.4,
+    "alim_sonrasi_fark_mtl": 8.6,
+    "rpt_farki_adet": -11700
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Etek",
+    "ad": "toplam bedeli en düşük olan",
+    "not": "Fiyat, hatalı mal ve gecikmenin yanına tekrar siparişin geçmişte kazandırdığını da koyar. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Etek|lumoda_rptsiz": {
+   "ozet": {
+    "alim_farki_mtl": 0.0,
+    "ciro_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 0.0,
+    "rpt_farki_adet": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Etek",
+    "ad": "tedarikçi aynı, uzağa tekrar sipariş yok",
+    "not": "Lumoda'nın tedarikçileri değişmez; yalnız Uzak Doğu'dan gelen ürünlere tekrar sipariş verilmez. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Şort|ham": {
+   "ozet": {
+    "alim_farki_mtl": 3.2,
+    "ciro_farki_mtl": -3.5,
+    "alim_sonrasi_fark_mtl": -6.7,
+    "rpt_farki_adet": -6740
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Şort",
+    "ad": "ortalama alışı en düşük olan",
+    "not": "Tedarikçinin bütün ürünlerinin ortalama alış fiyatına bakar; ne ürettiğine bakmaz. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Şort|dar": {
+   "ozet": {
+    "alim_farki_mtl": 0.9,
+    "ciro_farki_mtl": 3.0,
+    "alim_sonrasi_fark_mtl": 2.1,
+    "rpt_farki_adet": 13490
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Şort",
+    "ad": "aynı ürüne en ucuz olan",
+    "not": "Aynı ürünü kaça yaptığına, hatalı malına ve gecikmesine bakar; yalnız o kategoride denenmiş tedarikçiler arasından seçer. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Şort|toplam": {
+   "ozet": {
+    "alim_farki_mtl": -0.6,
+    "ciro_farki_mtl": -6.7,
+    "alim_sonrasi_fark_mtl": -6.0,
+    "rpt_farki_adet": -14310
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Şort",
+    "ad": "toplam bedeli en düşük olan",
+    "not": "Fiyat, hatalı mal ve gecikmenin yanına tekrar siparişin geçmişte kazandırdığını da koyar. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Şort|lumoda_rptsiz": {
+   "ozet": {
+    "alim_farki_mtl": 0.0,
+    "ciro_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 0.0,
+    "rpt_farki_adet": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Şort",
+    "ad": "tedarikçi aynı, uzağa tekrar sipariş yok",
+    "not": "Lumoda'nın tedarikçileri değişmez; yalnız Uzak Doğu'dan gelen ürünlere tekrar sipariş verilmez. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Çanta|ham": {
+   "ozet": {
+    "alim_farki_mtl": -0.2,
+    "ciro_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 0.2,
+    "rpt_farki_adet": -480
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Çanta",
+    "ad": "ortalama alışı en düşük olan",
+    "not": "Tedarikçinin bütün ürünlerinin ortalama alış fiyatına bakar; ne ürettiğine bakmaz. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Çanta|dar": {
+   "ozet": {
+    "alim_farki_mtl": -0.1,
+    "ciro_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 0.1,
+    "rpt_farki_adet": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Çanta",
+    "ad": "aynı ürüne en ucuz olan",
+    "not": "Aynı ürünü kaça yaptığına, hatalı malına ve gecikmesine bakar; yalnız o kategoride denenmiş tedarikçiler arasından seçer. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Çanta|toplam": {
+   "ozet": {
+    "alim_farki_mtl": 0.3,
+    "ciro_farki_mtl": 1.0,
+    "alim_sonrasi_fark_mtl": 0.7,
+    "rpt_farki_adet": 3210
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Çanta",
+    "ad": "toplam bedeli en düşük olan",
+    "not": "Fiyat, hatalı mal ve gecikmenin yanına tekrar siparişin geçmişte kazandırdığını da koyar. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Çanta|lumoda_rptsiz": {
+   "ozet": {
+    "alim_farki_mtl": -0.4,
+    "ciro_farki_mtl": -0.3,
+    "alim_sonrasi_fark_mtl": 0.1,
+    "rpt_farki_adet": -1560
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Çanta",
+    "ad": "tedarikçi aynı, uzağa tekrar sipariş yok",
+    "not": "Lumoda'nın tedarikçileri değişmez; yalnız Uzak Doğu'dan gelen ürünlere tekrar sipariş verilmez. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Şal|ham": {
+   "ozet": {
+    "alim_farki_mtl": -0.9,
+    "ciro_farki_mtl": -1.8,
+    "alim_sonrasi_fark_mtl": -0.9,
+    "rpt_farki_adet": -4020
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Şal",
+    "ad": "ortalama alışı en düşük olan",
+    "not": "Tedarikçinin bütün ürünlerinin ortalama alış fiyatına bakar; ne ürettiğine bakmaz. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Şal|dar": {
+   "ozet": {
+    "alim_farki_mtl": 0.0,
+    "ciro_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 0.0,
+    "rpt_farki_adet": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Şal",
+    "ad": "aynı ürüne en ucuz olan",
+    "not": "Aynı ürünü kaça yaptığına, hatalı malına ve gecikmesine bakar; yalnız o kategoride denenmiş tedarikçiler arasından seçer. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Şal|toplam": {
+   "ozet": {
+    "alim_farki_mtl": -1.0,
+    "ciro_farki_mtl": -0.2,
+    "alim_sonrasi_fark_mtl": 0.9,
+    "rpt_farki_adet": -80
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Şal",
+    "ad": "toplam bedeli en düşük olan",
+    "not": "Fiyat, hatalı mal ve gecikmenin yanına tekrar siparişin geçmişte kazandırdığını da koyar. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Şal|lumoda_rptsiz": {
+   "ozet": {
+    "alim_farki_mtl": 0.0,
+    "ciro_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 0.0,
+    "rpt_farki_adet": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Şal",
+    "ad": "tedarikçi aynı, uzağa tekrar sipariş yok",
+    "not": "Lumoda'nın tedarikçileri değişmez; yalnız Uzak Doğu'dan gelen ürünlere tekrar sipariş verilmez. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Tulum|ham": {
+   "ozet": {
+    "alim_farki_mtl": 4.9,
+    "ciro_farki_mtl": -0.7,
+    "alim_sonrasi_fark_mtl": -5.4,
+    "rpt_farki_adet": 8640
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Tulum",
+    "ad": "ortalama alışı en düşük olan",
+    "not": "Tedarikçinin bütün ürünlerinin ortalama alış fiyatına bakar; ne ürettiğine bakmaz. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Tulum|dar": {
+   "ozet": {
+    "alim_farki_mtl": 0.0,
+    "ciro_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 0.0,
+    "rpt_farki_adet": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Tulum",
+    "ad": "aynı ürüne en ucuz olan",
+    "not": "Aynı ürünü kaça yaptığına, hatalı malına ve gecikmesine bakar; yalnız o kategoride denenmiş tedarikçiler arasından seçer. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Tulum|toplam": {
+   "ozet": {
+    "alim_farki_mtl": 4.4,
+    "ciro_farki_mtl": 18.1,
+    "alim_sonrasi_fark_mtl": 13.7,
+    "rpt_farki_adet": 17310
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Tulum",
+    "ad": "toplam bedeli en düşük olan",
+    "not": "Fiyat, hatalı mal ve gecikmenin yanına tekrar siparişin geçmişte kazandırdığını da koyar. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Tulum|lumoda_rptsiz": {
+   "ozet": {
+    "alim_farki_mtl": 0.0,
+    "ciro_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 0.0,
+    "rpt_farki_adet": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Tulum",
+    "ad": "tedarikçi aynı, uzağa tekrar sipariş yok",
+    "not": "Lumoda'nın tedarikçileri değişmez; yalnız Uzak Doğu'dan gelen ürünlere tekrar sipariş verilmez. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Trençkot|ham": {
+   "ozet": {
+    "alim_farki_mtl": 8.8,
+    "ciro_farki_mtl": 16.1,
+    "alim_sonrasi_fark_mtl": 7.2,
+    "rpt_farki_adet": 9340
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Trençkot",
+    "ad": "ortalama alışı en düşük olan",
+    "not": "Tedarikçinin bütün ürünlerinin ortalama alış fiyatına bakar; ne ürettiğine bakmaz. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Trençkot|dar": {
+   "ozet": {
+    "alim_farki_mtl": 0.0,
+    "ciro_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 0.0,
+    "rpt_farki_adet": 0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Trençkot",
+    "ad": "aynı ürüne en ucuz olan",
+    "not": "Aynı ürünü kaça yaptığına, hatalı malına ve gecikmesine bakar; yalnız o kategoride denenmiş tedarikçiler arasından seçer. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Trençkot|toplam": {
+   "ozet": {
+    "alim_farki_mtl": 5.6,
+    "ciro_farki_mtl": 14.2,
+    "alim_sonrasi_fark_mtl": 8.6,
+    "rpt_farki_adet": 2630
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Trençkot",
+    "ad": "toplam bedeli en düşük olan",
+    "not": "Fiyat, hatalı mal ve gecikmenin yanına tekrar siparişin geçmişte kazandırdığını da koyar. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Trençkot|lumoda_rptsiz": {
+   "ozet": {
+    "alim_farki_mtl": -7.1,
+    "ciro_farki_mtl": -1.8,
+    "alim_sonrasi_fark_mtl": 5.3,
+    "rpt_farki_adet": -10530
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Trençkot",
+    "ad": "tedarikçi aynı, uzağa tekrar sipariş yok",
+    "not": "Lumoda'nın tedarikçileri değişmez; yalnız Uzak Doğu'dan gelen ürünlere tekrar sipariş verilmez. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Kemer|ham": {
+   "ozet": {
+    "alim_farki_mtl": 0.1,
+    "ciro_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": -0.1,
+    "rpt_farki_adet": -790
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kemer",
+    "ad": "ortalama alışı en düşük olan",
+    "not": "Tedarikçinin bütün ürünlerinin ortalama alış fiyatına bakar; ne ürettiğine bakmaz. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Kemer|dar": {
+   "ozet": {
+    "alim_farki_mtl": -0.4,
+    "ciro_farki_mtl": -0.6,
+    "alim_sonrasi_fark_mtl": -0.2,
+    "rpt_farki_adet": -1980
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kemer",
+    "ad": "aynı ürüne en ucuz olan",
+    "not": "Aynı ürünü kaça yaptığına, hatalı malına ve gecikmesine bakar; yalnız o kategoride denenmiş tedarikçiler arasından seçer. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Kemer|toplam": {
+   "ozet": {
+    "alim_farki_mtl": 0.0,
+    "ciro_farki_mtl": 0.4,
+    "alim_sonrasi_fark_mtl": 0.4,
+    "rpt_farki_adet": 200
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kemer",
+    "ad": "toplam bedeli en düşük olan",
+    "not": "Fiyat, hatalı mal ve gecikmenin yanına tekrar siparişin geçmişte kazandırdığını da koyar. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  },
+  "Kemer|lumoda_rptsiz": {
+   "ozet": {
+    "alim_farki_mtl": -0.2,
+    "ciro_farki_mtl": -0.2,
+    "alim_sonrasi_fark_mtl": 0.1,
+    "rpt_farki_adet": -1880
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kemer",
+    "ad": "tedarikçi aynı, uzağa tekrar sipariş yok",
+    "not": "Lumoda'nın tedarikçileri değişmez; yalnız Uzak Doğu'dan gelen ürünlere tekrar sipariş verilmez. Tamamlanan iki sezonun toplamı, beş ayrı geleceğin ortancası, Lumoda'nın alışkanlığına göre."
+   }
+  }
+ }
+}

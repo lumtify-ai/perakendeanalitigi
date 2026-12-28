@@ -109,6 +109,8 @@ class Olcu:
         return {"ciro": float(x["ciro"].sum()), "alim": float((x["alinan"] * a).sum()), "net": float((x["ciro"] - x["alinan"] * a).sum()),
                 "hatali_tl": float((x["hatali"] * a).sum()), "alinan": int(x["alinan"].sum()), "rpt": int(x["alinan_rpt"].sum()),
                 "rpt_tl": float((x["alinan_rpt"] * a).sum()), "satilan": int(x["satilan"].sum()),
+                "kalan_tl": float(((x["alinan"] - x["hatali"] - x["satilan"]) * a).sum()), "net_kalan": float((x["ciro"] - (x["hatali"] + x["satilan"]) * a).sum()),
+                "uzak_rpt": int(x["alinan_rpt"][self.mense[x["ted"]] == "Uzak Doğu"].sum()),
                 "gec": int((x["ilk_teslim"] > x["lansman"]).sum()), "uzak": int((self.mense[x["ted"]] == "Uzak Doğu").sum())}
 
     def fark(self, kol: str, i: np.ndarray) -> dict:
@@ -127,9 +129,10 @@ def sonuc_bolumu(o: Olcu) -> dict:
     # Aynı yolda iki kol arası (hız teriminin, aday kümesinin, yasağın payı)
     ikili = {}
     for a, b in (("toplam", "genis"), ("toplam", "toplam_dar"), ("toplam", "lumoda_rptsiz"), ("toplam", "yerli"), ("kahin_toplam", "toplam"),
-                 ("genis_rptsiz", "genis"), ("toplam", "genis_rptsiz"), ("dar", "puan"), ("kahin_toplam", "kahin_fiyat")):
+                 ("genis_rptsiz", "genis"), ("toplam", "genis_rptsiz"), ("toplam_rptsiz", "toplam"), ("toplam_rptsiz", "genis_rptsiz"), ("dar", "puan"), ("kahin_toplam", "kahin_fiyat")):
         f = [s[a]["olcum"]["net"]["yol"][y] - s[b]["olcum"]["net"]["yol"][y] for y in sb.YOLLAR]
-        ikili[f"{a}|{b}"] = {"yol": f, "medyan": float(np.median(f)), "arti": int(sum(v > 0 for v in f))}
+        ikili[f"{a}|{b}"] = {"yol": f, "medyan": float(np.median(f)), "arti": int(sum(v > 0 for v in f)),
+                             "sezon": {z: float(np.median(np.subtract(s[a][z]["net"]["yol"], s[b][z]["net"]["yol"]))) for z in (*sb.OLCUM_SEZONLARI, sb.ACIK_SEZON)}}
     return {"option": {ad: int(i.sum()) for ad, i in kume.items()}, "kol": s, "ikili": ikili}
 
 

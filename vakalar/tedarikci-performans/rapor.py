@@ -14,6 +14,7 @@ KOL_ADI = {
     "lumoda": "Lumoda'nın alışkanlığı", "ham": "ortalaması en ucuz", "puan": "100 puanlık karne", "dar": "adil en ucuz (denenmiş)",
     "genis": "adil en ucuz (denenmiş + uzman)", "toplam": "TOPLAM BEDEL (manşet)", "toplam_dar": "toplam bedel (yalnız denenmiş)",
     "yerli": "önce yerli (kontrol)", "lumoda_rptsiz": "aynı tedarikçi, uzağa RPT yok", "genis_rptsiz": "adil en ucuz + uzağa RPT yok",
+    "toplam_rptsiz": "toplam bedel + uzağa RPT yok (sonradan eklendi)",
     "kahin_fiyat": "gerçek en ucuz (hakem)", "kahin_toplam": "toplam bedel, gerçek değerlerle (hakem)",
 }
 DEMO_KOL = ("ham", "dar", "toplam", "lumoda_rptsiz")
@@ -54,8 +55,8 @@ def oku() -> dict:
 def demo_satirlari(a: dict) -> dict:
     """(kategori, kol) → kartlar, raporun bastığı haneyle."""
     altlar = [k for k, _ in sorted(a["demo"]["toplam"].items(), key=lambda x: -x[1]["option"])]
-    return {(alt, kol): {"alim_farki_mtl": round(a["demo"][kol][alt]["alim"]["medyan"] / 1e6, 1), "ciro_farki_mtl": round(a["demo"][kol][alt]["ciro"]["medyan"] / 1e6, 1),
-                         "alim_sonrasi_fark_mtl": round(a["demo"][kol][alt]["net"]["medyan"] / 1e6, 1), "rpt_farki_adet": int(round(a["demo"][kol][alt]["rpt"]["medyan"]))}
+    return {(alt, kol): {"alim_farki_mtl": round(a["demo"][kol][alt]["alim"]["medyan"] / 1e6, 1) + 0.0, "ciro_farki_mtl": round(a["demo"][kol][alt]["ciro"]["medyan"] / 1e6, 1) + 0.0,
+                         "alim_sonrasi_fark_mtl": round(a["demo"][kol][alt]["net"]["medyan"] / 1e6, 1) + 0.0, "rpt_farki_adet": int(round(a["demo"][kol][alt]["rpt"]["medyan"]))}
             for alt in altlar for kol in DEMO_KOL}
 
 
@@ -135,7 +136,12 @@ def main() -> None:
                           yuzde(d["net"]["medyan"] / l["net"]["duzey"], 1, True), mn(d["hatali_tl"]["medyan"]), sayi(d["rpt"]["medyan"], 0, True), sayi(d["gec"]["medyan"], 0, True))
     tablo(("kol", "alım", "ciro", "ciro − alım", "artı", "en az", "en çok", "Lumoda'ya oran", "hatalı bedeli", "RPT adet", "geç gelen"), [satir(x, v["olcum"]) for x, v in s["kol"].items() if x != "lumoda"])
     print("\n  İki kol arasındaki fark (ciro − alım, aynı yolda):")
-    tablo(("kol | eksi kol", "medyan", "artı"), [(" | ".join(KOL_ADI[y] for y in x.split("|")), mn(v["medyan"]), f"{v['arti']}/5") for x, v in s["ikili"].items()])
+    tablo(("kol | eksi kol", "medyan", "artı", "ilk sezon", "ikinci sezon", "üçüncü (yarım)"),
+          [(" | ".join(KOL_ADI[y] for y in x.split("|")), mn(v["medyan"]), f"{v['arti']}/5", *(mn(v["sezon"][z]) for z in ("AW24", "SS25", "AW25"))) for x, v in s["ikili"].items()])
+    print("\n  Elde kalan mal: ölçüde sıfır değerli. Yanda alış fiyatından sayılsaydı fark ne olurdu (üst sınır), Lumoda'ya göre, milyon TL:")
+    tablo(("kol", "kalan mal (alışla)", "fark, kalan sıfır", "fark, kalan alıştan", "üçüncü sezonda kalan", "üçüncü, kalan sıfır", "üçüncü, kalan alıştan", "Uzak Doğu'ya RPT adet"),
+          [(KOL_ADI[x], mn(v["olcum"]["kalan_tl"]["duzey"], 1, False), mn(v["olcum"]["net"]["medyan"]), mn(v["olcum"]["net_kalan"]["medyan"]), mn(v["AW25"]["kalan_tl"]["duzey"], 1, False),
+            mn(v["AW25"]["net"]["medyan"]), mn(v["AW25"]["net_kalan"]["medyan"]), sayi(v["olcum"]["uzak_rpt"]["duzey"])) for x, v in s["kol"].items()])
     print("\n  Sezon sezon ve ölçü dışı (ciro − alım). Üçüncü sezonun verisi sezon bitmeden kesilir; karar dışı ürünlerde ciro − alım dönemin stok değişimini de taşır.")
     tablo(("kol", "ilk sezon", "ikinci sezon", "üçüncü (yarım)", "karar dışı"), [(KOL_ADI[x], *(mn(v[z]["net"]["medyan"]) for z in ("AW24", "SS25", "AW25", "karar_disi"))) for x, v in s["kol"].items() if x != "lumoda"])
     print("\n  Hatalı malın parası ödenmeseydi (ciro − alım + hatalı bedeli):")

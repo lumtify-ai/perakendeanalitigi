@@ -23,6 +23,7 @@ CIKTI = Path(__file__).resolve().parents[1] / "cikti"
 KOLLAR = {
     "lumoda": (None, True), "lumoda_rptsiz": (None, False),
     **{k: (k, True) for k in secim.KOLLAR}, "genis_rptsiz": ("genis", False),
+    "toplam_rptsiz": ("toplam", False),     # ilk sonuçlar görüldükten sonra eklendi: önerinin iki adımı bir arada
     "kahin_fiyat": ("kahin_fiyat", True), "kahin_toplam": ("kahin_toplam", True),
 }
 
