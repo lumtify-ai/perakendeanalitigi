@@ -1,0 +1,145 @@
+---
+baslik: Hızın Değeri
+tip: anlatici
+sira: 4
+ozet: >-
+  Yakındaki tedarikçinin hızı kaç lira eder? Geç gelen malın ve yetişmeyen tekrar
+  siparişin bedelini arıyoruz. Biri beklediğimizden küçük çıkıyor, öbürü
+  siparişin nereden verildiğine bağlı.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+Yerli tedarikçi beş haftada, Uzak Doğu'daki on üç haftada yetiştiriyorsa aradaki sekiz hafta kaç lira eder? Banu'nun ilk
+cevabı "çok". Pelin'inki "ürüne bağlı". Bu yazıda hıza iki yerden bakıyoruz: ilk siparişin gününde gelmesi ve ürün tutunca yeniden
+sipariş verebilmek.
+
+Önce bir hatırlatma. Lumoda parayı depoya giren maldan değil, satılan maldan kazanır. Hızlı tedarikçi tek başına para etmez. Hız ancak malı satılacağı
+güne yetiştiriyorsa ya da ürün tutunca bir kez daha şans veriyorsa para eder.
+
+## Vitrin bekler, mal gelmez
+
+Uzak Doğu'dan gelen ilk siparişlerin %25'i, ürünün mağazaya çıkacağı günden sonra gelmiş. Yerlide ve Mısır'da böyle bir sipariş hiç yok, çünkü
+bir haftalık pay onlara yetiyor.
+
+Geç gelen ürüne ne oluyor? Kapanmış bir sezonda Uzak Doğu'dan gelen ürünlere baktık. Zamanında gelen ürünler ilk dört haftada ilk alımın
+%34'ünü satmış, geç gelenler %32'sini. Sezon sonunda ikisi de malın neredeyse tamamını eritmiş.
+
+— Fark bu kadar mı? diyor Banu. Ben vitrin boş kaldı diye az kavga etmedim.
+
+— Bu sezonda bu kadar, diyor Pars. Geç gelen ürün zaten birkaç gün gecikmiş. Müşteri gelecek hafta da tişört alıyor.
+
+Yalnız burada görünmeyen bir şey var. Sezonun başında kaçan satış, sonunda yapılıyorsa indirimle yapılıyordur. Lumoda'da indirimden önce bir ürün ortalama 779
+TL'ye satılıyor, indirimden sonra 428 TL'ye. Geç kalan günün satışının bütünüyle indirime kaydığını varsayarsak, her gün ürünün alış fiyatının %1,4'ü
+kadar kaybettiriyor. Satış kaçmıyor, yalnız indirime kayıyorsa bu bir üst sınır. Bir
+kısmı ertesi hafta tam fiyattan satılır.
+
+Dhaka Meghna'nın bir teslimi, bir haftalık payı ortalamada 2,3 gün aşıyor. Üst sınırla bile bu, alış fiyatına eklenen %3,3 demek. Küçümsenecek
+bir para değil, ama tedarikçi değiştirmeyi tek başına haklı çıkaracak kadar da değil.
+
+Bir kıyas için geçen yazıyı hatırlayın. En pahalı bulduğumuz tedarikçi, aynı ürünü ortalamadan bunun dört katı kadar pahalıya yapıyordu.
+
+## İkinci şans
+
+Hızın öbür yüzü tekrar sipariş, sahadaki adıyla RPT. Ürün beklenenden hızlı satıyor, Banu tedarikçiyi arıyor, "bir parti daha" diyor. Yerli tedarikçiler
+4–6 haftada getiriyor. Mısır 8 haftada, Uzak Doğu 12–15 haftada.
+
+Lumoda'nın kuralı, satışı hızlı giden ürüne ilk alımın yarısı kadar yeniden sipariş veriyor. Kapanmış sezonda bu kural yerli ürünlerin yarısından
+fazlasına, Uzak Doğu ürünlerinin dörtte birine RPT vermiş.
+
+RPT'nin kaç lira getirdiğini şöyle hesapladık. Ürünün sezon boyunca sattığı adetten ilk alımın sağlam adedini çıkardık. Kalan, RPT
+olmasaydı satılamayacak mal. Onu mal geldikten sonraki ortalama satış fiyatıyla çarptık, sonra RPT'nin bütün alış parasını
+düştük. Satılmayan mal da parası ödenmiş maldır.
+
+```python
+# tedarikci_performans/secim.py (sadeleştirildi)
+ek_satis = min(satilan - ilk_alim_saglam, rpt_saglam)
+kazanc = ek_satis * rpt_sonrasi_fiyat - rpt_adet * alis
+hizin_degeri = kazanc.sum() / (ilk_alim * alis).sum()   # menşe ve lansman dalgası başına
+```
+
+Bu hesap RPT'ye biraz sert davranıyor, bunu bilerek yapıyoruz. Elde kalan mala hiç değer yazmadık. Gelecek yıl satılacak ya da outlet'e gidecek
+bir parça vardır, ama onun ne getireceğini bu sezonun kaydı söylemiyor.
+
+Sonuncu satır kazancı ilk alımın parasına bölüyor. Böylece hız, alış fiyatıyla aynı dile geçiyor: yerliden aldığım 100 liralık ürün, RPT sayesinde bana kaç
+lira daha getirdi?
+
+## Aynı kural, iki ayrı sonuç
+
+Koleksiyon sezon içinde üç dalgada mağazaya çıkıyor. Dalga önemli, çünkü sezonun sonuna ne kadar kaldığını o belirliyor. Tablo, yayımladığımız
+veri setinden.
+
+| Menşe | Dalga | RPT adedi | Satılan payı | Kazanç (milyon TL) | İlk alımın payı olarak |
+|---|---|---:|---:|---:|---:|
+| Yerli | İlk | 47.730 | %51 | −1,7 | −%3,0 |
+| Yerli | İkinci | 47.030 | %55 | +2,4 | +%5,4 |
+| Yerli | Üçüncü | 67.180 | %73 | +7,0 | +%12,2 |
+| Mısır | İlk | 31.860 | %64 | +0,1 | +%0,5 |
+| Mısır | İkinci | 39.750 | %43 | −2,3 | −%11,9 |
+| Uzak Doğu | İlk | 39.380 | %43 | −7,6 | −%23,9 |
+
+Boş satırları koymadık. Mısır üçüncü dalgada, Uzak Doğu son iki dalgada hiç RPT almamış, çünkü mal sezona yetişmiyor.
+
+Banu son satıra bakıyor.
+
+— Uzak Doğu'ya verdiğimiz tekrar siparişin yarısından çoğu satılmamış, diyor.
+
+— Parası ödenmiş, malı depoda, diyor Pelin. Üstelik bunlar iyi satan ürünlerdi.
+
+Ürün iyi satıyordu, sipariş verildiği gün. Mal üç ay sonra geldiğinde mevsim dönmüştü. Yazın ortasında dondurma dolabınız boşalıyor, bir dolap
+daha ısmarlıyorsunuz, kamyon ekimde geliyor. Dondurma aynı dondurma, siparişi verirken de haklıydınız.
+
+Mısır ikisinin arasında duruyor. Sekiz hafta ilk dalgaya yetişiyor, ikinci dalgaya geç kalıyor. Aynı tedarikçi sezonun başında hızlı, ortasında
+yavaş sayılıyor. Tedarikçi değişmedi, kalan hafta değişti. Demek ki "hızlı tedarikçi" diye bir şey yok, takvime göre yetişen ve yetişmeyen sipariş var.
+
+Yerlide sıra beklediğimizin tersi. En çok zamanı olan ilk dalga kaybettirmiş, en az zamanı olan üçüncü dalga kazandırmış. Bunun nedenini bu
+tablo söylemiyor. Tek bir sezondan geliyor, altı satırın her birinde en çok birkaç düzine ürün var. Bir iki ürünün çok iyi gitmesi satırı artıya çevirebilir. Yerlide hızın mutlaka para ettiğini söylemek
+için az.
+
+## İki ayrı soru
+
+Bu tabloyu okurken kolay bir yanlış var. "Uzak Doğu 100 liralık malda 24 lira kaybettiriyor, siparişi yerliye çekelim." Oysa o para
+tedarikçinin yavaşlığından değil, yavaş olduğu bilinen tedarikçiye tekrar sipariş verilmesinden gidiyor. Vermezseniz kaybın tamamı
+silinir. Üstelik kimseyi değiştirmeden.
+
+— Yani önce kendi kuralımıza bakacağız, diyor Banu.
+
+— Bir ucuz çözüm bu, diyor Pars. Uzaktan gelen ürüne RPT yok, o kadar. Sonra pahalı çözüme bakarız: tutma ihtimali olan ürünü baştan yakına
+yaptırmak. İkisini yan yana koymadan pahalısını seçmeyelim.
+
+Yarışa bu yüzden iki kol da girecek. Biri tedarikçileri olduğu gibi bırakıp yalnız Uzak Doğu'ya tekrar siparişi kesiyor. Öbürü hızın
+kazandırdığını ve kaybettirdiğini tedarikçi seçerken hesaba katıyor.
+
+Bir itirafımız da var. Tabloyu kurarken bu sezondan sonraki iki sezona da baktık. Kalıp benziyordu: Uzak Doğu'nun ilk dalgası kaybettiriyor,
+yerlinin son dalgaları kazandırıyordu. Hesaba giren sayılar yalnız bu tablodan geliyor, ama tablonun biçimini seçerken ötekileri de görmüş
+olduk. Son yazıda buna döneceğiz.
+
+## Banu'nun telefonu
+
+— Geçen yaz ben o siparişleri verirken mutluydum, diyor Banu. Ürün satıyordu, tedarikçiyi aradım, "yaparız" dedi.
+
+— Yapmış da, diyor Pelin. Mal gelmiş. Karnesine de bir şey yazamayız, aşağı yukarı söylediği haftada getirmiş.
+
+— Gelmiş. Kimse bana "geldiğinde satılacak mı" diye sormadı. Ben de tedarikçiye "ne zaman" diye sordum, takvime bakmadım.
+
+Bu, bir kişinin dikkatsizliği değil. Sipariş verildiği gün rapor yeşildir, satış hızı yüksektir. Zarar üç ay sonra, başka bir raporda, "eldeki stok"
+diye görünür. İki raporu yan yana koyan biri yoksa aynı sipariş gelecek yaz yine verilir.
+
+## Hangi ürüne hız gerekir?
+
+Bir ürünün tutacağını önceden bilseydik hıza hiç ihtiyacımız olmazdı, ilk siparişi büyük verirdik. Hız, bilmediğimiz şeyin sigortası. Her yıl aynı
+adette satılan beyaz tişörtte sigortaya para vermek boşuna. İlk kez denenen bir elbisede sigorta para edebilir.
+
+Lumoda'nın verisinde bu ayrımı ürün ürün yapmadık. Hesabımız yalnız menşeye ve dalgaya bakıyor, yani bir sezonun yerli ürünlerinin hepsine aynı
+primi yazıyor. Elinizde birkaç sezon varsa ürün türüne göre ayırmak iyi bir ilk adım olur.
+
+## Sizin verinizde zor olan
+
+RPT'nin getirdiği satışı ayırmak zor. Biz ilk alımdan fazlasını RPT'ye yazdık. Ama RPT'yi bekleyen mağazaya depoda kalan son mal gitmişse, bir kısmı
+RPT olmadan da satılırdı. Sizde transferler ve iadeler bu hesabı daha da bulandırır.
+
+Tedarikçinin söylediği süre ile yaşadığınız süre de aynı değil. Kumaş hazır değilse beş hafta sekiz hafta olur. Hesaba söz verilen süreyi değil, geçmiş
+RPT'lerin gerçekten geldiği süreyi koyun.
+
+Hızın bir getirisi daha var, bizim verimizde görünmüyor. Yakındaki tedarikçiye siparişi daha geç verirsiniz, yani karar gününde havayı da modayı da daha iyi
+bilirsiniz. Lumoda'da plan tedarikçiye göre değişmiyor. Bu yüzden burada yazdığımız hız değeri, yakındaki tedarikçi için eksik sayılmış olabilir.

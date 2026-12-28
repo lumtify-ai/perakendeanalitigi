@@ -1,0 +1,150 @@
+---
+baslik: Kim Gerçekten Ucuz
+tip: anlatici
+sira: 3
+ozet: >-
+  Ortalama alış fiyatı en düşük tedarikçi en ucuz tedarikçi midir? Şort dikenle
+  ceket dikeni nasıl karşılaştırdığımızı, fiyatın nerede okunabildiğini ve
+  nerede okunamadığını anlatıyoruz.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+En ucuz tedarikçi hangisi? Banu'nun ekranında bunun bir sütunu var: tedarikçinin geçmişteki modellerinin
+ortalama alış fiyatı. En üstte 158 TL ile Adana Pamuklu duruyor, en altta 647 TL ile Çorlu Giyim. Aralarında dört
+kat var. Bütün siparişi Adana'ya verirsek zengin olur muyuz?
+
+— Adana ne dikiyor? diyor Pars.
+
+— Şort, diyor Banu.
+
+— Çorlu?
+
+— Ceket. Astarı var, vatkası var, düğmesi var.
+
+Sütun tedarikçinin fiyatını değil, ne diktiğini gösteriyormuş. Bir manavla bir kuyumcunun ortalama satış fiyatını
+karşılaştırıp manavı ucuzcu ilan etmek gibi bir şey bu. Üstelik sütun orada, ekranda, küçükten büyüğe dizilmiş duruyor. Dizilmiş bir sütun insana karar
+verilmiş gibi gelir.
+
+## Aynı ürünü kaça yapar?
+
+Sormamız gereken soru başka: aynı ürünü ikisine de yaptırsak kim daha ucuza yapar? Bunun cevabı hiçbir faturada
+yazmıyor, çünkü aynı ürünü iki tedarikçiye birden yaptırmıyoruz.
+
+Ama ipuçları var. Marmara Konfeksiyon ile Denizli Örme'nin ikisi de gömlek dikmiş. Aynı kumaştan, aynı fiyat grubunda gömlekleri
+yan yana koyunca kimin ucuz olduğu görünmeye başlıyor. Denizli kemer de yapmış, Tiruppur Ganga da. Oradan
+Denizli ile Tiruppur bağlanıyor. Marmara ile Tiruppur hiç aynı ürünü yapmamış olsa bile aradaki Denizli üzerinden
+karşılaştırılabiliyorlar.
+
+Futbol liginden tanıdık bir akıl yürütme bu. İki takım hiç karşılaşmamış olabilir. İkisi de üçüncü bir takımla
+oynadıysa hangisinin güçlü olduğuna dair bir fikriniz olur. Zincir uzadıkça fikir zayıflar, çünkü her halkada biraz şans var.
+
+Bağlantının iyi yanı, her yeni ortak ürünün zinciri güçlendirmesi. İki tedarikçi yalnız bir gömlekle bağlıysa o gömleğin özel bir düğmesi bütün
+karşılaştırmayı bozabilir. Yirmi ortak ürün varsa bir düğme kimseyi yanıltmaz.
+
+Hesap da bunu yapıyor. Her modelin alış fiyatını dört parçaya ayırıyor: ürün türü, kumaş, fiyat grubu ve tedarikçi. İlk
+üçünü çıkarınca geriye tedarikçinin payı kalıyor. Biz buna **adil fiyat** diyoruz. Fiyat listesinde yazmaz, hesaplanır. 1 ortalama demek, 1,10 aynı ürünü
+ortalamadan %10 pahalıya yapan demek. Bir de uzmanlık var. Örgücüye kazak yaptırmak, örgücüye ceket yaptırmaktan ucuzdur. Hesap
+bunu da ayrı bir parça olarak tahmin ediyor. Uzmanın indirimini %1,7 buldu, simülasyondaki gerçeği %7. Eldeki kayıt bunu da tam göstermiyor.
+
+## Sıra değişiyor
+
+Beş tedarikçinin iki fiyatı yan yana. Son sütun simülasyonun gizli kaydından, hesabı sınamak için açtık. Tablo,
+yayımladığımız veri setinden.
+
+| Tedarikçi | En çok yaptığı | Ortalama alış (TL) | Adil fiyat | Gerçek |
+|---|---|---:|---:|---:|
+| Adana Pamuklu | Şort | 158 | 1,00 | 0,97 |
+| Saigon Lotus | Tişört | 163 | 0,95 | 0,93 |
+| Kayseri İplik | Etek | 296 | 0,97 | 1,15 |
+| Ege Tekstil | Elbise, şal | 369 | 1,14 | 1,09 |
+| Çorlu Giyim | Ceket | 647 | 0,98 | 1,00 |
+
+Banu tabloyu okurken kalemini iki sütunun arasında gezdiriyor. Dört kat fark eriyip gidiyor. Şortçu Adana ile ceketçi Çorlu aynı ürünü neredeyse aynı fiyata yapıyor. Ortalama alışta
+ucuz görünen tedarikçilerin çoğu ucuz ürün yapıyormuş.
+
+Gerçekten ayrılan bir ad var: Ege Tekstil. Aynı ürünü ortalamadan %14 pahalıya yapıyor. Banu'nun ekranında ise Çorlu'dan çok daha ucuz
+görünüyordu.
+
+Bütün tedarikçileri gizli maliyetle karşılaştırınca ortalama alışın sırası 0,31 tutuyor, adil fiyatın sırası
+0,49. Geçen yazıdaki ölçüyle okuyun: 1 birebir aynı, 0 ilgisiz. Gecikmede 0,93'e ulaşmıştık. Fiyatta
+iyileştik, ama yarı yoldayız.
+
+## Kayseri'de neden yanıldık?
+
+Tabloda bir satır göze batıyor. Kayseri İplik'e 0,97 demişiz, gerçeği 1,15. Ortalamadan ucuz sandığımız tedarikçi
+zincirin en pahalılarından biri.
+
+— Hesap bozuk mu? diyor Pelin.
+
+— Kayseri kiminle aynı ürünü yapmış? diyor Pars.
+
+Etek yapmış. Etek yapan bir tek Gaziantep Tekstil var. Gaziantep de etekten başka bir şey yapmamış. İkisi de gerçekte
+pahalı. Yan yana koyunca biri öbüründen biraz ucuz görünüyor, hepsi bu. İkisinin de pahalı olduğunu söyleyecek üçüncü biri yok. Hesap
+için eteğin kendisi pahalı bir ürün, o kadar.
+
+— Yani Kayseri'yi ucuz sanıp ona daha çok iş verebilirdim, diyor Banu.
+
+— Verirsin, diyor Pars. Faturalar gelince de neden pahalı çıktığını ararsın.
+
+Yalnız birbirleriyle oynayan iki takım gibi. Sonuçlarına bakıp hangisinin iyi olduğunu söylersiniz, ligdeki yerlerini
+söyleyemezsiniz.
+
+Lumoda'da tedarikçiler böyle üç adaya ayrılıyor. Büyük adada 13 tedarikçi var, içlerinde karşılaştırma yapılabiliyor. İkinci adada üç, üçüncüsünde
+Kayseri ile Gaziantep. Adalar arasında ortak ürün yok, yani aralarındaki fiyat farkı kayıtlardan okunamıyor. Bunu hesabı
+büyüterek çözemezsiniz. Kayseri'ye bir gömlek yaptırmanız ya da gömlek için fiyat istemeniz gerekir. Bir ürünü bilerek iki adanın tedarikçisine birden yaptırmak masraf gibi görünür. Karşılığında aldığınız şey, bundan
+sonraki her siparişte kullanacağınız bir karşılaştırmadır.
+
+Altı üründe de en az üç model yaptırılmış tek bir tedarikçi var. Jean hep Tiruppur'dan geliyor. Jean'i başkası kaça yapardı, kayıtlar bir şey
+söylemiyor.
+
+## Az veriyle fazla konuşmamak
+
+Bazı tedarikçilerle yalnız beş altı model çalışılmış. Beş modelin ikisi tesadüfen ucuza geldiyse tedarikçi çok ucuz
+görünür. Hesap bunu frenliyor: kayıt azsa tahmini ortalamaya doğru çekiyor, kayıt çoksa kendi haline bırakıyor.
+
+Bunu günlük hayatta da yapıyoruz. Yeni açılan bir dükkânın tek yorumu varsa ve beş yıldızsa hemen inanmayız. Yüzlerce yorumla
+dört buçuk alanı daha güvenilir buluruz.
+
+Tahminin yanında bir de hata payı var. Çoğu tedarikçide aşağı yukarı 0,04. Tablodaki Saigon ile Adana'nın arası bundan ancak biraz büyük. Hata
+payını hesaba katınca hangisinin daha ucuz olduğunu kesin söyleyemeyiz. Listedekilerin çoğu böyle, birbirine yapışık duruyor. Söyleyebildiğimiz şey, Ege'nin
+bu gruptan pahalı olduğu.
+
+— On sekiz tedarikçiden bir tanesini mi ayırabildik? diyor Banu.
+
+— Fiyatta aşağı yukarı öyle, diyor Pars. Geri kalanların arasındaki fark, bizim görebileceğimizden küçük.
+
+Bu kötü haber gibi duruyor, ama işe yarar bir bilgi. Kayıtların ayıramadığı iki tedarikçi arasında %2 ucuz diye tercih yapmak, yazı
+tura atmaktır. O durumda kararı fiyat dışındaki satırlar vermeli.
+
+Buradan küçük bir alışkanlık da çıkıyor. Karnede fiyatı tek sayı olarak değil, aralık olarak yazın: "0,91 ile 0,99 arası" gibi. İki
+tedarikçinin aralıkları üst üste biniyorsa toplantıda "şu daha ucuz" cümlesi kurulmaz.
+
+## Ucuzun yanında bir kalem daha
+
+Adil fiyat tedarikçinin istediği parayı söylüyor. Ama Banu'nun ödediği para, satabileceği malın parası değil. Yüz adet alıp üçü hatalı
+çıkarsa yüz adet parası doksan yedi ürüne bölünür.
+
+Denizli Örme'nin adil fiyatı 1,02, hatalı malı %3,3. Satılabilir bir ürünün bedeli olarak okuyunca 1,05'e çıkıyor. Kayseri'nin hatalı malı
+%0,8, onun fiyatı yerinden pek oynamıyor. Bu düzeltme küçük, ama tedarikçiler arasındaki fark da küçük. Sırayı değiştirebiliyor.
+
+Hatalı malın parasının geri alındığına dair Lumoda'da bir kayıt yok, o yüzden ödenmiş sayıyoruz. Sizin sözleşmenizde iade edilebiliyorsa bu kalem küçülür.
+
+Geriye daha büyük iki kalem kaldı. Mal geç gelirse satış kaçar. Ürün tutarsa yeniden sipariş vermek istersiniz, o zaman da tedarikçinin
+ne kadar hızlı olduğu önem kazanır. Alış fiyatı ikisini de söylemez.
+
+— Fiyat listesini çöpe mi atayım? diyor Banu.
+
+— Atma, diyor Pars. Yanına kimin neyi diktiğini yaz, sonra bak.
+
+## Sizin verinizde zor olan
+
+Bizim modellerimiz üç bilgiyle tarif edilebiliyor: ürün türü, kumaş, fiyat grubu. Gerçek bir gömleğin yaka biçimi, nakışı, düğmesi ve
+yıkaması da fiyatını değiştirir. Bunlar kayıtlı değilse hesap, nakışlı gömlek diken tedarikçiyi pahalı sanır. Elinizde ürün başına maliyet dökümü
+varsa ortalama fiyat yerine onu karşılaştırın.
+
+Fiyatlar farklı zamanlardan da geliyor. Pamuk pahalıyken verilmiş sipariş ile ucuzken verilmiş siparişi yan yana koyamazsınız. Kur için de aynısı
+geçerli. Lumoda'da enflasyon ve kur yok, sizde önce fiyatları aynı güne taşımak gerekir.
+
+En iyi kaynak ise geçmiş fatura değil, almadığınız tekliflerdir. Üç tedarikçiden fiyat isteyip birini seçtiyseniz öbür ikisinin fiyatı bir e-postada
+duruyor. Çoğu zincir onu saklamaz. Saklayın: tam da burada eksik olan bilgi o.
