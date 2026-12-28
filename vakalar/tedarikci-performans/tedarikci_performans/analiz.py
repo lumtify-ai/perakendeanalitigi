@@ -9,7 +9,9 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
-from tedarikci_performans import oyun, secim, veri
+from perakende_veri.v4.sabitler import UZMANLIK_MALIYET_CARPANI
+
+from tedarikci_performans import kapasite, oyun, secim, veri
 from tedarikci_performans import sabitler as sb
 from tedarikci_performans import simulasyon as sim
 from tedarikci_performans.karne import ham_fiyat, kopru, puan
@@ -29,13 +31,15 @@ def karne_bolumu(con, b: secim.Bilgi, w) -> dict:
     k["mense"] = b.ted["mense"].to_numpy()
     k["puan"] = puan(b.karne, b.modeller, b.ted)
     sirali = t.assign(oran=t["hatali"] / t["adet"])
+    uzak, bek = (b.ted["mense"] == "Uzak Doğu").to_numpy(), g["gecikme_beklenen_gun"].reindex(b.ted["tedarikci_id"]).to_numpy()
     ogrenme = {}
     for n in ILK_K:
         e = sirali.groupby("tedarikci_id").head(n).groupby("tedarikci_id")[["oran", "sapma"]].mean().reindex(b.ted["tedarikci_id"])
-        ogrenme[n] = {"hatali": _uyum(e["oran"], g["hatali_orani"]), "sapma": _uyum(e["sapma"], g["gecikme_beklenen_gun"]),
+        ogrenme[n] = {"sapma_uzak": _uyum(e["sapma"].to_numpy()[uzak], bek[uzak]), "hatali": _uyum(e["oran"], g["hatali_orani"]), "sapma": _uyum(e["sapma"], g["gecikme_beklenen_gun"]),
                       "yeten": int((t.groupby("tedarikci_id").size() >= n).sum())}
     menseler = t.merge(b.ted[["tedarikci_id", "mense"]], on="tedarikci_id")
     ilk = menseler[menseler["tip"] == "ilk"].groupby("mense")
+    yalniz_mense = b.ted["mense"].map(menseler.groupby("mense")["sapma"].mean()).to_numpy()
     tasma = t["hatali"] > t["numune"]
     ornek = t[tasma].assign(o=lambda d: d["hatali"] / d["numune"]).sort_values("adet").iloc[-1]
     return {
@@ -43,7 +47,8 @@ def karne_bolumu(con, b: secim.Bilgi, w) -> dict:
         "tasan_pay": float(tasma.mean()),
         "tasan_ornek": {a: int(ornek[a]) for a in ("adet", "numune", "hatali")},
         "uyum": {"hatali": _uyum(k["hatali_orani"], g["hatali_orani"]), "yanlis": _uyum(k["yanlis_oran"], g["hatali_orani"]),
-                 "sapma": _uyum(k["sapma"], g["gecikme_beklenen_gun"])},
+                 "sapma": _uyum(k["sapma"], g["gecikme_beklenen_gun"]), "yalniz_mense": _uyum(yalniz_mense, bek),
+                 "sapma_uzak": _uyum(k["sapma"].to_numpy()[uzak], bek[uzak])},
         "ogrenme": ogrenme,
         "mense": {m: {"teslim": len(d), "sapma": float(d["sapma"].mean()), "en_cok": int(d["sapma"].max()), "hatali": float(d["hatali"].sum() / d["adet"].sum())}
                   for m, d in menseler.groupby("mense")},
@@ -63,7 +68,7 @@ def fiyat_bolumu(b: secim.Bilgi, w) -> dict:
     kategori = {a: [{"ad": ad[s], "model": int(n.iloc[i, s]), "carpan": float(c[i, s])} for s in np.argsort(c[i]) if n.iloc[i, s] > 0]
                 for i, a in enumerate(altlar)}
     return {
-        "model": len(m), "gurultu": b.fiyat.gurultu, "uzmanlik": b.fiyat.uzmanlik_indirimi,
+        "model": len(m), "gurultu": b.fiyat.gurultu, "uzmanlik": b.fiyat.uzmanlik_indirimi, "uzmanlik_gercek": UZMANLIK_MALIYET_CARPANI,
         "uyum": {"ham": _uyum(ham, gercek), "adil": _uyum(b.fiyat.endeks, gercek)},
         "kopru": [[ad[list(b.ted["tedarikci_id"]).index(t)] for t in k] for k in kopru(m)],
         "tek_tedarikcili": [a for a in altlar if (n.loc[a] >= sb.EN_AZ_MODEL).sum() == 1],
@@ -165,6 +170,13 @@ def atama_bolumu(o: Olcu) -> dict:
     return r
 
 
+def sahne_maskesi(o: Olcu) -> np.ndarray:
+    """Hikâyenin elbiseleri: Ege → Ningbo (`dar`)."""
+    ad = o.w.tedarikciler["ad"].to_numpy()
+    e, y = ad[oyun.kos("lumoda", 0)["ted"]], ad[oyun.kos("dar", 0)["ted"]]
+    return o.olcum & (o.alt == "Elbise") & (e == "Ege Tekstil") & (y == "Ningbo Hengtai Garment")
+
+
 def sahne(o: Olcu, kol: str = "dar") -> dict:
     """Aynı kategoride ucuza geçişler: en çok option'ın taşındığı (kategori, eski, yeni) üçlüleri."""
     ad = o.w.tedarikciler["ad"].to_numpy()
@@ -204,13 +216,67 @@ def aday_kapasite(b: secim.Bilgi, o: Olcu) -> dict:
     opt, _, talep = oyun.girdi()
     dar, genis = secim.denenmis(b, opt), np.isfinite(secim.kol_bedeli("genis", b, opt))
     kap, sezon = o.w.gizli_tedarikci["kapasite_sezon_adet"].to_numpy(), opt["sezon_kodu"].to_numpy()
+    herkes = lambda a: float((~genis[np.arange(len(a)), a] & (a != o.w.tedarikci_idx[o.karar])).mean())
     r = {"aday_dar": float(dar.sum(1).mean()), "aday_genis": float(genis.sum(1).mean()), "tek_adayli_dar": float((dar.sum(1) <= 1).mean()), "kol": {}}
     for kol, (kural, _) in oyun.KOLLAR.items():
         a = (o.w.tedarikci_idx if kural is None else oyun.atama(kural))[o.karar]
         dolu = [np.bincount(a[sezon == z], weights=talep[sezon == z], minlength=len(kap)) / kap for z in np.unique(sezon)]
-        r["kol"][kol] = {"denenmemis": float((~dar[np.arange(len(a)), a]).mean()), "dolu": int(sum((d > 0.95).sum() for d in dolu)),
+        r["kol"][kol] = {"aday_disi": herkes(a), "denenmemis": float((~dar[np.arange(len(a)), a]).mean()), "dolu": int(sum((d > 0.95).sum() for d in dolu)),
                          "hucre": int(sum(len(d) for d in dolu)), "tedarikci": int(len(np.unique(a)))}
     return r
+
+
+def tek_model(o: Olcu, kol: str, i: np.ndarray) -> dict:
+    """Sonuca kendi yönünde en çok katkı veren model (renkleri bir arada) çıkınca ne kalır."""
+    model = o.w.optionlar["model_kodu"].to_numpy()
+    net = np.array([((k["ciro"] - k["alinan"] * k["alis"]) - (l["ciro"] - l["alinan"] * l["alis"])).to_numpy()
+                    for k, l in ((oyun.kos(kol, y), oyun.kos("lumoda", y)) for y in sb.YOLLAR)])
+    yon = np.sign(np.median(net[:, i].sum(1)))
+    katki = pd.Series(np.median(net, 0)[i] * yon).groupby(model[i]).sum()
+    en = katki.idxmax()
+    j = i & (model == en)
+    kalan = net[:, i & ~j].sum(1)
+    n = net[:, i]
+    oynayan = np.abs(n).max(0) > 0
+    return {"model": str(en), "alt": str(o.alt[j][0]), "renk": int(j.sum()), "alis": float(oyun.kos("lumoda", 0)["alis"][j].mean()), "option": int(i.sum()),
+            "tam": float(np.median(net[:, i].sum(1))), "pay": float(np.median(net[:, j].sum(1))), "kalan": float(np.median(kalan)), "kalan_arti": int((kalan > 0).sum()),
+            "oynayan": int(oynayan.sum()), "iyi": int((np.median(n, 0) > 0).sum()), "iyi_yol": [int(x) for x in (n > 0).sum(1)]}
+
+
+def kapasite_bolumu(o: Olcu) -> dict:
+    """Ana koşularda kapasiteyi aşan tekrar sipariş; tekrar sipariş de kapasiteden yenince sonuç."""
+    kap = o.w.gizli_tedarikci["kapasite_sezon_adet"].to_numpy()
+    r = {"ana": {}, "kol": {}}
+    for kol in ("lumoda", "genis_rptsiz", "toplam", "yerli"):
+        asan, ust, rpt = [], [], []
+        for y in sb.YOLLAR:
+            x, n, u = oyun.kos(kol, y), 0, 0.0
+            for z in sb.OLCUM_SEZONLARI:
+                i = o.karar & (o.sezon == z)
+                ilk, tek = (np.bincount(x["ted"][i], weights=x[c][i], minlength=len(kap)) for c in ("alinan_ilk", "alinan_rpt"))
+                n += int((ilk + tek > kap).sum())
+                u += float(np.maximum(ilk + tek - np.maximum(kap, ilk), 0).sum())
+            asan.append(n), ust.append(u), rpt.append(float(x["alinan_rpt"][o.olcum].sum()))
+        r["ana"][kol] = {"asan": float(np.median(asan)), "ust": float(np.median(ust)), "rpt": float(np.median(rpt))}
+    for kol in kapasite.KOLLAR:
+        r["kol"][kol] = {}
+        for ad, i in (("olcum", o.olcum), *((z, o.karar & (o.sezon == z)) for z in (*sb.OLCUM_SEZONLARI, sb.ACIK_SEZON))):
+            s = [(o.topla(kapasite.kos(kol, y), i), o.topla(kapasite.kos("lumoda", y), i)) for y in sb.YOLLAR]
+            r["kol"][kol][ad] = {a: {"yol": [x[a] - l[a] for x, l in s], "medyan": float(np.median([x[a] - l[a] for x, l in s])), "duzey": float(np.median([x[a] for x, _ in s])),
+                                     "arti": int(sum(x[a] > l[a] for x, l in s))} for a in ("alim", "ciro", "net", "net_kalan", "rpt")}
+    f = np.subtract(r["kol"]["toplam_pay"]["olcum"]["net"]["yol"], r["kol"]["genis_rptsiz"]["olcum"]["net"]["yol"])
+    r["pay_genis"] = {"medyan": float(np.median(f)), "arti": int((f > 0).sum())}
+    pay, k = kapasite.atama("toplam_pay"), o.karar
+    r["pay_atama"] = {"degisen": float((pay[k] != oyun.atama("toplam")[k]).mean()), "mense": {m: float((o.mense[pay[k]] == m).mean()) for m in np.unique(o.mense)}}
+    return r
+
+
+def kendi_bedeli(o: Olcu, b: secim.Bilgi) -> dict:
+    """Kuralın kendi ölçüsüyle kategori kategori beklediği değişim (ölçülen iki sezon, TL)."""
+    opt, urun, talep = oyun.girdi()
+    c, yeni, eski = secim.bedel(b, opt, True), oyun.atama("toplam")[o.karar], o.w.tedarikci_idx[o.karar]
+    r, i = np.arange(len(opt)), np.isin(opt["sezon_kodu"], sb.OLCUM_SEZONLARI)
+    return {a: float(v) for a, v in pd.Series((urun * talep * (c[r, yeni] - c[r, eski]))[i]).groupby(opt["alt_kategori"].to_numpy()[i]).sum().items()}
 
 
 def duyarlilik(o: Olcu, b: secim.Bilgi) -> dict:
@@ -237,6 +303,8 @@ def main() -> None:
         "karne": karne_bolumu(con, b, w), "fiyat": fiyat_bolumu(b, w), "hiz": hiz_bolumu(con, b), "atama": atama_bolumu(o),
         "sonuc": sonuc_bolumu(o), "dokum": {k: dokum(o, k) for k in ("ham", "dar", "genis", "toplam", "yerli")}, "sahne": sahne(o),
         "duyarlilik": duyarlilik(o, b), "ornek": ornek(b, o), "aday": aday_kapasite(b, o),
+        "kapasite": kapasite_bolumu(o), "kendi_bedeli": kendi_bedeli(o, b),
+        "tek_model": {"dar": tek_model(o, "dar", o.olcum), "genis": tek_model(o, "genis", o.olcum), "toplam": tek_model(o, "toplam", o.olcum), "sahne": tek_model(o, "dar", sahne_maskesi(o))},
         "demo": {kol: {alt: {x: o.fark(kol, o.olcum & (o.alt == alt))[x] for x in ("ciro", "alim", "net", "rpt")} | {"option": int((o.olcum & (o.alt == alt)).sum())}
                        for alt in np.unique(o.alt)} for kol in oyun.KOLLAR if kol != "lumoda"},
     }

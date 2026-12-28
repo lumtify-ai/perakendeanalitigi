@@ -10,7 +10,7 @@ demo: true
 ---
 
 Ucuz tedarikçi gerçekten ucuz mudur? Lumoda'nın satın almacısı Banu elbiseleri yerli
-tedarikçiden alıp Uzak Doğu'ya verdi. Etiketteki alış fiyatı düştü. Sezon sonunda
+tedarikçiden alıp Uzak Doğu'ya verdi. Alış fiyatı düştü. Sezon sonunda
 kasada kalan para da düştü.
 
 Dizi önce karneyi tutuyor: kim gününde getiriyor, kimin malı hatalı çıkıyor? Sonra en kolay

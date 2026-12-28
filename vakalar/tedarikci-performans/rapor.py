@@ -69,8 +69,8 @@ def main() -> None:
           f"Kararı verilen sezonluk option: {a['karar_option']}; ölçülen iki sezonda {s['option']['olcum']}. Yol sayısı {a['yol']}.")
 
     bolum("KARNE", "sapma = gerçekleşen − planlanan (gün). 'lansmanı aşan' = 7 günden çok geciken teslimin payı. hatalı = hatalı adet ÷ teslim edilen adet.")
-    tablo(("tedarikçi", "menşe", "teslim", "adet", "ort. sapma", "en çok", "geç gelen", "lansmanı aşan", "hatalı", "yanlış payda", "puan"),
-          [(r["ad"], r["mense"], sayi(r["teslim"]), sayi(r["adet"]), sayi(r["sapma"], 1), sayi(r["sapma_en_cok"]), yuzde(r["gec_payi"]), yuzde(r["lansmani_gecen"]),
+    tablo(("tedarikçi", "menşe", "teslim", "adet", "ort. sapma", "en çok", "geç gelen", "lansmanı aşan", "ort. aşım gün", "hatalı", "yanlış payda", "puan"),
+          [(r["ad"], r["mense"], sayi(r["teslim"]), sayi(r["adet"]), sayi(r["sapma"], 1), sayi(r["sapma_en_cok"]), yuzde(r["gec_payi"]), yuzde(r["lansmani_gecen"]), sayi(r["asim_gun"], 1),
             yuzde(r["hatali_orani"], 1), yuzde(r["yanlis_oran"]), sayi(r["puan"])) for r in k["satirlar"]])
     print()
     tablo(("menşe", "teslim", "ort. sapma", "en çok", "hatalı", "ilk sipariş", "lansmandan sonra gelen ilk sipariş"),
@@ -80,12 +80,13 @@ def main() -> None:
     print(f"\n  Zincirde hatalı: {sayi(k['hatali'])} adet, {yuzde(k['hatali_orani'], 1)}. Hatalı adedi numuneden büyük görünen teslim: {yuzde(k['tasan_pay'])}")
     print(f"  Örnek teslim: {sayi(e['adet'])} adet, numune {sayi(e['numune'])}, hatalı {sayi(e['hatali'])} (numuneye bölünce {yuzde(e['hatali'] / e['numune'])}, teslime bölünce {yuzde(e['hatali'] / e['adet'], 1)})")
     print(f"  Gizli profille sıra uyumu (1 = aynı sıra): gecikme {sayi(k['uyum']['sapma'], 2)}, hatalı {sayi(k['uyum']['hatali'], 2)}, yanlış paydayla hatalı {sayi(k['uyum']['yanlis'], 2)}")
-    tablo(("ilk kaç teslim", "gecikme uyumu", "hatalı uyumu", "bu kadar teslimi olan tedarikçi"),
-          [(n, sayi(d["sapma"], 2), sayi(d["hatali"], 2), d["yeten"]) for n, d in k["ogrenme"].items()])
+    print(f"  Hiç teslime bakmadan yalnız menşe ortalamasıyla gecikme sırası {sayi(k['uyum']['yalniz_mense'], 2)}; bütün kayıtla Uzak Doğu'nun kendi içinde {sayi(k['uyum']['sapma_uzak'], 2)}")
+    tablo(("ilk kaç teslim", "gecikme uyumu", "yalnız Uzak Doğu içinde", "hatalı uyumu", "bu kadar teslimi olan tedarikçi"),
+          [(n, sayi(d["sapma"], 2), sayi(d["sapma_uzak"], 2), sayi(d["hatali"], 2), d["yeten"]) for n, d in k["ogrenme"].items()])
 
     hat = {r["ad"]: r["hatali_orani"] for r in k["satirlar"]}
     bolum("ADİL FİYAT", "satılabilir birim = adil ÷ (1 − hatalı oranı).", f"{f['model']} model × tedarikçi. adil = aynı ürünü kaça yapar (1 = ortalama); gerçek = gizli maliyet çarpanı ÷ ortalaması.",
-          f"Uzmanlık indirimi {yuzde(1 - f['uzmanlik'], 1)}; bir modelin fiyatındaki açıklanamayan oynama {yuzde(f['gurultu'])}.")
+          f"Uzmanlık indirimi {yuzde(1 - f['uzmanlik'], 1)} (gizli kayıttaki gerçeği {yuzde(1 - f['uzmanlik_gercek'])}); bir modelin fiyatındaki açıklanamayan oynama {yuzde(f['gurultu'])}.")
     tablo(("tedarikçi", "menşe", "model", "ortalama alış TL", "adil", "± hata", "satılabilir birim", "gerçek"),
           [(r["ad"], r["mense"], r["model"], sayi(r["ham"]), sayi(r["adil"], 2), sayi(r["hata"], 2), sayi(r["adil"] / (1 - hat[r["ad"]]), 2), sayi(r["gercek"], 2)) for r in sorted(f["satirlar"], key=lambda r: r["ham"])])
     print(f"\n  Gerçek maliyetle sıra uyumu: ortalama alış {sayi(f['uyum']['ham'], 2)}, adil fiyat {sayi(f['uyum']['adil'], 2)}")
@@ -118,8 +119,8 @@ def main() -> None:
 
     q = a["aday"]
     print(f"\n  Option başına aday: denenmiş {sayi(q['aday_dar'], 1)}, denenmiş + uzman {sayi(q['aday_genis'], 1)}; denenmiş tek adayı (ya da hiç) olan option {yuzde(q['tek_adayli_dar'])}")
-    tablo(("kol", "o kategoride denenmemiş tedarikçiye giden", "iş alan tedarikçi", "kapasitesi dolu tedarikçi × sezon"),
-          [(KOL_ADI[x], yuzde(v["denenmemis"]), v["tedarikci"], f"{v['dolu']}/{v['hucre']}") for x, v in q["kol"].items()])
+    tablo(("kol", "o kategoride denenmemiş tedarikçiye giden", "ne denenmiş ne uzman", "iş alan tedarikçi", "kapasitesi dolu tedarikçi × sezon"),
+          [(KOL_ADI[x], yuzde(v["denenmemis"]), yuzde(v["aday_disi"]), v["tedarikci"], f"{v['dolu']}/{v['hucre']}") for x, v in q["kol"].items()])
 
     e = a["ornek"]
     y = lambda x, isaret=False: sayi(100 * x, 0, isaret)
@@ -158,6 +159,26 @@ def main() -> None:
           [(r["alt"], r["eski"], r["yeni"], r["n"], sayi(r["birim_eski"]), sayi(r["birim_yeni"]), mn(r["fark"]["alim"]["medyan"]), mn(r["fark"]["rpt_tl"]["medyan"]), mn(r["fark"]["ciro"]["medyan"]), mn(r["fark"]["net"]["medyan"]),
             f"{r['fark']['net']['arti']}/5", sayi(r["fark"]["rpt"]["duzey"] - r["fark"]["rpt"]["medyan"]), sayi(r["fark"]["rpt"]["duzey"]), sayi(r["fark"]["gec"]["duzey"] - r["fark"]["gec"]["medyan"]), sayi(r["fark"]["gec"]["duzey"]))
            for r in a["sahne"]["satirlar"]])
+
+    bolum("TEK MODEL", "Sonuca kendi yönünde en çok katkı veren model (bütün renkleri) çıkınca ne kalır (ciro − alım, milyon TL). iyi = Lumoda'dan iyi çıkan option, beş yolun ortancası.")
+    tablo(("küme", "option", "yeri/satışı değişen", "iyi", "fark", "model", "kategori", "renk", "alış TL", "modelin payı", "model çıkınca", "artı"),
+          [({"dar": KOL_ADI["dar"], "genis": KOL_ADI["genis"], "toplam": KOL_ADI["toplam"], "sahne": "hikâyenin elbiseleri"}[x], v["option"], v["oynayan"], v["iyi"], mn(v["tam"]), v["model"], v["alt"], v["renk"], sayi(v["alis"]),
+            mn(v["pay"]), mn(v["kalan"]), f"{v['kalan_arti']}/5") for x, v in a["tek_model"].items()])
+    print("  Hikâyenin elbiselerinde yol yol iyi çıkan: " + ", ".join(str(x) for x in a["tek_model"]["sahne"]["iyi_yol"]))
+
+    q = a["kapasite"]
+    bolum("KAPASİTE", "Ana koşularda kapasite yalnız ilk siparişi sınırlar. İki ölçüm sezonu, 36 tedarikçi × sezon; ortancalar.")
+    tablo(("kol", "ilk + RPT kapasiteyi aşan", "kapasite üstü RPT adet", "bütün RPT adet", "pay"), [(KOL_ADI[x], sayi(v["asan"]), sayi(v["ust"]), sayi(v["rpt"]), yuzde(v["ust"] / v["rpt"])) for x, v in q["ana"].items()])
+    print("\n  Duyarlılık (sonradan eklendi): tekrar sipariş de sezonluk kapasiteden yer, bütün kollarda. O dünyadaki Lumoda'ya göre, milyon TL:")
+    AD = {**KOL_ADI, "toplam_pay": "toplam bedel, tekrar siparişe baştan yer ayırarak"}
+    tablo(("kol", "alım", "ciro", "ciro − alım", "artı", "en az", "en çok", "kalan alıştan", "RPT adet", "ilk sezon", "ikinci sezon", "üçüncü (yarım)"),
+          [(AD[x], mn(v["olcum"]["alim"]["medyan"]), mn(v["olcum"]["ciro"]["medyan"]), mn(v["olcum"]["net"]["medyan"]), f"{v['olcum']['net']['arti']}/5", mn(min(v["olcum"]["net"]["yol"])), mn(max(v["olcum"]["net"]["yol"])),
+            mn(v["olcum"]["net_kalan"]["medyan"]), sayi(v["olcum"]["rpt"]["duzey"]), *(mn(v[z]["net"]["medyan"]) for z in ("AW24", "SS25", "AW25"))) for x, v in q["kol"].items()])
+    print(f"  Yer ayıran toplam bedel − (adil en ucuz + uzağa RPT yok): {mn(q['pay_genis']['medyan'])}, {q['pay_genis']['arti']}/5. Atamasının {yuzde(q['pay_atama']['degisen'])}'i toplam bedelden farklı; "
+          + ", ".join(f"{m} {yuzde(x)}" for m, x in q["pay_atama"]["mense"].items()))
+
+    bolum("KURALIN KENDİ BEKLENTİSİ", "Toplam bedelin kendi ölçüsüyle kategori kategori beklediği bedel değişimi (ölçülen iki sezon, milyon TL; eksi iyi) ve gerçekleşen ciro − alım farkı.")
+    tablo(("kategori", "beklediği bedel", "gerçekleşen fark"), [(x, mn(v), mn(a["dokum"]["toplam"]["kategori"][x]["net"])) for x, v in sorted(a["kendi_bedeli"].items(), key=lambda z: z[1])])
 
     bolum("DUYARLILIK", "Varsayım değişince toplam bedelin seçtiği tedarikçi değişen option payı ve yerlinin payı (koşu yok).")
     tablo(("varsayım", "değişen", "yerli payı"), [({"gecikme_yok": "gecikmenin bedeli sıfır", "hiz_yari": "hız tablosu yarıya", "hiz_bir_bucuk": "hız tablosu bir buçuk katına"}[x], yuzde(v["degisen"]), yuzde(v["yerli"])) for x, v in a["duyarlilik"].items()])
