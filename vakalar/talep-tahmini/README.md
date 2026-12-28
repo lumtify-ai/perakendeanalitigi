@@ -24,7 +24,7 @@ Python 3.12. Windows, vaka dizininden (`vakalar/talep-tahmini`):
 
 ```
 python -m venv .venv
-.venv/Scripts/python -m pip install numpy==2.5.4 pandas==2.3.3 duckdb==1.5.6 pyarrow==26.0.0 scikit-learn==1.7.2 lightgbm==4.5.0
+.venv/Scripts/python -m pip install numpy==2.5.4 pandas==2.3.3 duckdb==1.5.6 pyarrow==26.0.0 scikit-learn==1.7.2
 .venv/Scripts/python -m pip install -e ../ortak
 .venv/Scripts/python -m pip install --no-deps -e ../../veri
 .venv/Scripts/python -m pip install -e ".[dev]"
