@@ -64,6 +64,9 @@ for _ in range(5):                 # üçü birbirini düzeltiyor
 talep = hiz * (guc * pay).sum(urunun_tasindigi_her_yer)
 ```
 
+Döngü neden beş kez dönüyor? Çünkü üç sayı da birbirini bekliyor. Mağazanın gücünü bilmek için ürünün hızı lazım, hızı bilmek için mağazanın gücü. Hepsini eşit sayıp başlıyoruz. İlk turda kaba bir hız çıkıyor, o hızla güçler
+düzeliyor, düzelen güçlerle hız yeniden okunuyor. Resmi önce kaba hatlarıyla çizip sonra her geçişte biraz düzeltmek gibi. Birkaç turdan sonra sayılar neredeyse kıpırdamıyor.
+
 Son satır işin özü. Ürünün hızını, malın bulunduğu yerlerden öğreniyoruz. Sonra onu, malın bulunması gereken bütün yerlere uyguluyoruz. Kiremit etek o hafta yalnız Bursa'da ve Antalya'da kalmışsa hızı oradan okuyor,
 Ankara'nın boş rafına da aynı hızı Ankara'nın gücüyle yazıyoruz.
 
@@ -126,5 +129,7 @@ Rafta olma kaydı Lumoda'da temiz: her pazartesi, geçen haftanın kaç gününd
 depoda bir kutunun altında durabilir. Müşteri için o ürün yoktur, hesap ise "raftaydı, kimse almadı" der ve talebi küçültür.
 
 Son kalan tek parça da böyle. Yalnız XS kalmış bir ürün raftadır, ama satılabilir sayılmaz. Bedenleri ayrı ayrı hesaplamak bunun için şart. Beden tutmuyorsanız önce onu düzeltin.
+
+Kaydı yoksa bugünden tutmaya başlayın. Her gece hangi ürünün hangi mağazada bittiğini bir dosyaya yazmak yeter, gelecek yıl bu dosya elinizdeki en değerli kayıt olur.
 
 Bir de küçük mağazalar var. Haftada bir tane satan bir ürünün bir hafta satmaması bir şey söylemez. Hızı tek mağazadan değil, zincirin bütününden okuyun, mağazaya yalnız gücünü sorun.
