@@ -179,6 +179,37 @@ def sahne(o: Olcu, kol: str = "dar") -> dict:
     return {"kol": kol, "satirlar": sorted(r, key=lambda x: -x["n"])}
 
 
+def ornek(b: secim.Bilgi, o: Olcu, alt: str = "Elbise") -> dict:
+    """Bir kategoride toplam bedelin kalemleri: her aday, 100 TL'lik ürün için; hız dalgaya göre."""
+    opt, _, _ = oyun.girdi()
+    i = int(np.flatnonzero((opt["alt_kategori"] == alt) & (opt["line"] == "Collection"))[0])
+    tek = opt.iloc[[i]]
+    carpan, hatali = b.fiyat.carpan(tek["alt_kategori"])[0], b.karne["hatali_orani"].to_numpy()
+    dar, genis = secim.denenmis(b, tek)[0], np.isfinite(secim.kol_bedeli("genis", b, tek)[0])
+    hiz = {d: secim.hiz_tablosu(b, tek.assign(dalga=d))[0] for d in (1, 2, 3)}
+    gec = b.gec * secim.ilk_asim(b)
+    n = b.modeller[b.modeller["alt"] == alt].groupby("tedarikci_id").size().reindex(b.ted["tedarikci_id"], fill_value=0).to_numpy()
+    r = [{"ad": b.ted["ad"][s], "mense": o.mense[s], "model": int(n[s]), "denenmis": bool(dar[s]), "adil": float(carpan[s]),
+          "hatali": float(carpan[s] / (1 - hatali[s]) - carpan[s]), "gec": float(gec[s]), "hiz": {d: float(h[s]) for d, h in hiz.items()},
+          "toplam": {d: float(carpan[s] / (1 - hatali[s]) + gec[s] - h[s]) for d, h in hiz.items()}} for s in np.flatnonzero(genis)]
+    return {"alt": alt, "satirlar": sorted(r, key=lambda x: x["adil"]),
+            "dalga": {int(d): int(x) for d, x in opt.loc[opt["alt_kategori"] == alt, "dalga"].value_counts().items()}}
+
+
+def aday_kapasite(b: secim.Bilgi, o: Olcu) -> dict:
+    """Kaç aday var, seçilenin kaçı o kategoride denenmemiş, kaç tedarikçi–sezon kapasitesinde dolu."""
+    opt, _, talep = oyun.girdi()
+    dar, genis = secim.denenmis(b, opt), np.isfinite(secim.kol_bedeli("genis", b, opt))
+    kap, sezon = o.w.gizli_tedarikci["kapasite_sezon_adet"].to_numpy(), opt["sezon_kodu"].to_numpy()
+    r = {"aday_dar": float(dar.sum(1).mean()), "aday_genis": float(genis.sum(1).mean()), "tek_adayli_dar": float((dar.sum(1) <= 1).mean()), "kol": {}}
+    for kol, (kural, _) in oyun.KOLLAR.items():
+        a = (o.w.tedarikci_idx if kural is None else oyun.atama(kural))[o.karar]
+        dolu = [np.bincount(a[sezon == z], weights=talep[sezon == z], minlength=len(kap)) / kap for z in np.unique(sezon)]
+        r["kol"][kol] = {"denenmemis": float((~dar[np.arange(len(a)), a]).mean()), "dolu": int(sum((d > 0.95).sum() for d in dolu)),
+                         "hucre": int(sum(len(d) for d in dolu)), "tedarikci": int(len(np.unique(a)))}
+    return r
+
+
 def duyarlilik(o: Olcu, b: secim.Bilgi) -> dict:
     """Varsayım değişince atama ne kadar değişir (koşmaz)."""
     from dataclasses import replace
@@ -202,7 +233,7 @@ def main() -> None:
         "siparis_toplam": con.execute("SELECT COUNT(DISTINCT siparis_id) FROM siparis").fetchone()[0],
         "karne": karne_bolumu(con, b, w), "fiyat": fiyat_bolumu(b, w), "hiz": hiz_bolumu(con, b), "atama": atama_bolumu(o),
         "sonuc": sonuc_bolumu(o), "dokum": {k: dokum(o, k) for k in ("ham", "dar", "genis", "toplam", "yerli")}, "sahne": sahne(o),
-        "duyarlilik": duyarlilik(o, b),
+        "duyarlilik": duyarlilik(o, b), "ornek": ornek(b, o), "aday": aday_kapasite(b, o),
         "demo": {kol: {alt: {x: o.fark(kol, o.olcum & (o.alt == alt))[x] for x in ("ciro", "alim", "net", "rpt")} | {"option": int((o.olcum & (o.alt == alt)).sum())}
                        for alt in np.unique(o.alt)} for kol in oyun.KOLLAR if kol != "lumoda"},
     }

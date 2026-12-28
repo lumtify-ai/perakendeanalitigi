@@ -115,6 +115,19 @@ def main() -> None:
         for alt, v in a["atama"][x]["kategori"].items():
             print(f"    {alt:<11} " + ", ".join(f"{t} {n}" for t, n in v.items()))
 
+    q = a["aday"]
+    print(f"\n  Option başına aday: denenmiş {sayi(q['aday_dar'], 1)}, denenmiş + uzman {sayi(q['aday_genis'], 1)}; denenmiş tek adayı (ya da hiç) olan option {yuzde(q['tek_adayli_dar'])}")
+    tablo(("kol", "o kategoride denenmemiş tedarikçiye giden", "iş alan tedarikçi", "kapasitesi dolu tedarikçi × sezon"),
+          [(KOL_ADI[x], yuzde(v["denenmemis"]), v["tedarikci"], f"{v['dolu']}/{v['hucre']}") for x, v in q["kol"].items()])
+
+    e = a["ornek"]
+    y = lambda x, isaret=False: sayi(100 * x, 0, isaret)
+    bolum("ÖRNEK", f"{e['alt']}: ortalama tedarikçinin 100 TL'ye yaptığı ürünün bedeli, kalem kalem (TL). hız = RPT'nin geçmişteki getirisi, toplamdan düşülür.",
+          "Karar verilen option'ların dalgası: " + ", ".join(f"{d}. dalga {n}" for d, n in sorted(e["dalga"].items())))
+    tablo(("tedarikçi", "menşe", "model", "denenmiş", "adil", "hatalı", "gecikme", "hız 1", "hız 2", "hız 3", "toplam 1", "toplam 2", "toplam 3"),
+          [(r["ad"], r["mense"], r["model"], "evet" if r["denenmis"] else "hayır", y(r["adil"]), y(r["hatali"], True), y(r["gec"], True),
+            *(y(r["hiz"][d], True) for d in "123"), *(y(r["toplam"][d]) for d in "123")) for r in e["satirlar"]])
+
     l = s["kol"]["lumoda"]["olcum"]
     bolum("SONUÇ", "Tamamlanan iki sezon, karar option'ları; beş yolun medyanı, milyon TL, Lumoda'ya göre. artı = farkın artı olduğu yol sayısı.",
           f"Lumoda: ciro {mn(l['ciro']['duzey'], 0, False)}, alım {mn(l['alim']['duzey'], 0, False)}, ciro − alım {mn(l['net']['duzey'], 0, False)}; hatalı malın bedeli {mn(l['hatali_tl']['duzey'], 1, False)}; RPT {sayi(l['rpt']['duzey'])} adet; lansmandan sonra gelen ilk sipariş {sayi(l['gec']['duzey'])} option")
@@ -135,8 +148,8 @@ def main() -> None:
         tablo(("kategori", "alım", "ciro", "ciro − alım", "artı", "RPT adet"), [(m, mn(v["alim"]), mn(v["ciro"]), mn(v["net"]), f"{v['net_arti']}/5", sayi(v["rpt"], 0, True)) for m, v in sorted(d["kategori"].items(), key=lambda q: -q[1]["net"])])
 
     bolum("SAHNE", f"'{KOL_ADI[a['sahne']['kol']]}' seçiminin kategori içi taşımaları (tamamlanan iki sezon). birim = ilk alımın ortalama alış fiyatı, TL.")
-    tablo(("kategori", "eski", "yeni", "option", "birim eski", "birim yeni", "alım", "ciro", "ciro − alım", "artı", "RPT eski", "RPT yeni", "geç eski", "geç yeni"),
-          [(r["alt"], r["eski"], r["yeni"], r["n"], sayi(r["birim_eski"]), sayi(r["birim_yeni"]), mn(r["fark"]["alim"]["medyan"]), mn(r["fark"]["ciro"]["medyan"]), mn(r["fark"]["net"]["medyan"]),
+    tablo(("kategori", "eski", "yeni", "option", "birim eski", "birim yeni", "alım", "RPT alışı", "ciro", "ciro − alım", "artı", "RPT eski", "RPT yeni", "geç eski", "geç yeni"),
+          [(r["alt"], r["eski"], r["yeni"], r["n"], sayi(r["birim_eski"]), sayi(r["birim_yeni"]), mn(r["fark"]["alim"]["medyan"]), mn(r["fark"]["rpt_tl"]["medyan"]), mn(r["fark"]["ciro"]["medyan"]), mn(r["fark"]["net"]["medyan"]),
             f"{r['fark']['net']['arti']}/5", sayi(r["fark"]["rpt"]["duzey"] - r["fark"]["rpt"]["medyan"]), sayi(r["fark"]["rpt"]["duzey"]), sayi(r["fark"]["gec"]["duzey"] - r["fark"]["gec"]["medyan"]), sayi(r["fark"]["gec"]["duzey"]))
            for r in a["sahne"]["satirlar"]])
 
