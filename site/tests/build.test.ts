@@ -2198,6 +2198,93 @@ describe('Talep Tahmini dizisi', () => {
   })
 })
 
+describe('Ürün Sıralama dizisi', () => {
+  const KOK = 'crm/urun-siralama/'
+  const YAZILAR = join(YAZI_KOKU, 'crm', 'urun-siralama')
+  const DIZI_MD = join(__dirname, '..', 'src', 'content', 'dizi', 'crm', 'urun-siralama.md')
+  /** Dizinin altı yazısı, sırayla. */
+  const SIRA = [
+    'etek-kacinci-sirada',
+    'sira-mi-urun-mu',
+    'tiklamayi-duzeltmek',
+    'yeni-urun-nereye',
+    'cok-tiklanan-cok-satan',
+    'basari-nasil-olculur',
+  ]
+  const yazilar = () =>
+    readdirSync(YAZILAR)
+      .filter((ad) => ad.endsWith('.mdx'))
+      .map((ad) => {
+        const kaynak = readFileSync(join(YAZILAR, ad), 'utf-8')
+        const { data } = matter(kaynak)
+        return { ad, slug: ad.replace(/\.mdx$/, ''), kaynak, tip: String(data.tip), sira: Number(data.sira), durum: String(data.durum) }
+      })
+      .sort((a, b) => a.sira - b.sira)
+  const metni = (html: string) =>
+    html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ')
+
+  it('dizi harita kimliğine bağlı; alan kapağı diziyi listeler, dizi kapağı demoya bağlanır', () => {
+    const kaynak = readFileSync(DIZI_MD, 'utf-8')
+    const { data, content } = matter(kaynak)
+    expect(data).toMatchObject({ baslik: 'Ürün Sıralama', alan: 'crm', algoritmalar: ['urun-siralama'], demo: true })
+    expect(algoritmaBul('urun-siralama')?.asama.slug).toBe('crm')
+    expect(oku('crm/index.html')).toContain(`href="/${KOK}"`)
+    expect(oku(KOK + 'index.html')).toContain(`href="/${KOK}demo/"`)
+    expect(bloklar(content)[0]).toContain('?')
+    expect(tarihIzleri(kaynak)).toEqual([])
+  })
+
+  it('demo: 11 liste × 6 kural, Kadın Alt Giyim ve Lumoda’nın kuralı seçili açılır; kartlar ve hüküm senaryo dosyasından; script, tarih yok', async () => {
+    const { default: veri } = await import('../src/data/senaryolar/urun-siralama.json')
+    const { demoDegeri } = await import('../src/lib/demoBicim')
+    const html = oku(KOK + 'demo/index.html')
+    const [kategori, yontem] = veri.parametreler
+    expect([kategori.degerler.length, yontem.degerler.length]).toEqual([11, 6])
+    expect(Object.keys(veri.sonuclar)).toEqual(kategori.degerler.flatMap((k) => yontem.degerler.map((n) => `${k}|${n}`)))
+    const secili = [...html.matchAll(/<input[^>]*\bchecked\b[^>]*>/g)].map(([x]) => x.match(/value="([^"]+)"/)![1])
+    expect(secili).toEqual(['Kadın Alt Giyim', 'lumoda'])
+    const ETIKET: Record<string, string> = {
+      tiklama_100: 'Tıklama, 100 liste açılışında',
+      tiklama_farki_yuzde: "Tıklama farkı, Lumoda'ya göre (%)",
+      ilk10_satis_yuzde: 'Satılan parçaların ilk 10 sıradaki payı (%)',
+      bedenli_tiklama_100: 'Bedeni bulunan tıklama, 100 liste açılışında',
+    }
+    for (const [anahtar, { ozet, hukum }] of Object.entries(veri.sonuclar)) {
+      const bas = html.indexOf(`<div class="demo-sonuc" data-anahtar="${anahtar}"`)
+      expect(bas, anahtar).toBeGreaterThan(-1)
+      const son = html.indexOf('<div class="demo-sonuc"', bas + 1)
+      const parca = html.slice(bas, son > -1 ? son : html.indexOf('<p class="demo-not">', bas))
+      expect(Object.keys(ozet), anahtar).toEqual(Object.keys(ETIKET))
+      for (const [olcut, deger] of Object.entries(ozet)) {
+        expect(parca, `${anahtar}: ${olcut}`).toContain(`<dt>${ETIKET[olcut].replace(/'/g, '&#39;')}</dt><dd>${demoDegeri(olcut, deger)}</dd>`)
+      }
+      expect(metni(parca), anahtar).toContain(`${hukum.soz}: ${hukum.ad}. ${hukum.not}`)
+    }
+    expect(html).not.toMatch(SCRIPT_DESENI)
+    expect(tarihIzleri(metni(html))).toEqual([])
+  })
+
+  it('yazılar: altısı da yayında, yazım kurallarına uyar, sırası ve yeri bellidir', () => {
+    const y = yazilar()
+    expect(y.map((x) => x.slug)).toEqual(SIRA)
+    expect(y.filter((x) => x.durum !== 'yayinda').map((x) => x.ad)).toEqual([])
+    expect(y.map((x) => x.sira)).toEqual([1, 2, 3, 4, 5, 6])
+    for (const x of y) {
+      expect(x.tip === 'hikaye', x.ad).toBe(x.sira === 1)
+      expect(x.tip === 'sonuc', x.ad).toBe(x.sira === SIRA.length)
+      expect((x.kaynak.match(/<Lumtify\b/g) ?? []).length, x.ad).toBe(x.sira === SIRA.length ? 1 : 0)
+      expect(x.kaynak, x.ad).not.toMatch(/\bMDL\d|ikmal/i)
+    }
+    expect(y.flatMap((x) => yazimIhlalleri(x.kaynak, x))).toEqual([])
+    const kapak = oku(KOK + 'index.html')
+    const yerler = y.map((x) => kapak.indexOf(`href="/${KOK}${x.slug}/"`))
+    expect(yerler.every((yer) => yer > -1)).toBe(true)
+    expect([...yerler].sort((a, b) => a - b)).toEqual(yerler)
+    expect(oku(`${KOK}${SIRA[0]}/index.html`)).toContain('kadro-kutusu')
+    expect(oku(`${KOK}${SIRA[4]}/index.html`)).toContain(`<a href="/${KOK}demo/">`)
+  })
+})
+
 describe('dizi sayfası', () => {
   it('altı yazıyı sırayla listeler', () => {
     const html = oku('transfer/blok-transfer/index.html')
@@ -2714,6 +2801,7 @@ describe('site geneli vaatler', () => {
       'crm/musteri-terk/basari-nasil-olculur/index.html',
       'tedarik/tedarikci-performansi/basari-nasil-olculur/index.html',
       'assortment/talep-tahmini/basari-nasil-olculur/index.html',
+      'crm/urun-siralama/basari-nasil-olculur/index.html',
     ]
 
     const gecenler = tumSayfalar().filter(({ html }) => html.includes('lumtify-koprusu'))

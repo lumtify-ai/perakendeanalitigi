@@ -1,0 +1,121 @@
+---
+baslik: Tıklamayı Düzeltmek
+tip: anlatici
+sira: 3
+ozet: >-
+  Sıranın payını öğrendik. Şimdi her ürünün tıklamasını yerine göre düzeltip
+  listeyi yeniden diziyoruz. Tıklama yarıdan fazla artıyor. Kazancın çoğu ise
+  düzeltmeden gelmiyor.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+Bir ürün 33. sırada 279 tıklama alıyorsa iyi mi, kötü mü? Yerini bilmeden cevaplayamazsınız. Geçen yazıda yerin payını bulduk. Bu yazıda onu tıklamadan çıkarıyor, kalan sayıya göre listeyi yeniden diziyor ve kaç tıklama geldiğine bakıyoruz.
+
+## Eteğin hakkı
+
+Hesap tek bir bölme. Ürünün aldığı tıklamayı alıyoruz, gösterimine bölüyoruz, bir de durduğu sıranın payına bölüyoruz. Çıkan sayı şunu söylüyor: bu ürün birinci sırada dursaydı yüz gösterimde kaç kişi tıklardı? Buna ürünün ilgisi diyeceğiz.
+
+Bordo eteğin ilk iki haftasında ilgi 20,6 çıkıyor. Aynı listedeki ürünlerin ortalaması 14,2. Etek ortalamanın epey üstünde. İlgiye göre dizsek listede onuncu olurdu. O iki haftanın çoğunu 33. sıra dolaylarında geçirdi.
+
+— Söylemiştim, diyor Banu.
+
+— Söylemiştin, diyor Ece. Ama her buyer kendi ürünü için söylüyor. Bu sefer elimizde sayı var.
+
+Listenin tepesindeki şort da ortalamadan iyi, ilgisi 17,0. Yalnız birinciliği hak etmiyor, ilgi sıralamasında on dördüncü. Orada durmasının sebebi çok satması. Bunu aklınızda tutun, beşinci yazıda karşımıza yeniden çıkacak.
+
+İlgi mutlak bir not değil, onu da söyleyelim. Eteğin sayısını abiye çantanınkiyle yan yana koymanın anlamı yok. Herkes kendi listesinde yarışıyor. Bir de o haftanın notu: indirime giren ürünün ilgisi yükselir, mevsimi geçenin düşer. Bu yüzden her sabah yeniden hesaplıyoruz.
+
+## İki tıklamalık kanıt
+
+Yeni bir sorun çıkıyor. Dün listeye giren bir ürün dibe yakın durmuş, elli kere gösterilmiş, iki tıklama almış. İlgisi hesapta çok yüksek görünür. Bir tıklama eksik olsaydı yarısı kadar görünecekti.
+
+— İki kişiyle anket yapmak gibi, diyor Pars. İkisi de beğendiyse yüzde yüz memnuniyet dersin.
+
+Çözümü eski bir alışkanlık: az bildiğin şeyi ortalamaya yakın tut. Ürün hakkında çok kayıt varsa kendi sayısına güveniyoruz. Az kayıt varsa kategorisinin ortalamasına yaslıyoruz. Etek hakkında hiçbir şey bilmiyorsak onu sıradan bir etek sayıyoruz. Kayıt biriktikçe etek kendi sayısını hak ediyor.
+
+```python
+# urun_siralama/yontemler.py (sadeleştirildi)
+gorulen = gosterim * pay[sira]                  # gerçekten bakılmış gösterim
+ilgi    = (tiklama.son28gun() + guc) / (gorulen.son28gun() + guc / kategori_ortalamasi)
+liste   = urunler.sirala(ilgi, buyukten_kucuge=True)
+```
+
+`guc` dediğimiz sayı ne kadar yaslanacağımızı belirliyor. Elle yazmadık. Ürünler birbirinden çok farklıysa ortalama az şey söyler, sayı küçülür. Birbirine benziyorlarsa büyür. Kayıt kendisi söylüyor.
+
+Dört hafta geriye bakıyoruz. Daha kısası gürültülü olurdu, daha uzunu geçen mevsimin zevkini taşırdı. Bu bir seçim, başka sürelerle denemedik. Kabanın kışın gördüğü ilgi nisanda hâlâ hesabın içindeyse liste kışta kalır.
+
+— Peki ürün gerçekten kötüyse? diyor Ece. Ortalamaya yaslayınca onu da kayırmış olmuyor muyuz?
+
+— Birkaç gün, diyor Pars. Gösterildikçe kendi sayısı ağır basar, iner. Ortalama bir başlangıç yeri, ömür boyu bir hak değil.
+
+## Kendini besleyen liste
+
+Listeyi değiştirmek, yarının kaydını da değiştirir. Bugün üste koyduğunuz ürün yarın daha çok tıklanır. Bu yüzden bir sıralamayı geçmiş kayda bakarak sınayamazsınız. O kayıt başka bir listenin kaydıdır.
+
+Biz de öyle yapmadık. Her yöntem iki yılı baştan yaşadı. Sabah kendi kaydına baktı, listeyi dizdi, akşam o listenin tıklamalarını yazdı. Ertesi sabah o kayıtla uyandı. Müşteriler, ürünler ve trafik hepsinde aynı. Bunu yalnız sentetik bir zincirde yapabiliyoruz.
+
+Karşılaştırmayı da adil tutmak için bir şey sabitledik. İyi dizilen bir listeye belki daha çok kişi gelir, ama bunu bilmiyoruz. O yüzden her listeyi açan kişi sayısını Lumoda'daki gibi bıraktık. Değişen yalnız ürünlerin sırası.
+
+Ece'nin aklına ilk gelen yöntem de yarışta: son yedi günün satışı yerine son yedi günün tıklaması. Hiçbir düzeltme yok. Bundan korkuyorduk. Üstteki tıklanır, tıklanan üstte kalır, liste ilk günkü haliyle donar diye düşünüyorduk. Koşulardan önce "Lumoda'nın bugünkü listesinden kötü çıkar" diye yazmıştık.
+
+## Kaç tıklama geldi?
+
+Sayılar, yüz liste açılışında alınan tıklama. Bir açılışta müşteri birkaç ürüne tıklayabilir.
+
+| Liste neye göre diziliyor | Tıklama | Lumoda'ya göre |
+|---|---:|---:|
+| Zar | 72,6 | −%14,3 |
+| Lumoda: 7 günün satışı | 84,7 | |
+| 7 günün tıklaması | 128,8 | +%52,1 |
+| Tıklama ÷ gösterim | 130,5 | +%54,1 |
+| Düzeltilmiş ilgi | 133,2 | +%57,2 |
+| Ulaşılabilecek en iyi | 133,6 | +%57,8 |
+
+Son satırda hile var. Müşterinin gizli ilgisini kayıttan okuyan bir liste o. Hiçbir yöntem onu geçemez, ne kadar yol kaldığını gösterir. Düzeltilmiş ilgi oraya neredeyse değiyor.
+
+Manşetimiz bu: düzeltilmiş ilgiye göre dizilen liste, Lumoda'nınkinden %57,2 daha çok tıklama alıyor. Beş ayrı denemede de, dört yarıyılın her birinde de önde.
+
+Ama tabloyu dikkatle okuyun. Kazancın büyük kısmı düzeltmeden gelmiyor. Satışa bakmayı bırakıp tıklamaya bakınca geliyor. Hiçbir düzeltme yapmayan yedi günlük tıklama, yolun %90'ını almış. Korktuğumuz donma da olmadı. Beklentimiz tutmadı.
+
+— Neden donmadı? diyor Ece.
+
+— Ürünler birbirinden çok farklı, diyor Pars. Çok sevilen bir ürün beşinci sırada bile tepede duran sıradan bir üründen çok tıklanıyor. Bir hafta sonra onu geçiyor. Yer önemli, ama iyi ürünü saklayacak kadar değil.
+
+Bunun her sitede böyle olacağını söyleyemeyiz. Birbirine çok benzeyen ürünler satıyorsanız, diyelim yalnız beyaz tişört, aralarındaki ilgi farkı küçüktür. O zaman kimin önde olduğunu yer belirler ve korktuğumuz donma gerçekten olabilir. Ürünler ne kadar benzerse, düzeltme o kadar değerlidir.
+
+## O zaman düzeltmeye ne gerek var?
+
+Toplamda az. Düzeltilmiş ilgi, ham tıklamanın yalnız %3,4 önünde. Tek bir siteniz ve az zamanınız varsa ham tıklamayla başlayabilirsiniz.
+
+Fark başka yerde toplanıyor. Yeni çıkan ürünlerin ilk dört haftasındaki tıklaması, düzeltmeyle %40,9 daha fazla. Yani düzeltme, listenin eskilerine pek dokunmuyor. Onların kaydı zaten çok, yerleri zaten doğru. Hakkında az şey bilinen ürünü ise bekletmiyor. Ham tıklama bordo eteği de tanırdı, ama haftalar sonra. İlk iki haftada bir eteğin sezonunun ne kadarı geçer, Banu'ya sorun.
+
+Zarın satırına da bakın. Lumoda'nın listesi rastgele dizilmiş listenin yalnız %16,7 önünde. Tıklama açısından bakınca bugünkü kural çok az şey biliyor. Bu, kuralın kötü olduğu anlamına gelmiyor. Kural tıklamayı değil satışı sayıyor. İkisinin bu kadar ayrı şeyler olduğunu biz de bu tabloda gördük.
+
+Kazancın nerede toplandığına da baktık. Kategori listelerinde artış %62,3, arama listelerinde %44,6. Arama listesi kısa. Yirmi ürünlük bir listede her şey zaten göz önünde, dizmenin getirisi küçülüyor. Liste uzadıkça sıralamanın değeri artıyor. Sitenizde beş yüz ürünlük bir "tüm ürünler" sayfası varsa işe oradan başlayın.
+
+## Ece'nin kutlaması
+
+Ece sayıyı görünce sandalyesinde dikleşiyor.
+
+— Yarıdan fazla, diyor. Yarın sabah açıyorum bunu.
+
+— Açma, diyor Pars.
+
+— Niye?
+
+— Listenin üstünden neyin indiğine bakmadık. Üstte yer kısıtlı. Etek çıktıysa biri indi. İnen kim, neden yukarıdaydı, onu sormadan açma.
+
+Ece yeni listeyi açıyor. Yukarıda güzel ürünler var, bir kısmını kendisi de almak ister. Renkli jean'ler, bej bir midi etek, onun beyazı, onun bordosu. Her hafta tomarla satan siyah pantolonu arıyor. Kaydırıyor, kaydırıyor. 44. sırada buluyor.
+
+— Dün yedinciydi bu, diyor.
+
+Pantolonu iki yazı sonra konuşacağız. Önce Banu'nun sorusu var: hakkında hiçbir şey bilmediğimiz ürün, ilk sabah nereye girecek?
+
+## Sizin verinizde zor olan
+
+Biz iki yılı her yöntemle yeniden yaşattık. Siz yapamazsınız. Elinizde yalnız bugünkü listenin kaydı var ve başka bir listenin ne getireceğini tam söylemez. Geçmiş kayıtta iyi görünen bir sıralama canlıda sönük çıkabilir. Bu yüzden küçük bir trafik payında deneyin, sonuncu yazıda nasıl yapılacağı var.
+
+Tıklamaların hepsi insan da değildir. Fiyat toplayan robotlar, kendi ürününü her sabah açıp bakan satıcılar, yanlış basan parmaklar. Banu eteğini on gün boyunca her sabah aradı. Küçük bir sitede tek başına bir ürünü yukarı taşıyabilirdi. Aynı kişinin aynı gün aynı ürüne bastığı ikinci tıklamayı saymayın, şirketin kendi bilgisayarlarını da kayıttan çıkarın.
+
+Kampanya da kaydı bulandırır. İndirime giren ürün o hafta çok tıklanır, indirim bitince ilgisi kayıtta dört hafta daha yaşar. İndirimli günleri ayrı tutamıyorsanız geriye baktığınız süreyi kısaltın.

@@ -1,0 +1,127 @@
+---
+baslik: Çok Tıklanan, Çok Satan
+tip: anlatici
+sira: 5
+ozet: >-
+  Tıklama yarıdan fazla arttı, ama listenin tepesinden çok satanlar indi. İki
+  sırayı birbirine geçirip ikisinden de ne kadar koruyabildiğimize, bir de
+  bedeni kalmamış ürüne bakıyoruz.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+Çok tıklanan ürün, çok satan ürün müdür? Üçüncü yazıda listeyi tıklamaya göre dizdik ve sayılar çok güzel çıktı. Sonra Ece siyah pantolonu aradı, 44. sırada buldu. Bu yazıda onun oraya neden indiğine bakıyor ve listeyi bir daha diziyoruz.
+
+## Siyah pantolon
+
+Kadın alt giyim listesinde yüksek bel, siyah, düz bir pantolon var. Bordo etek çıktığı günlerde yedinci sırada duruyordu. İki haftada 764 tıklama almış. Aynı listede bordo etek, 33. sıra dolaylarında, 3.055 almış. Pantolonun ilgisi 1,2. Listenin ortalaması 14,2.
+
+Tıklamaya göre bu pantolonun yukarıda işi yok.
+
+Aynı iki haftada internetten 613 tane satmış. Etek 275.
+
+— Herkesin dolabında bir tane vardır, diyor Banu. Eskiyince yenisini alırsın. Fotoğrafına bakmazsın bile.
+
+— Eteğe bakan çok, alan az, diyor Ece.
+
+— Eteğe herkes bakar. Ben de bakıyorum. Giyecek yerim yok.
+
+Bu tek bir ürünün garipliği değil. Lumoda'nın internet mağazasında yüz tıklamaya ortalama 7,6 satış düşüyor. Temel ürünlerde 11,5. Sezonluk koleksiyonda 5,9. Ürünleri tek tek alınca uçurum açılıyor: onda birinde yüz tıklamaya 1,8'den az satış düşüyor, başka bir onda birinde 37,2'den çok.
+
+Kadın üst giyimin en çok satan on ürünüyle en çok ilgi gören on ürününü yan yana koyduk. Ortak ürün yok. Bir tane bile.
+
+Kural her listede bu kadar sert değil. Kadın aksesuarda on ürünün dördü ortak. Ama hiçbir listede "çok tıklanan zaten çok satandır" diyebileceğiniz bir durum görmedik.
+
+Burada bir çekince koyalım. Lumoda'da satışı da tıklamayı da birer kural üretiyor ve bu iki kural birbirinden büyük ölçüde habersiz. Gerçek bir mağazada ikisi birbirine daha yakın durur. Ne kadar yakın olduğunu bilmek için kendi kaydınıza bakmanız gerekir, listenin sonunda tarif ettik.
+
+## Neyi veriyoruz, neyi alıyoruz?
+
+Üst sıralar sınırlı. Birini koymak için öbürünü indiriyorsunuz. Tıklama tablosu ne kazandığımızı gösterdi, ne verdiğimizi göstermedi.
+
+Bunu görmek için ikinci bir ölçü koyduk. Her gün online satılan parçalara bakıyoruz ve soruyoruz: bunların kaçı o gün listenin ilk on sırasındaki bir üründendi? Lumoda'nın listesinde %55,8'i. Müşterinin satın aldığı şeylerin yarıdan fazlası, kaydırmadan önüne geliyor.
+
+Düzeltilmiş ilgiyle dizince %38,1'ye iniyor. Tıklamaya göre en iyi liste, müşterinin gerçekten aldığı ürünlerin epeycesini aşağı itmiş.
+
+— Peki satış düşer miydi? diyor Ece.
+
+— Bilmiyorum, diyor Pars. Bizim veri de bilmiyor.
+
+Burada durup açık konuşmamız gerek. Lumoda'nın simülasyonunda kaç parça satılacağı, liste dizilmeden önce belli. Hangi sıralamayı koyarsak koyalım satış değişmiyor. Gerçek bir mağazada pantolonu yedinci sıradan 44. sıraya indirirseniz bir kısım müşteri aramaz, gider. Kaç kişi gider, bu veriden öğrenemeyiz. O yüzden bu dizide para yazmıyoruz. İkinci ölçü bir tahmin değil, bir tedbir. Ne kadar küçülürse, o kadar bilmediğimiz bir işe girişiyoruz.
+
+## Fermuar
+
+İki sıramız var. Biri çok satanlardan, biri çok ilgi görenlerden. İkisi de haklı.
+
+— Sabah onu, öğleden sonra bunu göstersek? diyor Ece.
+
+— Müşteri aynı gün iki kere girerse mağazayı taşınmış bulur, diyor Pars. İkisini aynı listeye koyalım.
+
+En basit uzlaşma sırayla almak: birinci yere en çok satan, ikinci yere en çok ilgi gören, üçüncüye ikinci çok satan. Bir ürün iki listede de varsa bir kez yazılıyor. Fermuarın dişleri gibi.
+
+```python
+# urun_siralama/yontemler.py (sadeleştirildi)
+def fermuar(cok_satan, cok_ilgi_goren):
+    liste = []
+    for a, b in zip(cok_satan, cok_ilgi_goren):   # iki tam sıra, birer birer
+        for urun in (a, b):
+            if urun not in liste:
+                liste.append(urun)
+    return liste
+```
+
+Bir yol daha var. İki sayıyı çarpmak: ürünün ilgisi çarpı son yedi günün satışı. İkisinde de iyi olan yükseliyor, yalnız birinde iyi olan ortada kalıyor.
+
+| Liste | Tıklama | Satılanın ilk 10'daki payı | Bedeni bulunan tıklama |
+|---|---:|---:|---:|
+| Lumoda | 84,7 | %55,8 | 79,2 |
+| Düzeltilmiş ilgi | 133,2 | %38,1 | 110,7 |
+| Fermuar | 114,0 | %49,1 | 97,5 |
+| İlgi × satış | 113,7 | %50,2 | 103,4 |
+
+Fermuar, tıklamadaki kazancın yarıdan fazlasını tutuyor: Lumoda'ya göre %34,6 fazla. Çok satanların tepeden inmesi ise yarının altına iniyor: on sekiz puana yakın düşüş, yedi puana. Çarpım da neredeyse aynı yere geliyor.
+
+Bu iki satırı baştan yazmamıştık. İlk iki aylık denemede tıklamanın satışla bu kadar ilgisiz olduğunu görünce ekledik, sonra iki yılı koşturduk. Manşetimizi değiştirmedik. Önerimiz ise bu tabloya bakıyor.
+
+— Sıranın payını hesaplamamıza gerek var mıydı o zaman? diyor Ece. Fermuarın bir yanına düz tıklamayı koysak?
+
+Onu da denedik. Toplam tıklama %3,5 az çıkıyor. Yeni ürünlerde fark büyük: düzeltilmiş ilgiyle kurulan fermuar onlara %36,3 daha çok tıklama getiriyor. Üçüncü yazıdaki cevabın aynısı. Acele ediyorsanız düz tıklamayla başlayın, yeni ürününüz çoksa düzeltin.
+
+## Bedeni kalmayan ürün
+
+Tablonun son sütunu bir başka soruya bakıyor. Müşteri tıkladı, sayfa açıldı, bedeni yok. O tıklama kime yaradı?
+
+Tıklanan ürünün bedenlerinden kaçı depoda bulunuyor diye baktık. Lumoda'nın listesinde tıklamaların %6,5'i olmayan bedene denk geliyor. Düzeltilmiş ilgide %16,9. Müşteri biten ürünü hâlâ beğeniyor, tıklıyor, biz de beğenilen ürünü yukarıda tutuyoruz. Satışa bakan liste bu hatayı kendiliğinden yapmıyor. Bedeni biten ürün satamaz, satamayan aşağı iner.
+
+Lumoda'nın listesine bir de elle kural koymayı denedik: bedenlerinin yarısından azı kalan ürün sona. Bedeni bulunan tıklama yalnız %0,3 arttı. Satış o işi zaten yapıyordu.
+
+İlgiye bakan listede ise işe yarıyor. Ürünün ilgisini depoda bulunan bedenlerin payıyla çarpınca toplam tıklamadan %3,4 veriyorsunuz, bedeni bulunan tıklama %3,6 artıyor. Tabloda çarpımın fermuarın önüne geçtiği yer de burası. İçinde satış olduğu için bedeni biteni kendisi indiriyor.
+
+Hangisini isteyeceğiniz bir tercih. Bedeni olmayan ürüne tıklayan müşteri kızıp gidebilir. "Gelince haber ver" düğmesine basıp geri de gelebilir. Öyle bir düğmeniz varsa beğenilen ürünü yukarıda tutmak boşa değil. Yoksa indirin.
+
+## Hangisini kuralım?
+
+— Bana bir tane söyle, diyor Ece. Pazartesi toplantısı var.
+
+Tabloya göre çarpım ve fermuar başa baş. Çarpım bedeni kalmayan ürünü daha iyi ayıklıyor. Fermuar yeni ürüne daha iyi davranıyor, çarpımda yeni ürünler %11,9 daha az tıklama alıyor. Sebebi belli: yeni ürünün satışı yok, küçücük bir sayıyla çarpılıyor. Banu'nun ilk günkü derdi geri geliyor.
+
+Biz fermuarla başlardık. Sebebi tablo değil, anlatmanın kolaylığı. "Bir sıra çok satandan, bir sıra çok ilgi görenden." Bunu toplantıda söylersiniz, herkes anlar. Biri "benim ürünüm neden altıncı sırada" diye sorduğunda cevabı tek cümle. Çarpım için ise bir sayfa açmanız gerekir.
+
+— Yönetim "tıklama neden %57 değil de %35" diye sorarsa? diyor Ece.
+
+— Aradaki farkı siyah pantolona verdik dersin, diyor Pars. O her hafta satıyor.
+
+Karar sizin listenizde farklı çıkabilir. [Demo sayfasında](/crm/urun-siralama/demo/) bir liste ve bir kural seçip iki ölçünün nasıl oynadığına bakın. Kadın üst giyimde takas çok sert. Aksesuarda ise liste kısa, hangi kuralı koyarsanız koyun çok satan zaten ilk onda.
+
+Ece fermuarlı listeyi açıyor. Birinci sırada gri şort. İkinci sırada bir jean. Biraz aşağıda siyah pantolon. On altıncı sırada da bordo etek.
+
+— On altı, diyor Banu. İdare eder. Sen olsan kaça koyardın?
+
+— Ben koymuyorum, diyor Ece gülerek. Fermuar koyuyor.
+
+## Sizin verinizde zor olan
+
+Sizde satış listeye bağlıdır. Bu, Lumoda'da görmediğimiz bir döngü demek. Üstteki satar, satan üstte kalır. Yani "çok satan" sırasının kendisi de sıranın payını taşır. Satışı da tıklama gibi düzeltmeniz gerekebilir. Hesap aynı, tıklamanın yerine satışı koyarsınız, ama satış daha seyrek olduğu için daha uzun bir kayıt ister.
+
+Yüz tıklamada satış oranına bakarken dikkatli olun. Bir ürünü bir yerde görüp başka gün aramadan alan müşteri var. Reklamdan doğrudan ürün sayfasına inen var. Onların tıklaması listede görünmez, satışı görünür. Siyah pantolonun ilgisi olduğundan düşük çıkmış olabilir.
+
+İade de var. Çok tıklanan elbise çok satıp çok geri geliyorsa listenin tepesinde ne işi olduğunu sormak gerekir. Satışı iade düşülmüş haliyle sayın. İade geç geldiği için son günlerin satışı hep olduğundan iyi görünür, bunu da unutmayın.

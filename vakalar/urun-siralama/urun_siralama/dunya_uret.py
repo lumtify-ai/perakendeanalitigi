@@ -13,6 +13,7 @@ liste tablosunu satır satır yeniden ürettiğini denetler.
 from __future__ import annotations
 
 import gc
+import os
 import pickle
 import sys
 import time
@@ -34,6 +35,8 @@ def main() -> None:
     from perakende_veri.v4.tablolar import pencere
 
     sys.stdout.reconfigure(encoding="utf-8")
+    if os.environ.get("OMP_NUM_THREADS"):       # sınırlı koşu nüfusu son basamakta kaydırdı, yayımlanan tıklamalar tutmadı
+        raise SystemExit("OMP_NUM_THREADS tanımlı: gizli kayıt yayımlananla aynı çıkmaz; değişkeni kaldırıp yeniden koşun")
     t0 = time.perf_counter()
     CIKTI.mkdir(parents=True, exist_ok=True)
     girdi = girdi_kur(Olcek.TAM)

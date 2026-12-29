@@ -27,7 +27,7 @@ def hazirla(denetle: bool = True) -> dict:
     dn = dunya()
     k = veri.liste_kaydi(GECMIS_BAS, veri.tarih(veri.gun(BAS) - 1))
     h = {"dn": dn, "u": veri.urunler(dn.option_id), "dolu": veri.dolu_beden(dn.option_id, dn.son + 1), "kayit": k, "egri": egri(k)}
-    if denetle:
+    if denetle and not os.environ.get("SIRALAMA_DENEME"):
         h["denetim"] = dogrula(dn, k, int(k.gun.max()))
     return h
 
@@ -56,6 +56,10 @@ def yontem(kol: str, h: dict, akis: int):
         "yer_ayir": lambda: y.YerAyir(),
         "lumoda_bedenli": lambda: y.LumodaBedenli(dolu),
         "duzeltilmis_bedenli": lambda: y.BedenliX(y.Duzeltilmis(u), dolu),
+        "fermuar": lambda: y.Fermuar(u),
+        "fermuar_tiklama": lambda: y.FermuarTiklama(),
+        "fermuar_bedenli": lambda: y.FermuarBedenli(u, dolu),
+        "carpim": lambda: y.Carpim(u),
         "kahin": lambda: Kahin(h["dn"]),
         "kahin_bedenli": lambda: Kahin(h["dn"], dolu),
     }[kol]()
@@ -66,7 +70,7 @@ def kos(kol: str, akis: int, h: dict) -> None:
     a, b = veri.gun(BAS), veri.gun(SON)
     s = oyna(dn, yontem(kol, h, akis), a, b, gecmis(h), h["dolu"], dn.tohum + akis, sira_tut=akis == 0)
     KOSULAR.mkdir(parents=True, exist_ok=True)
-    cik = {x: getattr(s, x)[a:b + 1] for x in ("beklenen", "bedenli", "agirlik", "tik_option", "gerceklesen")}
+    cik = {x: getattr(s, x)[a:b + 1] for x in ("beklenen", "bedenli", "agirlik", "tik_option", "gerceklesen", "satis_sira")}
     if s.sira:
         cik["sira"] = np.concatenate([np.stack([np.full(len(v[0]), d), *v]).astype(np.int32) for d, v in s.sira.items()], axis=1)
     gecici = KOSULAR / f"{kol}_{akis}.gecici.npz"
@@ -81,7 +85,7 @@ def main() -> None:
     if not is_:
         return
     h = hazirla()
-    print("motor yayımlanan kaydı yeniden üretti:", h["denetim"], flush=True)
+    print("motor yayımlanan kaydı yeniden üretti:", h.get("denetim"), flush=True)
     for k, a in is_:
         t = time.perf_counter()
         kos(k, a, h)

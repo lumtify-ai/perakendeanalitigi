@@ -34,7 +34,7 @@ def gorunum(d, O=40):
 def hepsi(u):
     dolu = np.random.default_rng(3).uniform(0, 1, (60, len(u)))
     return [y.Rastgele(0), y.Tiklama(), y.Oran(), y.Duzeltilmis(u), y.Kesif(u, tohum=0), y.Duzeltilmis(u, y.Agac(u)), y.YerAyir(),
-            y.LumodaBedenli(dolu), y.BedenliX(y.Duzeltilmis(u), dolu)]
+            y.LumodaBedenli(dolu), y.BedenliX(y.Duzeltilmis(u), dolu), y.Fermuar(u), y.Carpim(u), y.FermuarTiklama(), y.FermuarBedenli(u, dolu)]
 
 
 def test_yontem_yalniz_dunu_gorur():
@@ -103,3 +103,12 @@ def test_duzeltme_kotu_yerdeki_iyi_urunu_gorur():
     assert y.Tiklama().puan(29, g, k)[0] > y.Tiklama().puan(29, g, k)[1]
     p = y.Duzeltilmis(u).puan(29, g, k)
     assert p[1] > p[0]
+
+
+def test_fermuar_birer_birer_alir_ve_urun_dusurmez():
+    a, b = np.array([1, 2, 3, 4, 5]), np.array([5, 1, 4, 3, 2])
+    assert y.fermuarla(a, b).tolist() == [1, 5, 2, 4, 3]
+    r = np.random.default_rng(0)
+    for n in (1, 2, 7, 48):
+        x = r.permutation(n)
+        assert sorted(y.fermuarla(x, r.permutation(x))) == list(range(n))

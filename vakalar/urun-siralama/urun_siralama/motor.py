@@ -93,4 +93,5 @@ class Sonuc:
     agirlik: np.ndarray            # Lumoda'nın görüntüleme payı × günün görüntülemesi
     tik_option: np.ndarray         # beklenen tıklama
     gerceklesen: np.ndarray        # günlük gerçekleşen tıklama (ölçülen listeler)
+    satis_sira: np.ndarray         # [gün, liste, 4] o gün satılan adet: kategori listesinin ilk 5, 10, 24 sırasında ve toplam
     sira: dict = field(default_factory=dict)

@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 KOK = Path(__file__).resolve().parents[1]
-CIKTI = KOK / "cikti"
+CIKTI = Path(os.environ.get("SIRALAMA_CIKTI", KOK / "cikti"))
 CRM = Path(os.environ.get("PERAKENDE_CRM", KOK.parents[1] / "veri" / "cikti" / "v4_crm" / "parquet"))
 CEKIRDEK = Path(os.environ.get("PERAKENDE_V4_PARQUET", KOK.parents[1] / "veri" / "cikti" / "v4" / "parquet"))
 
@@ -22,5 +22,5 @@ SON = "2025-12-31"
 AKISLAR = 5
 
 KOLLAR = ["lumoda", "rastgele", "tiklama", "oran", "duzeltilmis", "kesif", "agac", "yer_ayir", "lumoda_bedenli",
-          "duzeltilmis_bedenli", "kahin", "kahin_bedenli"]
+          "duzeltilmis_bedenli", "fermuar", "fermuar_tiklama", "fermuar_bedenli", "carpim", "kahin", "kahin_bedenli"]
 TABAN, MANSET = "lumoda", "duzeltilmis"

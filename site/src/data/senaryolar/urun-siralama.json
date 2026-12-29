@@ -1,0 +1,983 @@
+{
+ "surum": "7b93ada2ffc3",
+ "parametreler": [
+  {
+   "ad": "liste",
+   "etiket": "Hangi liste?",
+   "degerler": [
+    "Erkek Aksesuar",
+    "Kadın Aksesuar",
+    "Erkek Alt Giyim",
+    "Kadın Alt Giyim",
+    "Unisex Alt Giyim",
+    "Erkek Dış Giyim",
+    "Kadın Dış Giyim",
+    "Kadın Elbise ve Tulum",
+    "Erkek Üst Giyim",
+    "Kadın Üst Giyim",
+    "Unisex Üst Giyim"
+   ],
+   "deger_etiketleri": {
+    "Erkek Aksesuar": "Erkek Aksesuar",
+    "Kadın Aksesuar": "Kadın Aksesuar",
+    "Erkek Alt Giyim": "Erkek Alt Giyim",
+    "Kadın Alt Giyim": "Kadın Alt Giyim",
+    "Unisex Alt Giyim": "Unisex Alt Giyim",
+    "Erkek Dış Giyim": "Erkek Dış Giyim",
+    "Kadın Dış Giyim": "Kadın Dış Giyim",
+    "Kadın Elbise ve Tulum": "Kadın Elbise ve Tulum",
+    "Erkek Üst Giyim": "Erkek Üst Giyim",
+    "Kadın Üst Giyim": "Kadın Üst Giyim",
+    "Unisex Üst Giyim": "Unisex Üst Giyim"
+   },
+   "baslangic": "Kadın Alt Giyim"
+  },
+  {
+   "ad": "kural",
+   "etiket": "Liste neye göre dizilsin?",
+   "degerler": [
+    "lumoda",
+    "tiklama",
+    "duzeltilmis",
+    "fermuar",
+    "fermuar_bedenli",
+    "carpim"
+   ],
+   "deger_etiketleri": {
+    "lumoda": "son 7 günün satışı (Lumoda)",
+    "tiklama": "son 7 günün tıklaması",
+    "duzeltilmis": "düzeltilmiş ilgi",
+    "fermuar": "fermuar: bir çok satan, bir çok ilgi gören",
+    "fermuar_bedenli": "fermuar, bedeni kalana öncelik",
+    "carpim": "ilgi × satış"
+   },
+   "baslangic": "lumoda"
+  }
+ ],
+ "sonuclar": {
+  "Erkek Aksesuar|lumoda": {
+   "ozet": {
+    "tiklama_100": 12.8,
+    "tiklama_farki_yuzde": 0,
+    "ilk10_satis_yuzde": 99,
+    "bedenli_tiklama_100": 12.8
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Aksesuar",
+    "ad": "son 7 günün satışı (Lumoda)",
+    "not": "Son yedi günde internetten en çok satılan en üstte. Yeni ürün en alttan başlar. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Aksesuar|tiklama": {
+   "ozet": {
+    "tiklama_100": 15.2,
+    "tiklama_farki_yuzde": 19,
+    "ilk10_satis_yuzde": 98,
+    "bedenli_tiklama_100": 15.2
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Aksesuar",
+    "ad": "son 7 günün tıklaması",
+    "not": "Son yedi günde en çok tıklanan en üstte. Durduğu yerin payı çıkarılmaz. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Aksesuar|duzeltilmis": {
+   "ozet": {
+    "tiklama_100": 15.5,
+    "tiklama_farki_yuzde": 22,
+    "ilk10_satis_yuzde": 98,
+    "bedenli_tiklama_100": 15.5
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Aksesuar",
+    "ad": "düzeltilmiş ilgi",
+    "not": "Tıklama, gösterime ve durduğu sıranın payına bölünür. Az görülen ürün kategorisinin ortalamasına yaslanır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Aksesuar|fermuar": {
+   "ozet": {
+    "tiklama_100": 14.1,
+    "tiklama_farki_yuzde": 11,
+    "ilk10_satis_yuzde": 98,
+    "bedenli_tiklama_100": 14.1
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Aksesuar",
+    "ad": "fermuar: bir çok satan, bir çok ilgi gören",
+    "not": "Bir sıra çok satandan, bir sıra düzeltilmiş ilgisi yüksek olandan. İkisinde de olan bir kez yazılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Aksesuar|fermuar_bedenli": {
+   "ozet": {
+    "tiklama_100": 14.1,
+    "tiklama_farki_yuzde": 11,
+    "ilk10_satis_yuzde": 98,
+    "bedenli_tiklama_100": 14.1
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Aksesuar",
+    "ad": "fermuar, bedeni kalana öncelik",
+    "not": "Fermuarın aynısı, ama ürünün ilgisi depoda bulunan bedenlerinin payıyla çarpılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Aksesuar|carpim": {
+   "ozet": {
+    "tiklama_100": 13.7,
+    "tiklama_farki_yuzde": 7,
+    "ilk10_satis_yuzde": 98,
+    "bedenli_tiklama_100": 13.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Aksesuar",
+    "ad": "ilgi × satış",
+    "not": "Düzeltilmiş ilgi ile son yedi günün satışı çarpılır. İkisinde de iyi olan yükselir. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Aksesuar|lumoda": {
+   "ozet": {
+    "tiklama_100": 35.8,
+    "tiklama_farki_yuzde": 0,
+    "ilk10_satis_yuzde": 92,
+    "bedenli_tiklama_100": 35.8
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Aksesuar",
+    "ad": "son 7 günün satışı (Lumoda)",
+    "not": "Son yedi günde internetten en çok satılan en üstte. Yeni ürün en alttan başlar. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Aksesuar|tiklama": {
+   "ozet": {
+    "tiklama_100": 42.3,
+    "tiklama_farki_yuzde": 18,
+    "ilk10_satis_yuzde": 87,
+    "bedenli_tiklama_100": 42.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Aksesuar",
+    "ad": "son 7 günün tıklaması",
+    "not": "Son yedi günde en çok tıklanan en üstte. Durduğu yerin payı çıkarılmaz. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Aksesuar|duzeltilmis": {
+   "ozet": {
+    "tiklama_100": 43.3,
+    "tiklama_farki_yuzde": 21,
+    "ilk10_satis_yuzde": 87,
+    "bedenli_tiklama_100": 43.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Aksesuar",
+    "ad": "düzeltilmiş ilgi",
+    "not": "Tıklama, gösterime ve durduğu sıranın payına bölünür. Az görülen ürün kategorisinin ortalamasına yaslanır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Aksesuar|fermuar": {
+   "ozet": {
+    "tiklama_100": 39.5,
+    "tiklama_farki_yuzde": 10,
+    "ilk10_satis_yuzde": 90,
+    "bedenli_tiklama_100": 39.5
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Aksesuar",
+    "ad": "fermuar: bir çok satan, bir çok ilgi gören",
+    "not": "Bir sıra çok satandan, bir sıra düzeltilmiş ilgisi yüksek olandan. İkisinde de olan bir kez yazılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Aksesuar|fermuar_bedenli": {
+   "ozet": {
+    "tiklama_100": 39.5,
+    "tiklama_farki_yuzde": 10,
+    "ilk10_satis_yuzde": 90,
+    "bedenli_tiklama_100": 39.5
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Aksesuar",
+    "ad": "fermuar, bedeni kalana öncelik",
+    "not": "Fermuarın aynısı, ama ürünün ilgisi depoda bulunan bedenlerinin payıyla çarpılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Aksesuar|carpim": {
+   "ozet": {
+    "tiklama_100": 40.5,
+    "tiklama_farki_yuzde": 13,
+    "ilk10_satis_yuzde": 91,
+    "bedenli_tiklama_100": 40.5
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Aksesuar",
+    "ad": "ilgi × satış",
+    "not": "Düzeltilmiş ilgi ile son yedi günün satışı çarpılır. İkisinde de iyi olan yükselir. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Alt Giyim|lumoda": {
+   "ozet": {
+    "tiklama_100": 80.8,
+    "tiklama_farki_yuzde": 0,
+    "ilk10_satis_yuzde": 65,
+    "bedenli_tiklama_100": 72.9
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Alt Giyim",
+    "ad": "son 7 günün satışı (Lumoda)",
+    "not": "Son yedi günde internetten en çok satılan en üstte. Yeni ürün en alttan başlar. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Alt Giyim|tiklama": {
+   "ozet": {
+    "tiklama_100": 123.6,
+    "tiklama_farki_yuzde": 53,
+    "ilk10_satis_yuzde": 48,
+    "bedenli_tiklama_100": 100.1
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Alt Giyim",
+    "ad": "son 7 günün tıklaması",
+    "not": "Son yedi günde en çok tıklanan en üstte. Durduğu yerin payı çıkarılmaz. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Alt Giyim|duzeltilmis": {
+   "ozet": {
+    "tiklama_100": 126.2,
+    "tiklama_farki_yuzde": 56,
+    "ilk10_satis_yuzde": 47,
+    "bedenli_tiklama_100": 101.4
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Alt Giyim",
+    "ad": "düzeltilmiş ilgi",
+    "not": "Tıklama, gösterime ve durduğu sıranın payına bölünür. Az görülen ürün kategorisinin ortalamasına yaslanır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Alt Giyim|fermuar": {
+   "ozet": {
+    "tiklama_100": 112.2,
+    "tiklama_farki_yuzde": 39,
+    "ilk10_satis_yuzde": 57,
+    "bedenli_tiklama_100": 92.6
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Alt Giyim",
+    "ad": "fermuar: bir çok satan, bir çok ilgi gören",
+    "not": "Bir sıra çok satandan, bir sıra düzeltilmiş ilgisi yüksek olandan. İkisinde de olan bir kez yazılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Alt Giyim|fermuar_bedenli": {
+   "ozet": {
+    "tiklama_100": 109.7,
+    "tiklama_farki_yuzde": 36,
+    "ilk10_satis_yuzde": 59,
+    "bedenli_tiklama_100": 93.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Alt Giyim",
+    "ad": "fermuar, bedeni kalana öncelik",
+    "not": "Fermuarın aynısı, ama ürünün ilgisi depoda bulunan bedenlerinin payıyla çarpılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Alt Giyim|carpim": {
+   "ozet": {
+    "tiklama_100": 105.9,
+    "tiklama_farki_yuzde": 31,
+    "ilk10_satis_yuzde": 58,
+    "bedenli_tiklama_100": 90.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Alt Giyim",
+    "ad": "ilgi × satış",
+    "not": "Düzeltilmiş ilgi ile son yedi günün satışı çarpılır. İkisinde de iyi olan yükselir. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Alt Giyim|lumoda": {
+   "ozet": {
+    "tiklama_100": 117.5,
+    "tiklama_farki_yuzde": 0,
+    "ilk10_satis_yuzde": 59,
+    "bedenli_tiklama_100": 110.4
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Alt Giyim",
+    "ad": "son 7 günün satışı (Lumoda)",
+    "not": "Son yedi günde internetten en çok satılan en üstte. Yeni ürün en alttan başlar. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Alt Giyim|tiklama": {
+   "ozet": {
+    "tiklama_100": 155.0,
+    "tiklama_farki_yuzde": 32,
+    "ilk10_satis_yuzde": 44,
+    "bedenli_tiklama_100": 133.5
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Alt Giyim",
+    "ad": "son 7 günün tıklaması",
+    "not": "Son yedi günde en çok tıklanan en üstte. Durduğu yerin payı çıkarılmaz. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Alt Giyim|duzeltilmis": {
+   "ozet": {
+    "tiklama_100": 158.5,
+    "tiklama_farki_yuzde": 35,
+    "ilk10_satis_yuzde": 42,
+    "bedenli_tiklama_100": 134.8
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Alt Giyim",
+    "ad": "düzeltilmiş ilgi",
+    "not": "Tıklama, gösterime ve durduğu sıranın payına bölünür. Az görülen ürün kategorisinin ortalamasına yaslanır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Alt Giyim|fermuar": {
+   "ozet": {
+    "tiklama_100": 143.0,
+    "tiklama_farki_yuzde": 22,
+    "ilk10_satis_yuzde": 53,
+    "bedenli_tiklama_100": 124.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Alt Giyim",
+    "ad": "fermuar: bir çok satan, bir çok ilgi gören",
+    "not": "Bir sıra çok satandan, bir sıra düzeltilmiş ilgisi yüksek olandan. İkisinde de olan bir kez yazılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Alt Giyim|fermuar_bedenli": {
+   "ozet": {
+    "tiklama_100": 140.0,
+    "tiklama_farki_yuzde": 19,
+    "ilk10_satis_yuzde": 55,
+    "bedenli_tiklama_100": 126.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Alt Giyim",
+    "ad": "fermuar, bedeni kalana öncelik",
+    "not": "Fermuarın aynısı, ama ürünün ilgisi depoda bulunan bedenlerinin payıyla çarpılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Alt Giyim|carpim": {
+   "ozet": {
+    "tiklama_100": 143.3,
+    "tiklama_farki_yuzde": 22,
+    "ilk10_satis_yuzde": 56,
+    "bedenli_tiklama_100": 130.4
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Alt Giyim",
+    "ad": "ilgi × satış",
+    "not": "Düzeltilmiş ilgi ile son yedi günün satışı çarpılır. İkisinde de iyi olan yükselir. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Unisex Alt Giyim|lumoda": {
+   "ozet": {
+    "tiklama_100": 70.8,
+    "tiklama_farki_yuzde": 0,
+    "ilk10_satis_yuzde": 97,
+    "bedenli_tiklama_100": 66.9
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Unisex Alt Giyim",
+    "ad": "son 7 günün satışı (Lumoda)",
+    "not": "Son yedi günde internetten en çok satılan en üstte. Yeni ürün en alttan başlar. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Unisex Alt Giyim|tiklama": {
+   "ozet": {
+    "tiklama_100": 72.7,
+    "tiklama_farki_yuzde": 3,
+    "ilk10_satis_yuzde": 96,
+    "bedenli_tiklama_100": 67.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Unisex Alt Giyim",
+    "ad": "son 7 günün tıklaması",
+    "not": "Son yedi günde en çok tıklanan en üstte. Durduğu yerin payı çıkarılmaz. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Unisex Alt Giyim|duzeltilmis": {
+   "ozet": {
+    "tiklama_100": 73.2,
+    "tiklama_farki_yuzde": 3,
+    "ilk10_satis_yuzde": 97,
+    "bedenli_tiklama_100": 68.0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Unisex Alt Giyim",
+    "ad": "düzeltilmiş ilgi",
+    "not": "Tıklama, gösterime ve durduğu sıranın payına bölünür. Az görülen ürün kategorisinin ortalamasına yaslanır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Unisex Alt Giyim|fermuar": {
+   "ozet": {
+    "tiklama_100": 72.0,
+    "tiklama_farki_yuzde": 2,
+    "ilk10_satis_yuzde": 97,
+    "bedenli_tiklama_100": 67.4
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Unisex Alt Giyim",
+    "ad": "fermuar: bir çok satan, bir çok ilgi gören",
+    "not": "Bir sıra çok satandan, bir sıra düzeltilmiş ilgisi yüksek olandan. İkisinde de olan bir kez yazılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Unisex Alt Giyim|fermuar_bedenli": {
+   "ozet": {
+    "tiklama_100": 71.6,
+    "tiklama_farki_yuzde": 1,
+    "ilk10_satis_yuzde": 97,
+    "bedenli_tiklama_100": 67.6
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Unisex Alt Giyim",
+    "ad": "fermuar, bedeni kalana öncelik",
+    "not": "Fermuarın aynısı, ama ürünün ilgisi depoda bulunan bedenlerinin payıyla çarpılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Unisex Alt Giyim|carpim": {
+   "ozet": {
+    "tiklama_100": 72.2,
+    "tiklama_farki_yuzde": 2,
+    "ilk10_satis_yuzde": 97,
+    "bedenli_tiklama_100": 68.0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Unisex Alt Giyim",
+    "ad": "ilgi × satış",
+    "not": "Düzeltilmiş ilgi ile son yedi günün satışı çarpılır. İkisinde de iyi olan yükselir. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Dış Giyim|lumoda": {
+   "ozet": {
+    "tiklama_100": 26.5,
+    "tiklama_farki_yuzde": 0,
+    "ilk10_satis_yuzde": 93,
+    "bedenli_tiklama_100": 16.5
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Dış Giyim",
+    "ad": "son 7 günün satışı (Lumoda)",
+    "not": "Son yedi günde internetten en çok satılan en üstte. Yeni ürün en alttan başlar. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Dış Giyim|tiklama": {
+   "ozet": {
+    "tiklama_100": 30.2,
+    "tiklama_farki_yuzde": 14,
+    "ilk10_satis_yuzde": 91,
+    "bedenli_tiklama_100": 17.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Dış Giyim",
+    "ad": "son 7 günün tıklaması",
+    "not": "Son yedi günde en çok tıklanan en üstte. Durduğu yerin payı çıkarılmaz. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Dış Giyim|duzeltilmis": {
+   "ozet": {
+    "tiklama_100": 31.5,
+    "tiklama_farki_yuzde": 19,
+    "ilk10_satis_yuzde": 92,
+    "bedenli_tiklama_100": 18.8
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Dış Giyim",
+    "ad": "düzeltilmiş ilgi",
+    "not": "Tıklama, gösterime ve durduğu sıranın payına bölünür. Az görülen ürün kategorisinin ortalamasına yaslanır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Dış Giyim|fermuar": {
+   "ozet": {
+    "tiklama_100": 28.7,
+    "tiklama_farki_yuzde": 8,
+    "ilk10_satis_yuzde": 93,
+    "bedenli_tiklama_100": 17.5
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Dış Giyim",
+    "ad": "fermuar: bir çok satan, bir çok ilgi gören",
+    "not": "Bir sıra çok satandan, bir sıra düzeltilmiş ilgisi yüksek olandan. İkisinde de olan bir kez yazılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Dış Giyim|fermuar_bedenli": {
+   "ozet": {
+    "tiklama_100": 28.2,
+    "tiklama_farki_yuzde": 6,
+    "ilk10_satis_yuzde": 93,
+    "bedenli_tiklama_100": 17.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Dış Giyim",
+    "ad": "fermuar, bedeni kalana öncelik",
+    "not": "Fermuarın aynısı, ama ürünün ilgisi depoda bulunan bedenlerinin payıyla çarpılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Dış Giyim|carpim": {
+   "ozet": {
+    "tiklama_100": 29.8,
+    "tiklama_farki_yuzde": 12,
+    "ilk10_satis_yuzde": 93,
+    "bedenli_tiklama_100": 18.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Dış Giyim",
+    "ad": "ilgi × satış",
+    "not": "Düzeltilmiş ilgi ile son yedi günün satışı çarpılır. İkisinde de iyi olan yükselir. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Dış Giyim|lumoda": {
+   "ozet": {
+    "tiklama_100": 24.1,
+    "tiklama_farki_yuzde": 0,
+    "ilk10_satis_yuzde": 84,
+    "bedenli_tiklama_100": 17.6
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Dış Giyim",
+    "ad": "son 7 günün satışı (Lumoda)",
+    "not": "Son yedi günde internetten en çok satılan en üstte. Yeni ürün en alttan başlar. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Dış Giyim|tiklama": {
+   "ozet": {
+    "tiklama_100": 39.2,
+    "tiklama_farki_yuzde": 63,
+    "ilk10_satis_yuzde": 71,
+    "bedenli_tiklama_100": 27.1
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Dış Giyim",
+    "ad": "son 7 günün tıklaması",
+    "not": "Son yedi günde en çok tıklanan en üstte. Durduğu yerin payı çıkarılmaz. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Dış Giyim|duzeltilmis": {
+   "ozet": {
+    "tiklama_100": 40.5,
+    "tiklama_farki_yuzde": 68,
+    "ilk10_satis_yuzde": 69,
+    "bedenli_tiklama_100": 28.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Dış Giyim",
+    "ad": "düzeltilmiş ilgi",
+    "not": "Tıklama, gösterime ve durduğu sıranın payına bölünür. Az görülen ürün kategorisinin ortalamasına yaslanır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Dış Giyim|fermuar": {
+   "ozet": {
+    "tiklama_100": 31.5,
+    "tiklama_farki_yuzde": 31,
+    "ilk10_satis_yuzde": 81,
+    "bedenli_tiklama_100": 22.6
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Dış Giyim",
+    "ad": "fermuar: bir çok satan, bir çok ilgi gören",
+    "not": "Bir sıra çok satandan, bir sıra düzeltilmiş ilgisi yüksek olandan. İkisinde de olan bir kez yazılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Dış Giyim|fermuar_bedenli": {
+   "ozet": {
+    "tiklama_100": 30.9,
+    "tiklama_farki_yuzde": 28,
+    "ilk10_satis_yuzde": 82,
+    "bedenli_tiklama_100": 23.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Dış Giyim",
+    "ad": "fermuar, bedeni kalana öncelik",
+    "not": "Fermuarın aynısı, ama ürünün ilgisi depoda bulunan bedenlerinin payıyla çarpılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Dış Giyim|carpim": {
+   "ozet": {
+    "tiklama_100": 33.7,
+    "tiklama_farki_yuzde": 40,
+    "ilk10_satis_yuzde": 81,
+    "bedenli_tiklama_100": 24.0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Dış Giyim",
+    "ad": "ilgi × satış",
+    "not": "Düzeltilmiş ilgi ile son yedi günün satışı çarpılır. İkisinde de iyi olan yükselir. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Elbise ve Tulum|lumoda": {
+   "ozet": {
+    "tiklama_100": 71.6,
+    "tiklama_farki_yuzde": 0,
+    "ilk10_satis_yuzde": 82,
+    "bedenli_tiklama_100": 57.0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Elbise ve Tulum",
+    "ad": "son 7 günün satışı (Lumoda)",
+    "not": "Son yedi günde internetten en çok satılan en üstte. Yeni ürün en alttan başlar. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Elbise ve Tulum|tiklama": {
+   "ozet": {
+    "tiklama_100": 111.3,
+    "tiklama_farki_yuzde": 55,
+    "ilk10_satis_yuzde": 51,
+    "bedenli_tiklama_100": 80.6
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Elbise ve Tulum",
+    "ad": "son 7 günün tıklaması",
+    "not": "Son yedi günde en çok tıklanan en üstte. Durduğu yerin payı çıkarılmaz. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Elbise ve Tulum|duzeltilmis": {
+   "ozet": {
+    "tiklama_100": 114.5,
+    "tiklama_farki_yuzde": 60,
+    "ilk10_satis_yuzde": 50,
+    "bedenli_tiklama_100": 81.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Elbise ve Tulum",
+    "ad": "düzeltilmiş ilgi",
+    "not": "Tıklama, gösterime ve durduğu sıranın payına bölünür. Az görülen ürün kategorisinin ortalamasına yaslanır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Elbise ve Tulum|fermuar": {
+   "ozet": {
+    "tiklama_100": 94.5,
+    "tiklama_farki_yuzde": 32,
+    "ilk10_satis_yuzde": 76,
+    "bedenli_tiklama_100": 70.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Elbise ve Tulum",
+    "ad": "fermuar: bir çok satan, bir çok ilgi gören",
+    "not": "Bir sıra çok satandan, bir sıra düzeltilmiş ilgisi yüksek olandan. İkisinde de olan bir kez yazılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Elbise ve Tulum|fermuar_bedenli": {
+   "ozet": {
+    "tiklama_100": 90.4,
+    "tiklama_farki_yuzde": 26,
+    "ilk10_satis_yuzde": 77,
+    "bedenli_tiklama_100": 72.5
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Elbise ve Tulum",
+    "ad": "fermuar, bedeni kalana öncelik",
+    "not": "Fermuarın aynısı, ama ürünün ilgisi depoda bulunan bedenlerinin payıyla çarpılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Elbise ve Tulum|carpim": {
+   "ozet": {
+    "tiklama_100": 90.0,
+    "tiklama_farki_yuzde": 26,
+    "ilk10_satis_yuzde": 78,
+    "bedenli_tiklama_100": 69.4
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Elbise ve Tulum",
+    "ad": "ilgi × satış",
+    "not": "Düzeltilmiş ilgi ile son yedi günün satışı çarpılır. İkisinde de iyi olan yükselir. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Üst Giyim|lumoda": {
+   "ozet": {
+    "tiklama_100": 109.2,
+    "tiklama_farki_yuzde": 0,
+    "ilk10_satis_yuzde": 64,
+    "bedenli_tiklama_100": 102.1
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Üst Giyim",
+    "ad": "son 7 günün satışı (Lumoda)",
+    "not": "Son yedi günde internetten en çok satılan en üstte. Yeni ürün en alttan başlar. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Üst Giyim|tiklama": {
+   "ozet": {
+    "tiklama_100": 152.6,
+    "tiklama_farki_yuzde": 40,
+    "ilk10_satis_yuzde": 41,
+    "bedenli_tiklama_100": 136.1
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Üst Giyim",
+    "ad": "son 7 günün tıklaması",
+    "not": "Son yedi günde en çok tıklanan en üstte. Durduğu yerin payı çıkarılmaz. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Üst Giyim|duzeltilmis": {
+   "ozet": {
+    "tiklama_100": 154.6,
+    "tiklama_farki_yuzde": 42,
+    "ilk10_satis_yuzde": 40,
+    "bedenli_tiklama_100": 135.8
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Üst Giyim",
+    "ad": "düzeltilmiş ilgi",
+    "not": "Tıklama, gösterime ve durduğu sıranın payına bölünür. Az görülen ürün kategorisinin ortalamasına yaslanır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Üst Giyim|fermuar": {
+   "ozet": {
+    "tiklama_100": 135.9,
+    "tiklama_farki_yuzde": 24,
+    "ilk10_satis_yuzde": 55,
+    "bedenli_tiklama_100": 120.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Üst Giyim",
+    "ad": "fermuar: bir çok satan, bir çok ilgi gören",
+    "not": "Bir sıra çok satandan, bir sıra düzeltilmiş ilgisi yüksek olandan. İkisinde de olan bir kez yazılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Üst Giyim|fermuar_bedenli": {
+   "ozet": {
+    "tiklama_100": 134.1,
+    "tiklama_farki_yuzde": 23,
+    "ilk10_satis_yuzde": 56,
+    "bedenli_tiklama_100": 122.0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Üst Giyim",
+    "ad": "fermuar, bedeni kalana öncelik",
+    "not": "Fermuarın aynısı, ama ürünün ilgisi depoda bulunan bedenlerinin payıyla çarpılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Erkek Üst Giyim|carpim": {
+   "ozet": {
+    "tiklama_100": 143.4,
+    "tiklama_farki_yuzde": 31,
+    "ilk10_satis_yuzde": 54,
+    "bedenli_tiklama_100": 131.8
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Erkek Üst Giyim",
+    "ad": "ilgi × satış",
+    "not": "Düzeltilmiş ilgi ile son yedi günün satışı çarpılır. İkisinde de iyi olan yükselir. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Üst Giyim|lumoda": {
+   "ozet": {
+    "tiklama_100": 87.5,
+    "tiklama_farki_yuzde": 0,
+    "ilk10_satis_yuzde": 32,
+    "bedenli_tiklama_100": 85.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Üst Giyim",
+    "ad": "son 7 günün satışı (Lumoda)",
+    "not": "Son yedi günde internetten en çok satılan en üstte. Yeni ürün en alttan başlar. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Üst Giyim|tiklama": {
+   "ozet": {
+    "tiklama_100": 165.8,
+    "tiklama_farki_yuzde": 89,
+    "ilk10_satis_yuzde": 17,
+    "bedenli_tiklama_100": 139.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Üst Giyim",
+    "ad": "son 7 günün tıklaması",
+    "not": "Son yedi günde en çok tıklanan en üstte. Durduğu yerin payı çıkarılmaz. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Üst Giyim|duzeltilmis": {
+   "ozet": {
+    "tiklama_100": 175.0,
+    "tiklama_farki_yuzde": 100,
+    "ilk10_satis_yuzde": 14,
+    "bedenli_tiklama_100": 142.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Üst Giyim",
+    "ad": "düzeltilmiş ilgi",
+    "not": "Tıklama, gösterime ve durduğu sıranın payına bölünür. Az görülen ürün kategorisinin ortalamasına yaslanır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Üst Giyim|fermuar": {
+   "ozet": {
+    "tiklama_100": 140.9,
+    "tiklama_farki_yuzde": 61,
+    "ilk10_satis_yuzde": 25,
+    "bedenli_tiklama_100": 119.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Üst Giyim",
+    "ad": "fermuar: bir çok satan, bir çok ilgi gören",
+    "not": "Bir sıra çok satandan, bir sıra düzeltilmiş ilgisi yüksek olandan. İkisinde de olan bir kez yazılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Üst Giyim|fermuar_bedenli": {
+   "ozet": {
+    "tiklama_100": 134.0,
+    "tiklama_farki_yuzde": 53,
+    "ilk10_satis_yuzde": 27,
+    "bedenli_tiklama_100": 124.1
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Üst Giyim",
+    "ad": "fermuar, bedeni kalana öncelik",
+    "not": "Fermuarın aynısı, ama ürünün ilgisi depoda bulunan bedenlerinin payıyla çarpılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Kadın Üst Giyim|carpim": {
+   "ozet": {
+    "tiklama_100": 137.1,
+    "tiklama_farki_yuzde": 57,
+    "ilk10_satis_yuzde": 26,
+    "bedenli_tiklama_100": 128.6
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kadın Üst Giyim",
+    "ad": "ilgi × satış",
+    "not": "Düzeltilmiş ilgi ile son yedi günün satışı çarpılır. İkisinde de iyi olan yükselir. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Unisex Üst Giyim|lumoda": {
+   "ozet": {
+    "tiklama_100": 45.7,
+    "tiklama_farki_yuzde": 0,
+    "ilk10_satis_yuzde": 97,
+    "bedenli_tiklama_100": 42.0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Unisex Üst Giyim",
+    "ad": "son 7 günün satışı (Lumoda)",
+    "not": "Son yedi günde internetten en çok satılan en üstte. Yeni ürün en alttan başlar. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Unisex Üst Giyim|tiklama": {
+   "ozet": {
+    "tiklama_100": 48.5,
+    "tiklama_farki_yuzde": 6,
+    "ilk10_satis_yuzde": 95,
+    "bedenli_tiklama_100": 42.6
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Unisex Üst Giyim",
+    "ad": "son 7 günün tıklaması",
+    "not": "Son yedi günde en çok tıklanan en üstte. Durduğu yerin payı çıkarılmaz. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Unisex Üst Giyim|duzeltilmis": {
+   "ozet": {
+    "tiklama_100": 49.0,
+    "tiklama_farki_yuzde": 7,
+    "ilk10_satis_yuzde": 95,
+    "bedenli_tiklama_100": 42.8
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Unisex Üst Giyim",
+    "ad": "düzeltilmiş ilgi",
+    "not": "Tıklama, gösterime ve durduğu sıranın payına bölünür. Az görülen ürün kategorisinin ortalamasına yaslanır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Unisex Üst Giyim|fermuar": {
+   "ozet": {
+    "tiklama_100": 47.7,
+    "tiklama_farki_yuzde": 4,
+    "ilk10_satis_yuzde": 97,
+    "bedenli_tiklama_100": 42.6
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Unisex Üst Giyim",
+    "ad": "fermuar: bir çok satan, bir çok ilgi gören",
+    "not": "Bir sıra çok satandan, bir sıra düzeltilmiş ilgisi yüksek olandan. İkisinde de olan bir kez yazılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Unisex Üst Giyim|fermuar_bedenli": {
+   "ozet": {
+    "tiklama_100": 47.1,
+    "tiklama_farki_yuzde": 3,
+    "ilk10_satis_yuzde": 97,
+    "bedenli_tiklama_100": 42.9
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Unisex Üst Giyim",
+    "ad": "fermuar, bedeni kalana öncelik",
+    "not": "Fermuarın aynısı, ama ürünün ilgisi depoda bulunan bedenlerinin payıyla çarpılır. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  },
+  "Unisex Üst Giyim|carpim": {
+   "ozet": {
+    "tiklama_100": 46.7,
+    "tiklama_farki_yuzde": 2,
+    "ilk10_satis_yuzde": 97,
+    "bedenli_tiklama_100": 42.6
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Unisex Üst Giyim",
+    "ad": "ilgi × satış",
+    "not": "Düzeltilmiş ilgi ile son yedi günün satışı çarpılır. İkisinde de iyi olan yükselir. İki yılın ortalaması, beş ayrı tıklama akışının ortancası. Satış sıralamadan etkilenmez, o yüzden para yazılmaz."
+   }
+  }
+ }
+}

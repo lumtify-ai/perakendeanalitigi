@@ -3,7 +3,7 @@ name = "urun-siralama-vaka"
 version = "0.1.0"
 description = "Urun siralama vakasi (v4 CRM): online listede hangi urun once gosterilmeli"
 requires-python = ">=3.11"
-dependencies = ["perakende-veri", "duckdb>=1.0", "pandas>=2.0", "numpy>=1.26", "pyarrow>=14", "scikit-learn>=1.3,<1.8"]
+dependencies = ["perakende-veri", "perakende-analitik", "duckdb>=1.0", "pandas>=2.0", "numpy>=1.26", "pyarrow>=14", "scikit-learn>=1.3,<1.8"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]

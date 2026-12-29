@@ -162,6 +162,57 @@ class Agac:
         return ort * self.carpan
 
 
+def fermuarla(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """İki sıradan birer birer: 1. a'nın ilki, 2. b'nin ilki, 3. a'nın sıradaki… Alınmış ürün atlanır."""
+    alinan, out = set(), []
+    i, j = iter(a.tolist()), iter(b.tolist())
+    while len(out) < len(a):
+        for kaynak in (i, j):
+            x = next((x for x in kaynak if x not in alinan), None)
+            if x is not None:
+                alinan.add(x)
+                out.append(x)
+    return np.array(out, dtype=np.int64)
+
+
+class Fermuar(Duzeltilmis):
+    """Bir sıra çok satandan (Lumoda'nın sırası), bir sıra çok ilgi görenden (düzeltilmiş ilgi)."""
+
+    ad = "fermuar"
+
+    def diz(self, g, liste, dizi, puan):
+        return fermuarla(dizi, dizi[np.argsort(-puan[dizi], kind="stable")])
+
+
+class FermuarTiklama(Tiklama):
+    """Düzeltmesiz fermuar (kontrol): bir sıra çok satandan, bir sıra son 7 günde çok tıklanandan."""
+
+    ad = "fermuar_tiklama"
+    diz = Fermuar.diz
+
+
+class FermuarBedenli(Fermuar):
+    """Fermuar, ama ilgi sırası depoda bulunan beden payıyla çarpılmış ilgiden."""
+
+    ad = "fermuar_bedenli"
+
+    def __init__(self, u, dolu: np.ndarray):
+        super().__init__(u)
+        self.dolu = dolu
+
+    def puan(self, d, g, k):
+        return super().puan(d, g, k) * self.dolu[d]
+
+
+class Carpim(Duzeltilmis):
+    """İlgi × son 7 günün satışı: ikisinde de iyi olan yukarı."""
+
+    ad = "carpim"
+
+    def puan(self, d, g, k):
+        return super().puan(d, g, k) * (np.asarray(g.satis7) + 1.0)
+
+
 class BedenliX(Yontem):
     """Bir yöntemin puanı × sabah depoda bulunan beden payı."""
 

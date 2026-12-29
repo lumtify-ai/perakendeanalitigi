@@ -18,12 +18,18 @@ def olc(dn: Dunya, d: int, hc, taban, dolu: np.ndarray, s: Sonuc) -> None:
     s.bedenli[d] = np.bincount(l, p * dolu[d, op], L)
     s.agirlik[d] = np.where(dn.olculen, taban.w_l * taban.V_top, 0)
     np.add.at(s.tik_option[d], op, p * s.agirlik[d, l])
+    satis = dn.hz.satin[d]
+    k = dn.hz.liste_turu[hc.h_l] == 0
+    for i, yer in enumerate((5, 10, 24)):
+        t = k & (hc.h_s <= yer)
+        s.satis_sira[d, :, i] = np.bincount(hc.h_l[t], satis[hc.h_o[t]], L)
+    s.satis_sira[d, :, 3] = np.bincount(dn.hz.kat_liste, satis, L)
 
 
 def oyna(dn: Dunya, yontem, bas: int, son: int, kayit: Kayit, dolu: np.ndarray, tohum: int, sira_tut: bool = False) -> Sonuc:
     """`yontem.puan(d, gorunum, kayit)` → [option] puan; `yontem.sirala` verilirse sırayı o kurar. `kayit` bas'tan önceki ortak geçmişi taşır."""
     D, O, L = dn.son + 1, dn.hz.O, len(dn.listeler)
-    s = Sonuc(np.zeros((D, L)), np.zeros((D, L)), np.zeros((D, L)), np.zeros((D, O)), np.zeros(D))
+    s = Sonuc(np.zeros((D, L)), np.zeros((D, L)), np.zeros((D, L)), np.zeros((D, O)), np.zeros(D), np.zeros((D, L, 4)))
 
     def siralama(g):
         yontem_sirasi = lumoda_siralama(g)

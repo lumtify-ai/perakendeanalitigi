@@ -133,6 +133,14 @@ describe('demoDegeri', () => {
     expect(demoDegeri('kalan_farki_mtl', 2)).toBe('+2,0')
   })
 
+  it('Ürün Sıralama: tıklama bir ondalık, fark işaretli yüzde, ilk 10 payı tam yüzde', () => {
+    expect(demoDegeri('tiklama_100', 114)).toBe('114,0')
+    expect(demoDegeri('tiklama_farki_yuzde', 35)).toBe('+35')
+    expect(demoDegeri('tiklama_farki_yuzde', 0)).toBe('0')
+    expect(demoDegeri('ilk10_satis_yuzde', 49)).toBe('49')
+    expect(demoDegeri('bedenli_tiklama_100', 97.5)).toBe('97,5')
+  })
+
   it('sözlükte olmayan ölçütü eskisi gibi basar', () => {
     for (const [olcut, deger] of [
       ['en_kucuk_kume', 7],
