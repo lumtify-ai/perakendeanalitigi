@@ -75,17 +75,18 @@ def main() -> None:
     a = oku()
     h = lambda x: f"{yuzde(x['hata'], 1)} ({yuzde(x['sapma'], 1, True)})"
 
-    bolum("SATIŞ VE TALEP", "Tam fiyat dönemi (lansmandan indirime), sezonluk ürün, adet. satış = brüt; gerçek = üretecin gizli beklenen talebi (yalnız ölçü).",
+    bolum("SATIŞ VE TALEP", "Tam fiyat dönemi (lansmandan indirime), sezonluk ürün, adet. satış = brüt; gerçek = üretecin gizli beklenen talebi, o günün kampanya fiyatıyla (yalnız ölçü); etiketten = hiç kampanya olmasaydı.",
           "geri kurulan: satış = ürünün haftalık hızı × mağazanın gücü × bedenin payı × rafta olduğu gün; talep = her yer rafta olsaydı.")
     tablo(("sezon", "option", "satış", "iade", "net", "geri kurulan", "gerçek", "Lumoda'nın ilk alımı", "satış ÷ gerçek", "net ÷ gerçek", "geri kurulan ÷ gerçek", "rafta olma payı"),
           [(SEZON[s], x["option"], sayi(x["satis"]), sayi(x["iade"]), sayi(x["satis"] - x["iade"]), sayi(x["talep"]), sayi(x["gercek"]), sayi(x["ilk"]), yuzde(x["satis"] / x["gercek"]),
             yuzde((x["satis"] - x["iade"]) / x["gercek"]), yuzde(x["talep"] / x["gercek"]), yuzde(x["raf_payi"])) for s, x in a["geri"].items()])
     print()
-    tablo(("bin adet", "satış", "geri kurulan", "gerçek"), [(SEZON[s], *(sayi(x[c] / 1e3) for c in ("satis", "talep", "gercek"))) for s, x in a["geri"].items()])
+    tablo(("bin adet", "satış", "geri kurulan", "gerçek", "etiketten", "Lumoda'nın planı", "kampanyanın eklediği", "plan ÷ gerçek", "plan ÷ etiketten"),
+          [(SEZON[s], *(sayi(x[c] / 1e3) for c in ("satis", "talep", "gercek", "liste")), sayi(x["ilk"] / 0.93 / 1e3), yuzde(x["gercek"] / x["liste"] - 1, 0, True), yuzde(x["ilk"] / 0.93 / x["gercek"]), yuzde(x["ilk"] / 0.93 / x["liste"])) for s, x in a["geri"].items()])
     print()
     tablo(("sezon", "kategori hatası: satış", "geri kurulan", "ürün ürün hata: satış", "geri kurulan"),
           [(SEZON[s], h(x["hata_satis"]), h(x["hata_talep"]), h(x["option_hata_satis"]), h(x["option_hata_talep"])) for s, x in a["geri"].items()])
-    t = {c: sum(x[c] for x in a["geri"].values()) for c in ("satis", "iade", "talep", "gercek")}
+    t = {c: sum(x[c] for x in a["geri"].values()) for c in ("satis", "iade", "talep", "gercek", "liste")}
     print(f"\n  Beş sezon toplamı: satış {sayi(t['satis'])}, iade {sayi(t['iade'])} ({yuzde(t['iade'] / t['satis'])}), geri kurulan {sayi(t['talep'])}, gerçek {sayi(t['gercek'])}; satış ÷ gerçek {yuzde(t['satis'] / t['gercek'])}, geri kurulan ÷ gerçek {yuzde(t['talep'] / t['gercek'])}")
     print(f"  İade oranı (bütün satış): online {yuzde(a['iade']['online'])}, mağaza {yuzde(a['iade']['mağaza'], 1)}")
     o = a["ornek"]
@@ -103,6 +104,7 @@ def main() -> None:
     tablo(("sezon", "esneklik", "Black Friday", "kullanılan büyüme", "ölçüldü", "aylık büyümenin aralığı", "gereken büyüme"),
           [(SEZON[s], sayi(x["esneklik"], 2), sayi(x["bf"], 1), yuzde(x["buyume"] - 1, 1, True), "evet" if x["olculdu"] else "hayır, hedef",
             f"{yuzde(min(x['ay_buyume'].values()), 1, True)} … {yuzde(max(x['ay_buyume'].values()), 1, True)}" if x["olculdu"] else "—", yuzde(x["gereken_buyume"] - 1, 1, True)) for s, x in a["butce"].items()])
+    print("  Gereken büyüme, ürün türüne göre: " + "; ".join(f"{SEZON[s]} sezonluk {yuzde(x['gereken_dv'][0] - 1, 1, True)}, yıl boyu satılan {yuzde(x['gereken_dv'][1] - 1, 1, True)} (geçen yılın adedindeki payı {yuzde(x['pay_devamli'])})" for s, x in a["butce"].items()))
     e = a["butce"]["SS25"]["esneklik"]
     print(f"  %25 indirimli kampanyada satış {sayi(0.75 ** -e, 1)} katına çıkıyor (esneklik {sayi(e, 2)}).")
     for s, x in a["butce"].items():
@@ -121,6 +123,8 @@ def main() -> None:
     bolum("KATEGORİ TAHMİNİ", "Alt kategori başına tam fiyat talebi, gizli gerçeğe göre mutlak hata (toplam sapma). geçen yılın satışı kollarında iade düşülmüş satış.")
     sz = list(K["hata"])
     tablo(("yöntem", *(SEZON[s] for s in sz)), [(KOL_ADI[k], *(h(K["hata"][s][k]) for s in sz)) for k in KOL_ADI])
+    print("\n  Duyarlılık: aynı hata, hiç kampanya olmasaydı istenecek adede (etiketten talep) göre")
+    tablo(("yöntem", *(SEZON[s] for s in sz)), [(KOL_ADI[k], *(h(K["hata_liste"][s][k]) for s in sz)) for k in KOL_ADI])
     print()
     tablo(("alım, Lumoda'ya göre", *(SEZON[s] for s in sz)), [(KOL_ADI[k], *(sayi(K["alim"][k][s] / K["alim"]["lumoda"][s], 2) for s in sz)) for k in KOL_ADI])
     print()
@@ -154,7 +158,7 @@ def main() -> None:
         o = x["olcum"]
         istek = {"x090": "%10 eksik istendi; ", "x110": "%10 fazla istendi; ", "x120": "%20 fazla istendi; ", "x130": "%30 fazla istendi; ", "x150": "%50 fazla istendi; "}.get(k, "")
         print(f"    {KOL_ADI[k]}: {istek}ilk alım {yuzde(o['ilk']['medyan'] / ilk, 1, True)}, değişen parça başına {sayi(o['net']['medyan'] / o['ilk']['medyan'], 0, True)} TL")
-    print("\n  Yıl boyu satılan ürünlere geçen müşteri (ölçü sezonlarının dışında, bütün dönem; medyan [en az … en çok]) ve bütün zincirin net farkı:")
+    print("\n  Yıl boyu satılan ürünlere geçen müşteri (ölçü sezonlarının dışında, bütün dönem; medyan [en az … en çok]) ve bütün zincirin net farkı (yarım kalan üçüncü kış dışında):")
     for k, x in P["kol"].items():
         g = lambda o: f"{mn(o['medyan'])} [{mn(o['en_az'])} … {mn(o['en_cok'])}], {o['arti']}/5"
         print(f"    {KOL_ADI[k]}: ciro {g(x['devamli']['ciro'])}; net {g(x['devamli']['net'])}; bütün zincir net {g(x['butun']['net'])}, kalan alıştan {g(x['butun']['net_kalan'])}")
@@ -162,6 +166,10 @@ def main() -> None:
     tablo(("kol", *(SEZON[s] for s in OLCUM)), [(KOL_ADI[k], *(mn(x[s]["net_kalan"]["medyan"]) for s in OLCUM)) for k, x in P["kol"].items()])
     print("\n  Aynı akışta iki kolun farkı (medyan [en az … en çok], artı):")
     for ad, x in P["cift"].items():
+        p, q = ad.split("-")
+        print(f"    {KOL_ADI[p]} − {KOL_ADI[q]}: " + "; ".join(f"{e} {mn(x[c]['medyan'])} [{mn(x[c]['en_az'])} … {mn(x[c]['en_cok'])}], {x[c]['arti']}/5" for c, e in (("net", "net"), ("net_kalan", "kalan alıştan"))))
+    print("\n  Bütün zincirde aynı akışta iki kolun farkı (üçüncü kış dışında):")
+    for ad, x in P["cift_butun"].items():
         p, q = ad.split("-")
         print(f"    {KOL_ADI[p]} − {KOL_ADI[q]}: " + "; ".join(f"{e} {mn(x[c]['medyan'])} [{mn(x[c]['en_az'])} … {mn(x[c]['en_cok'])}], {x[c]['arti']}/5" for c, e in (("net", "net"), ("net_kalan", "kalan alıştan"))))
     print("\n  Farkın en çok geldiği kategoriler (net, mn TL):")

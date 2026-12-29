@@ -16,9 +16,9 @@ GUNLER = pd.date_range(BASLANGIC, BITIS)
 ADIMLAR = ("gecen", "kampanya", "magaza", "buyume")
 
 
-def kup(con, T: str, m: pd.DataFrame, ustler: list[str]) -> np.ndarray:
+def kup(con, T: str, m: pd.DataFrame, ustler: list[str], brut: bool = False) -> np.ndarray:
     """[gün, mağaza, üst kategori, devamlı mı] net satış; `T` ve sonrası NaN."""
-    g = veri.gunluk_satis(con, T)
+    g = veri.gunluk_satis(con, T, brut)
     x = np.zeros((len(GUNLER), len(m), len(ustler), 2))
     i = pd.Index(m["magaza"]).get_indexer(g["magaza"])
     np.add.at(x, ((pd.to_datetime(g["tarih"]) - BASLANGIC).dt.days.to_numpy()[i >= 0], i[i >= 0], pd.Index(ustler).get_indexer(g["ust"])[i >= 0],
@@ -115,7 +115,8 @@ class Butce:
         us = self.ust = [r[0] for r in con.execute("SELECT DISTINCT ust_kategori::VARCHAR FROM urun ORDER BY 1").fetchall()]
         x = kup(con, T, m, us)
         r, bf = oranlar(veri.kampanyalar(con), m, us)
-        self.esneklik, self.bf = kampanya_etkisi(x, r, bf)
+        # Etki iade düşülmeden ölçülür: kampanyanın iadesi bir hafta sonraki kampanyasız güne yazılır, net satışta etkiyi büyük gösterir
+        self.esneklik, self.bf = kampanya_etkisi(kup(con, T, m, us, brut=True), r, bf)
         c = kampanya_carpani(r, bf, self.esneklik, self.bf)
         self.buyume_gunluk = buyume_ayrinti(x, c, m, T)
         self.buyume, self.olculdu = buyume(self.buyume_gunluk)
@@ -136,6 +137,7 @@ class Butce:
         # Kapalı gün sıfır; geçen yıl kapalı olan mağaza, iki yıl da açık mağazaların o günkü ortalaması kadar satar
         mag = np.where((bu & eski)[..., None, None], kamp, 0) + np.where((bu & ~eski)[..., None, None], ort[:, None], 0)
         self.adimlar = {a: topla(yay(v), m, self.ay) for a, v in zip(ADIMLAR, (gecen, kamp, mag, mag * self.buyume))}
+        self.magaza_dv = mag.sum(axis=(0, 1, 2))           # büyüme öncesi toplam: [sezonluk, devamlı]
         self._girdi = (x, r, c, bf, ac)
 
     def agac(self) -> np.ndarray:
@@ -166,6 +168,13 @@ def gercek(con, b: Butce) -> np.ndarray:
     """Ölçü: gerçekleşen net satış [ay, kanal, üst]. Yalnız analiz okur."""
     m = veri.magazalar(con, "2026-01-01")
     return topla(np.nan_to_num(kup(con, "2026-01-01", m, b.ust)), m, b.ay)
+
+
+def gereken_buyume_dv(con, b: Butce) -> list[float]:
+    """Gereken büyüme, sezonluk ve devamlı üründe ayrı ayrı."""
+    m = veri.magazalar(con, "2026-01-01")
+    x = np.nan_to_num(kup(con, "2026-01-01", m, b.ust))[np.isin(GUNLER.to_period("M"), b.ay)].sum(axis=(0, 1, 2))
+    return [float(v) for v in x / b.magaza_dv]
 
 
 def plan(con, b: Butce) -> np.ndarray:

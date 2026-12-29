@@ -12,15 +12,15 @@ durum: yayinda
 
 Gelecek yaz ne kadar büyüyeceğiz? Pelin'in bütçesinde bu soruya ayrılmış tek bir hücre var ve bütün satırlar o hücreyle çarpılıyor. Bu yazıda o hücreye kimin, neye bakarak ne yazabileceğini soruyoruz.
 
-Önce hücrenin ne kadar önemli olduğunu görelim. Geçen yazıda geçen yılı temizleyip hatayı %9,0'a indirmiştik. Büyüme hücresine doğru sayı yazılsaydı, başka hiçbir şeye dokunmadan %7,2 olurdu. Üçüncü yazda fark daha da büyük: %11,9 yerine %6,9. O yazın hatasının yarıya yakını tek bir hücreden gelmiş.
+Önce hücrenin ne kadar önemli olduğunu görelim. Geçen yazıda geçen yılı temizleyip hatayı %8,8'e indirmiştik. Büyüme hücresine doğru sayı yazılsaydı, başka hiçbir şeye dokunmadan %7,1 olurdu. Üçüncü yazda fark daha da büyük: %12,4 yerine yine %7,1. O yazın hatasının yarıya yakını tek bir hücreden gelmiş.
 
 ## Pasta ve dilimler
 
 Bütçede iki ayrı soru var. Pasta ne kadar büyük olacak? Pasta nasıl dilimlenecek?
 
-Dilimler, yani mayısın payı, online'ın payı, gömleğin payı, yıldan yıla ağır ağır değişir. Geçen yılı temizleyince dilimleri aşağı yukarı buluyoruz. Kusursuz değil, kalan hata da çoğunlukla oradan geliyor. Ama hiç değilse bakacak bir yer var.
+Dilimler, yani mayısın payı ya da online'ın payı, yıldan yıla daha az oynar. Geçen yılı temizleyince dilimleri aşağı yukarı buluyoruz. Kusursuz değil, kalan hata da çoğunlukla oradan geliyor. Ama hiç değilse bakacak bir yer var.
 
-Pastanın büyüklüğünde bakacak yer yok. Hücreye yanlış sayı yazınca hata da başka türlü oluyor: bütün satırlar aynı anda, aynı yöne yanılıyor. Dilimde yanılırsanız gömleğin fazlası jean'in eksiğini bir ölçüde karşılar. Pastada yanılırsanız
+Pastanın büyüklüğünde bakacak yer yok. Hücreye yanlış sayı yazınca hata da başka türlü oluyor: bütün satırlar aynı anda, aynı yöne yanılıyor. Dilimde yanılırsanız martın fazlası mayısın eksiğini bir ölçüde karşılar. Pastada yanılırsanız
 her rafın eksiği vardır ve kimsenin fazlası yoktur.
 
 ## Altı ayın ortalaması
@@ -37,17 +37,17 @@ ayni = (acilis < veri_basi) & kapanis.isna() & tadilat.isna()
 buyume = sade[bu_yil, ayni].sum() / sade[gecen_yil, ayni].sum()
 ```
 
-Sonuç: %2,0. Pelin hücreye yazmadan önce duraksıyor.
+Sonuç: %2,9. Pelin hücreye yazmadan önce duraksıyor.
 
 — Hedefimiz altıydı.
 
-— Ölçtük, iki çıktı, diyor Pars.
+— Ölçtük, üç bile çıkmadı, diyor Pars.
 
-Pelin iki yazıyor. O yaz gelip geçiyor. Geriye dönüp bakınca hücreye yazılması gereken sayı ortaya çıkıyor: %15,0.
+Pelin üç yazıyor. O yaz gelip geçiyor. Geriye dönüp bakınca hücreye yazılması gereken sayı ortaya çıkıyor: %16,9.
 
 ## Bir aralık yazalım
 
-Pars'ın ilk düzeltmesi, tek sayı yerine aralık yazmak oluyor. Altı ayın her birinin kendi büyümesi var. En kötü ay geçen yılın %3,3 altında, en iyisi %8,1 üstünde. Öyleyse "yüzde iki, ama eksi üç ile artı sekiz arası" diyelim.
+Pars'ın ilk düzeltmesi, tek sayı yerine aralık yazmak oluyor. Altı ayın her birinin kendi büyümesi var. En kötü ay geçen yılın %3,6 altında, en iyisi %7,6 üstünde. Öyleyse "yüzde üç, ama eksi dört ile artı sekiz arası" diyelim.
 
 Bu, tek sayıdan daha dürüst bir cevap. Yine de yanlış. Gerçek aralığın çok dışına düştü.
 
@@ -55,12 +55,12 @@ Dört kararın hepsine bakalım. Tablo, yayımladığımız veri setinden.
 
 | Karar | Hücreye yazdığımız | Nereden geldi | Yazılması gereken |
 |---|---:|---|---:|
-| İkinci yaz | +%6,0 | hedef | +%1,5 |
-| İkinci kış | +%6,0 | hedef | +%14,7 |
-| Üçüncü yaz | +%2,0 | altı ay ölçüm | +%15,0 |
-| Üçüncü kış | +%8,6 | on iki ay ölçüm | +%10,3 |
+| İkinci yaz | +%6,0 | hedef | +%2,7 |
+| İkinci kış | +%6,0 | hedef | +%13,0 |
+| Üçüncü yaz | +%2,9 | altı ay ölçüm | +%16,9 |
+| Üçüncü kış | +%8,1 | on iki ay ölçüm | +%11,7 |
 
-Yalnız son kararda yaklaşmışız. O kararda da ölçtüğümüz aylar %3,5 düşüş ile %25,5 artış arasında dağılıyordu. Bu kadar geniş bir aralık her cevabı kapsar, o yüzden kimseye bir şey söylemez.
+İki kararda üç dört puan yanılmışız, öbür ikisinde yedi ve on dört. Son kararda gerçek, aralığın içinde kalmış. Ama o kararda ölçtüğümüz aylar %3,7 düşüş ile %21,7 artış arasında dağılıyordu. Bu kadar geniş bir aralık her cevabı kapsar, o yüzden kimseye bir şey söylemez.
 
 — O zaman daha uzun ölçelim, diyor Pelin.
 
@@ -70,17 +70,17 @@ Uzun geçmiş işe yarardı, ama o da her şeyi çözmezdi. Üç yıl öncesinin
 
 Kısa geçmişten çıkan aralık, yalnız o kısa geçmişte olanları bilir. Altı ay boyunca denizi seyredip "dalgalar en çok yarım metre" demek gibi. Fırtına görmediniz, gördüğünüz dalgaları ölçtünüz.
 
-## Neden on beş?
+## Bu büyüme nereden geldi?
 
-— Mağazalarıma ne oldu o yaz? diyor Pelin. Kapıdan giren mi arttı?
+— Mağazalarıma ne oldu o yaz? diyor Pelin. Kapıdan giren mi arttı, askıdaki mal mı tuttu?
 
-— Kapıya değil, askıya bak, diyor Pars.
+— İkisi de, diyor Pars.
 
-İki yazın gerçek talebini kategori kategori yan yana koyuyoruz. Gizli kayıttan, bin adet. Etek 118,7'den 220,2'ye çıkmış. Tulum 111,2'den 213,3'e. Gömlek ise 168,6'dan 166,1'e inmiş.
+Satışın üçte ikisinden fazlası, yıl boyu rafta duran tişört ve jean gibi ürünlerden geliyor. Onlar %15,8 büyümüş. Koleksiyonda yeni bir şey yok, yalnız daha çok satılmışlar. O yazın yeni ürünleri ise %19,3 büyümüş.
 
-Yani her yer %15 büyümemiş. Etek ve tulum neredeyse ikiye katlanmış, gömlek yerinde saymış, hepsinin karışımı %15 çıkmış. Mağazaların müşterisi aynı müşteri. O yıl vitrine konan etekler tutmuş.
+Yeni ürünlerin içine bakınca tablo daha da karışıyor. Gizli kayda göre eteğe olan talep 130,1 binden 254,4 bine çıkmış, neredeyse ikiye katlanmış. Gömlek 185,2 binden 194,5 bine, yani neredeyse yerinde saymış. Bir kısmı kampanyadan, bir kısmı o yılın modellerinden.
 
-Bu, büyüme hücresinin neden zor olduğunu açıklıyor. Ölçtüğümüz altı ay, eski koleksiyonun ayları. Gelecek yazın büyümesi ise henüz çizilmemiş ya da yeni çizilmiş ürünlerden gelecek. Geçmişe ne kadar dikkatli bakarsanız bakın, orada yok.
+Hücrenin neden zor olduğu burada görünüyor. Yeni ürünlerin tutacağını geçen altı ayın kaydı gösteremezdi, çünkü o ürünler daha askıya çıkmamıştı. Eski ürünlerin büyüyeceğini gösterebilirdi, ama göstermedi. Altı ay boyunca yüzde üç dolayında gezen bir sayı, sonraki yaz birden sıçradı.
 
 ## Ağaç modeli bilir mi?
 
@@ -91,14 +91,14 @@ Bu soru bugün her planlama toplantısında soruluyor. Cevabı da çoğu zaman d
 Biz denedik. Aynı satışları bir ağaç modeline verdik. Ağaç modeli, geçmişi "hafta sonuysa, kampanya varsa, mağaza büyükse" gibi binlerce küçük soruyla bölüp her bölmenin ortalamasını öğrenen bir yöntemdir. Takvimi, kampanyayı, mağazayı ve kategoriyi gördü. Büyüme hücresini de aynı sayıyla
 doldurduk.
 
-Dört sezonda hatası %10,4 çıktı. Bizim dört adımlık hesabın %9,0'ından kötü. Doğru düzeyi ikisine de fısıldayınca ağaç %8,1'e, basit hesap %7,2'ye iniyor. Sıra değişmiyor.
+Dört sezonda hatası %10,1 çıktı. Bizim dört adımlık hesabın %8,8'inden kötü. Doğru düzeyi ikisine de fısıldayınca ağaç %8,0'a, basit hesap %7,1'e iniyor. Sıra değişmiyor.
 
 — Yeğenime ne diyeceğim? diyor Pelin.
 
 — Modelin kötü olmadığını, diyor Pars. Verinin kısa olduğunu.
 
-Ağaç modeli gördüğü şeyleri böler ve ortalar. Görmediği bir düzeyi yazamaz. Bir yıllık geçmişte her hafta bir kez yaşanmıştır, modelin o haftadan öğrendiği de aşağı yukarı "geçen yıl bu hafta böyleydi" cümlesidir. Bunu zaten biliyorduk. Beş yılınız, yüzlerce mağazanız ve
-düzgün bir kampanya kaydınız varsa sonuç değişebilir. Biz bir yılla denedik, o kadarını söyleyebiliriz.
+Ağaç modeli gördüğü şeyleri böler ve ortalar. Görmediği bir düzeyi yazamaz. Geçmiş bir iki yılsa her hafta en çok iki kez yaşanmıştır, modelin o haftadan öğrendiği de aşağı yukarı "geçen yıl bu hafta böyleydi" cümlesidir. Bunu zaten biliyorduk. Beş yılınız, yüzlerce mağazanız ve
+düzgün bir kampanya kaydınız varsa sonuç değişebilir. Biz altı ayla iki yıl arasında bir geçmişle denedik, o kadarını söyleyebiliriz.
 
 ## Kim bilebilir?
 
@@ -123,7 +123,7 @@ Lumoda'da bunu sınayamadık. Sentetik zincirin bir Banu'su yok, sezgisi de kayd
 
 Birincisi, bir sayı. Ölçebiliyorsanız aynı mağaza büyümesi, ölçemiyorsanız hedef. İkisi de çok iyi değil. Bizim dört kararımızda hedefi hep kullansaydık, ölçtüğümüz yazdaki hata daha küçük olurdu.
 
-İkincisi, bir aralık. Ama aylardan değil, geçmiş kararlarınızdan çıkan bir aralık. Bugüne kadar hücreye yazdığınız sayı ile yazılması gereken sayı arasındaki fark ne kadardı? Bizde ikinci kışta dokuz, üçüncü yazda on üç puandı.
+İkincisi, bir aralık. Ama aylardan değil, geçmiş kararlarınızdan çıkan bir aralık. Bugüne kadar hücreye yazdığınız sayı ile yazılması gereken sayı arasındaki fark ne kadardı? Bizde ikinci kışta yedi, üçüncü yazda on dört puandı.
 Yanılma payınızı yanıldığınız kadar yazın.
 
 Üçüncüsü, yanılırsanız ne yapacağınız. Büyüme beklenenin üstünde çıkarsa hangi ürünü yeniden sipariş edeceksiniz, altında kalırsa hangisini durduracaksınız? Hava raporu yağabilir de yağmayabilir de dediğinde kimse yarım şemsiye almaz. Çantaya katlanır olanı koyar.

@@ -31,9 +31,9 @@ def geri_kurma(con) -> dict:
         for s in son:
             if s in d:
                 continue
-            x = g[g["sezon"] == s].merge(hakem.gercek_talep()[["option_id", "gercek", "plan"]], on="option_id")
-            k = x.groupby("alt")[["satis", "iade", "talep", "ilk", "gercek", "plan"]].sum()
-            d[s] = {"T": T, "option": len(x), **{c: float(x[c].sum()) for c in ("satis", "iade", "talep", "ilk", "gercek", "plan")},
+            x = g[g["sezon"] == s].merge(hakem.gercek_talep()[["option_id", "gercek", "liste", "plan"]], on="option_id")
+            k = x.groupby("alt")[["satis", "iade", "talep", "ilk", "gercek", "liste", "plan"]].sum()
+            d[s] = {"T": T, "option": len(x), **{c: float(x[c].sum()) for c in ("satis", "iade", "talep", "ilk", "gercek", "liste", "plan")},
                     "raf_payi": float((x["raf_payi"] * x["talep"]).sum() / x["talep"].sum()),
                     "hata_satis": hata(k["satis"], k["gercek"]), "hata_talep": hata(k["talep"], k["gercek"]), "hata_plan": hata(k["plan"], k["gercek"]),
                     "option_hata_satis": hata(x["satis"], x["gercek"]), "option_hata_talep": hata(x["talep"], x["gercek"]),
@@ -81,7 +81,7 @@ def butce(con) -> tuple[dict, dict]:
         q = b.buyume_gunluk.groupby(b.buyume_gunluk["tarih"].dt.to_period("M")).agg(bu=("bu", "sum"), gecen=("gecen", "sum"), n=("bu", "size"))
         ay = (q["bu"] / q["gecen"] - 1)[q["n"] >= 28]
         d[sezon] = {"esneklik": b.esneklik, "bf": b.bf, "buyume": b.buyume, "olculdu": b.olculdu, "ay_buyume": {str(k): float(v) for k, v in ay.items()},
-                    "gereken_buyume": float(g.sum() / s["magaza"].sum()), "gercek": float(g.sum()), "tahmin": {k: float(v.sum()) for k, v in s.items()},
+                    "gereken_buyume": float(g.sum() / s["magaza"].sum()), "gereken_dv": aylik.gereken_buyume_dv(con, b), "pay_devamli": float(b.magaza_dv[1] / b.magaza_dv.sum()), "gercek": float(g.sum()), "tahmin": {k: float(v.sum()) for k, v in s.items()},
                     "hata": {k: hata(v, g) for k, v in s.items()},
                     "ay": {str(a): {"gercek": float(g[i].sum()), **{k: float(v[i].sum()) for k, v in s.items()}} for i, a in enumerate(b.ay)},
                     "kanal": {("mağaza", "online")[k]: {"gercek": float(g[:, k].sum()), **{n: float(v[:, k].sum()) for n, v in s.items()}} for k in (0, 1)}}
@@ -102,6 +102,8 @@ def kategori(con) -> dict:
         d["sapma_kat"][s] = {"en_az": [k.idxmin(), float(k.min())], "en_cok": [k.idxmax(), float(k.max())]}
         t = {kol: pd.Series(a[kol][s]) / (1 if kol.startswith("gecen_") else sb.ALIM_ORANI) for kol in a}
         d["hata"][s] = {kol: hata(t[kol].reindex(g.index), g) for kol in a}
+        l = hakem.kategori(s, "liste")
+        d.setdefault("hata_liste", {})[s] = {kol: hata(t[kol].reindex(l.index), l) for kol in a}
         d["satir"][s] = {alt: {"gercek": float(g[alt]), **{kol: float(t[kol][alt]) for kol in a}} for alt in g.index}
     return d
 
@@ -140,7 +142,8 @@ def para() -> dict:
             t[ad] = {c: oz([F[k, y].loc[F[k, y]["sezon"].isin(sec), c].sum() for y in yol]) for c in OLC}
         # İkame: sezonluk ürün eksik kalınca müşterinin bir kısmı devamlı ürüne geçer; ölçü sezonlarının dışında kalan etki
         t["devamli"] = {c: oz([F[k, y].loc[F[k, y]["sezon"] == "DEVAMLI", c].sum() for y in yol]) for c in ("net", "ciro", "satilan")}
-        t["butun"] = {c: oz([F[k, y][c].sum() for y in yol]) for c in ("net", "net_kalan")}
+        # Bütün zincir, sezon bitmeden kesilen AW25 dışında (alımının tamamı sayılır, satışı yarım kalır)
+        t["butun"] = {c: oz([F[k, y].loc[F[k, y]["sezon"] != "AW25", c].sum() for y in yol]) for c in ("net", "net_kalan")}
         d["kol"][k] = t
         d["demo"][k] = {alt: {c: oz([F[k, y].loc[F[k, y]["sezon"].isin(olcum) & (F[k, y]["alt"] == alt), c].sum() for y in yol])["medyan"] for c in OLC}
                         for alt in sorted(L[0].loc[L[0]["sezon"].isin(olcum), "alt"].unique())}
@@ -149,8 +152,11 @@ def para() -> dict:
     d["taban_kat"] = {s: {alt: {c: float(np.median([L[y].loc[(L[y]["sezon"] == s) & (L[y]["alt"] == alt), c].sum() for y in yol])) for c in ("ilk", "rpt", "satilan", "satilan_tam", "ciro")}
                           for alt in sorted(L[0].loc[L[0]["sezon"] == s, "alt"].unique())} for s in SEZONLAR}
     n = lambda k, y, c="net", s=olcum: F[k, y].loc[F[k, y]["sezon"].isin(s), c].sum()
-    for a, b in (("sapma", "x110"), ("sapma", "sapma_kategori"), ("kahin", "sapma"), ("kahin", "kahin_toplam"), ("kahin", "temiz"), ("temiz", "gecen_buyume"), ("x120", "x110"), ("x130", "x120"), ("x150", "x130"), ("x120", "sapma"), ("x130", "kahin"), ("kahin_x120", "x120"), ("kahin_x120", "kahin")):
+    for a, b in (("sapma", "x110"), ("sapma", "sapma_kategori"), ("kahin", "sapma"), ("kahin", "kahin_toplam"), ("kahin", "temiz"), ("temiz", "gecen_buyume"), ("x120", "x110"), ("x130", "x120"), ("x150", "x130"), ("x120", "sapma"), ("x130", "kahin"), ("kahin_x120", "x120"), ("kahin_x120", "kahin"), ("kahin_x120", "x130"), ("kahin", "x130")):
         d["cift"][f"{a}-{b}"] = {c: oz([n(a, y, c) - n(b, y, c) for y in yol]) for c in ("net", "net_kalan")}
+    b = lambda k, y, c: F[k, y].loc[F[k, y]["sezon"] != "AW25", c].sum()
+    for x1, x2 in (("sapma", "x110"), ("x120", "x110"), ("x130", "x110"), ("x150", "x130"), ("kahin", "sapma"), ("kahin_x120", "x130")):
+        d.setdefault("cift_butun", {})[f"{x1}-{x2}"] = {c: oz([b(x1, y, c) - b(x2, y, c) for y in yol]) for c in ("net", "net_kalan")}
     # Üç sezonun toplamı tek bir kategoriden mi geliyor?
     d["yogun"] = {k: sorted(((a, v["net"]) for a, v in d["demo"][k].items()), key=lambda t: -abs(t[1]))[:5] for k in ("sapma", "temiz", "gecen_satis", "x110", "x130")}
     return d

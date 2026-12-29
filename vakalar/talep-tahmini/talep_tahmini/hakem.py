@@ -11,22 +11,33 @@ CIKTI = Path(__file__).resolve().parents[1] / "cikti"
 
 @lru_cache(maxsize=1)
 def gercek_talep() -> pd.DataFrame:
-    """Option başına tam fiyat döneminde etiket fiyatından gerçek beklenen talep ve Lumoda'nın planındaki talep."""
-    yer = CIKTI / "gizli_talep.parquet"
+    """Option başına tam fiyat döneminde gerçek beklenen talep.
+
+    `gercek`: o günün kampanya fiyatıyla (satışla karşılaştırılan budur); `liste`: hep etiket fiyatından satılsaydı; `plan`: Lumoda'nın planındaki."""
+    yer = CIKTI / "gizli_talep_kampanyali.parquet"
     if not yer.exists():
         from perakende_veri.v4.dunya import dunya_kur
-        from perakende_veri.v4.plan import lambda_ozeti
+        from perakende_veri.v4.kampanya import fiyat_carpani
         w = dunya_kur()
         o = w.optionlar
-        i = np.arange(len(o))
-        def topla(g):
-            k = np.vstack([np.zeros(len(o)), g.sum(axis=1).cumsum(axis=0)])
-            son = len(k) - 1
-            return k[np.clip(o["indirim_gun"], 0, son).astype(int), i] - k[np.clip(o["lansman_gun"], 0, son).astype(int), i]
-        d = pd.DataFrame({"option_id": o["option_id"], "sezon": o["sezon_kodu"], "alt": o["alt_kategori"],
-                          "gercek": topla(lambda_ozeti(w.lam, w.magazalar, o).gunluk), "plan": topla(w.plan_ozeti.gunluk)})
+        ho, hm, eps = w.hucre_option, w.hucre_magaza, np.asarray(w.esneklik_hucre, float)
+        lan, ind, sez = (o[k].to_numpy() for k in ("lansman_gun", "indirim_gun", "sezonluk"))
+        liste, gercek = np.zeros(len(o)), np.zeros(len(o))
+        for g in range(max(0, int(lan[sez.astype(bool)].min())), w.gun_sayisi):
+            a = (lan <= g) & (g < ind) & sez.astype(bool)
+            if not a.any():
+                continue
+            i = np.flatnonzero(a[ho])
+            lam, k = np.asarray(w.lam.gun(g)[i], float), w.kampanya_takvimi(g)[hm[i], ho[i]]
+            liste += np.bincount(ho[i], lam, len(o))
+            gercek += np.bincount(ho[i], lam * np.where(k > 0, fiyat_carpani(k, eps[i]), 1.0), len(o))
+        po = w.plan_ozeti.gunluk.sum(axis=1)
+        pk = np.vstack([np.zeros(len(o)), po.cumsum(axis=0)])
+        son, i = len(pk) - 1, np.arange(len(o))
+        plan = pk[np.clip(ind, 0, son).astype(int), i] - pk[np.clip(lan, 0, son).astype(int), i]
+        d = pd.DataFrame({"option_id": o["option_id"], "sezon": o["sezon_kodu"], "alt": o["alt_kategori"], "gercek": gercek, "liste": liste, "plan": plan})
         yer.parent.mkdir(parents=True, exist_ok=True)
-        d[o["sezonluk"].to_numpy(bool)].to_parquet(yer, index=False)
+        d[sez.astype(bool)].to_parquet(yer, index=False)
     return pd.read_parquet(yer)
 
 

@@ -12,11 +12,11 @@ from pathlib import Path
 import rapor
 
 HEDEF = Path(__file__).resolve().parents[2] / "site" / "src" / "data" / "senaryolar" / "talep-tahmini.json"
-YONTEMLER = {"gecen_satis": "geçen yılın satışı", "temiz": "geçen yılın temizlenmiş talebi", "sapma": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+YONTEMLER = {"gecen_satis": "geçen yılın satışı", "temiz": "geçen yılın geri sayılan talebi, büyümeyle", "sapma": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
              "x110": "Lumoda'nın planı, düz %10 fazlası"}
 NOT = {
     "gecen_satis": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir.",
-    "temiz": "Raf boşken kaçan satışı geri koyar, üstüne ölçülen büyümeyi ekler. Kategorilerin payını geçen yıldan alır.",
+    "temiz": "Raf boşken kaçan satışı geri koyar, üstüne büyümeyi ekler: ölçülebildiyse ölçüleni, yoksa hedefi. Geçen yılın kampanyalarını ayıklamaz.",
     "sapma": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür.",
     "x110": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır.",
 }

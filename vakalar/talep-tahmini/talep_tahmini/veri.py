@@ -66,11 +66,11 @@ def option_bilgisi(con, sezonlar) -> pd.DataFrame:
         WHERE x.sezon_kodu::VARCHAR IN ({s}) GROUP BY 1 ORDER BY 1""").df()
 
 
-def gunluk_satis(con, T: str) -> pd.DataFrame:
-    """Gün × mağaza × üst kategori × (devamlı mı) net satış adedi."""
+def gunluk_satis(con, T: str, brut: bool = False) -> pd.DataFrame:
+    """Gün × mağaza × üst kategori × (devamlı mı) net satış adedi; `brut`: iade düşülmeden."""
     temiz_satis(con)
     return con.execute(f"""
-        SELECT t.tarih::DATE tarih, t.magaza_id::VARCHAR magaza, u.ust_kategori::VARCHAR ust, u.sezon_kodu::VARCHAR = 'DEVAMLI' devamli, SUM(t.adet)::DOUBLE adet
+        SELECT t.tarih::DATE tarih, t.magaza_id::VARCHAR magaza, u.ust_kategori::VARCHAR ust, u.sezon_kodu::VARCHAR = 'DEVAMLI' devamli, SUM({'GREATEST(t.adet, 0)' if brut else 't.adet'})::DOUBLE adet
         FROM temiz_satis t JOIN urun u ON u.urun_id::VARCHAR = t.urun_id::VARCHAR WHERE t.tarih < DATE '{T}' GROUP BY ALL ORDER BY ALL""").df()
 
 

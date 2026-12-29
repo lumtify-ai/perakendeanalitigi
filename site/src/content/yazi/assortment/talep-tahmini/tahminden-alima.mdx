@@ -20,19 +20,19 @@ talebe bölüyoruz. Tablo, yayımladığımız veri setinden.
 
 | Tahmin | İkinci yaz | İkinci kış | Üçüncü yaz | Üçüncü kış |
 |---|---:|---:|---:|---:|
-| Geçen yılın satışı | %30,5 | %33,3 | %39,9 | %42,2 |
-| Geçen yılın talebi × büyüme | %17,6 | %23,5 | %26,8 | %31,8 |
-| Ağaç modeli | %22,2 | %19,4 | %24,8 | %27,0 |
-| Lumoda'nın planı | %12,4 | %11,1 | %11,7 | %15,5 |
-| Planın düzeltilmişi | %12,8 | %7,9 | %9,9 | %16,0 |
+| Geçen yılın satışı | %37,0 | %35,7 | %48,3 | %45,1 |
+| Geçen yılın talebi × büyüme | %18,6 | %22,5 | %31,9 | %32,1 |
+| Ağaç modeli | %21,8 | %21,6 | %33,1 | %25,5 |
+| Lumoda'nın planı | %14,4 | %14,6 | %22,1 | %16,3 |
+| Planın düzeltilmişi | %13,0 | %10,5 | %17,2 | %14,8 |
 
-İlk satır Pelin'in öğle arasında yaptığı liste. Boş rafları geri sayınca hata küçülüyor, ama Pelin'in üç haftada yaptığı uzun plan ikisini de geçiyor.
+İlk satır Pelin'in öğle arasında yaptığı liste. İkinci satırda boş rafları geri sayıp üstüne büyümeyi ekledik, hata küçülüyor. Geçen yılın kampanyalarını bu satırda ayıklamadık, kategori düzeyinde buna girişmedik. İki satır da geride, Pelin'in üç haftada yaptığı uzun plan ikisini de geçiyor.
 
 — Yani o üç hafta boşa gitmemiş, diyor Pelin.
 
 — Gitmemiş, diyor Pars. Sen bu yılın ürünlerine bakmışsın. Biz geçen yılınkilere.
 
-Üçüncü yazın eteği iyi bir örnek. Geçen yılın geri sayılmış talebi 127,8 bin diyordu. Pelin'in planı 196,3 bin. Gerçekte 220,2 bin istendi. İki yazda da on dokuz etek modeli vardı. Değişen, modellerin kendisiydi ve bu bilgi geçen yılın kaydında olamazdı.
+Üçüncü yazın eteği iyi bir örnek. Geçen yılın geri sayılmış talebi, büyümesiyle birlikte 128,9 bin diyordu. Pelin'in planı 196,3 bin. Gerçekte 254,4 bin istendi. İki yazda da renkleriyle birlikte on dokuz çeşit etek vardı. Değişen, eteklerin kendisiydi ve bu bilgi geçen yılın kaydında olamazdı.
 
 Burada durup bir şeyi söylemek gerekiyor. Lumoda'nın planını yazan program, hangi mağazanın ve hangi kategorinin güçlü olduğunu simülasyonun içinden biliyor. Gerçek bir planlamacı o kadarını bilmez. Sizin planınız bu
 tabloda daha aşağıda çıkabilir. O yüzden sıralamayı değil, karşılaştırma yöntemini alın.
@@ -52,7 +52,9 @@ Planın geçmişine bakıyoruz. Biten her sezonda geri saydığımız talebi, o 
 
 — Fazla yazarsam depoda kalıyor, herkes görüyor, diyor Pelin. Eksik yazarsam kimse görmüyor.
 
-Hata bilgisizlikten değil, neyin göze battığından geliyor. Düzeltmesi de tek sayı.
+Pelin'in söylediği birçok zincirde doğrudur. Lumoda'nın planında ise daha düz bir sebep de var. Plan, sezon boyunca her şey etiket fiyatından satılacakmış gibi yazılıyor. Kampanyada gelecek müşteri kimsenin hesabında yok.
+
+Sebep hangisi olursa olsun, düzeltmesi tek sayı.
 
 ```python
 # talep_tahmini/tahmin.py (sadeleştirildi)
@@ -64,7 +66,9 @@ tahmin = plan * sapma                  # her kategoriye aynı çarpan
 Kod kısa, ama bir ayrıntısı önemli. Sapmayı satışla değil, geri saydığımız talep ile ölçüyoruz. Satışla ölçseydik plan hep fazla yazmış görünürdü, çünkü satış alınan malı aşamaz. Pelin'e her sezon "biraz daha az yaz" derdik. İkinci yazıda uğraştığımız boş raflar
 burada işe yarıyor.
 
-Son satırdaki çarpan üçüncü yazda 1,064. İki sezonda hatayı belirgin biçimde azaltıyor, iki sezonda çok az artırıyor. Planın içindeki sıralamaya, hangi kategorinin ne kadar büyük olduğuna hiç dokunmuyor.
+Son satırdaki çarpan üçüncü yazda 1,064. Hatayı dört sezonun dördünde de azaltıyor. Planın içindeki sıralamaya, hangi kategorinin ne kadar büyük olduğuna hiç dokunmuyor.
+
+Ama azalttığı kadarı açığın tamamı değil. Üçüncü yazda plan gerçek talebin %22 altındaydı, biz %6 ekledik. İki sebebi var. Geri saydığımız talebin kendisi de eksik, ikinci yazıda gördük. O yazın mayısında da yirmi kampanya günü vardı. Geçmiş sezonlardan çıkan tek bir çarpan bunu bilemez, takvime ayrıca bakmak gerekir.
 
 ## Neden her kategoriye ayrı değil?
 
@@ -87,8 +91,8 @@ Bu kötü mü? Hangi hatanın daha pahalı olduğuna bağlı.
 Lumoda'da yüz liralık mal kasaya iki yüz liraya yakın para getiriyor. Fazla alıp satamadığınız mal size ödediğiniz yüz lirayı kaybettirir, o da hiç satamazsanız. İndirimle sattığınızın bir kısmı geri döner. Eksik aldığınız mal ise kazanacağınız yüz lirayı
 kaybettirir. Üstelik müşteri eli boş döner.
 
-Bunu yazı tura gibi düşünün. Tahmininiz yüz, ama talep yarı ihtimalle seksen, yarı ihtimalle yüz yirmi çıkacak. Yüz yirmi aldınız, seksen istendi: elinizde kırk parça kalır. Yüz aldınız, yüz yirmi istendi: yirmi müşteri eli boş döner. Birinci hatayı depoda
-görürsünüz, ikincisini hiçbir yerde. Ama ikisinin de fiyatı var ve sipariş, bu iki fiyatı karşılaştırarak verilir. Bir parçanın kazancı alış bedeline yakınsa tahminin biraz üstü makuldür. Kazancı alış bedelinin çok altındaysa tahminin altı.
+Bunu yazı tura gibi düşünün. Tahmininiz yüz, ama talep yarı ihtimalle seksen, yarı ihtimalle yüz yirmi çıkacak. Yüz yerine yüz yirmi alsanız ne değişir? Seksen istenirse elinizde yirmi parça daha fazla kalır. Yüz yirmi istenirse yirmi müşteri daha aradığını bulur. Karar bu iki
+yirmiyi karşılaştırmaktır. Kazancınız alış bedeli kadarsa ve kalan mal çöpse, ikisi eşittir, tahminde kalın. Kalan malın bir kısmını indirimde geri alabiliyorsanız biraz üstüne çıkın. Kazancınız küçükse altında durun.
 
 Yemekhanedeki usta için de böyle. Fazla fasulyenin maliyeti bir avuç fasulyedir. Eksik fasulyenin maliyeti aç kalan on kişi. O yüzden iyi usta beklediğinden biraz fazla pişirir.
 
@@ -107,7 +111,7 @@ Tekrar sipariş, sezonun ortasında yola çıkıyor. İkinci yazıdaki kiremit e
 Bu dizide doksan üç kuralına baştan dokunmadık. Yöntemlerin her birine aynı kuralı uyguladık, yoksa farkın tahminden mi kuraldan mı geldiğini bilemezdik. Yalnız Pelin'in listesi satışın kendisini alıyor, çünkü liste zaten
 "ne sattıysak o kadar" diyor.
 
-Bir şeyi daha sabit tuttuk. Bir kategorinin siparişi büyüyünce içindeki bütün modeller aynı oranda büyüyor. Hangi etekten daha çok, hangisinden daha az alınacağı Pelin'in planındaki gibi kalıyor. Bu dizi modelleri seçmiyor, kategorinin toplamına karar veriyor.
+Bir şeyi daha sabit tuttuk. Bir kategorinin siparişi büyüyünce içindeki bütün modeller aynı oranda büyüyor, tedarikçinin makinesi yettiği sürece. Hangi etekten daha çok, hangisinden daha az alınacağı Pelin'in planındaki gibi kalıyor. Bu dizi modelleri seçmiyor, kategorinin toplamına karar veriyor.
 
 Yanına bir de hiç ölçüm istemeyen yöntemler koyduk. Lumoda'nın planını al, her kategoriyi %10 büyüt. Sonra %20, sonra %30. Son yazıda bunların ne getirdiğini göreceğiz. Bizi en çok onlar şaşırttı.
 
