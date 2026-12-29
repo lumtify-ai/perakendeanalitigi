@@ -7,7 +7,7 @@ esanlam:
   - stok dönüş hızı
   - stok devir oranı
 sayfa: true
-aramaBasligi: Stok devir hızı nedir, nasıl hesaplanır?
+aramaBasligi: Stok devir hızı nedir? Formülü ve hesaplaması
 ---
 
 Stok devir hızı, bir şirketin stoğunu belli bir dönemde kaç kez satıp
@@ -15,7 +15,7 @@ yenilediğini söyleyen orandır. Yılda dört devir, stoğun yılda dört kez
 döndüğü, yani bir malın satılana kadar ortalama üç ay beklediği anlamına
 gelir. İngilizcesi inventory turnover ya da kısaca stock turn'dür.
 
-## Nasıl hesaplanır?
+## Stok devir hızı formülü
 
 Stok devir hızı = satılan malın maliyeti ÷ ortalama stok
 

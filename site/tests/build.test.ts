@@ -255,9 +255,14 @@ describe('sözlük terim sayfaları', () => {
 
   it('RPT, replenishment ve indirim alan sayfaları aranan soruyu başlıkta taşır, H1 haritadaki adda kalır', () => {
     const rpt = oku('rpt/index.html')
-    expect(rpt).toMatch(/<title>RPT nedir\?[^<]* · perakendeanalitigi\.com<\/title>/)
+    expect(rpt).toMatch(/<title>RPT ne demek\?[^<]* · perakendeanalitigi\.com<\/title>/)
     expect(rpt).toContain('<h1>RPT</h1>')
-    expect(oku('replenishment/index.html')).toMatch(/<title>Replenishment nedir\?[^<]*<\/title>/)
+    expect(oku('replenishment/index.html')).toMatch(/<title>Replenishment ne demek\?[^<]*<\/title>/)
+    const allocation = oku('allocation/index.html')
+    expect(allocation).toMatch(/<title>Allocation ne demek\?[^<]*<\/title>/)
+    expect(allocation).toContain('<h1>Allocation — ilk sevkiyat</h1>')
+    // Gösterim alan üç sorgu sayfada ara başlık olarak durur (Search Console, 2026-12-29).
+    for (const soru of ['RPT sipariş ne demek?', 'RPT ürün ne demek?']) expect(rpt).toContain(`>${soru}</h2>`)
     expect(oku('indirim/index.html')).toMatch(/<title>[^<]*[Mm]arkdown[^<]*<\/title>/)
   })
 

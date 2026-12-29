@@ -1,4 +1,5 @@
 ---
+aramaBasligi: Allocation ne demek? Perakendede ilk sevkiyat kararı
 tanim: >-
   Bu sitede allocation, sezona yeni giren bir ürünün hangi mağazaya kaç
   paket gideceğine hiç satış görülmeden verilen ilk sevkiyat kararıdır.
