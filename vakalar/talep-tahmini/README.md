@@ -12,10 +12,11 @@ tahmini ilk alıma çevirir ve aynı sezonları yeniden oynatır; üreteç (`ver
 (Lumoda'nın ev kuralı); yalnız `gecen_*` kolları satışın kendisini alır. Manşet ve ölçü (net ciro − alım, kapanmış üç sezon, beş müşteri akışının medyanı) koşulardan önce yazıldı.
 `x150` ve `kahin_x120` ilk akışın sonuçları görüldükten sonra eklendi; manşet değişmedi.
 
-**Gizli kayıt.** `hakem.py` üretecin gerçek beklenen talebini okur; yalnız ölçümde ve `kahin*` kollarında kullanılır.
+**Gizli kayıt.** `hakem.py` üretecin gerçek beklenen talebini o günün kampanya fiyatıyla okur (`liste` sütunu: hiç kampanya olmasaydı); yalnız ölçümde ve `kahin*` kollarında kullanılır.
 
 **Sınırlar.** Beş akış yalnız günlük rastlantıyı değiştirir, sezonun gerçek talebi beşinde de aynıdır. Kararlar Lumoda'nın yaşadığı geçmişten verilir; bir kolun yanlışının ertesi
-yılın kaydını bozması modellenmez. Lumoda'nın planı üreteçten mağaza ve kategori düzeyini bilir, gerçek bir plandan iyi olabilir. Fazla alımın depo, taşıma ve nakit bedeli hesapta yok.
+yılın kaydını bozması modellenmez. Lumoda'nın planı üreteçten mağaza ve kategori düzeyini bilir, gerçek bir plandan iyi olabilir; kampanyaları ise saymaz. `temiz` kolu geçen
+yılın kampanyalarını ayıklamaz. Fazla alımın depo, taşıma ve nakit bedeli hesapta yok.
 Alım artışı tedarikçinin sezon kapasitesiyle sınırlı, tekrar sipariş değil.
 
 ## Kurulum ve koşu
