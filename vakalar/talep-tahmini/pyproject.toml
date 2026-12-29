@@ -1,0 +1,23 @@
+[project]
+name = "talep-tahmini-vaka"
+version = "0.1.0"
+description = "Orta donem talep tahmini vakasi (v4): satistan talebi geri kurma, aylik butce, tahminden alima"
+requires-python = ">=3.11"
+# Kurulum README'de: ../ortak ve --no-deps ../../veri yol ile kurulur.
+dependencies = ["perakende-analitik", "duckdb>=1.0", "pandas>=2.0", "numpy>=1.26", "scikit-learn>=1.3,<1.8", "pyarrow>=14"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["talep_tahmini*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+addopts = ["-m", "not veri"]
+markers = ["veri: yayimlanan v4 tablolarini gerektirir"]
+filterwarnings = ["ignore:.*generic.*unit:DeprecationWarning"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"

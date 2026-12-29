@@ -1,0 +1,1019 @@
+{
+ "surum": "75a18cb9b54c",
+ "parametreler": [
+  {
+   "ad": "kategori",
+   "etiket": "Hangi kategori?",
+   "degerler": [
+    "Gömlek",
+    "Etek",
+    "Tişört",
+    "Tulum",
+    "Kazak",
+    "Şort",
+    "Bluz",
+    "Elbise",
+    "Sweatshirt",
+    "Jean",
+    "Pantolon",
+    "Ceket",
+    "Mont",
+    "Trençkot",
+    "Çanta",
+    "Şal",
+    "Kemer"
+   ],
+   "deger_etiketleri": {
+    "Gömlek": "Gömlek",
+    "Etek": "Etek",
+    "Tişört": "Tişört",
+    "Tulum": "Tulum",
+    "Kazak": "Kazak",
+    "Şort": "Şort",
+    "Bluz": "Bluz",
+    "Elbise": "Elbise",
+    "Sweatshirt": "Sweatshirt",
+    "Jean": "Jean",
+    "Pantolon": "Pantolon",
+    "Ceket": "Ceket",
+    "Mont": "Mont",
+    "Trençkot": "Trençkot",
+    "Çanta": "Çanta",
+    "Şal": "Şal",
+    "Kemer": "Kemer"
+   },
+   "baslangic": "Etek"
+  },
+  {
+   "ad": "yontem",
+   "etiket": "Sipariş neye göre verilsin?",
+   "degerler": [
+    "gecen_satis",
+    "temiz",
+    "sapma",
+    "x110"
+   ],
+   "deger_etiketleri": {
+    "gecen_satis": "geçen yılın satışı",
+    "temiz": "geçen yılın geri sayılan talebi, büyümeyle",
+    "sapma": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+    "x110": "Lumoda'nın planı, düz %10 fazlası"
+   },
+   "baslangic": "gecen_satis"
+  }
+ ],
+ "sonuclar": {
+  "Gömlek|gecen_satis": {
+   "ozet": {
+    "tahmin_farki_yuzde": -38,
+    "ilk_alim_farki_adet": -86940,
+    "kalan_farki_mtl": -8.6,
+    "alim_sonrasi_fark_mtl": -6.8
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Gömlek",
+    "ad": "geçen yılın satışı",
+    "not": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Gömlek|temiz": {
+   "ozet": {
+    "tahmin_farki_yuzde": -18,
+    "ilk_alim_farki_adet": -32160,
+    "kalan_farki_mtl": -5.8,
+    "alim_sonrasi_fark_mtl": 4.4
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Gömlek",
+    "ad": "geçen yılın geri sayılan talebi, büyümeyle",
+    "not": "Raf boşken kaçan satışı geri koyar, üstüne büyümeyi ekler: ölçülebildiyse ölçüleni, yoksa hedefi. Geçen yılın kampanyalarını ayıklamaz. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Gömlek|sapma": {
+   "ozet": {
+    "tahmin_farki_yuzde": -12,
+    "ilk_alim_farki_adet": 5540,
+    "kalan_farki_mtl": 0.5,
+    "alim_sonrasi_fark_mtl": 1.2
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Gömlek",
+    "ad": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+    "not": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Gömlek|x110": {
+   "ozet": {
+    "tahmin_farki_yuzde": -8,
+    "ilk_alim_farki_adet": 9600,
+    "kalan_farki_mtl": 1.1,
+    "alim_sonrasi_fark_mtl": 1.6
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Gömlek",
+    "ad": "Lumoda'nın planı, düz %10 fazlası",
+    "not": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Etek|gecen_satis": {
+   "ozet": {
+    "tahmin_farki_yuzde": -48,
+    "ilk_alim_farki_adet": -115400,
+    "kalan_farki_mtl": -19.1,
+    "alim_sonrasi_fark_mtl": -13.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Etek",
+    "ad": "geçen yılın satışı",
+    "not": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Etek|temiz": {
+   "ozet": {
+    "tahmin_farki_yuzde": -33,
+    "ilk_alim_farki_adet": -73500,
+    "kalan_farki_mtl": -10.2,
+    "alim_sonrasi_fark_mtl": -11.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Etek",
+    "ad": "geçen yılın geri sayılan talebi, büyümeyle",
+    "not": "Raf boşken kaçan satışı geri koyar, üstüne büyümeyi ekler: ölçülebildiyse ölçüleni, yoksa hedefi. Geçen yılın kampanyalarını ayıklamaz. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Etek|sapma": {
+   "ozet": {
+    "tahmin_farki_yuzde": -11,
+    "ilk_alim_farki_adet": 10620,
+    "kalan_farki_mtl": 3.0,
+    "alim_sonrasi_fark_mtl": -1.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Etek",
+    "ad": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+    "not": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Etek|x110": {
+   "ozet": {
+    "tahmin_farki_yuzde": -7,
+    "ilk_alim_farki_adet": 16620,
+    "kalan_farki_mtl": 2.5,
+    "alim_sonrasi_fark_mtl": -0.8
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Etek",
+    "ad": "Lumoda'nın planı, düz %10 fazlası",
+    "not": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Tişört|gecen_satis": {
+   "ozet": {
+    "tahmin_farki_yuzde": -48,
+    "ilk_alim_farki_adet": -97930,
+    "kalan_farki_mtl": -1.7,
+    "alim_sonrasi_fark_mtl": -6.9
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Tişört",
+    "ad": "geçen yılın satışı",
+    "not": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Tişört|temiz": {
+   "ozet": {
+    "tahmin_farki_yuzde": -22,
+    "ilk_alim_farki_adet": -12950,
+    "kalan_farki_mtl": 0.5,
+    "alim_sonrasi_fark_mtl": -2.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Tişört",
+    "ad": "geçen yılın geri sayılan talebi, büyümeyle",
+    "not": "Raf boşken kaçan satışı geri koyar, üstüne büyümeyi ekler: ölçülebildiyse ölçüleni, yoksa hedefi. Geçen yılın kampanyalarını ayıklamaz. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Tişört|sapma": {
+   "ozet": {
+    "tahmin_farki_yuzde": -14,
+    "ilk_alim_farki_adet": 3790,
+    "kalan_farki_mtl": 0.1,
+    "alim_sonrasi_fark_mtl": 0.4
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Tişört",
+    "ad": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+    "not": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Tişört|x110": {
+   "ozet": {
+    "tahmin_farki_yuzde": -10,
+    "ilk_alim_farki_adet": 5790,
+    "kalan_farki_mtl": 0.1,
+    "alim_sonrasi_fark_mtl": 0.6
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Tişört",
+    "ad": "Lumoda'nın planı, düz %10 fazlası",
+    "not": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Tulum|gecen_satis": {
+   "ozet": {
+    "tahmin_farki_yuzde": -49,
+    "ilk_alim_farki_adet": -60880,
+    "kalan_farki_mtl": -6.1,
+    "alim_sonrasi_fark_mtl": -34.9
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Tulum",
+    "ad": "geçen yılın satışı",
+    "not": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Tulum|temiz": {
+   "ozet": {
+    "tahmin_farki_yuzde": -29,
+    "ilk_alim_farki_adet": -9710,
+    "kalan_farki_mtl": -1.3,
+    "alim_sonrasi_fark_mtl": -21.8
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Tulum",
+    "ad": "geçen yılın geri sayılan talebi, büyümeyle",
+    "not": "Raf boşken kaçan satışı geri koyar, üstüne büyümeyi ekler: ölçülebildiyse ölçüleni, yoksa hedefi. Geçen yılın kampanyalarını ayıklamaz. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Tulum|sapma": {
+   "ozet": {
+    "tahmin_farki_yuzde": -25,
+    "ilk_alim_farki_adet": 6450,
+    "kalan_farki_mtl": 1.0,
+    "alim_sonrasi_fark_mtl": 1.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Tulum",
+    "ad": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+    "not": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Tulum|x110": {
+   "ozet": {
+    "tahmin_farki_yuzde": -22,
+    "ilk_alim_farki_adet": 14730,
+    "kalan_farki_mtl": 2.6,
+    "alim_sonrasi_fark_mtl": 1.9
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Tulum",
+    "ad": "Lumoda'nın planı, düz %10 fazlası",
+    "not": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Kazak|gecen_satis": {
+   "ozet": {
+    "tahmin_farki_yuzde": -41,
+    "ilk_alim_farki_adet": -53540,
+    "kalan_farki_mtl": -4.4,
+    "alim_sonrasi_fark_mtl": -10.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kazak",
+    "ad": "geçen yılın satışı",
+    "not": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Kazak|temiz": {
+   "ozet": {
+    "tahmin_farki_yuzde": -1,
+    "ilk_alim_farki_adet": 45450,
+    "kalan_farki_mtl": 4.2,
+    "alim_sonrasi_fark_mtl": 0.1
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kazak",
+    "ad": "geçen yılın geri sayılan talebi, büyümeyle",
+    "not": "Raf boşken kaçan satışı geri koyar, üstüne büyümeyi ekler: ölçülebildiyse ölçüleni, yoksa hedefi. Geçen yılın kampanyalarını ayıklamaz. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Kazak|sapma": {
+   "ozet": {
+    "tahmin_farki_yuzde": -16,
+    "ilk_alim_farki_adet": 10090,
+    "kalan_farki_mtl": 1.0,
+    "alim_sonrasi_fark_mtl": 0.6
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kazak",
+    "ad": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+    "not": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Kazak|x110": {
+   "ozet": {
+    "tahmin_farki_yuzde": -13,
+    "ilk_alim_farki_adet": 14630,
+    "kalan_farki_mtl": 1.5,
+    "alim_sonrasi_fark_mtl": 0.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kazak",
+    "ad": "Lumoda'nın planı, düz %10 fazlası",
+    "not": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Şort|gecen_satis": {
+   "ozet": {
+    "tahmin_farki_yuzde": -41,
+    "ilk_alim_farki_adet": -83050,
+    "kalan_farki_mtl": -4.1,
+    "alim_sonrasi_fark_mtl": -6.1
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Şort",
+    "ad": "geçen yılın satışı",
+    "not": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Şort|temiz": {
+   "ozet": {
+    "tahmin_farki_yuzde": -22,
+    "ilk_alim_farki_adet": -30630,
+    "kalan_farki_mtl": -1.4,
+    "alim_sonrasi_fark_mtl": -1.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Şort",
+    "ad": "geçen yılın geri sayılan talebi, büyümeyle",
+    "not": "Raf boşken kaçan satışı geri koyar, üstüne büyümeyi ekler: ölçülebildiyse ölçüleni, yoksa hedefi. Geçen yılın kampanyalarını ayıklamaz. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Şort|sapma": {
+   "ozet": {
+    "tahmin_farki_yuzde": -9,
+    "ilk_alim_farki_adet": 6420,
+    "kalan_farki_mtl": 0.4,
+    "alim_sonrasi_fark_mtl": 0.5
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Şort",
+    "ad": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+    "not": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Şort|x110": {
+   "ozet": {
+    "tahmin_farki_yuzde": -5,
+    "ilk_alim_farki_adet": 8770,
+    "kalan_farki_mtl": 0.5,
+    "alim_sonrasi_fark_mtl": 0.6
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Şort",
+    "ad": "Lumoda'nın planı, düz %10 fazlası",
+    "not": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Bluz|gecen_satis": {
+   "ozet": {
+    "tahmin_farki_yuzde": -28,
+    "ilk_alim_farki_adet": -77420,
+    "kalan_farki_mtl": -6.6,
+    "alim_sonrasi_fark_mtl": -4.5
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Bluz",
+    "ad": "geçen yılın satışı",
+    "not": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Bluz|temiz": {
+   "ozet": {
+    "tahmin_farki_yuzde": 1,
+    "ilk_alim_farki_adet": -2870,
+    "kalan_farki_mtl": 0.6,
+    "alim_sonrasi_fark_mtl": -1.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Bluz",
+    "ad": "geçen yılın geri sayılan talebi, büyümeyle",
+    "not": "Raf boşken kaçan satışı geri koyar, üstüne büyümeyi ekler: ölçülebildiyse ölçüleni, yoksa hedefi. Geçen yılın kampanyalarını ayıklamaz. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Bluz|sapma": {
+   "ozet": {
+    "tahmin_farki_yuzde": 5,
+    "ilk_alim_farki_adet": 9910,
+    "kalan_farki_mtl": 0.8,
+    "alim_sonrasi_fark_mtl": -0.1
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Bluz",
+    "ad": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+    "not": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Bluz|x110": {
+   "ozet": {
+    "tahmin_farki_yuzde": 10,
+    "ilk_alim_farki_adet": 16460,
+    "kalan_farki_mtl": 1.8,
+    "alim_sonrasi_fark_mtl": -0.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Bluz",
+    "ad": "Lumoda'nın planı, düz %10 fazlası",
+    "not": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Elbise|gecen_satis": {
+   "ozet": {
+    "tahmin_farki_yuzde": -32,
+    "ilk_alim_farki_adet": -33630,
+    "kalan_farki_mtl": -6.0,
+    "alim_sonrasi_fark_mtl": -4.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Elbise",
+    "ad": "geçen yılın satışı",
+    "not": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Elbise|temiz": {
+   "ozet": {
+    "tahmin_farki_yuzde": -7,
+    "ilk_alim_farki_adet": 15770,
+    "kalan_farki_mtl": 2.8,
+    "alim_sonrasi_fark_mtl": 1.0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Elbise",
+    "ad": "geçen yılın geri sayılan talebi, büyümeyle",
+    "not": "Raf boşken kaçan satışı geri koyar, üstüne büyümeyi ekler: ölçülebildiyse ölçüleni, yoksa hedefi. Geçen yılın kampanyalarını ayıklamaz. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Elbise|sapma": {
+   "ozet": {
+    "tahmin_farki_yuzde": -13,
+    "ilk_alim_farki_adet": 6310,
+    "kalan_farki_mtl": 0.6,
+    "alim_sonrasi_fark_mtl": 1.2
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Elbise",
+    "ad": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+    "not": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Elbise|x110": {
+   "ozet": {
+    "tahmin_farki_yuzde": -9,
+    "ilk_alim_farki_adet": 9760,
+    "kalan_farki_mtl": 1.1,
+    "alim_sonrasi_fark_mtl": 1.9
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Elbise",
+    "ad": "Lumoda'nın planı, düz %10 fazlası",
+    "not": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Sweatshirt|gecen_satis": {
+   "ozet": {
+    "tahmin_farki_yuzde": -40,
+    "ilk_alim_farki_adet": -28320,
+    "kalan_farki_mtl": -2.4,
+    "alim_sonrasi_fark_mtl": -3.4
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Sweatshirt",
+    "ad": "geçen yılın satışı",
+    "not": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Sweatshirt|temiz": {
+   "ozet": {
+    "tahmin_farki_yuzde": -14,
+    "ilk_alim_farki_adet": 22720,
+    "kalan_farki_mtl": 0.6,
+    "alim_sonrasi_fark_mtl": 2.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Sweatshirt",
+    "ad": "geçen yılın geri sayılan talebi, büyümeyle",
+    "not": "Raf boşken kaçan satışı geri koyar, üstüne büyümeyi ekler: ölçülebildiyse ölçüleni, yoksa hedefi. Geçen yılın kampanyalarını ayıklamaz. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Sweatshirt|sapma": {
+   "ozet": {
+    "tahmin_farki_yuzde": -21,
+    "ilk_alim_farki_adet": 6810,
+    "kalan_farki_mtl": -0.1,
+    "alim_sonrasi_fark_mtl": 1.5
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Sweatshirt",
+    "ad": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+    "not": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Sweatshirt|x110": {
+   "ozet": {
+    "tahmin_farki_yuzde": -19,
+    "ilk_alim_farki_adet": 11510,
+    "kalan_farki_mtl": 0.1,
+    "alim_sonrasi_fark_mtl": 2.4
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Sweatshirt",
+    "ad": "Lumoda'nın planı, düz %10 fazlası",
+    "not": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Jean|gecen_satis": {
+   "ozet": {
+    "tahmin_farki_yuzde": -45,
+    "ilk_alim_farki_adet": -67990,
+    "kalan_farki_mtl": -11.4,
+    "alim_sonrasi_fark_mtl": -19.8
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Jean",
+    "ad": "geçen yılın satışı",
+    "not": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Jean|temiz": {
+   "ozet": {
+    "tahmin_farki_yuzde": -12,
+    "ilk_alim_farki_adet": 560,
+    "kalan_farki_mtl": 0.8,
+    "alim_sonrasi_fark_mtl": -3.4
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Jean",
+    "ad": "geçen yılın geri sayılan talebi, büyümeyle",
+    "not": "Raf boşken kaçan satışı geri koyar, üstüne büyümeyi ekler: ölçülebildiyse ölçüleni, yoksa hedefi. Geçen yılın kampanyalarını ayıklamaz. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Jean|sapma": {
+   "ozet": {
+    "tahmin_farki_yuzde": -7,
+    "ilk_alim_farki_adet": 12260,
+    "kalan_farki_mtl": 2.7,
+    "alim_sonrasi_fark_mtl": 1.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Jean",
+    "ad": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+    "not": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Jean|x110": {
+   "ozet": {
+    "tahmin_farki_yuzde": -3,
+    "ilk_alim_farki_adet": 20990,
+    "kalan_farki_mtl": 5.0,
+    "alim_sonrasi_fark_mtl": 2.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Jean",
+    "ad": "Lumoda'nın planı, düz %10 fazlası",
+    "not": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Pantolon|gecen_satis": {
+   "ozet": {
+    "tahmin_farki_yuzde": -23,
+    "ilk_alim_farki_adet": -10690,
+    "kalan_farki_mtl": -2.0,
+    "alim_sonrasi_fark_mtl": -7.1
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Pantolon",
+    "ad": "geçen yılın satışı",
+    "not": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Pantolon|temiz": {
+   "ozet": {
+    "tahmin_farki_yuzde": 21,
+    "ilk_alim_farki_adet": 33280,
+    "kalan_farki_mtl": 4.2,
+    "alim_sonrasi_fark_mtl": 0.3
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Pantolon",
+    "ad": "geçen yılın geri sayılan talebi, büyümeyle",
+    "not": "Raf boşken kaçan satışı geri koyar, üstüne büyümeyi ekler: ölçülebildiyse ölçüleni, yoksa hedefi. Geçen yılın kampanyalarını ayıklamaz. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Pantolon|sapma": {
+   "ozet": {
+    "tahmin_farki_yuzde": -7,
+    "ilk_alim_farki_adet": 5050,
+    "kalan_farki_mtl": 0.7,
+    "alim_sonrasi_fark_mtl": 0.9
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Pantolon",
+    "ad": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+    "not": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Pantolon|x110": {
+   "ozet": {
+    "tahmin_farki_yuzde": -3,
+    "ilk_alim_farki_adet": 7140,
+    "kalan_farki_mtl": 1.0,
+    "alim_sonrasi_fark_mtl": 1.4
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Pantolon",
+    "ad": "Lumoda'nın planı, düz %10 fazlası",
+    "not": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Ceket|gecen_satis": {
+   "ozet": {
+    "tahmin_farki_yuzde": -19,
+    "ilk_alim_farki_adet": -7420,
+    "kalan_farki_mtl": -5.6,
+    "alim_sonrasi_fark_mtl": 1.0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Ceket",
+    "ad": "geçen yılın satışı",
+    "not": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Ceket|temiz": {
+   "ozet": {
+    "tahmin_farki_yuzde": 18,
+    "ilk_alim_farki_adet": 18280,
+    "kalan_farki_mtl": 5.6,
+    "alim_sonrasi_fark_mtl": 1.2
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Ceket",
+    "ad": "geçen yılın geri sayılan talebi, büyümeyle",
+    "not": "Raf boşken kaçan satışı geri koyar, üstüne büyümeyi ekler: ölçülebildiyse ölçüleni, yoksa hedefi. Geçen yılın kampanyalarını ayıklamaz. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Ceket|sapma": {
+   "ozet": {
+    "tahmin_farki_yuzde": -1,
+    "ilk_alim_farki_adet": 4980,
+    "kalan_farki_mtl": 0.5,
+    "alim_sonrasi_fark_mtl": 1.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Ceket",
+    "ad": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+    "not": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Ceket|x110": {
+   "ozet": {
+    "tahmin_farki_yuzde": 3,
+    "ilk_alim_farki_adet": 8380,
+    "kalan_farki_mtl": 2.1,
+    "alim_sonrasi_fark_mtl": 1.4
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Ceket",
+    "ad": "Lumoda'nın planı, düz %10 fazlası",
+    "not": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Mont|gecen_satis": {
+   "ozet": {
+    "tahmin_farki_yuzde": -46,
+    "ilk_alim_farki_adet": -28900,
+    "kalan_farki_mtl": -5.7,
+    "alim_sonrasi_fark_mtl": -16.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Mont",
+    "ad": "geçen yılın satışı",
+    "not": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Mont|temiz": {
+   "ozet": {
+    "tahmin_farki_yuzde": -23,
+    "ilk_alim_farki_adet": -5190,
+    "kalan_farki_mtl": -1.6,
+    "alim_sonrasi_fark_mtl": -2.2
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Mont",
+    "ad": "geçen yılın geri sayılan talebi, büyümeyle",
+    "not": "Raf boşken kaçan satışı geri koyar, üstüne büyümeyi ekler: ölçülebildiyse ölçüleni, yoksa hedefi. Geçen yılın kampanyalarını ayıklamaz. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Mont|sapma": {
+   "ozet": {
+    "tahmin_farki_yuzde": -13,
+    "ilk_alim_farki_adet": 7360,
+    "kalan_farki_mtl": 2.4,
+    "alim_sonrasi_fark_mtl": 2.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Mont",
+    "ad": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+    "not": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Mont|x110": {
+   "ozet": {
+    "tahmin_farki_yuzde": -10,
+    "ilk_alim_farki_adet": 10030,
+    "kalan_farki_mtl": 3.3,
+    "alim_sonrasi_fark_mtl": 3.4
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Mont",
+    "ad": "Lumoda'nın planı, düz %10 fazlası",
+    "not": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Trençkot|gecen_satis": {
+   "ozet": {
+    "tahmin_farki_yuzde": -50,
+    "ilk_alim_farki_adet": -34890,
+    "kalan_farki_mtl": -5.6,
+    "alim_sonrasi_fark_mtl": -17.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Trençkot",
+    "ad": "geçen yılın satışı",
+    "not": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Trençkot|temiz": {
+   "ozet": {
+    "tahmin_farki_yuzde": -30,
+    "ilk_alim_farki_adet": -17180,
+    "kalan_farki_mtl": -2.6,
+    "alim_sonrasi_fark_mtl": -7.5
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Trençkot",
+    "ad": "geçen yılın geri sayılan talebi, büyümeyle",
+    "not": "Raf boşken kaçan satışı geri koyar, üstüne büyümeyi ekler: ölçülebildiyse ölçüleni, yoksa hedefi. Geçen yılın kampanyalarını ayıklamaz. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Trençkot|sapma": {
+   "ozet": {
+    "tahmin_farki_yuzde": -9,
+    "ilk_alim_farki_adet": 5920,
+    "kalan_farki_mtl": 1.6,
+    "alim_sonrasi_fark_mtl": 1.7
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Trençkot",
+    "ad": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+    "not": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Trençkot|x110": {
+   "ozet": {
+    "tahmin_farki_yuzde": -6,
+    "ilk_alim_farki_adet": 9530,
+    "kalan_farki_mtl": 2.4,
+    "alim_sonrasi_fark_mtl": 2.5
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Trençkot",
+    "ad": "Lumoda'nın planı, düz %10 fazlası",
+    "not": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Çanta|gecen_satis": {
+   "ozet": {
+    "tahmin_farki_yuzde": -46,
+    "ilk_alim_farki_adet": -5980,
+    "kalan_farki_mtl": -0.4,
+    "alim_sonrasi_fark_mtl": -1.2
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Çanta",
+    "ad": "geçen yılın satışı",
+    "not": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Çanta|temiz": {
+   "ozet": {
+    "tahmin_farki_yuzde": -12,
+    "ilk_alim_farki_adet": 4820,
+    "kalan_farki_mtl": 0.1,
+    "alim_sonrasi_fark_mtl": 0.6
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Çanta",
+    "ad": "geçen yılın geri sayılan talebi, büyümeyle",
+    "not": "Raf boşken kaçan satışı geri koyar, üstüne büyümeyi ekler: ölçülebildiyse ölçüleni, yoksa hedefi. Geçen yılın kampanyalarını ayıklamaz. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Çanta|sapma": {
+   "ozet": {
+    "tahmin_farki_yuzde": -22,
+    "ilk_alim_farki_adet": 1530,
+    "kalan_farki_mtl": 0.2,
+    "alim_sonrasi_fark_mtl": 0.0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Çanta",
+    "ad": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+    "not": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Çanta|x110": {
+   "ozet": {
+    "tahmin_farki_yuzde": -19,
+    "ilk_alim_farki_adet": 2620,
+    "kalan_farki_mtl": 0.3,
+    "alim_sonrasi_fark_mtl": 0.2
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Çanta",
+    "ad": "Lumoda'nın planı, düz %10 fazlası",
+    "not": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Şal|gecen_satis": {
+   "ozet": {
+    "tahmin_farki_yuzde": -47,
+    "ilk_alim_farki_adet": -5590,
+    "kalan_farki_mtl": -0.3,
+    "alim_sonrasi_fark_mtl": -0.5
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Şal",
+    "ad": "geçen yılın satışı",
+    "not": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Şal|temiz": {
+   "ozet": {
+    "tahmin_farki_yuzde": -28,
+    "ilk_alim_farki_adet": 70,
+    "kalan_farki_mtl": -0.1,
+    "alim_sonrasi_fark_mtl": 0.1
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Şal",
+    "ad": "geçen yılın geri sayılan talebi, büyümeyle",
+    "not": "Raf boşken kaçan satışı geri koyar, üstüne büyümeyi ekler: ölçülebildiyse ölçüleni, yoksa hedefi. Geçen yılın kampanyalarını ayıklamaz. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Şal|sapma": {
+   "ozet": {
+    "tahmin_farki_yuzde": -23,
+    "ilk_alim_farki_adet": 1950,
+    "kalan_farki_mtl": 0.1,
+    "alim_sonrasi_fark_mtl": 0.1
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Şal",
+    "ad": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+    "not": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Şal|x110": {
+   "ozet": {
+    "tahmin_farki_yuzde": -21,
+    "ilk_alim_farki_adet": 2650,
+    "kalan_farki_mtl": 0.2,
+    "alim_sonrasi_fark_mtl": 0.1
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Şal",
+    "ad": "Lumoda'nın planı, düz %10 fazlası",
+    "not": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Kemer|gecen_satis": {
+   "ozet": {
+    "tahmin_farki_yuzde": -39,
+    "ilk_alim_farki_adet": -3310,
+    "kalan_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": -0.5
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kemer",
+    "ad": "geçen yılın satışı",
+    "not": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Kemer|temiz": {
+   "ozet": {
+    "tahmin_farki_yuzde": -20,
+    "ilk_alim_farki_adet": -90,
+    "kalan_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 0.0
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kemer",
+    "ad": "geçen yılın geri sayılan talebi, büyümeyle",
+    "not": "Raf boşken kaçan satışı geri koyar, üstüne büyümeyi ekler: ölçülebildiyse ölçüleni, yoksa hedefi. Geçen yılın kampanyalarını ayıklamaz. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Kemer|sapma": {
+   "ozet": {
+    "tahmin_farki_yuzde": -16,
+    "ilk_alim_farki_adet": 460,
+    "kalan_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 0.1
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kemer",
+    "ad": "Lumoda'nın planı, ölçülen hatası kadar düzeltilmiş",
+    "not": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  },
+  "Kemer|x110": {
+   "ozet": {
+    "tahmin_farki_yuzde": -12,
+    "ilk_alim_farki_adet": 850,
+    "kalan_farki_mtl": 0.0,
+    "alim_sonrasi_fark_mtl": 0.1
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Kemer",
+    "ad": "Lumoda'nın planı, düz %10 fazlası",
+    "not": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır. Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
+   }
+  }
+ }
+}

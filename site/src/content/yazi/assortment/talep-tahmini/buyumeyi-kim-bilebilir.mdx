@@ -1,0 +1,139 @@
+---
+baslik: Büyümeyi Kim Bilebilir
+tip: anlatici
+sira: 4
+ozet: >-
+  Temizlikten sonra bütün bütçeyi tek bir sayı yukarı ya da aşağı kaydırıyor. Onu ölçtük, aralığını
+  yazdık, gerçek aralığın dışına düştü. Ağaç modeli de bilemedi. Bir
+  sayıyı bilmiyorsanız ne yazmalısınız?
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+Gelecek yaz ne kadar büyüyeceğiz? Pelin'in bütçesinde bu soruya ayrılmış tek bir hücre var ve bütün satırlar o hücreyle çarpılıyor. Bu yazıda o hücreye kimin, neye bakarak ne yazabileceğini soruyoruz.
+
+Önce hücrenin ne kadar önemli olduğunu görelim. Geçen yazıda geçen yılı temizleyip hatayı %8,8'e indirmiştik. Büyüme hücresine doğru sayı yazılsaydı, başka hiçbir şeye dokunmadan %7,1 olurdu. Üçüncü yazda fark daha da büyük: %12,4 yerine yine %7,1. O yazın hatasının yarıya yakını tek bir hücreden gelmiş.
+
+## Pasta ve dilimler
+
+Bütçede iki ayrı soru var. Pasta ne kadar büyük olacak? Pasta nasıl dilimlenecek?
+
+Dilimler, yani online'ın payı ya da kampanyası ayıklanmış bir ayın payı, yıldan yıla daha az oynar. Geçen yılı temizleyince dilimleri aşağı yukarı buluyoruz. Kusursuz değil, kalan hata da çoğunlukla oradan geliyor. Ama hiç değilse bakacak bir yer var.
+
+Pastanın büyüklüğünde bakacak yer yok. Hücreye yanlış sayı yazınca hata da başka türlü oluyor: bütün satırlar aynı anda, aynı yöne yanılıyor. Dilimde yanılırsanız martın fazlası mayısın eksiğini bir ölçüde karşılar. Pastada yanılırsanız
+her rafın eksiği vardır ve kimsenin fazlası yoktur.
+
+## Altı ayın ortalaması
+
+Üçüncü yazın kararını verelim. Elimizde bir buçuk yıllık satış var. Bu yılın ilk altı ayını geçen yılın aynı aylarıyla karşılaştırabiliriz.
+
+Karşılaştırmayı adil yapmak için iki kural koyduk. Yalnız iki yıl da açık kalan mağazalar sayılıyor. Kampanyaların etkisi de iki taraftan çıkarılıyor. Buna aynı mağaza büyümesi denir. Yeni açılan mağaza cironuzu büyütür, ama gelecek yaz aynı mağaza bir daha
+açılmaz.
+
+```python
+# talep_tahmini/aylik.py (sadeleştirildi)
+sade = satis / kampanya_carpani
+ayni = (acilis < veri_basi) & kapanis.isna() & tadilat.isna()
+buyume = sade[bu_yil, ayni].sum() / sade[gecen_yil, ayni].sum()
+```
+
+Sonuç: %2,9. Pelin hücreye yazmadan önce duraksıyor.
+
+— Hedefimiz altıydı.
+
+— Ölçtük, üç bile çıkmadı, diyor Pars.
+
+Pelin üç yazıyor. O yaz gelip geçiyor. Geriye dönüp bakınca hücreye yazılması gereken sayı ortaya çıkıyor: %16,9.
+
+## Bir aralık yazalım
+
+Pars'ın ilk düzeltmesi, tek sayı yerine aralık yazmak oluyor. Altı ayın her birinin kendi büyümesi var. En kötü ay geçen yılın %3,6 altında, en iyisi %7,6 üstünde. Öyleyse "yüzde üç, ama eksi dört ile artı sekiz arası" diyelim.
+
+Bu, tek sayıdan daha dürüst bir cevap. Yine de yanlış. Gerçek aralığın çok dışına düştü.
+
+Dört kararın hepsine bakalım. Tablo, yayımladığımız veri setinden.
+
+| Karar | Hücreye yazdığımız | Nereden geldi | Yazılması gereken |
+|---|---:|---|---:|
+| İkinci yaz | +%6,0 | hedef | +%2,7 |
+| İkinci kış | +%6,0 | hedef | +%13,0 |
+| Üçüncü yaz | +%2,9 | altı ay ölçüm | +%16,9 |
+| Üçüncü kış | +%8,1 | on iki ay ölçüm | +%11,7 |
+
+İki kararda üç dört puan yanılmışız, öbür ikisinde yedi ve on dört. Son kararda gerçek, aralığın içinde kalmış. Ama o kararda ölçtüğümüz aylar %3,7 düşüş ile %21,7 artış arasında dağılıyordu. Bu kadar geniş bir aralık her cevabı kapsar, o yüzden kimseye bir şey söylemez.
+
+— O zaman daha uzun ölçelim, diyor Pelin.
+
+— Neyle? diyor Pars. Büyümeyi ölçmek için aynı ayı iki kez görmek gerekiyor. Bir buçuk yıllık kayıtla yalnız altı ay iki kez yaşanmış.
+
+Uzun geçmiş işe yarardı, ama o da her şeyi çözmezdi. Üç yıl öncesinin büyümesi, üç yıl öncesinin koleksiyonunu ve mağazalarını anlatır.
+
+Kısa geçmişten çıkan aralık, yalnız o kısa geçmişte olanları bilir. Altı ay boyunca denizi seyredip "dalgalar en çok yarım metre" demek gibi. Fırtına görmediniz, gördüğünüz dalgaları ölçtünüz.
+
+## Bu büyüme nereden geldi?
+
+— Mağazalarıma ne oldu o yaz? diyor Pelin. Kapıdan giren mi arttı, askıdaki mal mı tuttu?
+
+— İkisi de, diyor Pars.
+
+Satışın üçte ikisinden fazlası, yıl boyu rafta duran tişört ve jean gibi ürünlerden geliyor. Onlar %15,8 büyümüş. Koleksiyonda yeni bir şey yok, yalnız daha çok satılmışlar. O yazın yeni ürünleri ise %19,3 büyümüş.
+
+Yeni ürünlerin içine bakınca tablo daha da karışıyor. Gizli kayda göre eteğe olan talep 130,1 binden 254,4 bine çıkmış, neredeyse ikiye katlanmış. Gömlek 185,2 binden 194,5 bine, yani neredeyse yerinde saymış. Bir kısmı kampanyadan, bir kısmı o yılın modellerinden.
+
+Hücrenin neden zor olduğu burada görünüyor. Yeni ürünlerin tutacağını geçen altı ayın kaydı gösteremezdi, çünkü o ürünler daha askıya çıkmamıştı. Eski ürünlerin büyüyeceğini gösterebilirdi, ama göstermedi. Ortalaması yüzde üç olan bu sayı, kararımızdan birkaç ay sonra, sonbaharda sıçradı. Karar günü bunu göremezdik.
+
+## Ağaç modeli bilir mi?
+
+Pelin'in yeğeni üniversitede yapay zekâ okuyor. Aile yemeğinde konuyu duyunca gözleri parlamış. "Bunu elle mi yapıyorsunuz?" demiş.
+
+Bu soru bugün her planlama toplantısında soruluyor. Cevabı da çoğu zaman denemeden veriliyor: ya "tabii ki daha iyidir" ya da "bizim iş öyle olmaz". İkisi de ölçü değil.
+
+Biz denedik. Aynı satışları bir ağaç modeline verdik. Ağaç modeli, geçmişi "hafta sonuysa, kampanya varsa, mağaza büyükse" gibi binlerce küçük soruyla bölüp her bölmenin ortalamasını öğrenen bir yöntemdir. Takvimi, kampanyayı, mağazayı ve kategoriyi gördü. Büyüme hücresini de aynı sayıyla
+doldurduk.
+
+Dört sezonda hatası %10,1 çıktı. Bizim dört adımlık hesabın %8,8'inden kötü. Doğru düzeyi ikisine de fısıldayınca ağaç %8,0'a, basit hesap %7,1'e iniyor. Sıra değişmiyor.
+
+— Yeğenime ne diyeceğim? diyor Pelin.
+
+— Modelin kötü olmadığını, diyor Pars. Verinin kısa olduğunu.
+
+Ağaç modeli gördüğü şeyleri böler ve ortalar. Görmediği bir düzeyi yazamaz. Geçmiş bir iki yılsa her hafta en çok iki kez yaşanmıştır, modelin o haftadan öğrendiği de aşağı yukarı "geçen yıl bu hafta böyleydi" cümlesidir. Bunu zaten biliyorduk. Beş yılınız, yüzlerce mağazanız ve
+düzgün bir kampanya kaydınız varsa sonuç değişebilir. Biz altı ayla iki yıl arasında bir geçmişle denedik, o kadarını söyleyebiliriz.
+
+## Kim bilebilir?
+
+Geriye kayıtta olmayan bilgi kalıyor. Onu bilen biri var mı?
+
+— Ben eteklerin tutacağını düşünmüştüm, diyor Banu.
+
+— Kime söyledin?
+
+— Kimseye. Sormadınız.
+
+Banu fuarlara gidiyor, tedarikçinin öbür müşterilerine ne diktiğini görüyor. Bildiği şey gerçek bir bilgi olabilir. Hatırası da olabilir, çünkü herkes tutan ürünü önceden bildiğini sonradan hatırlar. İkisini ayırmanın yolu, tahmini sezon başlamadan yazdırmak.
+
+Bir sayı da istemeyin. "Etek geçen yıla göre belirgin artar mı, aynı mı kalır, azalır mı?" diye sorun. Cevabı tarihiyle dosyaya koyun. İki sezon sonra Banu'nun hangi kategorilerde ölçümden iyi bildiğini görürsünüz. Orada onu dinleyin. Öbürlerinde dinlemeyin, ona da
+gösterin. Kimseyi utandırmak için değil. Kimin hangi soruda işe yaradığını bilmek, herkesin ortalamasını almaktan daha faydalıdır.
+
+Lumoda'da bunu sınayamadık. Sentetik zincirin bir Banu'su yok, sezgisi de kaydedilmemiş.
+
+## Hücreye ne yazalım?
+
+Üç şey yazmayı öneriyoruz.
+
+Birincisi, bir sayı. Ölçebiliyorsanız aynı mağaza büyümesi, ölçemiyorsanız hedef. İkisi de çok iyi değil. Bizim dört kararımızda hedefi hep kullansaydık, ölçtüğümüz yazdaki hata daha küçük olurdu.
+
+İkincisi, bir aralık. Ama aylardan değil, geçmiş kararlarınızdan çıkan bir aralık. Bugüne kadar hücreye yazdığınız sayı ile yazılması gereken sayı arasındaki fark ne kadardı? Bizde ikinci kışta yedi, üçüncü yazda on dört puandı.
+Yanılma payınızı yanıldığınız kadar yazın.
+
+Üçüncüsü, yanılırsanız ne yapacağınız. Büyüme beklenenin üstünde çıkarsa hangi ürünü yeniden sipariş edeceksiniz, altında kalırsa hangisini durduracaksınız? Hava raporu yağabilir de yağmayabilir de dediğinde kimse yarım şemsiye almaz. Çantaya katlanır olanı koyar.
+
+Büyümeyi kimse bilemiyorsa sipariş nasıl verilir? Sıradaki yazıda işin şaşırtıcı bir yanını göreceğiz: Lumoda'nın planı, eteklerin artacağını geçen yılın satışından daha iyi biliyormuş.
+
+## Sizin verinizde zor olan
+
+Aynı mağazayı tanımlamak göründüğünden zor. Yer değiştiren, büyütülen, önünde altı ay metro inşaatı süren mağaza aynı mağaza mı? Kuralı bir kez yazın, sonuca göre değiştirmeyin. Büyüme düşük çıktığında listeden birkaç mağaza çıkarmak çok kolaydır.
+
+Fiyat artışı da büyümeye karışır. Lumoda'da enflasyon yok, biz de adet sayıyoruz. Ciroyla ölçen bir zincir fiyat zammını büyüme sanabilir. Adetle ölçün, fiyatı ayrı satırda taşıyın. İkisi karışınca hangisinin değiştiğini kimse söyleyemez.
+
+Son olarak hedef ile tahmin aynı hücrede oturmasın. İkisini ayrı satırlara yazın, altına da kimin yazdığını ekleyin. Hedef, olmasını istediğiniz sayıdır. Tahmin, olacağını düşündüğünüz sayı. Birçok zincirde bütçe toplantısından tek sayı çıkar, herkes de onu öteki sanır.

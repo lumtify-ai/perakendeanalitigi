@@ -126,6 +126,13 @@ describe('demoDegeri', () => {
     expect(demoDegeri('rpt_farki_adet', -13040)).toBe('−13.040')
   })
 
+  it('Talep Tahmini: tahmin farkı yüzde, ilk sipariş adet, kalan mal milyon TL, hepsi işaretli', () => {
+    expect(demoDegeri('tahmin_farki_yuzde', -52)).toBe('−52')
+    expect(demoDegeri('ilk_alim_farki_adet', 13040)).toBe('+13.040')
+    expect(demoDegeri('kalan_farki_mtl', -11.5)).toBe('−11,5')
+    expect(demoDegeri('kalan_farki_mtl', 2)).toBe('+2,0')
+  })
+
   it('sözlükte olmayan ölçütü eskisi gibi basar', () => {
     for (const [olcut, deger] of [
       ['en_kucuk_kume', 7],

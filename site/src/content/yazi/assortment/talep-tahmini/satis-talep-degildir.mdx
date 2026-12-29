@@ -1,0 +1,136 @@
+---
+baslik: Satış Talep Değildir
+tip: anlatici
+sira: 2
+ozet: >-
+  Raftaki mal bitince satış durur, isteyen müşteri durmaz. Beş sezonun
+  satışından o müşterileri geri sayıyoruz. Bunu bir ürünün boş kaldığı
+  haftalara bakarak yapıyoruz.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+Geçen yaz kaç kişi etek istedi? Pelin'in elindeki kayıt başka bir soruya cevap veriyor: geçen yaz kaç etek satıldı? İki sayı ancak raflar hiç boşalmasaydı ve kimse aldığını geri
+getirmeseydi aynı olurdu. Bu yazıda birinden öbürüne geçiyoruz.
+
+## Geri gelen etek
+
+Önce kolay olanı ayıralım. Geçen yaz indirimler başlayana kadar 114.481 etek satılmış. Bunun 11.610'u geri gelmiş. Yani kasadan geçen her on etekten biri mağazaya ya da depoya dönmüş.
+
+İadenin nereden geldiği de önemli. Mağazada satılan malın %6,5'i geri geliyor. Online'da ise %29'u. Müşteri iki beden sipariş ediyor, birini geri yolluyor. Kasada iki satış yazıyor, dolapta bir etek
+var.
+
+— Peki hangisini sayacağız? diyor Pelin. Satılanı mı, geri gelmeyeni mi?
+
+— Neyi sorduğuna bağlı, diyor Pars. Kaç kişi raftan etek aldı diyorsan satılanı. Kaç etek elden çıktı diyorsan geri gelmeyeni.
+
+Geri gelen etek çoğu zaman yeniden satılır. O yüzden sipariş adedini düşünürken iade düşülmüş sayı daha doğru görünür. Ama o sayıya bakıp "geçen yaz talep buydu" derseniz iki kez eksiltmiş olursunuz. Birini iade yüzünden. Öbürünü
+şimdi anlatacağımız şey yüzünden, o daha büyük.
+
+## Sekizinci hafta
+
+Kiremit rengi bir mini etek seçtik. Banu bunu 9.960 adet yaptırmış. İlk haftalarda kampanya var, onları bir kenara bırakalım. Kampanya bittikten sonraki ilk tam haftada 1.342 tane satmış.
+Sonra satış her hafta düşmüş. Sekizinci haftada 153.
+
+— Modası geçti, diyor Pelin. İki ay sürmemiş.
+
+— Rafa bak, diyor Pars.
+
+O sekizinci haftada etek, en dolu haftasındaki rafların yalnız %40'ında kalmış. Mağaza mağaza, beden beden bitmiş. Bir hafta sonra ikinci parti geliyor. Rafların beşte dördü yeniden doluyor ve satış 1.033'e
+çıkıyor. Ertesi hafta 1.263. Bu iki haftada kampanya da yok.
+
+Moda geçmemiş. Etek yokmuş. Satış kaydına bakınca ikisi aynı görünüyor: düşen bir çizgi. Bir lokantada saat ikide çorba bitmişse, ikiden sonra çorba satışı sıfırdır. Oradan
+"bu mahalle ikiden sonra çorba içmiyor" sonucu çıkmaz.
+
+## Boş rafı geri saymak
+
+Önce tek mağazayla düşünelim. Bir etek pazartesiden perşembeye kadar rafta durmuş ve sekiz tane satılmış. Cuma sabahı bitmiş. Haftanın raporunda sekiz yazar. Ama etek dört günde sekiz satmışsa günde iki
+satıyordur ve yedi gün dursaydı on dört satardı. Altı müşteri cuma, cumartesi ve pazar günü gelip boş rafı görmüş.
+
+Hesabın bütün fikri bu. Günleri eşit saydık, oysa cumartesi salıdan kalabalıktır. Bir de tek mağazaya baktık, oysa bir haftada iki tane satan bir mağazadan hız okumak şans işidir. Aşağıda yaptığımız, aynı bölmeyi bütün zincire birden
+uygulamak.
+
+Kaçan müşteriyi kimse yazmıyor. Ama iki şeyi biliyoruz: malın hangi mağazada, hangi bedende kaç gün rafta kaldığını ve raftayken ne hızla sattığını. Buradan geriye doğru hesap yapılabilir.
+
+Bir haftanın satışını dört parçaya ayırıyoruz. Ürünün o haftaki hızı. Mağazanın gücü, çünkü büyük bir AVM mağazası küçük bir cadde mağazasından daha çok satar. Bedenin payı, çünkü M ile XL aynı sayıda satılmaz. Bir de
+malın o hafta kaç gün rafta olduğu.
+
+```python
+# talep_tahmini/talep.py (sadeleştirildi)
+for _ in range(5):                 # üçü birbirini düzeltiyor
+    hiz    = satis.sum(urun, hafta) / (raf_gunu * guc * pay).sum(urun, hafta)
+    guc    = satis.sum(magaza)      / (raf_gunu * hiz * pay).sum(magaza)
+    pay    = satis.sum(beden)       / (raf_gunu * hiz * guc).sum(beden)
+talep = hiz * (guc * pay).sum(urunun_tasindigi_her_yer)
+```
+
+Döngü neden beş kez dönüyor? Çünkü üç sayı da birbirini bekliyor. Mağazanın gücünü bilmek için ürünün hızı lazım, hızı bilmek için mağazanın gücü. Hepsini eşit sayıp başlıyoruz. İlk turda kaba bir hız çıkıyor, o hızla güçler
+düzeliyor, düzelen güçlerle hız yeniden okunuyor. Resmi önce kaba hatlarıyla çizip sonra her geçişte biraz düzeltmek gibi. Birkaç turdan sonra sayılar neredeyse kıpırdamıyor.
+
+Son satır işin özü. Ürünün hızını, malın bulunduğu yerlerden öğreniyoruz. Sonra onu, malın bulunması gereken bütün yerlere uyguluyoruz. Kiremit etek o hafta yalnız Bursa'da ve Antalya'da kalmışsa hızı oradan okuyor,
+Ankara'nın boş rafına da aynı hızı Ankara'nın gücüyle yazıyoruz.
+
+— Hiçbir yerde kalmadıysa? diyor Pelin.
+
+— O zaman okuyacak bir şey yok, diyor Pars. Ürünün rafta durduğu öbür haftalarına, bir de o sezonda öteki ürünlerin nasıl yavaşladığına bakıyoruz. Bir çizgi uzatıyoruz yani. Ona daha az güven.
+
+Bu ayrım önemli, çünkü iki sayı da listede aynı görünür. Biri ölçülmüştür, öbürü tahmin edilmiştir. Pars bu yüzden yanlarına küçük bir işaret koyuyor: rafta okunan haftalar düz, uzatılan haftalar eğik yazı. Pelin bir ürünün sayısına
+itiraz edeceği zaman önce eğik haftalarına bakabiliyor.
+
+Sınırı şöyle koyduk: mal, taşındığı yerlerin onda birinden azında kaldıysa o haftanın hızını okumuyoruz.
+
+Kiremit etekte sonuç 17.761 adet. Satılan 15.397 idi.
+
+## Ne kadar yaklaştık?
+
+Gerçek bir zincirde bu hesabın doğru olup olmadığını göremezsiniz, kaçan müşteri hiçbir yerde yazmaz. Lumoda sentetik bir zincir. Simülasyonun gizli bir kaydı var: her gün, her mağazada kaç
+kişinin o ürünü istemesi bekleniyordu. O kaydı hesapta kullanmadık, yalnız sonunda karşılaştırmak için açtık. Tablo, yayımladığımız veri setinden. İndirim başlayana kadarki dönem, bin adet.
+
+| Sezon | Satılan | Geri saydığımız | Gerçek talep |
+|---|---:|---:|---:|
+| İlk yaz | 989 | 1.197 | 1.277 |
+| İlk kış | 960 | 1.214 | 1.378 |
+| İkinci yaz | 1.052 | 1.277 | 1.410 |
+| İkinci kış | 953 | 1.163 | 1.276 |
+| Üçüncü yaz | 1.319 | 1.651 | 1.823 |
+
+Beş sezonun toplamında satış, gerçek talebin %74'ü. Yani istenen her dört parçadan biri satılamamış, çünkü rafta yokmuş. Geri saydığımız toplam ise %91. Açığın üçte ikisini kapatmışız, üçte biri hâlâ görünmüyor.
+
+— Hep eksik, diyor Banu. Hiç fazla çıkmamış.
+
+— Çıkmamış, diyor Pars. En azından toplamda. Neden böyle olduğunu bilmiyorum, ama yönünü biliyorum.
+
+Bunu aklımızda tutacağız. Tek bir üründe fazla da çıkabilir, ama bizde sezonun toplamı her seferinde eksik kaldı. Geri saydığımız talebi temkinli bir tahmin gibi okuyun, gerçeğin kendisi gibi değil.
+
+Tek tek ürünlerde yanılma daha büyük. Bir ürünün talebini tahmin ederken ortalama %12 ile %17 arasında yanılıyoruz. Hatalar birbirini götürdüğü için kategoriye çıkınca %7 ile %12 arasına iniyor. Bu yüzden bu sayıyı bir ürüne karar
+verirken değil, kategorinin toplamına karar verirken kullanacağız.
+
+## Neyi hâlâ göremiyoruz?
+
+Yöntem, ürünün hiç gönderilmediği mağazayı bilmez. Kiremit etek Kars'a hiç gitmediyse Karslının onu isteyip istemeyeceği bu kayıtta yok.
+
+Bir de yer değiştiren müşteri var. Kiremit eteği bulamayan bir müşteri bazen siyahını alır. Siyahın satışı şişer, kiremitin kaçan talebi de ayrıca sayılır. Aynı kişiyi iki kez saymış oluruz. Bizde toplam yine de eksik çıktı, demek ki bu
+etki öbür eksikleri kapatacak kadar büyük değil. Eksiklerin tek tek nereden geldiğini ayırmadık.
+
+Kampanyalı haftaları da çıkarmadık, gerçek talebi de kampanya fiyatıyla saydık. İndirimle gelen müşteri de müşteridir, ama gelecek yıl aynı hafta aynı kampanya olmayabilir. Ona sıradaki yazıda bakacağız.
+
+## Pelin'in listesi
+
+Pelin geçen yazın satışını yazdığı sütunu siliyor. Etekte 102.871 yazıyordu, iade düşülmüş satış. Yerine 125.361 geliyor. Listeyi aşağı doğru dolduruyor ve hiçbir satır küçülmüyor.
+
+— Biten mal satışı aşağı çeker, yukarı çekmez, diyor Pars. Hatanın yönü hep aynı.
+
+— Ben bunu kaç yıldır yapıyorum, biliyor musun? diyor Pelin.
+
+Bu hata kendini besliyor. Az alırsınız, mal erken biter, az satarsınız. Ertesi yıl o az satışa bakıp yine az alırsınız. Her seferinde plan tutmuş görünür, çünkü ne aldıysanız sattınız. Tabağı küçültüp "zaten hepsini bitirdiler" demek gibi.
+
+## Sizin verinizde zor olan
+
+Rafta olma kaydı Lumoda'da temiz: her pazartesi, geçen haftanın kaç gününde mal bulunduğu yazıyor. Çoğu zincirde bu kayıt yoktur, yalnız gün sonu stok vardır. O stok da her zaman doğru değildir. Sistemde iki tane görünen ürün
+depoda bir kutunun altında durabilir. Müşteri için o ürün yoktur, hesap ise "raftaydı, kimse almadı" der ve talebi küçültür.
+
+Son kalan tek parça da böyle. Yalnız XS kalmış bir ürün raftadır, ama satılabilir sayılmaz. Bedenleri ayrı ayrı hesaplamak bunun için şart. Beden tutmuyorsanız önce onu düzeltin.
+
+Kaydı yoksa bugünden tutmaya başlayın. Her gece hangi ürünün hangi mağazada bittiğini bir dosyaya yazmak yeter, gelecek yıl bu dosya elinizdeki en değerli kayıt olur.
+
+Bir de küçük mağazalar var. Haftada bir tane satan bir ürünün bir hafta satmaması bir şey söylemez. Hızı tek mağazadan değil, zincirin bütününden okuyun, mağazaya yalnız gücünü sorun.

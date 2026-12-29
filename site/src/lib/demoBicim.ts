@@ -70,6 +70,10 @@ const ONDALIK: Record<string, number> = {
   ciro_farki_mtl: 1,
   alim_sonrasi_fark_mtl: 1,
   rpt_farki_adet: 0,
+  // Talep Tahmini: rapor tahmin farkını yüzde, ilk siparişi adet, kalan malı milyon TL olarak basar (DEMO tablosu; vakalar/talep-tahmini/senaryolar.py).
+  tahmin_farki_yuzde: 0,
+  ilk_alim_farki_adet: 0,
+  kalan_farki_mtl: 1,
 }
 
 /** Artısı da yazılan farklar. Eksi, satış tablosundaki gibi "−" yazılır. */
@@ -84,6 +88,9 @@ const ISARETLI = new Set([
   'ciro_farki_mtl',
   'alim_sonrasi_fark_mtl',
   'rpt_farki_adet',
+  'tahmin_farki_yuzde',
+  'ilk_alim_farki_adet',
+  'kalan_farki_mtl',
 ])
 
 /** Bir demo ölçütünün değerini Türkçe sayı biçimiyle basar. */
