@@ -1,0 +1,127 @@
+---
+baslik: Sıra mı, Ürün mü
+tip: anlatici
+sira: 2
+ozet: >-
+  Listenin başındaki ürün çok tıklanıyor. İyi olduğu için mi, başta durduğu için
+  mi? Aynı ürün aynı gün iki listede birden durunca bu soru cevaplanabiliyor.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+Listenin başındaki ürün neden çok tıklanır? Güzel olduğu için olabilir. Başta durduğu için de olabilir. Çoğu zaman ikisi birden doğrudur ve kayıtta tek bir sayı görünür. Bu yazıda o sayıyı ikiye bölüyoruz.
+
+## Aşağıya kim iniyor?
+
+Önce kaba bir bakış. Lumoda'nın kategori listelerinde 48 sıra var. Bütün tıklamaların %45'i ilk beş sıraya gidiyor, %63'ü ilk ona. Listenin alt yarısına kalan, tıklamaların yedide biri.
+
+Bunun bir kısmı doğal. En üstte en çok satanlar duruyor, onları insanlar gerçekten istiyor olabilir. Ama telefonunuzda bir listeyi en son ne zaman sonuna kadar kaydırdığınızı düşünün. Bir kısmı da parmağın yorulması.
+
+— Toplayıp bölsek olmaz mı? diyor Ece. Her sıranın ortalama tıklamasını alırım. Birinci sıra kaç, onuncu sıra kaç. Fark, sıranın farkıdır.
+
+— Birinci sırada duranlarla onuncu sırada duranlar aynı ürünler mi? diyor Pars.
+
+Değil. Birinci sıraya iyi ürünler çıkıyor. İkisinin ortalamasını karşılaştırırsanız sıranın etkisiyle ürünün iyiliğini birlikte ölçmüş olursunuz. Bir okulda ön sırada oturanların notu daha yüksekse, bu sıranın marifeti olmayabilir. Belki çalışkanlar öne oturuyordur.
+
+Bunu düzgün ölçmenin yolu öğrencilerin yerini kurayla değiştirmek. İnternet mağazasında da öyle: listeyi bir süre karıştırırsınız, aynı ürün bir gün üçüncü, ertesi gün yirminci sırada durur. Çok işe yarar, ama bir bedeli var. Müşteri bir süre en sevdiği ürünleri aşağıda, kimsenin bakmadıklarını yukarıda görür. Ece bunu duyunca yüzünü ekşitti.
+
+— Yılın en iyi haftasında bana listeyi mi karıştırtacaksın?
+
+— Mecbur kalırsak, dedi Pars. Önce elimizdekine bakalım.
+
+## Tesadüfen yapılmış deney
+
+Elimizde daha ucuz bir şey var. Bordo etek "kadın alt giyim" listesinde duruyor, bir de "etek" yazıp arayanların listesinde. Aynı gün, aynı fotoğraf, aynı fiyat. Yalnız sırası farklı.
+
+Bunu kimse deney olsun diye yapmamış. Ama bir deney gibi okuyabiliriz. İki listedeki fark üründen gelemez, çünkü ürün aynı.
+
+Lumoda'nın bir yıllık kaydında 85.393 kere bir ürün aynı gün iki listede birden durmuş. Çoğunda aramadaki sırası daha üstte, çünkü o liste daha kısa.
+
+— Benim itirazım duruyor, diyor Ece. Etek yazıp arayan etek ister. O listede her şey daha çok tıklanır.
+
+— Bakabiliriz, diyor Pars. İki listede aynı sırada durduğu günleri bul.
+
+Böyle 9.704 kayıt çıkıyor. Ürün aynı, gün aynı, sıra da aynı. Geriye fark olarak yalnız liste kalıyor. Kategori listesinde yüz gösterimde 5,19 tıklama almışlar. Aramada 5,20.
+
+Yani Lumoda'da listenin kendisi fark etmiyor. Farkı yapan sıra. Bu sizde böyle olmak zorunda değil, yazının sonunda ona döneceğiz. Önemli olan, itirazın sınanabilir olması. Ece haklı olsaydı bu iki sayı ayrı çıkardı.
+
+## İki bilinmeyen, sırayla
+
+Hesabın fikri şu. Bir ürünün aldığı tıklama üç şeyin çarpımı: kaç kere gösterildi, insanlar o üründen ne kadar hoşlanıyor, durduğu sıraya kadar kaç kişi iniyor. İlkini biliyoruz. Öbür ikisini bilmiyoruz.
+
+Biri belli olsa öteki kolay. Sıraların payını bilseydik ürünün ilgisini bölerek bulurduk. Ürünlerin ilgisini bilseydik sıraların payını bulurduk. İkisini de bilmediğimiz için birinden başlıyoruz.
+
+```python
+# urun_siralama/sira.py (sadeleştirildi)
+pay = [1, 1, 1, ...]                       # önce her sıra eşit sayılıyor
+for _ in range(tur):
+    ilgi = tiklama.sum(urun, gun) / (gosterim * pay[sira]).sum(urun, gun)
+    pay  = tiklama.sum(sira)      / (gosterim * ilgi).sum(sira)
+    pay  = pay / pay[1]                    # birinci sıra 1 olsun
+```
+
+İlk turda herkesi eşit sayıyoruz ve ürünlere kaba bir ilgi yazıyoruz. O ilgiyle sıraların payı düzeliyor. Düzelen payla ilgiler yeniden hesaplanıyor. Birkaç turdan sonra sayılar oturuyor.
+
+Bir ayrıntı var. İlgiyi ürün için bir kere değil, ürünün her günü için ayrı hesaplıyoruz. Etek pazartesi indirime girmiş olabilir, salı bir ünlünün üstünde görülmüş olabilir. O gün iki listede birden daha çok tıklanır. Günü günüyle karşılaştırınca bu dalgalanma iki tarafta da var ve sıranın payına karışmıyor.
+
+Bunun çalışması için iki listede birden duran ürünler şart. Bir ürün hep aynı sırada dursaydı, ilgisi mi yüksek yeri mi iyi, hesap da bilemezdi. Bordo etek 33 ile 10 arasında bir köprü kuruyor. Başka bir ürün 4 ile 2 arasında. Binlerce köprü birleşince bütün sıralar birbirine bağlanıyor.
+
+## Sıranın payı
+
+Tablo birinci sırayı 1 sayıyor. Öbürleri, aynı ürün oraya konsaydı alacağı tıklamanın birinciye oranı.
+
+| Sıra | Bölüp geçince | Aynı ürünü izleyince |
+|---:|---:|---:|
+| 1 | 1,000 | 1,000 |
+| 2 | 0,763 | 0,721 |
+| 5 | 0,472 | 0,413 |
+| 10 | 0,239 | 0,254 |
+| 24 | 0,103 | 0,133 |
+| 33 | 0,086 | 0,103 |
+| 48 | 0,068 | 0,077 |
+
+Sağdaki sütunu okuyun. Bir ürünü birinci sıradan ikinciye indirirseniz tıklamasının dörtte birinden fazlası gidiyor. Onuncuya inince dörtte biri kalıyor. Listenin sonunda on üçte biri.
+
+İki sütun birbirine benziyor, ama aynı değil. Kaba bölme üst sıraları olduğundan parlak, alt sıraları olduğundan karanlık gösteriyor. 24. sırada yaklaşık dörtte bir yanılıyor. Sebebi de belli: altta duran ürünler gerçekten biraz daha az ilgi görüyor ve kaba bölme bunun suçunu sıraya yazıyor.
+
+— Pek büyük bir fark değilmiş, diyor Ece.
+
+— Listenin başında değil, diyor Pars. Ama yeni ürün nereden giriyor?
+
+Alttan. Hatanın büyük olduğu yerden.
+
+Bunun pratik bir sonucu var. Kaba sayıyla çalışan bir ekip, 24. sırada duran ürünün tıklamasını olduğundan küçük bir paya böler ve ürünü olduğundan iyi görür. Dipteki her ürün biraz parlak çıkar. Yukarıdakiler de biraz sönük. Sonra listeyi buna göre dizer ve neden sürekli aşağıdan bir şeylerin yukarı fırladığını anlamaz.
+
+Şimdi bordo eteğe dönelim. Alt giyimde 33. sıradaydı, aramada onuncu. Tabloya göre onuncu sıra, 33. sıranın yaklaşık iki buçuk katı tıklama getirir. Eteğin aramadaki payı alt giyimdekinin iki katından biraz fazlaydı. Geriye açıklanacak pek bir şey kalmıyor. Etek iki yerde de aynı etekti.
+
+— Yani yüz gösterimde iki dediğimiz, kötü bir not değilmiş, diyor Ece.
+
+— O sırada duran bir ürün için iyi bile, diyor Pars. Notu okumadan önce sınavın nerede yapıldığına bakacaksın.
+
+## Doğru mu bulduk?
+
+Gerçek bir sitede bunun cevabını alamazsınız, müşterinin gözünün nerede durduğunu kimse yazmaz. Lumoda sentetik bir zincir. Tıklamaları üreten bir kural var ve o kuralda sıranın payı açıkça yazılı. Hesapta kullanmadık, sonunda karşılaştırmak için açtık.
+
+Aynı ürünü izleyerek bulduğumuz pay, 48 sıranın hepsinde gizli kuraldan en çok %1,5 sapıyor. Neredeyse üst üste.
+
+Bu kadar iyi çıkması biraz da verinin iyiliği. Lumoda'nın kuralında sıra ile ilgi gerçekten birbiriyle çarpılıyor, bizim hesabımız da tam bunu varsayıyor. Sınavın soruları ders notundan çıkmış gibi. Gerçek müşteri daha dağınık davranır. O yüzden sayılara değil, yönteme güvenin: kendi payınızı kendi kaydınızdan çıkarın.
+
+## Ece'nin sayfası
+
+Ece pazartesi toplantısının sayfasını açıyor. "En çok tıklananlar." Yanına boş bir sütun ekliyor, başlığına "yerinin payı" yazıyor.
+
+— Bunu bölünce ne çıkacak? diyor Banu.
+
+— Bilmiyorum, diyor Ece. Belki yine aynı on ürün çıkar. O zaman en azından onlara hak ettiler derim.
+
+Bir ders daha var burada. Ece'nin kaydında bu bilgi hep duruyordu. Kimse yeni bir şey ölçmedi, yalnız iki listeyi yan yana koyduk. Şirketlerde çoğu zaman eksik olan veri değil, aynı şeyin iki yerde durduğunu fark eden biri oluyor.
+
+## Sizin verinizde zor olan
+
+Birincisi, sıra kaydı. Çoğu site hangi ürünün tıklandığını yazar, tıklandığında kaçıncı sırada durduğunu yazmaz. Sıra yoksa bu yazıdaki hiçbir şey yapılamaz. Bugünden yazmaya başlayın. Liste adı, sıra, gün yeter.
+
+İkincisi, gösterimin ne demek olduğu. Lumoda'da liste açılınca bütün ürünler gösterilmiş sayılıyor. Bazı sistemler ürün ekrana gelince sayar. O zaman aşağıya inmeyenler kayıttan zaten düşmüştür ve sıranın payı bu kadar dik çıkmaz. İki tanımı karıştırırsanız aynı düzeltmeyi iki kez yaparsınız.
+
+Üçüncüsü ekranın kendisi. Telefonda ürünler ikişer ikişer dizilir, bilgisayarda dörder dörder. Beşinci sıra birinde üçüncü satırdır, öbüründe ikinci. Payları ayrı ayrı çıkarın.
+
+Dördüncüsü Ece'nin itirazı. Sizde arama yapan müşteri gerçekten daha kararlı olabilir. Biz aynı sırada duran ürünlere bakıp farkın olmadığını gördük. Siz de önce ona bakın. Fark çıkarsa listeye de bir pay verin, hesap aynı şekilde yürür.

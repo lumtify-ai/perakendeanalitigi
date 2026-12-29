@@ -74,6 +74,11 @@ const ONDALIK: Record<string, number> = {
   tahmin_farki_yuzde: 0,
   ilk_alim_farki_adet: 0,
   kalan_farki_mtl: 1,
+  // Ürün Sıralama: rapor 100 liste görüntülemesindeki tıklamayı bir ondalıkla, farkı ve payı tam yüzde olarak basar (DEMO tablosu; vakalar/urun-siralama/senaryolar.py).
+  tiklama_100: 1,
+  tiklama_farki_yuzde: 0,
+  ilk10_satis_yuzde: 0,
+  bedenli_tiklama_100: 1,
 }
 
 /** Artısı da yazılan farklar. Eksi, satış tablosundaki gibi "−" yazılır. */
@@ -91,6 +96,7 @@ const ISARETLI = new Set([
   'tahmin_farki_yuzde',
   'ilk_alim_farki_adet',
   'kalan_farki_mtl',
+  'tiklama_farki_yuzde',
 ])
 
 /** Bir demo ölçütünün değerini Türkçe sayı biçimiyle basar. */
