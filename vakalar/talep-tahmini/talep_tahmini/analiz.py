@@ -152,7 +152,7 @@ def para() -> dict:
     d["taban_kat"] = {s: {alt: {c: float(np.median([L[y].loc[(L[y]["sezon"] == s) & (L[y]["alt"] == alt), c].sum() for y in yol])) for c in ("ilk", "rpt", "satilan", "satilan_tam", "ciro")}
                           for alt in sorted(L[0].loc[L[0]["sezon"] == s, "alt"].unique())} for s in SEZONLAR}
     n = lambda k, y, c="net", s=olcum: F[k, y].loc[F[k, y]["sezon"].isin(s), c].sum()
-    for a, b in (("sapma", "x110"), ("sapma", "sapma_kategori"), ("kahin", "sapma"), ("kahin", "kahin_toplam"), ("kahin", "temiz"), ("temiz", "gecen_buyume"), ("x120", "x110"), ("x130", "x120"), ("x150", "x130"), ("x120", "sapma"), ("x130", "kahin"), ("kahin_x120", "x120"), ("kahin_x120", "kahin"), ("kahin_x120", "x130"), ("kahin", "x130")):
+    for a, b in (("sapma", "x110"), ("sapma", "sapma_kategori"), ("kahin", "sapma"), ("kahin", "kahin_toplam"), ("kahin", "temiz"), ("temiz", "gecen_buyume"), ("x120", "x110"), ("x130", "x120"), ("x150", "x130"), ("x120", "sapma"), ("x130", "kahin"), ("kahin_x120", "x120"), ("kahin_x120", "kahin"), ("kahin_x120", "x130"), ("kahin", "x130"), ("kahin", "x120"), ("x150", "x120")):
         d["cift"][f"{a}-{b}"] = {c: oz([n(a, y, c) - n(b, y, c) for y in yol]) for c in ("net", "net_kalan")}
     b = lambda k, y, c: F[k, y].loc[F[k, y]["sezon"] != "AW25", c].sum()
     for x1, x2 in (("sapma", "x110"), ("x120", "x110"), ("x130", "x110"), ("x150", "x130"), ("kahin", "sapma"), ("kahin_x120", "x130")):

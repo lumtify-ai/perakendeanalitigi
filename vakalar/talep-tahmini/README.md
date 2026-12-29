@@ -10,7 +10,8 @@ tahmini ilk alıma çevirir ve aynı sezonları yeniden oynatır; üreteç (`ver
 
 **Kollar** (`tahmin.py`). Taban `lumoda`, manşet `sapma` (Lumoda'nın planı × kapanmış sezonlarda ölçülen tek sapma), ucuz çözüm `x110` (düz %10 fazla). Alım, tahminin %93'üdür
 (Lumoda'nın ev kuralı); yalnız `gecen_*` kolları satışın kendisini alır. Manşet ve ölçü (net ciro − alım, kapanmış üç sezon, beş müşteri akışının medyanı) koşulardan önce yazıldı.
-`x150` ve `kahin_x120` ilk akışın sonuçları görüldükten sonra eklendi; manşet değişmedi.
+`x150` ve `kahin_x120` ilk akışın sonuçları görüldükten sonra eklendi. Hakemin gerçek talebi ilk tam koşudan sonra etiket fiyatından kampanya
+fiyatına çevrildi ve `kahin*` kolları yeniden koşuldu; para ölçüsü ve manşet değişmedi.
 
 **Gizli kayıt.** `hakem.py` üretecin gerçek beklenen talebini o günün kampanya fiyatıyla okur (`liste` sütunu: hiç kampanya olmasaydı); yalnız ölçümde ve `kahin*` kollarında kullanılır.
 

@@ -23,6 +23,7 @@ def gercek_talep() -> pd.DataFrame:
         ho, hm, eps = w.hucre_option, w.hucre_magaza, np.asarray(w.esneklik_hucre, float)
         lan, ind, sez = (o[k].to_numpy() for k in ("lansman_gun", "indirim_gun", "sezonluk"))
         liste, gercek = np.zeros(len(o)), np.zeros(len(o))
+        # Veri sonunda kesilir: AW25 penceresinin son günü (2026-01-01) sayılmaz, hükme girmeyen sezonda ~0,3 puan
         for g in range(max(0, int(lan[sez.astype(bool)].min())), w.gun_sayisi):
             a = (lan <= g) & (g < ind) & sez.astype(bool)
             if not a.any():
