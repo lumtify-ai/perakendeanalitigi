@@ -58,8 +58,8 @@ def oku() -> dict:
 def demo_satirlari(a: dict) -> dict:
     """(kategori, kol) → kartlar, raporun bastığı haneyle. Üç sezonun toplamı."""
     k, p = a["kategori"]["satir"], a["para"]["demo"]
-    altlar = sorted(k["SS24"], key=lambda alt: -sum(k[s][alt]["gercek"] for s in OLCUM if alt in k[s]))
-    altlar = [alt for alt in altlar if all(alt in k[s] for s in OLCUM)] + [alt for alt in altlar if not all(alt in k[s] for s in OLCUM)]
+    # Bütün ölçü sezonlarının kategorileri: mont yalnız kışın, şort yalnız yazın var
+    altlar = sorted({alt for s in OLCUM for alt in k[s]}, key=lambda alt: (-sum(k[s][alt]["gercek"] for s in OLCUM if alt in k[s]), alt))
     d = {}
     for alt in altlar:
         g = sum(k[s][alt]["gercek"] for s in OLCUM if alt in k[s])
@@ -148,6 +148,12 @@ def main() -> None:
             mn(x["AW25"]["net"]["medyan"]), mn(x["devamli"]["net"]["medyan"]), mn(x["butun"]["net"]["medyan"])) for k, x in P["kol"].items()])
     print()
     tablo(("kol, adet farkı", "ilk alım", "RPT", "satılan", "tam fiyat satılan"), [(KOL_ADI[k], *(sayi(x["olcum"][c]["medyan"], 0, True) for c in ("ilk", "rpt", "satilan", "satilan_tam"))) for k, x in P["kol"].items()])
+    print("\n  Tedarikçi kapasitesi artışı keser: istenen artış ile siparişin gerçekte ne kadar değiştiği (üç sezon, ilk alım) ve değişen parça başına net:")
+    ilk = sum(P["taban"][s]["ilk"] for s in OLCUM)
+    for k, x in P["kol"].items():
+        o = x["olcum"]
+        istek = {"x090": "%10 eksik istendi; ", "x110": "%10 fazla istendi; ", "x120": "%20 fazla istendi; ", "x130": "%30 fazla istendi; ", "x150": "%50 fazla istendi; "}.get(k, "")
+        print(f"    {KOL_ADI[k]}: {istek}ilk alım {yuzde(o['ilk']['medyan'] / ilk, 1, True)}, değişen parça başına {sayi(o['net']['medyan'] / o['ilk']['medyan'], 0, True)} TL")
     print("\n  Yıl boyu satılan ürünlere geçen müşteri (ölçü sezonlarının dışında, bütün dönem; medyan [en az … en çok]) ve bütün zincirin net farkı:")
     for k, x in P["kol"].items():
         g = lambda o: f"{mn(o['medyan'])} [{mn(o['en_az'])} … {mn(o['en_cok'])}], {o['arti']}/5"

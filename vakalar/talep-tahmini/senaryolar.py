@@ -18,7 +18,7 @@ NOT = {
     "gecen_satis": "Geçen yıl aynı sezonda indirime kadar satılan ve geri gelmeyen adet neyse, o kadar sipariş verir.",
     "temiz": "Raf boşken kaçan satışı geri koyar, üstüne ölçülen büyümeyi ekler. Kategorilerin payını geçen yıldan alır.",
     "sapma": "Kategorilerin payını Lumoda'nın planından alır. Planın geçmiş sezonlarda ne kadar eksik kaldığını ölçer, hepsini aynı oranda büyütür.",
-    "x110": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla sipariş verir.",
+    "x110": "Hiçbir şey ölçmez, her kategoride Lumoda'dan %10 fazla ister. Tedarikçinin kapasitesi dolarsa artış daha küçük kalır.",
 }
 KOSUL = "Tamamlanan üç sezonun toplamı, beş ayrı müşteri akışının ortancası."
 
@@ -29,7 +29,7 @@ def uret(a: dict) -> dict:
     govde = {
         "parametreler": [
             {"ad": "kategori", "etiket": "Hangi kategori?", "degerler": altlar, "deger_etiketleri": {x: x for x in altlar}, "baslangic": "Etek"},
-            {"ad": "yontem", "etiket": "Sipariş neye göre verilsin?", "degerler": list(YONTEMLER), "deger_etiketleri": YONTEMLER, "baslangic": "sapma"},
+            {"ad": "yontem", "etiket": "Sipariş neye göre verilsin?", "degerler": list(YONTEMLER), "deger_etiketleri": YONTEMLER, "baslangic": "gecen_satis"},
         ],
         "sonuclar": {f"{alt}|{kol}": {"ozet": satirlar[alt, kol], "satirlar": [], "hukum": {"soz": alt, "ad": YONTEMLER[kol], "not": f"{NOT[kol]} {KOSUL}"}}
                      for alt in altlar for kol in YONTEMLER},

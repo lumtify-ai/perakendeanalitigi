@@ -2147,7 +2147,7 @@ describe('Talep Tahmini dizisi', () => {
     expect(tarihIzleri(kaynak)).toEqual([])
   })
 
-  it('demo: 17 kategori × 4 yöntem, Etek ve düzeltilmiş plan seçili açılır; kartlar ve hüküm senaryo dosyasından; script, tarih yok', async () => {
+  it('demo: 17 kategori × 4 yöntem, Etek ve geçen yılın satışı seçili açılır; kartlar ve hüküm senaryo dosyasından; script, tarih yok', async () => {
     const { default: veri } = await import('../src/data/senaryolar/talep-tahmini.json')
     const { demoDegeri } = await import('../src/lib/demoBicim')
     const html = oku(KOK + 'demo/index.html')
@@ -2155,7 +2155,7 @@ describe('Talep Tahmini dizisi', () => {
     expect([kategori.degerler.length, yontem.degerler.length]).toEqual([17, 4])
     expect(Object.keys(veri.sonuclar)).toEqual(kategori.degerler.flatMap((k) => yontem.degerler.map((n) => `${k}|${n}`)))
     const secili = [...html.matchAll(/<input[^>]*\bchecked\b[^>]*>/g)].map(([x]) => x.match(/value="([^"]+)"/)![1])
-    expect(secili).toEqual(['Etek', 'sapma'])
+    expect(secili).toEqual(['Etek', 'gecen_satis'])
     const ETIKET: Record<string, string> = {
       tahmin_farki_yuzde: 'Tahmin, gerçek talebe göre (%)',
       ilk_alim_farki_adet: "İlk sipariş, Lumoda'ya göre (adet)",
