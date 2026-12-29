@@ -7,6 +7,10 @@ ozet: >-
   ne kadarı depoda kalır? Kategori planına bakan kural, benzer ürünlerin
   geçmişi ve bir tahmin modeli aynı sezonda yarışır.
 demo: true
+demoAciklama: >-
+  Yeni ürün mağazalara neye göre paylaştırılsın, ne kadarı depoda kalsın? Pay
+  kaynağını ve depoda tutulan payı seçin; bulunabilirliği ve sezon sonunda kalan
+  malı görün.
 ---
 
 Bu dizi, sezon başında yeni bir ürünün mağazalara ilk sevkiyatını baştan

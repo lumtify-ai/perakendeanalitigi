@@ -10,6 +10,9 @@ ozet: >-
   parayla ne ettiğini ölçer. Sonuçta bir kazanan ilan etmez; hangi ölçütün
   hangi yöntemi öne çıkardığını olduğu gibi gösterir.
 demo: true
+demoAciklama: >-
+  Ürünün yaşam eğrisi hangi yöntemle kestirilsin? Eğri yöntemini ve sezonu
+  seçin; tahmin hatasının ve katkının nasıl değiştiğini görün.
 ---
 
 Bu dizi, bir ürünün satışının ömrü boyunca nasıl yükselip söndüğünü

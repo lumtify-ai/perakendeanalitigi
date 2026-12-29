@@ -260,6 +260,44 @@ describe('sözlük terim sayfaları', () => {
     expect(oku('replenishment/index.html')).toMatch(/<title>Replenishment nedir\?[^<]*<\/title>/)
     expect(oku('indirim/index.html')).toMatch(/<title>[^<]*[Mm]arkdown[^<]*<\/title>/)
   })
+
+  it('hiçbir iki sayfa aynı <title>’ı taşımaz', () => {
+    // "Başarı Nasıl Ölçülür" on üç dizinin, "Bu Karar Nasıl Verilir" dokuzunun
+    // yazısıdır. Başlık yalnız yazının adı olunca on üç sayfa aynı <title>'ı
+    // basıyordu ve Search Console onların çoğunu "tarandı, dizine eklenmedi"
+    // diye bıraktı (2026-12-29). Dizili yazının <title>'ı dizi adını da taşır.
+    const sayfalar = new Map<string, string[]>()
+    for (const { yol, html } of tumSayfalar()) {
+      const baslik = html.match(/<title>([^<]*)<\/title>/)![1]
+      sayfalar.set(baslik, [...(sayfalar.get(baslik) ?? []), yol])
+    }
+    const yinelenen = [...sayfalar].filter(([, yollar]) => yollar.length > 1)
+    expect(yinelenen).toEqual([])
+  })
+
+  it('dizili yazının <title>’ı dizi adını taşır, H1 yazının adında kalır', () => {
+    const html = oku('indirim/indirim-takvimi/basari-nasil-olculur/index.html')
+    expect(html).toContain('<title>Başarı Nasıl Ölçülür: İndirim Takvimi · perakendeanalitigi.com</title>')
+    expect(html).toContain('<h1>Başarı Nasıl Ölçülür</h1>')
+    expect(html).toContain('"headline":"Başarı Nasıl Ölçülür"')
+  })
+
+  it('her demo sayfası dizisinin kendi açıklamasını basar, ortak kalıbı değil', () => {
+    // Yirmi demo sayfası "… demosu: parametreleri değiştirin, önerinin nasıl
+    // değiştiğini görün." kalıbını basıyordu; fark yalnız dizinin adıydı.
+    const demolu = diziler().filter((dizi) => dizi.demo)
+    expect(demolu.length).toBeGreaterThanOrEqual(20)
+    const kok = fileURLToPath(new URL('../src/content/dizi/', import.meta.url))
+    for (const { alan, dizi } of demolu) {
+      const kimlik = `${alan}/${dizi}`
+      const { data } = matter(readFileSync(join(kok, alan, `${dizi}.md`), 'utf-8'))
+      const aciklama = String(data.demoAciklama ?? '').replace(/\s+/g, ' ').trim()
+      expect(aciklama.length, kimlik).toBeGreaterThan(80)
+      const html = oku(`${kimlik}/demo/index.html`)
+      expect(html, kimlik).toContain(`<meta name="description" content="${aciklama}">`)
+      expect(html, kimlik).not.toContain('parametreleri değiştirin')
+    }
+  })
 })
 
 describe('sözlük', () => {

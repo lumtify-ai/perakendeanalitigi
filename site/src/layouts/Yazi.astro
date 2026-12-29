@@ -10,6 +10,11 @@ import type { YaziOzet } from '../lib/agac'
 
 interface Props {
   baslik: string
+  /** Sekmede ve arama sonucunda görünen <title>; verilmezse `baslik`. Dizili
+   *  yazıda dizi adını da taşır: "Başarı Nasıl Ölçülür" on üç dizide var ve
+   *  aynı <title> arama motoruna aynı sayfanın kopyası gibi görünür. H1 ve
+   *  yapısal veri yazının kendi başlığında kalır. */
+  aramaBasligi?: string
   ozet: string
   tip: 'hikaye' | 'anlatici' | 'teknik' | 'sonuc'
   yazar: string
@@ -20,7 +25,7 @@ interface Props {
   basliklar: { slug: string; text: string }[]
 }
 
-const { baslik, ozet, tip, yazar, durum, basamaklar, dizi, basliklar } = Astro.props
+const { baslik, aramaBasligi, ozet, tip, yazar, durum, basamaklar, dizi, basliklar } = Astro.props
 
 // Sağ menü ("Bu yazıda") hikâyede basılmaz (spec §0.4, §6): hikâye baştan
 // sona okunur, bölüm atlamaya davet etmez. h2'siz yazıda da basılmaz.
@@ -45,7 +50,7 @@ const isaretleme = {
 ---
 
 <Temel
-  baslik={baslik}
+  baslik={aramaBasligi ?? baslik}
   aciklama={ozet}
   isaretleme={isaretleme}
   dizinlenmesin={durum === 'hazirlaniyor'}

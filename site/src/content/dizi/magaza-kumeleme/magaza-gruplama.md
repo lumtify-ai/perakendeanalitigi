@@ -7,6 +7,9 @@ ozet: >-
   mağazası gerçekten birbirine mi benzer? Kural tabanlı gruplar ile satış
   karışımından makine öğrenmesiyle bulunan kümeler aynı mağazalarda yarışır.
 demo: true
+demoAciklama: >-
+  Mağazalar neye göre, kaç kümeye ayrılsın? Özellik setini ve küme sayısını
+  seçin; kümelerin ne kadar tutarlı ve kararlı çıktığını görün.
 ---
 
 Bu dizi, bir zincirin mağazalarını nasıl gruplaması gerektiğini baştan

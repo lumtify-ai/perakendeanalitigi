@@ -7,6 +7,10 @@ ozet: >-
   geçen yılın satışından kuruyor. Satıştan talebi geri kuruyor, planın
   hatasını ölçüyor ve aynı sezonları farklı tahminlerle yeniden oynatıyoruz.
 demo: true
+demoAciklama: >-
+  Alım geçen yılın satışına göre mi, geri sayılan talebe göre mi verilsin?
+  Kategoriyi ve sipariş yöntemini seçin; tahminin ve alımın ne kadar değiştiğini
+  görün.
 ---
 
 Geçen yıl ne sattıysak onu mu alalım? Lumoda'nın planlamacısı Pelin bu soruyu her sezon, malın mağazaya çıkmasına

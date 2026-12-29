@@ -7,6 +7,10 @@ ozet: >-
   malı kaç gün erken ulaştırır, erken varan mal ne kadar satış getirir?
 algoritmalar: [ag-tasarimi]
 demo: true
+demoAciklama: >-
+  Gebze'nin yanına ikinci bir tesis açmaya değer mi? Ağı, taşıma kuralını ve
+  mağazaların bağlanacağı tesisi seçin; yıllık faturayı ve teslim süresini
+  görün.
 ---
 
 Lumoda Gebze'deki deposunun yanına ikinci bir tesis açmalı mı? Levent uzak

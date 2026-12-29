@@ -9,6 +9,9 @@ ozet: >-
   ölçer.
 algoritmalar: [sku-rasyonalizasyonu]
 demo: true
+demoAciklama: >-
+  Koleksiyondan option kesmek ne kazandırır, ne kaybettirir? Şal option'larında
+  yöntemi ve sezonu seçin; komşuya geçen ve kaybolan talebi görün.
 ---
 
 Bu dizi, sezondan önce koleksiyondan option çıkarmanın ne işe yaradığını

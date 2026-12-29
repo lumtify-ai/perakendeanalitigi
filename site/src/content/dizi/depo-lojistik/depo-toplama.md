@@ -9,6 +9,9 @@ ozet: >-
   bekleyeceğini sırayla dener; her yöntemi geç kalan siparişlerle birlikte ölçer.
 algoritmalar: [depo-toplama]
 demo: true
+demoAciklama: >-
+  Siparişler tek tek mi, grup hâlinde mi toplansın? Toplama yöntemini seçin;
+  yürünen mesafeyi ve sipariş başına süreyi görün.
 ---
 
 Bu dizi, depodaki toplayıcıların gününü nasıl geçirdiğini sorar. Deniz'in
