@@ -138,7 +138,9 @@ def para() -> dict:
         t = {}
         for ad, sec in {"olcum": olcum, **{s: [s] for s in SEZONLAR}}.items():
             t[ad] = {c: oz([F[k, y].loc[F[k, y]["sezon"].isin(sec), c].sum() for y in yol]) for c in OLC}
-        t["diger"] = oz([F[k, y].loc[~F[k, y]["sezon"].isin(SEZONLAR), "net"].sum() for y in yol])
+        # İkame: sezonluk ürün eksik kalınca müşterinin bir kısmı devamlı ürüne geçer; ölçü sezonlarının dışında kalan etki
+        t["devamli"] = {c: oz([F[k, y].loc[F[k, y]["sezon"] == "DEVAMLI", c].sum() for y in yol]) for c in ("net", "ciro", "satilan")}
+        t["butun"] = {c: oz([F[k, y][c].sum() for y in yol]) for c in ("net", "net_kalan")}
         d["kol"][k] = t
         d["demo"][k] = {alt: {c: oz([F[k, y].loc[F[k, y]["sezon"].isin(olcum) & (F[k, y]["alt"] == alt), c].sum() for y in yol])["medyan"] for c in OLC}
                         for alt in sorted(L[0].loc[L[0]["sezon"].isin(olcum), "alt"].unique())}

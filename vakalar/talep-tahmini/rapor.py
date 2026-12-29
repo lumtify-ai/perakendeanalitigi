@@ -142,12 +142,16 @@ def main() -> None:
           [(SEZON[s], mn(x["ciro"], 1, False), mn(x["alim"], 1, False), sayi(x["ilk"]), sayi(x["rpt"]), sayi(x["satilan"]), sayi(x["satilan_tam"])) for s, x in P["taban"].items()])
     print(f"  Üç sezonun toplamı: ciro {mn(sum(P['taban'][s]['ciro'] for s in OLCUM), 1, False)}, alım {mn(sum(P['taban'][s]['alim'] for s in OLCUM), 1, False)}, ikisinin farkı {mn(sum(P['taban'][s]['ciro'] - P['taban'][s]['alim'] for s in OLCUM), 1, False)}")
     print()
-    tablo(("kol", "NET", "aralık", "artı", *(SEZON[s] for s in OLCUM), "kalan mal alıştan", "artı", "alım", "ciro", "kalan mal", SEZON["AW25"], "öteki ürünler"),
+    tablo(("kol", "NET", "aralık", "artı", *(SEZON[s] for s in OLCUM), "kalan mal alıştan", "artı", "alım", "ciro", "kalan mal", SEZON["AW25"], "yıl boyu satılan ürünler", "bütün zincir"),
           [(KOL_ADI[k], mn(x["olcum"]["net"]["medyan"]), f"{mn(x['olcum']['net']['en_az'])} … {mn(x['olcum']['net']['en_cok'])}", f"{x['olcum']['net']['arti']}/5", *(mn(x[s]["net"]["medyan"]) for s in OLCUM),
             mn(x["olcum"]["net_kalan"]["medyan"]), f"{x['olcum']['net_kalan']['arti']}/5", mn(x["olcum"]["alim"]["medyan"]), mn(x["olcum"]["ciro"]["medyan"]), mn(x["olcum"]["kalan"]["medyan"]),
-            mn(x["AW25"]["net"]["medyan"]), mn(x["diger"]["medyan"])) for k, x in P["kol"].items()])
+            mn(x["AW25"]["net"]["medyan"]), mn(x["devamli"]["net"]["medyan"]), mn(x["butun"]["net"]["medyan"])) for k, x in P["kol"].items()])
     print()
     tablo(("kol, adet farkı", "ilk alım", "RPT", "satılan", "tam fiyat satılan"), [(KOL_ADI[k], *(sayi(x["olcum"][c]["medyan"], 0, True) for c in ("ilk", "rpt", "satilan", "satilan_tam"))) for k, x in P["kol"].items()])
+    print("\n  Yıl boyu satılan ürünlere geçen müşteri (ölçü sezonlarının dışında, bütün dönem; medyan [en az … en çok]) ve bütün zincirin net farkı:")
+    for k, x in P["kol"].items():
+        g = lambda o: f"{mn(o['medyan'])} [{mn(o['en_az'])} … {mn(o['en_cok'])}], {o['arti']}/5"
+        print(f"    {KOL_ADI[k]}: ciro {g(x['devamli']['ciro'])}; net {g(x['devamli']['net'])}; bütün zincir net {g(x['butun']['net'])}, kalan alıştan {g(x['butun']['net_kalan'])}")
     print("\n  Kalan mal alıştan, sezon sezon:")
     tablo(("kol", *(SEZON[s] for s in OLCUM)), [(KOL_ADI[k], *(mn(x[s]["net_kalan"]["medyan"]) for s in OLCUM)) for k, x in P["kol"].items()])
     print("\n  Aynı akışta iki kolun farkı (medyan [en az … en çok], artı):")
