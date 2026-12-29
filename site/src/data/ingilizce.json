@@ -243,6 +243,14 @@
       "en": "/crm/product-ranking/demo/"
     },
     {
+      "tr": "/crm/yasam-boyu-deger/",
+      "en": "/crm/lifetime-value/"
+    },
+    {
+      "tr": "/crm/yasam-boyu-deger/demo/",
+      "en": "/crm/lifetime-value/demo/"
+    },
+    {
       "tr": "/sozluk/",
       "en": "/glossary/"
     },
@@ -777,6 +785,30 @@
     {
       "tr": "/crm/urun-siralama/basari-nasil-olculur/",
       "en": "/crm/product-ranking/how-success-is-measured/"
+    },
+    {
+      "tr": "/crm/yasam-boyu-deger/buyuk-poset/",
+      "en": "/crm/lifetime-value/the-big-bag/"
+    },
+    {
+      "tr": "/crm/yasam-boyu-deger/bir-musteri-kac-lira/",
+      "en": "/crm/lifetime-value/what-is-a-customer-worth/"
+    },
+    {
+      "tr": "/crm/yasam-boyu-deger/ilk-sepet-ne-soyler/",
+      "en": "/crm/lifetime-value/what-the-first-basket-says/"
+    },
+    {
+      "tr": "/crm/yasam-boyu-deger/ne-kadar-beklemeli/",
+      "en": "/crm/lifetime-value/how-long-to-wait/"
+    },
+    {
+      "tr": "/crm/yasam-boyu-deger/ikinci-yil/",
+      "en": "/crm/lifetime-value/the-second-year/"
+    },
+    {
+      "tr": "/crm/yasam-boyu-deger/basari-nasil-olculur/",
+      "en": "/crm/lifetime-value/how-success-is-measured/"
     },
     {
       "tr": "/sozluk/asorti/",
