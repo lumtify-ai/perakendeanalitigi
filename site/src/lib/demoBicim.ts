@@ -79,6 +79,11 @@ const ONDALIK: Record<string, number> = {
   tiklama_farki_yuzde: 0,
   ilk10_satis_yuzde: 0,
   bedenli_tiklama_100: 1,
+  // Yaşam Boyu Değer: rapor kalan değeri tam TL, payları tam yüzde olarak basar (DEMO tablosu; vakalar/ltv/senaryolar.py).
+  kalan_ort_tl: 0,
+  kalan_ortanca_tl: 0,
+  gelmeyen_yuzde: 0,
+  ust_beste_yuzde: 0,
 }
 
 /** Artısı da yazılan farklar. Eksi, satış tablosundaki gibi "−" yazılır. */

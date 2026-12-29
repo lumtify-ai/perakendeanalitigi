@@ -1,0 +1,125 @@
+---
+baslik: İlk Sepet Ne Söyler
+tip: anlatici
+sira: 3
+ozet: >-
+  İlk gün çok alan, sonra da çok mu alıyor? Sepetin büyüklüğü bunu neredeyse hiç
+  söylemiyor, içindeki ürün söylüyor. Ece'nin hediye listesini altı satırlık bir
+  tabloyla yeniden kuruyoruz.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+İlk gün çok alan müşteri, sonra da çok mu alır? Ece'nin hediye listesi bu varsayıma dayanıyor. Haftada gelen yedi bin yeni müşterinin beşte birini seçecek, en büyük sepetten başlayacak. Bu yazıda bu listeyi sınıyor, yerine daha iyisini arıyoruz.
+
+## Kendi kendini doğrulayan sayı
+
+Ece varsayımını daha önce kontrol etmiş. Müşterileri bir yılda bıraktıkları toplam katkıya göre dizmiş, yanına ilk sepetin tutarını koymuş. İkisi birlikte yükseliyormuş.
+
+Bu birlikteliği tek sayıyla ölçebiliriz. İki sıralama birebir aynıysa 1, hiç ilgisi yoksa 0 eder. Ece'nin karşılaştırmasında 0,44. Fena değil. Bu kadar basit bir bilgi için iyi bile.
+
+Sonra ilk sepeti toplamdan çıkarıyoruz. Geriye yalnız sonraki bir yıl kalıyor. Aynı sayı 0,07'ye iniyor.
+
+— Nereye gitti? diyor Ece.
+
+— Neredeyse hiç yoktu, diyor Pars. İlk sepeti ilk sepetle karşılaştırıyordun. Toplamın içinde kendisi var. Boyunu ölçerken ayakkabını da sayarsan, topuğu yüksek olan uzun çıkar.
+
+Parça sayısı daha da açık konuşuyor. Tek parçayla başlayanların kalan değeri ortalama 1.937 TL. Beş ve daha çok parçayla başlayanların 2.060. İlk gün altı kat para bırakan müşteri, sonra neredeyse aynı şeyi bırakıyor.
+
+## Sepetin içi
+
+Sepetin ne kadar olduğunu bırakıp ne olduğuna bakalım. İlk alışverişi iki soruyla ayırıyoruz. En çok para hangi fiyat segmentine gitmiş: giriş, orta, premium? Bir de sepette indirim var mı? Yüzde beşin altındaki indirimi saymıyoruz.
+
+İki soru, altı kutu. İlk alışverişinin üstünden en az bir yıl geçmiş müşterileri alıp her kutudakilerin o bir yılda ortalama ne bıraktığını yazıyoruz. Hesap bu kadar.
+
+```python
+# ltv/yontemler.py (sadeleştirildi)
+kutu = ['segment', 'indirimli']
+# eski_gelenler: ilk alışverişinin üstünden bir yıl geçmiş olanlar
+deger = eski_gelenler.groupby(kutu).kalan.mean()   # altı satırlık tablo
+
+def liste(bu_hafta):
+    puan = bu_hafta.join(deger.rename('puan'), on=kutu)
+    sirali = puan.sort_values(['puan', 'tutar'], ascending=False)
+    return sirali.head(len(sirali) // 5)           # beşte biri; eşitlikte büyük sepet
+```
+
+Kutuları neden bu kadar az tuttuk? Rengi, kategoriyi, saati de ekleyebilirdik. Her yeni soru kutuları böler, kutuya düşen müşteri azalır, ortalama şansa kalır. Altı kutunun en küçüğünde bile öğrenirken 10.081 müşteri vardı. Bir de bu tabloyu Ece ezbere söyleyebiliyor, telefonda bir mağaza müdürüne anlatabiliyor.
+
+Altı kutunun en üstünde indirimsiz premium var. Bu yılın müşterilerinde o kutunun kalan değeri ortalama 3.847 TL. En altta indirimli giriş ürünleri, 1.236 TL. Arada üç kat fark var ve bunu müşterinin ilk fişinden okuyoruz.
+
+Aradaki kutuların sırası da bir şey anlatıyor. İndirimli premium alan 2.236 TL bırakıyor, indirimsiz orta segment alan 1.806. Yani premiumu indirimden almış müşteri, tam fiyata orta segment alandan hâlâ değerli. Öteki iki segmentte böyle değil, orada indirim segmentten daha çok fark ettiriyor.
+
+Premium alanlar yeni gelenlerin zaten beşte biri kadar. Yani kural fiilen tek cümleye iniyor: ilk sepeti premium ağırlıklı olana ver.
+
+## Listeler yan yana
+
+Her listeyi aynı şekilde kurduk. Her hafta gelenlerin beşte biri seçiliyor, altı ay boyunca. Toplam 38.211 kişi. Sonra bu kişilerin ilk günden sonraki bir yılda ne bıraktığına baktık.
+
+| Liste neye göre? | Kalan katkı, milyon TL | Kişi başı, TL |
+|---|---:|---:|
+| Kura | 76,3 | 1.996 |
+| İlk sepetin tutarı (Ece) | 104,1 | 2.723 |
+| Sepetteki en pahalı parça | 119,9 | 3.138 |
+| Yalnız "premium mu?" | 129,8 | 3.398 |
+| Altı kutuluk tablo | 131,0 | 3.429 |
+| Ağaç modeli | 133,9 | 3.504 |
+| Geleceği bilen | 271,1 | 7.095 |
+
+Ece'nin listesi kuradan iyi. Büyük sepetlerin içinde premium da var, listeyi yukarı çeken o. Tablo ise Ece'nin listesinden 27,0 milyon TL fazlasına ulaşıyor, yani %25,9. İki listedeki kişilerin yarıya yakını farklı.
+
+İki listenin içine bakınca fark görünüyor. Ece'nin seçtikleri ilk gün ortalama dört parça almış, yarısı premium ağırlıklı. Tablonun seçtikleri ilk gün daha az parça almış, neredeyse hepsi premium. İlk fişin tutarı da daha küçük. Kasada durup bakan biri Ece'nin listesini beğenirdi.
+
+— Yani mum alacak müşteri kasadan benimkilerden küçük poşetle çıkacak, diyor Ece. Kasiyerler bana kızacak.
+
+— Kasiyere listeyi değil, soruyu ver, diyor Pars. "En çok parayı premiuma mı vermiş?" Fişe bakan herkes görür.
+
+Parayı "kazandık" diye okumayın. Mum da kupa da hikâyenin parçası, veri setinde hediye yok. Bu müşteriler o parayı kendiliğinden bıraktı. Tablo, hediyenin kime gittiğini gösteriyor.
+
+Dördüncü satıra dikkat edin. Önce premium sepetleri alıp aralarında tutara göre dizmek, tablonun ulaştığı paranın neredeyse hepsine ulaşıyor. İndirim sorusu listeye çok az şey ekliyor. Bu satırı sonuçları gördükten sonra ekledik, ama size de önce bunu öneririz. Ürün kartınızda segment yoksa en pahalı parçaya bakın, o da yolun yarısından biraz fazlasını alıyor.
+
+En alttan ikinci satırda makine öğrenmesi var. Mağazayı, kategoriyi, yaşı, kanalı, elimizde ne varsa gördü. Tablonun üstüne %2,2 ekledi. Haftadan haftaya oynama bu farktan büyük, yani şanstan ayıramıyoruz. Bir hesap tablosunu yazılım projesine çevirmek için az.
+
+Farklar tek bir döneme de özgü değil. Aynı sınavı üç ayrı çeyrekte gelenlerle yaptık. Tablo üçünde de Ece'nin listesinden önde, en küçük farkı %23,7. Bu çeyreklerin ikisi yukarıdaki müşterilerin kendisi, biri yeni.
+
+## Büyük poşet neden yanıltıyor?
+
+Premium alanların içinde bile sepet büyüdükçe değer düşüyor. İndirimsiz tek parça premium alanlar 4.638 TL bırakıyor. Üç ve daha çok parça alanlar 3.234.
+
+Bir tahminimiz var, verimizde bunu gösteren bir kayıt yok. Çok parçalı sepet çoğu zaman bir işi bitiriyor. Okul açılmış, taşınılmış, düğün var. İş bitince müşteri uzun süre gelmiyor. Tek parça alan ise bir ihtiyacı değil, bir dükkânı deniyor olabilir.
+
+Gizli kayıt başka bir şeyi gösteriyor, kimin geldiğini. Lumoda'nın her müşterisinin bir huyu var, veride yayımlanmıyor. İndirimsiz premium kutusunun %49'u aynı huydan: premium alan, sık gelen, kolay bırakmayan müşteri. Bütün yeni gelenler içinde ise onlar azınlık. Tek bir gömlek onları kalabalığın içinden çekip çıkarıyor.
+
+— Bunu bilerek mi koydunuz veriye? diyor Ece.
+
+— Müşterilerin huyu olsun diye koyduk, diyor Pars. İlk fişten bu kadar okunacağını ben de bilmiyordum. Seninkinde bu iz daha silik çıkabilir. Onu kendi fişlerinle göreceksin.
+
+İadenin de payı var. Büyük sepetten geri gelen parça da çok oluyor ve biz onu kalan değerden düşüyoruz. İlk sepetin iadesini hiç saymasaydık tablo yine önde olurdu, fark %22,6'ya inerdi.
+
+Bir uyarı da kuralı uygulayacaklara. Premium alan herkes değerli değil. İndirimsiz premium kutusunda bile beş kişiden biri bir yıl boyunca bir daha gelmiyor. Kutunun ortalamasını yukarı çeken yine az sayıda müşteri. Listeye giren her kişi için doğru bildiğimizi söylemiyoruz, yalnız kuradan ve büyük sepetten daha sık doğru bildiğimizi söylüyoruz. Bir kişide yanılırsınız, bin kişide tutturursunuz.
+
+## İndirimle gelen
+
+Tablonun ikinci sorusuna dönelim. Her segmentte indirimle gelen, tam fiyata gelenden az bırakıyor. Premiumda fark 1.610 TL.
+
+Buradan hemen bir sonuç çıkarmak istiyor insan. İndirim müşteriyi bozuyor, alıştırıyor, bir daha tam fiyata almıyor. Bu cümleyi her sektör toplantısında duyarsınız.
+
+Gizli kayıtla bakınca başka bir şey görünüyor. Aynı huydaki müşterileri kendi aralarında karşılaştırınca premiumdaki fark 158 TL'ye iniyor. Farkın neredeyse hepsi indirimin ne yaptığından değil, indirimli sepetin kime ait olduğundan. Öteki iki segmentte de farkın büyük kısmı böyle. Ucuza bakan müşteri indirimli ürünü seçiyor. İndirim onu pek değiştirmedi, bize kim olduğunu gösterdi.
+
+İkisi aynı sayıyı verir ama iki ayrı karar ister. İndirim müşteriyi bozuyorsa indirimi kesersiniz. Yalnız müşterinin kim olduğunu gösteriyorsa, ne bırakacağını bilir, ona göre harcarsınız. İndirimli giriş ürünüyle gelen de bir yılda 1.236 TL bırakıyor. Değersiz değil. Yalnız öbürü kadar değil.
+
+[Demo sayfasında](/crm/yasam-boyu-deger/demo/) ilk sepeti kendiniz seçin, ortalamanın yanında ortadaki müşteriye de bakın. İkisinin arası, tek bir kişi için ne kadar yanılabileceğinizi gösteriyor.
+
+## Hâlâ bilmediğimiz
+
+Tablo iyi. Yine de geleceği bilenin yarısından azına ulaşıyor. Ağaç modeline gizli kaydı, yani müşterinin huyunu ve ne sıklıkta geldiğini de gösterseydik 206,5 milyona çıkardı. Ondan sonrasını kimse bilemezdi.
+
+Yani ilk fiş kapıyı aralıyor, açmıyor. Kapıyı müşterinin kendisi açacak, bir daha geldiğinde. Sonraki yazıda onu bekliyoruz.
+
+## Sizin verinizde zor olan
+
+Fiyat segmentiniz tanımlı olmayabilir. Ürün kartında "premium" yazmıyorsa kategori içindeki fiyata bakın. Pahalı çorap ile ucuz mont aynı fiyata satılır, ikisi aynı şeyi söylemez. En pahalı parça kuralını kullanırken de buna dikkat edin.
+
+Hediyeyi kime verdiğiniz müşterinin davranışını değiştiriyorsa tablonuz bir yıl sonra bozulur. Premium alanlara hediye verdiniz, daha çok geldiler. Ertesi yıl tablo "premium alanlar değerlidir" diyecek. Kendi eserinizi ölçüyor olacaksınız. Küçük bir grubu hediyesiz bırakın, tabloyu ondan öğrenin.
+
+Son olarak, bu liste kimseyi dışlamak için değil. Mum alamayan müşteriye de kapı aynı kapı. Bütçe sınırlı olduğu için sıra yapıyoruz.

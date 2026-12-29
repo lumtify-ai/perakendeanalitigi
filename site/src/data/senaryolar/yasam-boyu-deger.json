@@ -1,0 +1,560 @@
+{
+ "surum": "b401253a5c93",
+ "parametreler": [
+  {
+   "ad": "sepet",
+   "etiket": "İlk sepetinde ne vardı?",
+   "degerler": [
+    "giris-tam",
+    "giris-indirimli",
+    "orta-tam",
+    "orta-indirimli",
+    "premium-tam",
+    "premium-indirimli"
+   ],
+   "deger_etiketleri": {
+    "giris-tam": "giriş fiyatlı ürün, indirimsiz",
+    "giris-indirimli": "giriş fiyatlı ürün, indirimli",
+    "orta-tam": "orta fiyatlı ürün, indirimsiz",
+    "orta-indirimli": "orta fiyatlı ürün, indirimli",
+    "premium-tam": "premium ürün, indirimsiz",
+    "premium-indirimli": "premium ürün, indirimli"
+   },
+   "baslangic": "orta-tam"
+  },
+  {
+   "ad": "kanal",
+   "etiket": "Nereden geldi?",
+   "degerler": [
+    "magaza",
+    "online"
+   ],
+   "deger_etiketleri": {
+    "magaza": "mağazadan",
+    "online": "internetten"
+   },
+   "baslangic": "magaza"
+  },
+  {
+   "ad": "durum",
+   "etiket": "Sonra ne oldu?",
+   "degerler": [
+    "yeni",
+    "geldi",
+    "gelmedi"
+   ],
+   "deger_etiketleri": {
+    "yeni": "dün geldi, daha bilmiyoruz",
+    "geldi": "90 günde yeniden geldi",
+    "gelmedi": "90 gündür yok"
+   },
+   "baslangic": "yeni"
+  }
+ ],
+ "sonuclar": {
+  "giris-tam|magaza|yeni": {
+   "ozet": {
+    "kalan_ort_tl": 1561,
+    "kalan_ortanca_tl": 587,
+    "gelmeyen_yuzde": 34,
+    "ust_beste_yuzde": 15
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Giriş fiyatlı ürün, indirimsiz",
+    "ad": "mağazadan, dün geldi, daha bilmiyoruz",
+    "not": "Kalan, ilk günden sonraki 364 günün katkısıdır; ilk sepet içinde değildir."
+   }
+  },
+  "giris-tam|magaza|geldi": {
+   "ozet": {
+    "kalan_ort_tl": 1779,
+    "kalan_ortanca_tl": 794,
+    "gelmeyen_yuzde": 31,
+    "ust_beste_yuzde": 26
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Giriş fiyatlı ürün, indirimsiz",
+    "ad": "mağazadan, 90 günde yeniden geldi",
+    "not": "Kalan burada 91. günden başlar; ilk 90 günde bıraktığı para içinde değildir."
+   }
+  },
+  "giris-tam|magaza|gelmedi": {
+   "ozet": {
+    "kalan_ort_tl": 726,
+    "kalan_ortanca_tl": 0,
+    "gelmeyen_yuzde": 54,
+    "ust_beste_yuzde": 10
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Giriş fiyatlı ürün, indirimsiz",
+    "ad": "mağazadan, 90 gündür yok",
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
+   }
+  },
+  "giris-tam|online|yeni": {
+   "ozet": {
+    "kalan_ort_tl": 1755,
+    "kalan_ortanca_tl": 885,
+    "gelmeyen_yuzde": 23,
+    "ust_beste_yuzde": 19
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Giriş fiyatlı ürün, indirimsiz",
+    "ad": "internetten, dün geldi, daha bilmiyoruz",
+    "not": "Kalan, ilk günden sonraki 364 günün katkısıdır; ilk sepet içinde değildir."
+   }
+  },
+  "giris-tam|online|geldi": {
+   "ozet": {
+    "kalan_ort_tl": 1764,
+    "kalan_ortanca_tl": 1008,
+    "gelmeyen_yuzde": 27,
+    "ust_beste_yuzde": 28
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Giriş fiyatlı ürün, indirimsiz",
+    "ad": "internetten, 90 günde yeniden geldi",
+    "not": "Kalan burada 91. günden başlar; ilk 90 günde bıraktığı para içinde değildir."
+   }
+  },
+  "giris-tam|online|gelmedi": {
+   "ozet": {
+    "kalan_ort_tl": 792,
+    "kalan_ortanca_tl": 0,
+    "gelmeyen_yuzde": 50,
+    "ust_beste_yuzde": 10
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Giriş fiyatlı ürün, indirimsiz",
+    "ad": "internetten, 90 gündür yok",
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
+   }
+  },
+  "giris-indirimli|magaza|yeni": {
+   "ozet": {
+    "kalan_ort_tl": 1232,
+    "kalan_ortanca_tl": 378,
+    "gelmeyen_yuzde": 35,
+    "ust_beste_yuzde": 12
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Giriş fiyatlı ürün, indirimli",
+    "ad": "mağazadan, dün geldi, daha bilmiyoruz",
+    "not": "Kalan, ilk günden sonraki 364 günün katkısıdır; ilk sepet içinde değildir."
+   }
+  },
+  "giris-indirimli|magaza|geldi": {
+   "ozet": {
+    "kalan_ort_tl": 1320,
+    "kalan_ortanca_tl": 452,
+    "gelmeyen_yuzde": 36,
+    "ust_beste_yuzde": 19
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Giriş fiyatlı ürün, indirimli",
+    "ad": "mağazadan, 90 günde yeniden geldi",
+    "not": "Kalan burada 91. günden başlar; ilk 90 günde bıraktığı para içinde değildir."
+   }
+  },
+  "giris-indirimli|magaza|gelmedi": {
+   "ozet": {
+    "kalan_ort_tl": 620,
+    "kalan_ortanca_tl": 0,
+    "gelmeyen_yuzde": 55,
+    "ust_beste_yuzde": 8
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Giriş fiyatlı ürün, indirimli",
+    "ad": "mağazadan, 90 gündür yok",
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
+   }
+  },
+  "giris-indirimli|online|yeni": {
+   "ozet": {
+    "kalan_ort_tl": 1251,
+    "kalan_ortanca_tl": 438,
+    "gelmeyen_yuzde": 31,
+    "ust_beste_yuzde": 12
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Giriş fiyatlı ürün, indirimli",
+    "ad": "internetten, dün geldi, daha bilmiyoruz",
+    "not": "Kalan, ilk günden sonraki 364 günün katkısıdır; ilk sepet içinde değildir."
+   }
+  },
+  "giris-indirimli|online|geldi": {
+   "ozet": {
+    "kalan_ort_tl": 1442,
+    "kalan_ortanca_tl": 650,
+    "gelmeyen_yuzde": 30,
+    "ust_beste_yuzde": 21
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Giriş fiyatlı ürün, indirimli",
+    "ad": "internetten, 90 günde yeniden geldi",
+    "not": "Kalan burada 91. günden başlar; ilk 90 günde bıraktığı para içinde değildir."
+   }
+  },
+  "giris-indirimli|online|gelmedi": {
+   "ozet": {
+    "kalan_ort_tl": 558,
+    "kalan_ortanca_tl": 0,
+    "gelmeyen_yuzde": 54,
+    "ust_beste_yuzde": 6
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Giriş fiyatlı ürün, indirimli",
+    "ad": "internetten, 90 gündür yok",
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
+   }
+  },
+  "orta-tam|magaza|yeni": {
+   "ozet": {
+    "kalan_ort_tl": 1778,
+    "kalan_ortanca_tl": 729,
+    "gelmeyen_yuzde": 31,
+    "ust_beste_yuzde": 17
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Orta fiyatlı ürün, indirimsiz",
+    "ad": "mağazadan, dün geldi, daha bilmiyoruz",
+    "not": "Kalan, ilk günden sonraki 364 günün katkısıdır; ilk sepet içinde değildir."
+   }
+  },
+  "orta-tam|magaza|geldi": {
+   "ozet": {
+    "kalan_ort_tl": 2037,
+    "kalan_ortanca_tl": 942,
+    "gelmeyen_yuzde": 30,
+    "ust_beste_yuzde": 28
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Orta fiyatlı ürün, indirimsiz",
+    "ad": "mağazadan, 90 günde yeniden geldi",
+    "not": "Kalan burada 91. günden başlar; ilk 90 günde bıraktığı para içinde değildir."
+   }
+  },
+  "orta-tam|magaza|gelmedi": {
+   "ozet": {
+    "kalan_ort_tl": 793,
+    "kalan_ortanca_tl": 0,
+    "gelmeyen_yuzde": 51,
+    "ust_beste_yuzde": 10
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Orta fiyatlı ürün, indirimsiz",
+    "ad": "mağazadan, 90 gündür yok",
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
+   }
+  },
+  "orta-tam|online|yeni": {
+   "ozet": {
+    "kalan_ort_tl": 1861,
+    "kalan_ortanca_tl": 1006,
+    "gelmeyen_yuzde": 21,
+    "ust_beste_yuzde": 20
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Orta fiyatlı ürün, indirimsiz",
+    "ad": "internetten, dün geldi, daha bilmiyoruz",
+    "not": "Kalan, ilk günden sonraki 364 günün katkısıdır; ilk sepet içinde değildir."
+   }
+  },
+  "orta-tam|online|geldi": {
+   "ozet": {
+    "kalan_ort_tl": 1857,
+    "kalan_ortanca_tl": 1072,
+    "gelmeyen_yuzde": 26,
+    "ust_beste_yuzde": 28
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Orta fiyatlı ürün, indirimsiz",
+    "ad": "internetten, 90 günde yeniden geldi",
+    "not": "Kalan burada 91. günden başlar; ilk 90 günde bıraktığı para içinde değildir."
+   }
+  },
+  "orta-tam|online|gelmedi": {
+   "ozet": {
+    "kalan_ort_tl": 830,
+    "kalan_ortanca_tl": 0,
+    "gelmeyen_yuzde": 48,
+    "ust_beste_yuzde": 11
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Orta fiyatlı ürün, indirimsiz",
+    "ad": "internetten, 90 gündür yok",
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
+   }
+  },
+  "orta-indirimli|magaza|yeni": {
+   "ozet": {
+    "kalan_ort_tl": 1444,
+    "kalan_ortanca_tl": 517,
+    "gelmeyen_yuzde": 34,
+    "ust_beste_yuzde": 14
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Orta fiyatlı ürün, indirimli",
+    "ad": "mağazadan, dün geldi, daha bilmiyoruz",
+    "not": "Kalan, ilk günden sonraki 364 günün katkısıdır; ilk sepet içinde değildir."
+   }
+  },
+  "orta-indirimli|magaza|geldi": {
+   "ozet": {
+    "kalan_ort_tl": 1574,
+    "kalan_ortanca_tl": 629,
+    "gelmeyen_yuzde": 33,
+    "ust_beste_yuzde": 22
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Orta fiyatlı ürün, indirimli",
+    "ad": "mağazadan, 90 günde yeniden geldi",
+    "not": "Kalan burada 91. günden başlar; ilk 90 günde bıraktığı para içinde değildir."
+   }
+  },
+  "orta-indirimli|magaza|gelmedi": {
+   "ozet": {
+    "kalan_ort_tl": 726,
+    "kalan_ortanca_tl": 0,
+    "gelmeyen_yuzde": 54,
+    "ust_beste_yuzde": 9
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Orta fiyatlı ürün, indirimli",
+    "ad": "mağazadan, 90 gündür yok",
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
+   }
+  },
+  "orta-indirimli|online|yeni": {
+   "ozet": {
+    "kalan_ort_tl": 1554,
+    "kalan_ortanca_tl": 816,
+    "gelmeyen_yuzde": 22,
+    "ust_beste_yuzde": 16
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Orta fiyatlı ürün, indirimli",
+    "ad": "internetten, dün geldi, daha bilmiyoruz",
+    "not": "Kalan, ilk günden sonraki 364 günün katkısıdır; ilk sepet içinde değildir."
+   }
+  },
+  "orta-indirimli|online|geldi": {
+   "ozet": {
+    "kalan_ort_tl": 1560,
+    "kalan_ortanca_tl": 934,
+    "gelmeyen_yuzde": 26,
+    "ust_beste_yuzde": 24
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Orta fiyatlı ürün, indirimli",
+    "ad": "internetten, 90 günde yeniden geldi",
+    "not": "Kalan burada 91. günden başlar; ilk 90 günde bıraktığı para içinde değildir."
+   }
+  },
+  "orta-indirimli|online|gelmedi": {
+   "ozet": {
+    "kalan_ort_tl": 700,
+    "kalan_ortanca_tl": 0,
+    "gelmeyen_yuzde": 48,
+    "ust_beste_yuzde": 9
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Orta fiyatlı ürün, indirimli",
+    "ad": "internetten, 90 gündür yok",
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
+   }
+  },
+  "premium-tam|magaza|yeni": {
+   "ozet": {
+    "kalan_ort_tl": 4049,
+    "kalan_ortanca_tl": 2084,
+    "gelmeyen_yuzde": 21,
+    "ust_beste_yuzde": 39
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Premium ürün, indirimsiz",
+    "ad": "mağazadan, dün geldi, daha bilmiyoruz",
+    "not": "Kalan, ilk günden sonraki 364 günün katkısıdır; ilk sepet içinde değildir."
+   }
+  },
+  "premium-tam|magaza|geldi": {
+   "ozet": {
+    "kalan_ort_tl": 4237,
+    "kalan_ortanca_tl": 2564,
+    "gelmeyen_yuzde": 20,
+    "ust_beste_yuzde": 52
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Premium ürün, indirimsiz",
+    "ad": "mağazadan, 90 günde yeniden geldi",
+    "not": "Kalan burada 91. günden başlar; ilk 90 günde bıraktığı para içinde değildir."
+   }
+  },
+  "premium-tam|magaza|gelmedi": {
+   "ozet": {
+    "kalan_ort_tl": 1513,
+    "kalan_ortanca_tl": 342,
+    "gelmeyen_yuzde": 44,
+    "ust_beste_yuzde": 22
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Premium ürün, indirimsiz",
+    "ad": "mağazadan, 90 gündür yok",
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
+   }
+  },
+  "premium-tam|online|yeni": {
+   "ozet": {
+    "kalan_ort_tl": 3426,
+    "kalan_ortanca_tl": 1962,
+    "gelmeyen_yuzde": 17,
+    "ust_beste_yuzde": 37
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Premium ürün, indirimsiz",
+    "ad": "internetten, dün geldi, daha bilmiyoruz",
+    "not": "Kalan, ilk günden sonraki 364 günün katkısıdır; ilk sepet içinde değildir."
+   }
+  },
+  "premium-tam|online|geldi": {
+   "ozet": {
+    "kalan_ort_tl": 3528,
+    "kalan_ortanca_tl": 2207,
+    "gelmeyen_yuzde": 20,
+    "ust_beste_yuzde": 47
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Premium ürün, indirimsiz",
+    "ad": "internetten, 90 günde yeniden geldi",
+    "not": "Kalan burada 91. günden başlar; ilk 90 günde bıraktığı para içinde değildir."
+   }
+  },
+  "premium-tam|online|gelmedi": {
+   "ozet": {
+    "kalan_ort_tl": 1612,
+    "kalan_ortanca_tl": 494,
+    "gelmeyen_yuzde": 41,
+    "ust_beste_yuzde": 24
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Premium ürün, indirimsiz",
+    "ad": "internetten, 90 gündür yok",
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
+   }
+  },
+  "premium-indirimli|magaza|yeni": {
+   "ozet": {
+    "kalan_ort_tl": 2332,
+    "kalan_ortanca_tl": 821,
+    "gelmeyen_yuzde": 30,
+    "ust_beste_yuzde": 23
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Premium ürün, indirimli",
+    "ad": "mağazadan, dün geldi, daha bilmiyoruz",
+    "not": "Kalan, ilk günden sonraki 364 günün katkısıdır; ilk sepet içinde değildir."
+   }
+  },
+  "premium-indirimli|magaza|geldi": {
+   "ozet": {
+    "kalan_ort_tl": 2607,
+    "kalan_ortanca_tl": 1077,
+    "gelmeyen_yuzde": 31,
+    "ust_beste_yuzde": 34
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Premium ürün, indirimli",
+    "ad": "mağazadan, 90 günde yeniden geldi",
+    "not": "Kalan burada 91. günden başlar; ilk 90 günde bıraktığı para içinde değildir."
+   }
+  },
+  "premium-indirimli|magaza|gelmedi": {
+   "ozet": {
+    "kalan_ort_tl": 970,
+    "kalan_ortanca_tl": 0,
+    "gelmeyen_yuzde": 52,
+    "ust_beste_yuzde": 13
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Premium ürün, indirimli",
+    "ad": "mağazadan, 90 gündür yok",
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
+   }
+  },
+  "premium-indirimli|online|yeni": {
+   "ozet": {
+    "kalan_ort_tl": 1889,
+    "kalan_ortanca_tl": 886,
+    "gelmeyen_yuzde": 23,
+    "ust_beste_yuzde": 20
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Premium ürün, indirimli",
+    "ad": "internetten, dün geldi, daha bilmiyoruz",
+    "not": "Kalan, ilk günden sonraki 364 günün katkısıdır; ilk sepet içinde değildir."
+   }
+  },
+  "premium-indirimli|online|geldi": {
+   "ozet": {
+    "kalan_ort_tl": 2075,
+    "kalan_ortanca_tl": 1076,
+    "gelmeyen_yuzde": 24,
+    "ust_beste_yuzde": 30
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Premium ürün, indirimli",
+    "ad": "internetten, 90 günde yeniden geldi",
+    "not": "Kalan burada 91. günden başlar; ilk 90 günde bıraktığı para içinde değildir."
+   }
+  },
+  "premium-indirimli|online|gelmedi": {
+   "ozet": {
+    "kalan_ort_tl": 965,
+    "kalan_ortanca_tl": 0,
+    "gelmeyen_yuzde": 49,
+    "ust_beste_yuzde": 13
+   },
+   "satirlar": [],
+   "hukum": {
+    "soz": "Premium ürün, indirimli",
+    "ad": "internetten, 90 gündür yok",
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
+   }
+  }
+ }
+}

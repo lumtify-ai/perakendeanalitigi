@@ -141,6 +141,13 @@ describe('demoDegeri', () => {
     expect(demoDegeri('bedenli_tiklama_100', 97.5)).toBe('97,5')
   })
 
+  it('Yaşam Boyu Değer: tam TL ve tam yüzde', () => {
+    expect(demoDegeri('kalan_ort_tl', 4049)).toBe('4.049')
+    expect(demoDegeri('kalan_ortanca_tl', 0)).toBe('0')
+    expect(demoDegeri('gelmeyen_yuzde', 21)).toBe('21')
+    expect(demoDegeri('ust_beste_yuzde', 39)).toBe('39')
+  })
+
   it('sözlükte olmayan ölçütü eskisi gibi basar', () => {
     for (const [olcut, deger] of [
       ['en_kucuk_kume', 7],
