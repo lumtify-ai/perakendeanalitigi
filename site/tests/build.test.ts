@@ -1580,7 +1580,7 @@ describe('İade Kolileme dizisi', () => {
   })
 
   it('öteki dizilerin demo HTML’i bu dizinin eklediği seçenek ve çizimle değişmedi', () => {
-    // Özetler, bu dizinin demosu eklenmeden önceki build'den; İade Kolileme'ninki Ağ Tasarımı'ndan, Ağ Tasarımı'nınki Açma-Kapama Transferi'nden, onunki Müşteri Terk Tahmini'nden, Müşteri Terk'inki Tedarikçi Performansı'ndan, onunki Talep Tahmini'nden öncekinden. Bir demo bilerek değiştirilirse yalnız onun özeti yenilenir.
+    // Özetler, bu dizinin demosu eklenmeden önceki build'den; İade Kolileme'ninki Ağ Tasarımı'ndan, Ağ Tasarımı'nınki Açma-Kapama Transferi'nden, onunki Müşteri Terk Tahmini'nden, Müşteri Terk'inki Tedarikçi Performansı'ndan, onunki Talep Tahmini'nden, Talep Tahmini'ninki Ürün Sıralama'dan öncekinden. Bir demo bilerek değiştirilirse yalnız onun özeti yenilenir.
     const ONCEKI: Record<string, string> = {
       'acma-kapama-transferi': 'a8564100fe0fb1c8',
       'ag-tasarimi': '207e1427cbfe93ae',
@@ -1597,6 +1597,7 @@ describe('İade Kolileme dizisi', () => {
       'musteri-terk': '69a572737f6f9e14',
       'rota-optimizasyonu': '6d37e30e459ff92d',
       'sku-rasyonalizasyonu': '87a0532b38d7cf70',
+      'talep-tahmini': '79a8a2ddd78baa91',
       'tedarikci-performansi': '29e870b554445da7',
       'transfer-getirisi': 'cab21079a81fe6c6',
       'yasam-egrisi': '31e0826f464cba74',

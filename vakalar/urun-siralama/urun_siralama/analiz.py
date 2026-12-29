@@ -103,9 +103,17 @@ def deney(h: dict) -> dict:
             COUNT(DISTINCT CAST(zaman AS DATE)) gun FROM '{(CRM / 'online_olay.parquet').as_posix()}'""").df().iloc[0]
     p = float(v.siparis / v.oturum)
     out = {k: float(v[k]) for k in v.index} | {"siparis_orani": p, "oturum_gun": float(v.oturum / v.gun)}
+    # Ziyaret başına ciro (iadesi düşülmüş): sepet de oynar, aynı göreli fark daha uzun sürer.
+    b = duckdb.sql(f"""WITH o AS (SELECT DISTINCT fis_id FROM '{(CRM / 'online_olay.parquet').as_posix()}' WHERE olay_tipi = 'siparis'),
+            x AS (SELECT s.fis_id, s.fis_satir_id, s.tutar FROM '{(CRM / 'fis_satir.parquet').as_posix()}' s JOIN o USING (fis_id)),
+            i AS (SELECT orijinal_fis_satir_id fis_satir_id, SUM(tutar) iade FROM '{(CRM / 'fis_satir.parquet').as_posix()}' WHERE orijinal_fis_satir_id IS NOT NULL GROUP BY 1),
+            n AS (SELECT fis_id, SUM(x.tutar + COALESCE(i.iade, 0)) net FROM x LEFT JOIN i USING (fis_satir_id) GROUP BY 1)
+            SELECT AVG(net) ort, AVG(net * net) kare, AVG((net <= 0.005)::INTEGER) bos FROM n""").df().iloc[0]
+    out["sepet_ort"], out["sepet_iade_tam"] = float(b.ort), float(b.bos)
+    out["ciro_kat"] = float((b.kare / (p * b.ort ** 2) - 1) / ((1 - p) / p))
     for f in (1, 2, 5, 10):
         n = 2 * (1.96 + 0.8416) ** 2 * p * (1 - p) / (p * f / 100) ** 2
-        out[f"fark_{f}"] = {"oturum_kol": float(n), "gun": float(2 * n / out["oturum_gun"])}
+        out[f"fark_{f}"] = {"oturum_kol": float(n), "gun": float(2 * n / out["oturum_gun"]), "ciro_gun": float(2 * n * out["ciro_kat"] / out["oturum_gun"])}
     return out
 
 
@@ -243,6 +251,7 @@ def main() -> None:
             "bedenli_fark": goreli(r["bedenli"], L["bedenli"]), "bedensiz": ozet(np.array(r["tpg"]) - np.array(r["bedenli"])),
             "gorunen": {yer: ozet(r["g" + yer]) for yer in YER},
             "yeni": ozet(r["yeni"]), "yeni_fark": goreli(r["yeni"], L["yeni"]),
+            "oteki": ozet(np.array(r["tpg"]) - r["yeni"]), "oteki_fark": goreli(np.array(r["tpg"]) - r["yeni"], np.array(L["tpg"]) - L["yeni"]),
             "tavan_payi": ozet(100 * (np.array(r["tpg"]) - L["tpg"]) / (np.array(K["tpg"]) - L["tpg"])),
             "yariyil": {y: goreli(v, L["yariyil"][y]) for y, v in r["yariyil"].items()},
             "yariyil10": {y: ozet(v) for y, v in r["yariyil10"].items()},

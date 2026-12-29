@@ -14,8 +14,8 @@ AD = {"lumoda": "Lumoda (son 7 günün satışı)", "rastgele": "zar", "tiklama"
       "duzeltilmis": "DÜZELTİLMİŞ İLGİ (manşet)", "kesif": "düzeltilmiş ilgi + keşif", "agac": "düzeltilmiş ilgi + ağaç modeli",
       "yer_ayir": "Lumoda + yeni ürüne yer (ucuz çözüm)", "lumoda_bedenli": "Lumoda + bedeni kırık olan sona (ucuz çözüm)",
       "duzeltilmis_bedenli": "düzeltilmiş ilgi × beden payı", "fermuar": "FERMUAR (öneri adayı, denemeden sonra eklendi)",
-      "fermuar_tiklama": "fermuar, düzeltmesiz: 7 günün tıklaması (kontrol)",
-      "fermuar_bedenli": "fermuar × beden payı", "carpim": "ilgi × satış (denemeden sonra eklendi)", "kahin": "gizli ilgi (tavan)", "kahin_bedenli": "gizli ilgi × beden payı (tavan)"}
+      "fermuar_tiklama": "fermuar, düzeltmesiz: 7 günün tıklaması (kontrol, bütün kolların denemesinden sonra eklendi)",
+      "fermuar_bedenli": "fermuar × beden payı (kontrol, bütün kolların denemesinden sonra eklendi)", "carpim": "ilgi × satış (denemeden sonra eklendi)", "kahin": "gizli ilgi (tavan)", "kahin_bedenli": "gizli ilgi × beden payı (tavan)"}
 
 
 def s(x, n=1, isaret=False):
@@ -83,6 +83,7 @@ def main() -> None:
     for k in KOLLAR:
         p(f"  {AD[k]:<48} " + " ".join(f"{y(K[k]['yariyil'][x]['medyan'], 1, True) + ' / ' + y(K[k]['yariyil10'][x]['medyan'], 0):>20}" for x in "1234"))
     p(f"  Hüküm ({AD[MANSET]}): beş akışın beşi ve dört yarıyılın dördü artı → {'TUTTU' if a['hukum'] else 'TUTMADI'}\n")
+    p("  Yeni ürün dışındakilerin tıklaması (100 listede): " + "; ".join(f"{AD[k]} {s(K[k]['oteki']['medyan'])} ({y(K[k]['oteki_fark']['medyan'], 1, True)}), yeni ürünün eklediği {s(K[k]['yeni']['medyan'] - K['lumoda']['yeni']['medyan'], 1, True)}" for k in ("lumoda", "yer_ayir", "duzeltilmis", "fermuar", "carpim")))
     p("  Liste türü (tıklama farkı): " + "; ".join(f"{AD[k]}: kategori {y(K[k]['tur']['kategori']['medyan'], 1, True)}, arama {y(K[k]['tur']['arama']['medyan'], 1, True)}" for k in ("duzeltilmis", "fermuar", "carpim", "yer_ayir")) + "\n")
 
     p("  Aynı akışta iki kolun farkı:")
@@ -142,10 +143,11 @@ def main() -> None:
     p("\nCANLI DENEY\n===========")
     d = a["deney"]
     p(f"Olay kaydı ({s(d['gun'], 0)} gün): günde {s(d['oturum_gun'], 0)} ziyaret, ziyaret başına {s(d['goruntuleme'] / d['oturum'])} liste; ziyaretlerin {y(100 * d['siparis_orani'])}'i siparişle bitiyor.")
+    p(f"Ziyaret başına ciro siparişle biten ziyaret payından daha oynaktır: aynı göreli fark {s(d['ciro_kat'])} kat ziyaret ister (siparişlerin {y(100 * d['sepet_iade_tam'])}'i bütünüyle iade).")
     p("Siparişle biten ziyaret payındaki bir farkı görmek için gereken süre; site iki yarıya bölünüyor, %80 güç, %5 yanılma:")
     for f_ in (1, 2, 5, 10):
         v = d[f"fark_{f_}"]
-        p(f"  göreli %{f_} fark: yarı başına {s(v['oturum_kol'], 0)} ziyaret, {s(v['gun'], 1)} gün")
+        p(f"  göreli %{f_} fark: yarı başına {s(v['oturum_kol'], 0)} ziyaret, {s(v['gun'], 1)} gün; ölçü ziyaret başına ciro (iadesi düşülmüş) olursa {s(v['ciro_gun'], 1)} gün")
 
     p("\nDEMO\n====")
     p(f"  {'liste':<26} {'kol':<48} {'tıklama':>8} {'fark %':>7} {'ilk 10 satış %':>14} {'bedenli':>8}")

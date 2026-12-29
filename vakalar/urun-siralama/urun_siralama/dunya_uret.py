@@ -6,7 +6,7 @@ Yayımlanan CRM verisi Lumoda'nın sıralamasıyla üretildi. Başka bir sırala
 (`perakende_veri.v4.crm.online`, değiştirilmez) aynı satışlarla yeniden koşulur. Burada saklananlar: günlük online satış, fiş
 sayısı, stok, indirim ve satış penceresi (yayımlanan verinin bilgisi) ile gizli ilgi bileşenleri ve arketip ağırlıkları.
 
-Sıralama yöntemleri bu dosyayı okumaz (`tests/test_sizinti.py`); yalnız `motor` okur. `motor.dogrula` çıktının yayımlanan
+Sıralama yöntemleri bu dosyayı okumaz (`tests/test_yontemler.py`); yalnız `motor` okur. `motor.dogrula` çıktının yayımlanan
 liste tablosunu satır satır yeniden ürettiğini denetler.
 """
 

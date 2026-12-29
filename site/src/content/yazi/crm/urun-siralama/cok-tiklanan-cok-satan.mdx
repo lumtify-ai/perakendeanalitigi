@@ -26,21 +26,21 @@ Aynı iki haftada internetten 613 tane satmış. Etek 275.
 
 — Eteğe herkes bakar. Ben de bakıyorum. Giyecek yerim yok.
 
-Bu tek bir ürünün garipliği değil. Lumoda'nın internet mağazasında yüz tıklamaya ortalama 7,6 satış düşüyor. Temel ürünlerde 11,5. Sezonluk koleksiyonda 5,9. Ürünleri tek tek alınca uçurum açılıyor: onda birinde yüz tıklamaya 1,8'den az satış düşüyor, başka bir onda birinde 37,2'den çok.
+Bu tek bir ürünün garipliği değil. Lumoda'nın internet mağazasında yüz tıklamaya ortalama 7,6 satış düşüyor. Pantolonun da içinde olduğu Basic çizgisinde 11,5, sezonluk koleksiyonda 5,9. Ama "temel ürün az tıklanır, çok satar" diye bir kural çıkarmayın: her mevsim rafta duran NOS çizgisinde 5,2. Fark çizgiden çok üründe. Ürünleri tek tek alınca onda birinde yüz tıklamaya 37,2'den çok satış düşüyor.
 
 Kadın üst giyimin en çok satan on ürünüyle en çok ilgi gören on ürününü yan yana koyduk. Ortak ürün yok. Bir tane bile.
 
-Kural her listede bu kadar sert değil. Kadın aksesuarda on ürünün dördü ortak. Ama hiçbir listede "çok tıklanan zaten çok satandır" diyebileceğiniz bir durum görmedik.
+Kural her listede bu kadar sert değil. En yakın listede, unisex alt giyimde, on ürünün altısı ortak. Ama hiçbir listede "çok tıklanan zaten çok satandır" diyebileceğiniz bir durum görmedik.
 
-Burada bir çekince koyalım. Lumoda'da satışı da tıklamayı da birer kural üretiyor ve bu iki kural birbirinden büyük ölçüde habersiz. Gerçek bir mağazada ikisi birbirine daha yakın durur. Ne kadar yakın olduğunu bilmek için kendi kaydınıza bakmanız gerekir, listenin sonunda tarif ettik.
+Burada bir çekince koyalım. Lumoda'da satışı da tıklamayı da birer kural üretiyor. İkisi de ürünün çekiciliğinden başlıyor, sonra her biri üstüne kendi hesabını ekliyor. İkisinin bu kadar ayrışması bizim verimize özgü olabilir, gerçek bir mağazada birbirlerine daha yakın durabilirler. Kendi kaydınızda ne kadar yakın olduklarına nasıl bakacağınızı son yazıda tarif ediyoruz.
 
 ## Neyi veriyoruz, neyi alıyoruz?
 
 Üst sıralar sınırlı. Birini koymak için öbürünü indiriyorsunuz. Tıklama tablosu ne kazandığımızı gösterdi, ne verdiğimizi göstermedi.
 
-Bunu görmek için ikinci bir ölçü koyduk. Her gün online satılan parçalara bakıyoruz ve soruyoruz: bunların kaçı o gün listenin ilk on sırasındaki bir üründendi? Lumoda'nın listesinde %55,8'i. Müşterinin satın aldığı şeylerin yarıdan fazlası, kaydırmadan önüne geliyor.
+Bunu görmek için ikinci bir ölçü koyduk. Her gün online satılan parçalara bakıyoruz ve soruyoruz: bunların kaçı o gün listenin ilk on sırasındaki bir üründendi? Lumoda'nın listesinde %55,8'i. Müşterinin satın aldığı şeylerin yarıdan fazlası listenin başında duruyor.
 
-Düzeltilmiş ilgiyle dizince %38,1'ye iniyor. Tıklamaya göre en iyi liste, müşterinin gerçekten aldığı ürünlerin epeycesini aşağı itmiş.
+Düzeltilmiş ilgiyle dizince %38,1'e iniyor. Tıklamaya göre en iyi liste, müşterinin gerçekten aldığı ürünlerin epeycesini aşağı itmiş.
 
 — Peki satış düşer miydi? diyor Ece.
 
@@ -56,15 +56,16 @@ Burada durup açık konuşmamız gerek. Lumoda'nın simülasyonunda kaç parça 
 
 — Müşteri aynı gün iki kere girerse mağazayı taşınmış bulur, diyor Pars. İkisini aynı listeye koyalım.
 
-En basit uzlaşma sırayla almak: birinci yere en çok satan, ikinci yere en çok ilgi gören, üçüncüye ikinci çok satan. Bir ürün iki listede de varsa bir kez yazılıyor. Fermuarın dişleri gibi.
+En basit uzlaşma sırayla almak: birinci yere en çok satan, ikinci yere en çok ilgi gören, üçüncüye ikinci çok satan. Bir ürün iki listede de varsa bir kez yazılıyor, sırası gelince o listeden bir sonraki ürün alınıyor. Fermuarın dişleri gibi.
 
 ```python
 # urun_siralama/yontemler.py (sadeleştirildi)
 def fermuar(cok_satan, cok_ilgi_goren):
-    liste = []
-    for a, b in zip(cok_satan, cok_ilgi_goren):   # iki tam sıra, birer birer
-        for urun in (a, b):
-            if urun not in liste:
+    a, b, liste = iter(cok_satan), iter(cok_ilgi_goren), []
+    while len(liste) < len(cok_satan):
+        for sira in (a, b):                       # birer birer; alınmış ürünü atla
+            urun = next((u for u in sira if u not in liste), None)
+            if urun is not None:
                 liste.append(urun)
     return liste
 ```
@@ -84,7 +85,7 @@ Bu iki satırı baştan yazmamıştık. İlk iki aylık denemede tıklamanın sa
 
 — Sıranın payını hesaplamamıza gerek var mıydı o zaman? diyor Ece. Fermuarın bir yanına düz tıklamayı koysak?
 
-Onu da denedik. Toplam tıklama %3,5 az çıkıyor. Yeni ürünlerde fark büyük: düzeltilmiş ilgiyle kurulan fermuar onlara %36,3 daha çok tıklama getiriyor. Üçüncü yazıdaki cevabın aynısı. Acele ediyorsanız düz tıklamayla başlayın, yeni ürününüz çoksa düzeltin.
+Onu da denedik, öbürlerinin iki aylık sonucunu gördükten sonra ekleyerek. Düzeltilmiş ilgiyle kurulan fermuar toplamda %3,5 daha çok tıklama getiriyor. Yeni ürünlerde fark büyük: %36,3. Üçüncü yazıdaki cevabın aynısı. Acele ediyorsanız düz tıklamayla başlayın, yeni ürününüz çoksa düzeltin.
 
 ## Bedeni kalmayan ürün
 
@@ -94,7 +95,9 @@ Tıklanan ürünün bedenlerinden kaçı depoda bulunuyor diye baktık. Lumoda'n
 
 Lumoda'nın listesine bir de elle kural koymayı denedik: bedenlerinin yarısından azı kalan ürün sona. Bedeni bulunan tıklama yalnız %0,3 arttı. Satış o işi zaten yapıyordu.
 
-İlgiye bakan listede ise işe yarıyor. Ürünün ilgisini depoda bulunan bedenlerin payıyla çarpınca toplam tıklamadan %3,4 veriyorsunuz, bedeni bulunan tıklama %3,6 artıyor. Tabloda çarpımın fermuarın önüne geçtiği yer de burası. İçinde satış olduğu için bedeni biteni kendisi indiriyor.
+İlgiye bakan listede ise işe yarıyor. Ürünün ilgisini depoda bulunan bedenlerin payıyla çarpınca toplam tıklamadan %3,4 veriyorsunuz, bedeni bulunan tıklama %3,6 artıyor. Çarpımın fermuarı en açık geçtiği yer de tablonun bu sütunu. İçinde satış olduğu için bedeni biteni kendisi indiriyor.
+
+Aynı düzeltmeyi fermuarın ilgi yanına da koyduk, bu da sonradan eklediğimiz bir denemeydi. Bedeni bulunan tıklama biraz arttı, toplam ondan fazla azaldı. Çarpıma yine yetişemedi.
 
 Hangisini isteyeceğiniz bir tercih. Bedeni olmayan ürüne tıklayan müşteri kızıp gidebilir. "Gelince haber ver" düğmesine basıp geri de gelebilir. Öyle bir düğmeniz varsa beğenilen ürünü yukarıda tutmak boşa değil. Yoksa indirin.
 
@@ -102,7 +105,7 @@ Hangisini isteyeceğiniz bir tercih. Bedeni olmayan ürüne tıklayan müşteri 
 
 — Bana bir tane söyle, diyor Ece. Pazartesi toplantısı var.
 
-Tabloya göre çarpım ve fermuar başa baş. Çarpım bedeni kalmayan ürünü daha iyi ayıklıyor. Fermuar yeni ürüne daha iyi davranıyor, çarpımda yeni ürünler %11,9 daha az tıklama alıyor. Sebebi belli: yeni ürünün satışı yok, küçücük bir sayıyla çarpılıyor. Banu'nun ilk günkü derdi geri geliyor.
+Tabloya göre çarpım bir adım önde. Tıklamada fermuarla başa baş, çok satanı biraz daha yukarıda tutuyor, bedeni kalmayan ürünü daha iyi ayıklıyor. Fermuarın üstün olduğu tek yer yeni ürün: çarpımda yeni ürünler %11,9 daha az tıklama alıyor. Sebebi belli: yeni ürünün satışı yok, küçücük bir sayıyla çarpılıyor. Banu'nun ilk günkü derdi geri geliyor.
 
 Biz fermuarla başlardık. Sebebi tablo değil, anlatmanın kolaylığı. "Bir sıra çok satandan, bir sıra çok ilgi görenden." Bunu toplantıda söylersiniz, herkes anlar. Biri "benim ürünüm neden altıncı sırada" diye sorduğunda cevabı tek cümle. Çarpım için ise bir sayfa açmanız gerekir.
 
