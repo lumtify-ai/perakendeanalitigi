@@ -55,3 +55,6 @@ vakalar/talep-tahmini/cikti/
 
 # Urun siralama vakasinin ara ciktilari (gizli dunya, kosular, rapor)
 vakalar/urun-siralama/cikti/
+
+# Yasam boyu deger vakasinin ara ciktilari (olcum, rapor)
+vakalar/ltv/cikti/
