@@ -9,6 +9,10 @@ const maddeler = (await getCollection('sozluk')).sort((a, b) =>
   a.data.terim.localeCompare(b.data.terim, 'tr'),
 )
 
+// Kendi sayfası olan terimler, sayfanın başında tek listede: uzun sözlüğün
+// içinde dağınık dururlarsa okur da tarayıcı da onları sırayla aramak zorunda.
+const sayfalilar = maddeler.filter((madde) => madde.data.sayfa)
+
 const isaretleme = {
   '@context': 'https://schema.org',
   '@type': 'DefinedTermSet',
@@ -34,6 +38,19 @@ const isaretleme = {
     yazılarda geçerlidir; yazı içinde altı çizili bir terim gördüğünüzde
     tanımı buradan gelir.
   </p>
+
+  <nav class="terim-sayfalari" aria-label="Kendi sayfası olan terimler">
+    <p>Kendi sayfasında, formülü ve örneğiyle anlatılanlar:</p>
+    <ul>
+      {
+        sayfalilar.map((madde) => (
+          <li>
+            <a href={terimAdresi(madde.id, true)}>{madde.data.terim}</a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
 
   {
     maddeler.map((madde) => (

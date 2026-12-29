@@ -287,6 +287,20 @@ describe('sözlük terim sayfaları', () => {
     expect(html).toContain('"headline":"Başarı Nasıl Ölçülür"')
   })
 
+  it('ana sayfa ve sözlük, kendi sayfası olan her terime doğrudan bağlanır', () => {
+    // Terim sayfaları sitenin arama sorusuna en yakın sayfalarıdır; ana sayfa
+    // dış bağlantıların çoğunu alır. Aradaki yol tek tık olmalı.
+    const ana = oku('index.html')
+    const sozluk = oku('sozluk/index.html')
+    const dizin = sozluk.slice(sozluk.indexOf('class="terim-sayfalari"'), sozluk.indexOf('</nav>', sozluk.indexOf('class="terim-sayfalari"')))
+    const sayfalilar = sayfaliMaddeler()
+    expect(sayfalilar.length).toBeGreaterThanOrEqual(12)
+    for (const { id, data } of sayfalilar) {
+      expect(ana, id).toContain(`<a href="/sozluk/${id}/">${data.aramaBasligi}</a>`)
+      expect(dizin, id).toContain(`href="/sozluk/${id}/"`)
+    }
+  })
+
   it('her demo sayfası dizisinin kendi açıklamasını basar, ortak kalıbı değil', () => {
     // Yirmi demo sayfası "… demosu: parametreleri değiştirin, önerinin nasıl
     // değiştiğini görün." kalıbını basıyordu; fark yalnız dizinin adıydı.

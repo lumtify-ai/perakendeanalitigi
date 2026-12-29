@@ -470,3 +470,10 @@ main.duzen-yazi { max-width: 72rem; margin-inline: auto; }
   .yazi-govdesi table { position: relative; z-index: 2; background: var(--bg);
     width: max-content; min-width: 100%; max-width: var(--genis-olcu); box-sizing: border-box }
 }
+
+/* Sözlük: kendi sayfası olan terimlerin dizini, sayfanın başında tek satır
+   sırası hâlinde (src/pages/sozluk.astro). */
+.terim-sayfalari { font-family: var(--arayuz); font-size: .9375rem; margin-block: 1.5rem }
+.terim-sayfalari p { margin: 0 0 .4rem; color: var(--soluk) }
+.terim-sayfalari ul { display: flex; flex-flow: row wrap; gap: .3rem 1.1rem; margin: 0; padding: 0; list-style: none }
+.terim-sayfalari li { margin: 0 }
