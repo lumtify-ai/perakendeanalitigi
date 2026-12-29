@@ -190,9 +190,14 @@ describe('sözlük terim sayfaları', () => {
       .map((ad) => ({ id: ad.slice(0, -3), data: matter(readFileSync(SOZLUK_KOKU + ad, 'utf-8')).data }))
       .filter((m) => m.data.sayfa === true)
 
-  it('ilk dalganın on maddesi sayfalı', () => {
+  // İkinci dalga: sitede karşılığı olmayan, aranan iki terim (stok devir
+  // hızı, OTB). Yeni bir madde sayfalanırsa bu listeye bilerek eklenir.
+  it('ilk dalganın on, ikinci dalganın iki maddesi sayfalı', () => {
     expect(sayfaliMaddeler().map((m) => m.id).sort()).toEqual(
-      ['asorti', 'atil-stok', 'kanibalizasyon', 'kiriklik', 'moq', 'option', 'ros', 'safety-stock', 'sku', 'str'].sort(),
+      [
+        'asorti', 'atil-stok', 'kanibalizasyon', 'kiriklik', 'moq', 'option', 'ros', 'safety-stock', 'sku', 'str',
+        'otb', 'stok-devir-hizi',
+      ].sort(),
     )
   })
 

@@ -45,7 +45,8 @@ indirime kalmadan satılıyor.
 
 ## Neyle karıştırılır?
 
-**Stok devir hızı.** Satışın ortalama stoğa oranıdır, genellikle maliyet
+**Stok devir hızı.** [Stok devir hızı](/sozluk/stok-devir-hizi/) satışın
+ortalama stoğa oranıdır, genellikle maliyet
 üzerinden ve yıllık hesaplanır. Stoğun yılda kaç kez döndüğünü söyler. STR
 ise belli bir malın, belli bir sürede ne kadarının eridiğine bakar. Sezonluk
 üründe STR daha anlamlıdır, çünkü mal yeniden gelmez.
