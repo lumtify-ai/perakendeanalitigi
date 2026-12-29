@@ -287,6 +287,18 @@ describe('sözlük terim sayfaları', () => {
     expect(html).toContain('"headline":"Başarı Nasıl Ölçülür"')
   })
 
+  it('hiçbir sayfada kelime bağlantıya boşluksuz yapışmaz', () => {
+    // Astro, metin satırı ile alt satırdaki <a> arasındaki satır sonunu boşluk
+    // saymaz: ana sayfa "HikâyelerdekiAli, Veli ve Pelin" basıyordu. Kaynakta
+    // boşluk {' '} ile açıkça yazılır.
+    const HARF = '0-9A-Za-zçğıöşüÇĞİÖŞÜâ'
+    const yapisik = new RegExp(`[${HARF}:;,.]<a href=|</a>[${HARF}]`)
+    const suclular = tumSayfalar()
+      .filter(({ html }) => yapisik.test(html.replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/g, '')))
+      .map(({ yol }) => yol)
+    expect(suclular).toEqual([])
+  })
+
   it('ana sayfa ve sözlük, kendi sayfası olan her terime doğrudan bağlanır', () => {
     // Terim sayfaları sitenin arama sorusuna en yakın sayfalarıdır; ana sayfa
     // dış bağlantıların çoğunu alır. Aradaki yol tek tık olmalı.
