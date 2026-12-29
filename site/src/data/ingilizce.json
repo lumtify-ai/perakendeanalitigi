@@ -55,6 +55,10 @@
       "en": "/markdown/"
     },
     {
+      "tr": "/tedarik/",
+      "en": "/sourcing/"
+    },
+    {
       "tr": "/is-zekasi/",
       "en": "/business-intelligence/"
     },
@@ -213,6 +217,30 @@
     {
       "tr": "/crm/musteri-terk/demo/",
       "en": "/crm/customer-churn/demo/"
+    },
+    {
+      "tr": "/tedarik/tedarikci-performansi/",
+      "en": "/sourcing/supplier-performance/"
+    },
+    {
+      "tr": "/tedarik/tedarikci-performansi/demo/",
+      "en": "/sourcing/supplier-performance/demo/"
+    },
+    {
+      "tr": "/assortment/talep-tahmini/",
+      "en": "/assortment/demand-forecast/"
+    },
+    {
+      "tr": "/assortment/talep-tahmini/demo/",
+      "en": "/assortment/demand-forecast/demo/"
+    },
+    {
+      "tr": "/crm/urun-siralama/",
+      "en": "/crm/product-ranking/"
+    },
+    {
+      "tr": "/crm/urun-siralama/demo/",
+      "en": "/crm/product-ranking/demo/"
     },
     {
       "tr": "/sozluk/",
@@ -677,6 +705,78 @@
     {
       "tr": "/crm/musteri-terk/basari-nasil-olculur/",
       "en": "/crm/customer-churn/how-success-is-measured/"
+    },
+    {
+      "tr": "/tedarik/tedarikci-performansi/ucuza-aldik/",
+      "en": "/sourcing/supplier-performance/we-bought-it-cheap/"
+    },
+    {
+      "tr": "/tedarik/tedarikci-performansi/karne-nasil-tutulur/",
+      "en": "/sourcing/supplier-performance/how-a-scorecard-is-kept/"
+    },
+    {
+      "tr": "/tedarik/tedarikci-performansi/kim-gercekten-ucuz/",
+      "en": "/sourcing/supplier-performance/who-is-really-cheap/"
+    },
+    {
+      "tr": "/tedarik/tedarikci-performansi/hizin-degeri/",
+      "en": "/sourcing/supplier-performance/the-value-of-speed/"
+    },
+    {
+      "tr": "/tedarik/tedarikci-performansi/karar-nasil-verilir/",
+      "en": "/sourcing/supplier-performance/how-the-sourcing-decision-is-made/"
+    },
+    {
+      "tr": "/tedarik/tedarikci-performansi/basari-nasil-olculur/",
+      "en": "/sourcing/supplier-performance/how-success-is-measured/"
+    },
+    {
+      "tr": "/assortment/talep-tahmini/gecen-yil-ne-sattik/",
+      "en": "/assortment/demand-forecast/what-did-we-sell-last-year/"
+    },
+    {
+      "tr": "/assortment/talep-tahmini/satis-talep-degildir/",
+      "en": "/assortment/demand-forecast/sales-are-not-demand/"
+    },
+    {
+      "tr": "/assortment/talep-tahmini/gecen-yili-temizlemek/",
+      "en": "/assortment/demand-forecast/cleaning-up-last-year/"
+    },
+    {
+      "tr": "/assortment/talep-tahmini/buyumeyi-kim-bilebilir/",
+      "en": "/assortment/demand-forecast/who-can-know-the-growth/"
+    },
+    {
+      "tr": "/assortment/talep-tahmini/tahminden-alima/",
+      "en": "/assortment/demand-forecast/from-forecast-to-buy/"
+    },
+    {
+      "tr": "/assortment/talep-tahmini/basari-nasil-olculur/",
+      "en": "/assortment/demand-forecast/how-success-is-measured/"
+    },
+    {
+      "tr": "/crm/urun-siralama/etek-kacinci-sirada/",
+      "en": "/crm/product-ranking/how-far-down-is-the-skirt/"
+    },
+    {
+      "tr": "/crm/urun-siralama/sira-mi-urun-mu/",
+      "en": "/crm/product-ranking/position-or-product/"
+    },
+    {
+      "tr": "/crm/urun-siralama/tiklamayi-duzeltmek/",
+      "en": "/crm/product-ranking/correcting-the-clicks/"
+    },
+    {
+      "tr": "/crm/urun-siralama/yeni-urun-nereye/",
+      "en": "/crm/product-ranking/where-does-a-new-product-go/"
+    },
+    {
+      "tr": "/crm/urun-siralama/cok-tiklanan-cok-satan/",
+      "en": "/crm/product-ranking/most-clicked-best-selling/"
+    },
+    {
+      "tr": "/crm/urun-siralama/basari-nasil-olculur/",
+      "en": "/crm/product-ranking/how-success-is-measured/"
     },
     {
       "tr": "/sozluk/asorti/",
