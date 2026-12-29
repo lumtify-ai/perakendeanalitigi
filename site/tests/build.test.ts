@@ -1600,6 +1600,7 @@ describe('İade Kolileme dizisi', () => {
       'talep-tahmini': '79a8a2ddd78baa91',
       'tedarikci-performansi': '29e870b554445da7',
       'transfer-getirisi': 'cab21079a81fe6c6',
+      'urun-siralama': '42ed7a381d7b8f4b',
       'yasam-egrisi': '31e0826f464cba74',
     }
     const bulunan: Record<string, string> = {}

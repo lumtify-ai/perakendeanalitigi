@@ -38,7 +38,8 @@ def puanlar(ogr: pd.DataFrame, d: pd.DataFrame, n: int = 0, agacli: bool = True)
     r = np.random.default_rng(TOHUM)
     p = {"zar": r.random(len(d))}
     if n == 0:
-        p |= {"sepet": d.tutar.to_numpy(), "sepet_katki": d.katki.to_numpy(), "parca": d.parca + d.tutar.to_numpy() * 1e-7, "pahali": d.pahali.to_numpy(),
+        p |= {"sepet": d.tutar.to_numpy(), "sepet_katki": d.katki.to_numpy(), "parca": d.parca + d.tutar.to_numpy() * 1e-7, "pahali": d.pahali.round(2) + d.tutar.to_numpy() * 1e-7,
+              "premium": (d.segment == "premium") + d.tutar.to_numpy() * 1e-7,        # tek soru; ilk koşudan sonra eklendi (spec §9)
               "tablo": hucre_degeri(ogr, d) + d.tutar.to_numpy() * 1e-7}
         sutun = list(SEPET)
     else:

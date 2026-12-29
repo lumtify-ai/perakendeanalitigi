@@ -19,7 +19,7 @@ KANAL = {"magaza": "mağazadan", "online": "internetten"}
 DURUM = {"yeni": "dün geldi, daha bilmiyoruz", "geldi": "90 günde yeniden geldi", "gelmedi": "90 gündür yok"}
 NOT = {"yeni": "Kalan, ilk günden sonraki 364 günün katkısıdır; ilk sepet içinde değildir.",
        "geldi": "Kalan burada 91. günden başlar; ilk 90 günde bıraktığı para içinde değildir.",
-       "gelmedi": "Kalan burada 91. günden başlar. Bu müşterilerin yarısı ya da yarıya yakını yıl bitene kadar da gelmiyor."}
+       "gelmedi": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."}
 OLCUT = ("kalan_ort_tl", "kalan_ortanca_tl", "gelmeyen_yuzde", "ust_beste_yuzde")
 
 

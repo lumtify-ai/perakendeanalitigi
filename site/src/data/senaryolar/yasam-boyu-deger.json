@@ -1,5 +1,5 @@
 {
- "surum": "8849f22adca6",
+ "surum": "b401253a5c93",
  "parametreler": [
   {
    "ad": "sepet",
@@ -91,7 +91,7 @@
    "hukum": {
     "soz": "Giriş fiyatlı ürün, indirimsiz",
     "ad": "mağazadan, 90 gündür yok",
-    "not": "Kalan burada 91. günden başlar. Bu müşterilerin yarısı ya da yarıya yakını yıl bitene kadar da gelmiyor."
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
    }
   },
   "giris-tam|online|yeni": {
@@ -133,7 +133,7 @@
    "hukum": {
     "soz": "Giriş fiyatlı ürün, indirimsiz",
     "ad": "internetten, 90 gündür yok",
-    "not": "Kalan burada 91. günden başlar. Bu müşterilerin yarısı ya da yarıya yakını yıl bitene kadar da gelmiyor."
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
    }
   },
   "giris-indirimli|magaza|yeni": {
@@ -175,7 +175,7 @@
    "hukum": {
     "soz": "Giriş fiyatlı ürün, indirimli",
     "ad": "mağazadan, 90 gündür yok",
-    "not": "Kalan burada 91. günden başlar. Bu müşterilerin yarısı ya da yarıya yakını yıl bitene kadar da gelmiyor."
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
    }
   },
   "giris-indirimli|online|yeni": {
@@ -217,7 +217,7 @@
    "hukum": {
     "soz": "Giriş fiyatlı ürün, indirimli",
     "ad": "internetten, 90 gündür yok",
-    "not": "Kalan burada 91. günden başlar. Bu müşterilerin yarısı ya da yarıya yakını yıl bitene kadar da gelmiyor."
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
    }
   },
   "orta-tam|magaza|yeni": {
@@ -259,7 +259,7 @@
    "hukum": {
     "soz": "Orta fiyatlı ürün, indirimsiz",
     "ad": "mağazadan, 90 gündür yok",
-    "not": "Kalan burada 91. günden başlar. Bu müşterilerin yarısı ya da yarıya yakını yıl bitene kadar da gelmiyor."
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
    }
   },
   "orta-tam|online|yeni": {
@@ -301,7 +301,7 @@
    "hukum": {
     "soz": "Orta fiyatlı ürün, indirimsiz",
     "ad": "internetten, 90 gündür yok",
-    "not": "Kalan burada 91. günden başlar. Bu müşterilerin yarısı ya da yarıya yakını yıl bitene kadar da gelmiyor."
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
    }
   },
   "orta-indirimli|magaza|yeni": {
@@ -343,7 +343,7 @@
    "hukum": {
     "soz": "Orta fiyatlı ürün, indirimli",
     "ad": "mağazadan, 90 gündür yok",
-    "not": "Kalan burada 91. günden başlar. Bu müşterilerin yarısı ya da yarıya yakını yıl bitene kadar da gelmiyor."
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
    }
   },
   "orta-indirimli|online|yeni": {
@@ -385,7 +385,7 @@
    "hukum": {
     "soz": "Orta fiyatlı ürün, indirimli",
     "ad": "internetten, 90 gündür yok",
-    "not": "Kalan burada 91. günden başlar. Bu müşterilerin yarısı ya da yarıya yakını yıl bitene kadar da gelmiyor."
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
    }
   },
   "premium-tam|magaza|yeni": {
@@ -427,7 +427,7 @@
    "hukum": {
     "soz": "Premium ürün, indirimsiz",
     "ad": "mağazadan, 90 gündür yok",
-    "not": "Kalan burada 91. günden başlar. Bu müşterilerin yarısı ya da yarıya yakını yıl bitene kadar da gelmiyor."
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
    }
   },
   "premium-tam|online|yeni": {
@@ -469,7 +469,7 @@
    "hukum": {
     "soz": "Premium ürün, indirimsiz",
     "ad": "internetten, 90 gündür yok",
-    "not": "Kalan burada 91. günden başlar. Bu müşterilerin yarısı ya da yarıya yakını yıl bitene kadar da gelmiyor."
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
    }
   },
   "premium-indirimli|magaza|yeni": {
@@ -511,7 +511,7 @@
    "hukum": {
     "soz": "Premium ürün, indirimli",
     "ad": "mağazadan, 90 gündür yok",
-    "not": "Kalan burada 91. günden başlar. Bu müşterilerin yarısı ya da yarıya yakını yıl bitene kadar da gelmiyor."
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
    }
   },
   "premium-indirimli|online|yeni": {
@@ -553,7 +553,7 @@
    "hukum": {
     "soz": "Premium ürün, indirimli",
     "ad": "internetten, 90 gündür yok",
-    "not": "Kalan burada 91. günden başlar. Bu müşterilerin yarısı ya da yarıya yakını yıl bitene kadar da gelmiyor."
+    "not": "Kalan burada 91. günden başlar. Bu müşterilerin kabaca yarısı yıl bitene kadar da gelmiyor."
    }
   }
  }

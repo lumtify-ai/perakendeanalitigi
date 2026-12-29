@@ -10,10 +10,11 @@ import sys
 
 from ltv.sabitler import BEDELLER, BEKLE, CIKTI, HEDIYELER
 
-AD = {"zar": "zar", "sepet": "ilk sepetin tutarı (TABAN)", "sepet_katki": "ilk sepetin katkısı", "parca": "parça sayısı", "pahali": "en pahalı parça (ucuz çözüm)",
+AD = {"zar": "zar", "sepet": "ilk sepetin tutarı (TABAN)", "sepet_katki": "ilk sepetin katkısı", "parca": "parça sayısı", "pahali": "en pahalı parça (ucuz çözüm)", "premium": "premium mu, sonra tutar (sonra)",
       "tablo": "TABLO: segment × indirim (manşet)", "agac": "ağaç modeli", "gizli": "ağaç + gizli tip ve hız (hakem)", "bilen": "sonucu bilen",
       "harcama": "o güne kadarki harcama", "tablo_geldi": "tablo × yeniden geldi mi", "aynen": "ilk yıl aynen tekrar eder", "oran": "ilk yıl × zincirin elde tutma payı",
-      "klasik": "klasik model (Pareto/NBD)"}
+      "klasik": "klasik model (Pareto/NBD)",
+      "oran_sepetsiz": "ilk sepetsiz ilk yıl × elde tutma (sonra)"}
 SEG = {"giris": "giriş", "orta": "orta", "premium": "premium"}
 TIP = {"aile_alisverisci": "aile alışverişçisi", "gelip_gecen": "gelip geçen", "indirim_avcisi": "indirim avcısı", "klasik_temelci": "klasik temelci",
        "online_tutkunu": "online tutkunu", "premium_sadik": "premium sadık", "trend_avcisi": "trend avcısı"}
@@ -48,7 +49,7 @@ def main() -> None:
     w = a["pencere"]
     p("YAŞAM BOYU DEĞER — rapor\n")
     p(f"Gizli kayıt yayımlanan fişlerle birebir: {s(a['hakem']['fis'])} fiş, {a['hakem']['fark']} fark.")
-    p(f"Öğrenme: {s(w['ogrenme'])} yeni müşteri; ölçüm: {s(w['olcum'])} yeni müşteri, {w['hafta']} hafta, haftada {s(w['olcum'] / w['hafta'])}.")
+    p(f"Öğrenme: {s(w['ogrenme'])} yeni müşteri; ölçüm: {s(w['olcum'])} yeni müşteri, {s(w['hafta'], 1)} hafta, haftada {s(w['olcum'] / w['hafta'])}.")
     p("Katkı = net satış − alış maliyeti, iade düşülmüş. Kalan = ilk günden sonraki 364 günün katkısı; ilk sepet içinde değil. Tutarlar TL, kişi başı.\n")
 
     v = a["deger"]
@@ -71,7 +72,7 @@ def main() -> None:
     for k, x in H["premium_tam_parca"].items():
         ozet(p, f"{k}{' ve üstü' if k == '3' else ''} parça", x)
     p("  Sahne:")
-    ozet(p, "5+ parça, premium ağırlıklı değil", H["sahne"]["dolu"])
+    ozet(p, "5+ parça, premium değil, karışık", H["sahne"]["dolu"])
     ozet(p, "tek parça, tam fiyatlı premium", H["sahne"]["tek"])
     q = H["sahne"]
     p(f"  Tek parçanın kalanı dolu sepetin {s(q['tek']['kalan'] / q['dolu']['kalan'], 1)} katı; dolu sepetin tutarı tek parçanın {s(q['dolu']['sepet'] / q['tek']['sepet'], 1)} katı.")
@@ -86,7 +87,7 @@ def main() -> None:
             ozet(p, hucre(k), x)
     p("  İndirimle gelen − tam fiyatla gelen, kalan değer:")
     for k, x in H["indirim_farki"].items():
-        p(f"    {SEG[k]:<8} ham {s(x['ham'])} ({y(x['ham'] / x['tam'])}), gizli tip sabitken {s(x['tip_sabit'])} ({y(x['tip_sabit'] / x['tam'])}); farkın {y(1 - x['tip_sabit'] / x['ham'])}'i kimin geldiğinden")
+        p(f"    {SEG[k]:<8} ham {s(x['ham'])} ({y(x['ham'] / x['tam'])}), gizli tip sabitken {s(x['tip_sabit'])} ({y(x['tip_sabit'] / x['tam'])}); farkın {y(1 - x['tip_sabit'] / x['ham'])}'i kimin geldiğinden (tam fiyatlıların tip dağılımıyla {y(1 - x['tip_sabit_tam'] / x['ham'])})")
     p("  Gizli tipler (hakem): hücredeki pay")
     for k, x in H["tip"].items():
         p(f"    {hucre(k):<20} " + ", ".join(f"{TIP[t]} {y(z)}" for t, z in x.items()))
@@ -104,6 +105,8 @@ def main() -> None:
         p(f"  {AD[m]} − {AD[n]}: {s(x['mtl'], 1, True)} milyon TL (±{s(x['yari_aralik'], 1)}), {y(x['yuzde'] / 100, 1, True)}; iki listenin ortak kişisi {y(x['ortak'])}")
     x = L["secilen"]
     p(f"  Bilen ile taban arasının {y((x['tablo']['toplam_mtl'] - x['sepet']['toplam_mtl']) / (x['bilen']['toplam_mtl'] - x['sepet']['toplam_mtl']))}'ini tablo kapatıyor.")
+    q = L["iadesiz"]
+    p(f"  Duyarlılık: ilk sepetin iadesi hedefte (kişi başı {s(q['iade_kisi'])} TL). Çıkarılınca sepet {s(q['liste']['sepet'], 1)}, en pahalı {s(q['liste']['pahali'], 1)}, tablo {s(q['liste']['tablo'], 1)} milyon TL; tablo − sepet {y(q['liste']['tablo'] / q['liste']['sepet'] - 1, 1, True)}; sahne {s(q['tek'])} / {s(q['dolu'])} ({s(q['tek'] / q['dolu'], 1)} katı); korelasyon tutar {s(q['korelasyon']['tutar'], 2)}, parça {s(q['korelasyon']['parca'], 2)}.")
     for k, x in L["listede_kim"].items():
         p(f"  Listede kim var, {AD[k]}: premium {y(x['premium'])}, indirimli {y(x['indirimli'])}, parça {s(x['parca'], 1)}, ilk sepet {s(x['sepet'])} TL")
     p("  Geliş ayına göre (milyon TL; taban / en pahalı / tablo / ağaç): " + "  ".join(f"{k}. ay: " + " / ".join(s(x[m], 1) for m in ("sepet", "pahali", "tablo", "agac")) for k, x in L["ay"].items()))
@@ -127,6 +130,9 @@ def main() -> None:
             ozet(p, "    henüz gelmeyen", b["gelmeyen"])
     t0 = B["0"]["kol"]["tablo"]["toplam_mtl"]
     p("  İlk günkü tabloya göre (yüzde): " + "; ".join(f"{n}. gün tablo × yeniden geldi mi {y(B[str(n)]['kol']['tablo_geldi']['toplam_mtl'] / t0 - 1, 1, True)}, ağaç {y(B[str(n)]['kol']['agac']['toplam_mtl'] / t0 - 1, 1, True)}, harcama {y(B[str(n)]['kol']['harcama']['toplam_mtl'] / t0 - 1, 1, True)}" for n in BEKLE[1:]))
+    p("  Farkın %95 yarı aralığı (milyon TL, haftalar küme): " + "; ".join(f"{n}. gün tablo × yeniden geldi mi {s(B[str(n)]['kol']['tablo_geldi']['toplam_mtl'] - t0, 1, True)} (±{s(B[str(n)]['fark']['tablo_geldi'], 1)}), ağaç {s(B[str(n)]['kol']['agac']['toplam_mtl'] - t0, 1, True)} (±{s(B[str(n)]['fark']['agac'], 1)})" for n in BEKLE[1:]))
+    t1 = B["0"]["kol"]["agac"]["toplam_mtl"]
+    p("  Ağaç, kendi ilk günkü hâline göre: " + "; ".join(f"{n}. gün {y(B[str(n)]['kol']['agac']['toplam_mtl'] / t1 - 1, 1, True)}" for n in BEKLE[1:]))
     p("  Hücreler, 30. gün:")
     for k, x in B["30"]["hucre"].items():
         ozet(p, f"{hucre(k)}, {'geldi' if k.endswith('|geldi') else 'gelmedi'}", x)
@@ -137,6 +143,13 @@ def main() -> None:
     p(f"  Zincirin elde tutma payı (yarım yılda gelen herkesin sonraki 365 günde dönen kısmı, eski müşteriler dahil): {y(i['elde_tutma'])}. Klasik modelin beklediği ziyaret {s(i['ziyaret_beklenti'], 1)}.")
     for k, x in i["tahmin"].items():
         p(f"  {AD[k]:<38} kişi başı {s(x['kisi']):>6}  toplam sapma {y(x['sapma'] / 100, 0, True):>6}  sıra korelasyonu {s(x['korelasyon'], 2)}  seçtiği onda birin gerçek payı {y(x['onda_pay'])}")
+    p(f"  İlk yıl ilk sepetsiz {s(i['yil1_sepetsiz'])} TL. İlk sepeti çıkaran kol ilk koşudan sonra, `oran`ın neden şişirdiğini göstermek için eklendi.")
+    e = i["takvim"]
+    p(f"  Elde tutma takvim yılından takvim yılına ölçülseydi ({y(e['pay'])}): ilk yıl × pay {s(e['oran'])} ({y(e['oran'] / i['yil2'] - 1, 0, True)}); ilk sepetsiz ilk yıl × pay {s(e['sepetsiz'])} ({y(e['sepetsiz'] / i['yil2'] - 1, 0, True)}).")
+    e = i["yeni_eski"]
+    p(f"  Yeni gelen ile eski müşteri: yarıyılda gelenin sonraki 365 günde dönme payı yeni {y(e['tutma_yeni'])}, eski {y(e['tutma_eski'])}; takvim yılından takvim yılına yeni {y(e['takvim_yeni'])}, eski {y(e['takvim_eski'])}.")
+    b, t = i["onluk"][-1], i
+    p(f"  En değerli onda bir: ilk yıldan ikinciye kalan pay {y(b['yil2'] / b['yil1'])} (herkes {y(t['yil2'] / t['yil1'])}); ilk sepetsiz {s(b['yil1_sepetsiz'])} → {s(b['yil2'])}, {y(b['yil2'] / b['yil1_sepetsiz'])} (herkes {y(t['yil2'] / t['yil1_sepetsiz'])}).")
     p("  İlk yılın onda birlik dilimleri (ilk yıl → ikinci yıl gerçek / klasik): " + "  ".join(f"{x['q']}: {s(x['yil1'])} → {s(x['yil2'])} / {s(x['klasik'])}" for x in i["onluk"]))
     f = i["formul"]
     p(f"  Formül: yıllık katkı {s(f['yillik_katki'])} ÷ yıllık kayıp {y(f['kayip23'])} = {s(f['deger'])} TL (ömür {s(f['yil'], 1)} yıl). Yeni gelenin iki yılda bıraktığı {s(v['yil2'])}, formülün {y(v['yil2'] / f['deger'])}'i.")

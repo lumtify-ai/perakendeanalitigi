@@ -1,4 +1,4 @@
-"""Haftalık seçim, tablo, sızıntı."""
+"""Haftalık seçim, tablo, eşitlik, sızıntı."""
 
 import subprocess
 import sys
@@ -29,3 +29,12 @@ def test_tablo_ogrenme_ortalamasi():
     o = pd.DataFrame({"segment": ["giris", "giris", "premium"], "indirimli": [True, True, False], "kalan": [10.0, 30.0, 100.0]})
     d = pd.DataFrame({"segment": ["premium", "giris", "orta"], "indirimli": [False, True, False]})
     assert yontemler.hucre_degeri(o, d).tolist() == [100.0, 20.0, 140 / 3]
+
+
+def test_esitlikte_tutar_belirler():
+    o = pd.DataFrame({"segment": ["premium", "giris"], "indirimli": [False, False], "kalan": [100.0, 10.0]})
+    d = pd.DataFrame({"segment": ["giris", "premium", "premium", "giris"], "indirimli": [False] * 4, "tutar": [900.0, 200.0, 300.0, 100.0], "katki": [1.0] * 4,
+                      "parca": [1] * 4, "pahali": [50.0, 50.0, 40.0, 60.0]})
+    p = yontemler.puanlar(o, d, agacli=False)
+    sira = {k: np.argsort(-p[k]).tolist() for k in ("pahali", "premium", "tablo")}
+    assert sira == {"pahali": [3, 0, 1, 2], "premium": [2, 1, 0, 3], "tablo": [2, 1, 0, 3]}

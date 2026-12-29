@@ -58,6 +58,25 @@ def yanilgi(d: pd.DataFrame) -> dict:
     return {k: {"icinde": spearmanr(d[k], tam)[0], "disinda": spearmanr(d[k], d.kalan)[0]} for k in ("tutar", "katki", "parca", "pahali")}
 
 
+def haftalik(f: np.ndarray, hafta: pd.Series) -> float:
+    """Toplam farkın %95 yarı aralığı (milyon TL): haftalar bağımsız kümeler, haftanın kişi sayısı sabit."""
+    e = f - f.mean()
+    h = pd.Series(e).groupby(hafta.to_numpy()).sum()
+    return 1.96 * np.sqrt((h ** 2).sum() * len(h) / (len(h) - 1)) / MN
+
+
+def iadesiz(con, d: pd.DataFrame, s: dict) -> dict:
+    """Duyarlılık: ilk sepetin iadesi kalan değerden çıkarılınca (iade satırı ilk gün alınan satıra bağlıysa eksisi sayılmaz)."""
+    k = con.execute(f"""SELECT f.mno, SUM(s.tutar - s.adet * u.alis_fiyati)::DOUBLE AS iade0 FROM fis_satir s JOIN f ON f.fid = CAST(substr(s.fis_id, 2) AS INTEGER) AND f.iade
+        JOIN yeni y USING (mno) JOIN urun u USING (urun_id) JOIN fis_satir o ON o.fis_satir_id = s.orijinal_fis_satir_id
+        JOIN f g ON g.fid = CAST(substr(o.fis_id, 2) AS INTEGER) AND g.t = y.t0 WHERE date_diff('day', y.t0, f.t) <= {UFUK} GROUP BY 1""").df()
+    i = d[["mno"]].merge(k, how="left", on="mno").iade0.fillna(0).to_numpy()
+    y = d.kalan.to_numpy() - i
+    dolu, tek = ((d.parca >= 5) & (d.segment != "premium")).to_numpy(), ((d.parca == 1) & (d.segment == "premium") & ~d.indirimli).to_numpy()
+    return {"iade_kisi": i.mean(), "liste": {m: y[s[m]].sum() / MN for m in ("sepet", "pahali", "tablo")}, "dolu": y[dolu].mean(), "tek": y[tek].mean(),
+            "korelasyon": {m: spearmanr(d[m], y)[0] for m in ("tutar", "parca")}}
+
+
 def listeler(con, d: pd.DataFrame, ogr: pd.DataFrame) -> tuple[dict, dict]:
     p = yontemler.puanlar(ogr, d)
     y, g = d.kalan.to_numpy(), d.gelmedi.to_numpy()
@@ -67,16 +86,16 @@ def listeler(con, d: pd.DataFrame, ogr: pd.DataFrame) -> tuple[dict, dict]:
     s = {k: yontemler.sec(v, d.hafta) for k, v in p.items()}
     out = {"hepsi": {"n": len(d), "toplam_mtl": y.sum() / MN, "kisi": y.mean(), "gelmedi": g.mean()}, "secilen": {k: liste(y, v, g) for k, v in s.items()},
            "korelasyon": {k: spearmanr(v, y)[0] for k, v in p.items()}}
-    n = len(y)
     fark = lambda a, b: y * (s[a].astype(float) - s[b])
     out["fark"] = {}
-    for a, b in (("tablo", "sepet"), ("pahali", "sepet"), ("tablo", "pahali"), ("agac", "tablo"), ("gizli", "agac")):
+    for a, b in (("tablo", "sepet"), ("pahali", "sepet"), ("tablo", "pahali"), ("agac", "tablo"), ("gizli", "agac"), ("tablo", "premium")):
         f = fark(a, b)
-        out["fark"][f"{a} − {b}"] = {"mtl": f.sum() / MN, "yari_aralik": 1.96 * f.std() * np.sqrt(n) / MN, "yuzde": 100 * f.sum() / y[s[b]].sum(),
+        out["fark"][f"{a} − {b}"] = {"mtl": f.sum() / MN, "yari_aralik": haftalik(f, d.hafta), "yuzde": 100 * f.sum() / y[s[b]].sum(),
                                     "ortak": (s[a] & s[b]).sum() / s[a].sum()}
     ay = d.t0.dt.month
     out["ay"] = {str(m): {k: y[s[k] & (ay == m)].sum() / MN for k in ("sepet", "pahali", "tablo", "agac")} for m in sorted(ay.unique())}
     out["listede_kim"] = {k: {"premium": (d.segment[s[k]] == "premium").mean(), "indirimli": d.indirimli[s[k]].mean(), "parca": d.parca[s[k]].mean(), "sepet": d.tutar[s[k]].mean()} for k in ("sepet", "pahali", "tablo")}
+    out["iadesiz"] = iadesiz(con, d, s)
     return out, s
 
 
@@ -107,20 +126,24 @@ def hucreler(con, d: pd.DataFrame, ogr: pd.DataFrame) -> dict:
         m = x.pivot_table(index="arketip", columns="indirimli", values="kalan", aggfunc=["mean", "size"]).dropna()
         w = m["size"][True] / m["size"][True].sum()
         out["indirim_farki"][s] = {"ham": x[x.indirimli].kalan.mean() - x[~x.indirimli].kalan.mean(), "tip_sabit": float((w * (m["mean"][True] - m["mean"][False])).sum()),
+                                   "tip_sabit_tam": float((m["size"][False] / m["size"][False].sum() * (m["mean"][True] - m["mean"][False])).sum()),
                                    "tam": x[~x.indirimli].kalan.mean()}
     return out
 
 
 def bekleme(con) -> dict:
-    out = {}
+    out, ilk = {}, None
     for n in BEKLE:
         ogr, d = veri.tablo(con, OGRENME, n), veri.tablo(con, OLCUM, n)
         y, g = d.kalan.to_numpy(), d.gelmedi.to_numpy()
         p = yontemler.puanlar(ogr, d, n) | {"bilen": y}
+        if n == 0:
+            ilk = y * yontemler.sec(p["tablo"], d.hafta)
         r = {"kisi": y.mean(), "gecen_pay": 1 - y.sum() / (d.katki_n.sum() + y.sum()), "toplam_mtl": y.sum() / MN, "kol": {k: liste(y, yontemler.sec(v, d.hafta), g) for k, v in p.items()},
              "korelasyon": {k: spearmanr(v, y)[0] for k, v in p.items()}}
         if n:
             gel = d.ziyaret_n > 0
+            r["fark"] = {m: haftalik(y * yontemler.sec(p[m], d.hafta) - ilk, d.hafta) for m in ("tablo_geldi", "agac")}
             r |= {"geldi_pay": gel.mean(), "geldi": ozet(d[gel]), "gelmeyen": ozet(d[~gel]),
                   "hucre": {f"{ad(s, i)}|{'geldi' if k else 'gelmedi'}": ozet(d[(d.segment == s) & (d.indirimli == i) & (gel == k)]) for s, i in KOSUL for k in (True, False)}}
         out[str(n)] = r
@@ -159,14 +182,26 @@ def ikinci_yil(con) -> dict:
     # sınamada kullanılan elde tutma payı: karar gününden (2024 ortası) önce kapanan iki yarı: ilk yarı 2023'te gelen herkesten sonraki 365 günde dönenler
     tut = con.execute("""WITH a AS (SELECT DISTINCT mno FROM f WHERE NOT iade AND t BETWEEN DATE '2023-01-01' AND DATE '2023-06-30')
         SELECT AVG((mno IN (SELECT mno FROM f WHERE NOT iade AND t BETWEEN DATE '2023-07-01' AND DATE '2024-06-29'))::INTEGER) FROM a""").fetchone()[0]
-    tahmin = {"aynen": k1, "oran": k1 * tut, "klasik": ziyaret * kisi}
+    sonra = k1 - d.katki.to_numpy()                                       # ilk yıl, ilk sepetsiz
+    # oran_sepetsiz yarışın kolu değildir: `oran`ın neden şişirdiğini göstermek için ilk koşudan sonra eklendi (spec §9)
+    tahmin = {"aynen": k1, "oran": k1 * tut, "klasik": ziyaret * kisi, "oran_sepetsiz": sonra * tut}
     onda = len(y) // 10
     out = {"n": len(d), "yil1": k1.mean(), "yil2": y.mean(), "ziyaret1": (x + 1).mean(), "ziyaret2": d.kalan_ziyaret.mean(), "geldi2": 1 - d.gelmedi.mean(), "par": np.exp(par).tolist(),
-           "ziyaret_beklenti": ziyaret.mean(), "elde_tutma": tut,
+           "ziyaret_beklenti": ziyaret.mean(), "elde_tutma": tut, "yil1_sepetsiz": sonra.mean(),
            "tahmin": {m: {"kisi": v.mean(), "sapma": 100 * (v.sum() / y.sum() - 1), "korelasyon": spearmanr(v, y)[0], "onda_pay": y[np.argsort(-v, kind="stable")[:onda]].sum() / y.sum()} for m, v in (tahmin | {"bilen": y}).items()}}
     q = pd.qcut(k1, 10, labels=False)
-    out["onluk"] = [{"q": int(j) + 1, "yil1": k1[q == j].mean(), "yil2": y[q == j].mean(), "klasik": tahmin["klasik"][q == j].mean()} for j in range(10)]
+    out["onluk"] = [{"q": int(j) + 1, "yil1": k1[q == j].mean(), "yil1_sepetsiz": sonra[q == j].mean(), "yil2": y[q == j].mean(), "klasik": tahmin["klasik"][q == j].mean()} for j in range(10)]
     t24 = yil.set_index("y").tutma
+    # yeni gelen gerçekten daha mı çok kaybediliyor: aynı iki tanım, yeni ve eski ayrı
+    p = con.execute("""WITH a AS (SELECT DISTINCT mno FROM f WHERE NOT iade AND t BETWEEN DATE '2023-01-01' AND DATE '2023-06-30'),
+        b AS (SELECT DISTINCT mno FROM f WHERE NOT iade AND t BETWEEN DATE '2023-07-01' AND DATE '2024-06-29'), c AS (SELECT DISTINCT mno FROM f WHERE NOT iade AND year(t) = 2023),
+        e AS (SELECT DISTINCT mno FROM f WHERE NOT iade AND year(t) = 2024),
+            i AS (SELECT CAST(substr(musteri_id, 2) AS INTEGER) AS mno, CAST(kayit_tarihi AS DATE) AS ilk FROM musteri)
+        SELECT AVG((b.mno IS NOT NULL)::INTEGER) FILTER (h AND ilk >= DATE '2023-01-01'), AVG((b.mno IS NOT NULL)::INTEGER) FILTER (h AND ilk < DATE '2023-01-01'),
+            AVG((e.mno IS NOT NULL)::INTEGER) FILTER (ilk >= DATE '2023-01-01'), AVG((e.mno IS NOT NULL)::INTEGER) FILTER (ilk < DATE '2023-01-01')
+        FROM (SELECT c.mno, a.mno IS NOT NULL AS h FROM c LEFT JOIN a USING (mno)) x JOIN i USING (mno) LEFT JOIN b ON b.mno = x.mno LEFT JOIN e ON e.mno = x.mno""").fetchone()
+    out["takvim"] = {"pay": t24[2023], "oran": k1.mean() * t24[2023], "sepetsiz": sonra.mean() * t24[2023]}     # aynı çarpım, öteki elde tutma tanımıyla
+    out["yeni_eski"] = dict(zip(("tutma_yeni", "tutma_eski", "takvim_yeni", "takvim_eski"), p))
     out["formul"] = {"yillik_katki": k, "tutma23": t24[2023], "kayip23": 1 - t24[2023], "deger": k / (1 - t24[2023]), "yil": 1 / (1 - t24[2023])}
     # kıdem arttıkça kalan pay: ısınmanın ikinci yarısında kaydolanlar, takvim yılıyla
     e = con.execute("""WITH m AS (SELECT CAST(substr(musteri_id, 2) AS INTEGER) AS mno FROM musteri WHERE CAST(kayit_tarihi AS DATE) BETWEEN DATE '2022-07-04' AND DATE '2022-12-31'),
@@ -204,9 +239,9 @@ def deney(d: pd.DataFrame, s: np.ndarray) -> dict:
     """Kura: listedekilerin bir kısmına hediye, bir kısmına yok. %80 güç, %5 yanılma. Eşit iki grup."""
     y = d.kalan.to_numpy()[s]
     z = (norm.ppf(0.975) + norm.ppf(0.8)) ** 2
-    hafta = s.sum() / d.hafta.nunique()
+    hafta = s.sum() / (d.t0.nunique() / 7)                                # ilk ve son hafta yarım olabilir
     grup = lambda f: 2 * z * y.var() / f ** 2
-    return {"ortalama": y.mean(), "sapma": y.std(), "hafta": hafta, "gun_sayisi": int(d.hafta.nunique()),
+    return {"ortalama": y.mean(), "sapma": y.std(), "hafta": hafta, "gun_sayisi": int(d.t0.nunique()),
             "etki": {str(p): {"tl": y.mean() * p / 100, "grup": grup(y.mean() * p / 100), "hafta": 2 * grup(y.mean() * p / 100) / hafta} for p in (2, 5, 10, 20)},
             "hediye": {str(g): {"gereken_yuzde": 100 * g / y.mean(), "herkese": 100 * g / d.kalan.mean(), "grup": grup(g), "hafta": 2 * grup(g) / hafta} for g in HEDIYELER}}
 
@@ -228,7 +263,7 @@ def main() -> None:
     A = {"hakem": hakem.dogrula(con)}
     de("hakem birebir")
     ogr, d = veri.tablo(con, OGRENME), veri.tablo(con, OLCUM)
-    A["pencere"] = {"ogrenme": len(ogr), "olcum": len(d), "hafta": int(d.hafta.nunique()), "ogrenme_kisi": ogr.kalan.mean()}
+    A["pencere"] = {"ogrenme": len(ogr), "olcum": len(d), "hafta": d.t0.nunique() / 7, "ogrenme_kisi": ogr.kalan.mean()}
     A["deger"] = deger(con); de("değer")
     A["yanilgi"] = yanilgi(d)
     A["liste"], s = listeler(con, d, ogr); de("listeler")

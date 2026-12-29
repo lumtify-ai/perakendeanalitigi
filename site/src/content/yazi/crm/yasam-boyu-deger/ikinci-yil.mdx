@@ -4,13 +4,13 @@ tip: anlatici
 sira: 5
 ozet: >-
   İlk yılını bildiğimiz müşterinin ikinci yılı ne getirir? Geçen yılı aynen
-  yazmak iki kat şişiriyor. Yaygın LTV formülüne, basit bir çarpıma ve klasik bir
-  müşteri modeline bakıyoruz.
+  yazmak iki kat şişiriyor, çünkü içinde ilk sepet var. Basit bir çarpıma, klasik
+  bir müşteri modeline ve ders kitabındaki formüle bakıyoruz.
 yazar: Sabri Suyunu
 durum: yayinda
 ---
 
-Bir müşterinin ilk yılını baştan sona biliyorsak ikinci yılını tahmin etmek kolay olmaz mı? Artık elimizde tek bir fiş değil, on iki aylık bir kayıt var. Bu yazıda bir yılını doldurmuş 144.119 müşteriyi alıyor, sonraki bir yılı dört ayrı yoldan tahmin edip gerçekleşenle karşılaştırıyoruz.
+Bir müşterinin ilk yılını baştan sona biliyorsak ikinci yılını tahmin etmek kolay olmaz mı? Artık elimizde tek bir fiş değil, on iki aylık bir kayıt var. Bu yazıda bir yılını doldurmuş 144.119 müşteriyi alıyor, sonraki bir yılı birkaç ayrı yoldan tahmin edip gerçekleşenle karşılaştırıyoruz.
 
 ## Aynısını yazmak
 
@@ -22,7 +22,7 @@ Müşteriler küstüğü için değil. İlk yılın içinde ilk alışveriş var
 
 — Bu kadar kişinin gitmesi normal mi? diyor Ece.
 
-— Yeni müşteri için normal, diyor Pars. Denediler. Bir kısmı "tamam" dedi, bir kısmı "bir daha gelirim" dedi, gelmedi. Kimseye sormadan her yeni müşteriyi sadık müşteri saymışız.
+— Perakendede normal, diyor Pars. Denediler. Bir kısmı "tamam" dedi, bir kısmı "bir daha gelirim" dedi, gelmedi. Kimseye sormadan her yeni müşteriyi sadık müşteri saymışız.
 
 ## Elde tutma payıyla çarpmak
 
@@ -30,9 +30,17 @@ Müşteriler küstüğü için değil. İlk yılın içinde ilk alışveriş var
 
 Çıkan sayı 1.845. Hâlâ %34 fazla.
 
-Koşudan önce bunun iyi çıkacağını yazmıştık. Yanıldık, sebebi öğretici. O %66'nın içinde yıllardır gelen müşteriler de var. Onlar elenmiş, kalanlar. Yeni müşteri daha elenmedi. Eski müşterinin sadakatini yeniye yazınca değer şişiyor.
+Koşudan önce bunun klasik bir müşteri modeline yakın çıkacağını yazmıştık. Çıkmadı. İlk açıklamamız hazırdı: o %66'nın içinde eski müşteriler de var, onlar sadık, yeniler daha çok bırakıp gidiyor. Güzel bir açıklama. Saydık, doğru değil. Yeni gelenlerle eskiler neredeyse aynı oranda dönmüş.
 
-Lumoda'nın verisinde bu elenme açıkça görünüyor. Bir grup müşteriyi üç takvim yılı boyunca izledik. İlk yıl gelenlerin %56'sı ikinci yıl da gelmiş. İkinci yıl gelenlerin %62'si üçüncü yıl da gelmiş. Kaldıkça kalma ihtimali artıyor. Müşteri değişmiyor, kararsızlar gidiyor.
+Sebep başka yerde. O %66 kişileri sayıyor, biz onunla parayı çarptık. İlk yılın parasının içinde ilk sepet var ve o bir daha gelmez. İlk sepeti çıkarınca aynı çarpım 1.290 TL veriyor. Gerçekleşenin yalnız %6 altında.
+
+— Bu kadar mı? diyor Ece. Bir çıkarma işlemi mi?
+
+— Hemen sevinme, diyor Pars. Elde tutma payını başka türlü de ölçebilirdik. Takvim yılından takvim yılına bakınca %54 çıkıyor. Onunla çarpınca aynı hesap %22 aşağıda kalıyor.
+
+— Hangisi doğru?
+
+— İkisi de doğru ölçülmüş. Bir toplantıda iki kişi iki ayrı elde tutma payı söylüyorsa çoğu zaman kimse yanılmıyordur, ayrı cetvel kullanıyorlardır. Ama kişi sayan bir payla para tahmin edersen sonucun cetvele bağlı kalır.
 
 ## Klasik model
 
@@ -56,64 +64,63 @@ Sonuç 1.205 TL. Gerçekleşenin %12 altında.
 |---|---:|---:|---:|
 | İlk yılın aynısı | 2.810 | +%104 | %39 |
 | İlk yıl × elde tutma | 1.845 | +%34 | %39 |
+| İlk sepetsiz ilk yıl × elde tutma | 1.290 | −%6 | %39 |
 | Klasik model | 1.205 | −%12 | %42 |
 | Gerçekleşen | 1.375 | | %61 |
 
+Üçüncü satırı sonuçları gördükten sonra ekledik. Elde tutma payının öteki tanımıyla bu kadar iyi durmazdı, birincilik vermeyin.
+
 Son sütun başka bir soruya cevap veriyor. Her yöntemin en değerli bulduğu onda biri seçtik, bu kişilerin ikinci yıl toplam katkının ne kadarını bıraktığına baktık. Elde tutma payıyla çarpmak herkesi aynı sayıyla küçültüyor, sırayı değiştirmiyor. O yüzden ilk iki satır aynı.
 
-Hiçbiri gerçekleşenin %61'ine yaklaşmıyor. O sayı, ikinci yılın en iyi onda birini sonradan seçmiş olsaydık bulacağımız pay. Bir yıllık kayıt bile kimin ertesi yıl parlayacağını ancak bu kadar söylüyor. Yıl içinde evlenen, taşınan, işe başlayan müşteriyi geçen yılın fişinden göremezsiniz.
+Hiçbiri son satıra yaklaşmıyor. Oradaki sayı, ikinci yılın en iyi onda birini sonradan seçmiş olsaydık bulacağımız pay. Bir yıllık kayıt bile kimin ertesi yıl çok alacağını ancak bu kadar söylüyor. Yıl içinde evlenen, taşınan, işe başlayan müşteriyi geçen yılın fişinden göremezsiniz.
 
-— Klasik model sıralamada pek fark etmemiş, diyor Ece. %39'dan %42'ye.
+— O zaman klasik modele ne gerek var? diyor Ece. Çıkarma işlemi daha iyi tutturmuş.
 
-— Sıralama için geçen yılın harcaması zaten iyi bir başlangıç, diyor Pars. Model asıl toplamı düzeltiyor. Bütçeye yazacağın sayı istiyorsan model, kime yazacağını seçeceksen geçen yıl da iş görür.
+— Bu müşterilerde tutturdu, diyor Pars. Payı başka türlü ölçsek tutturmazdı. Modele pay vermiyorsun, geliş tarihlerinden kendisi buluyor. Bir de listeyi baştan sona dizeceksen işe yarıyor. Bir müşteri çok gelmiş ama aylardır yok, öbürü az gelmiş ama geçen hafta buradaydı. Çarpma ikisini ayıramaz, model ayırıyor.
 
-Modelin eksiği nerede peki? Beklediği ziyaret sayısı kişi başı 1,6, gerçekleşen 1,7. Yani gelişleri az farkla tutturmuş. Kalan fark her gelişte bırakılan paradan. Biz onu ilk yılın ortalamasına yaslamıştık. İkinci yıl hâlâ gelenler ise sıradan müşteriler değil, elenmeden kalanlar. Her gelişlerinde bizim yazdığımızdan biraz fazlasını bırakmışlar.
-
-— Yanlış ama az yanlış, diyor Ece. İlkinde iki kat yanlıştık.
-
-— Bir de yönü iyi, diyor Pars. Bütçeyi eksik yazarsan yıl sonunda özür dilemezsin.
-
-Bu bir şaka, ama içinde bir öneri var. Tahminin hangi tarafa saptığını bilmek, ne kadar saptığını bilmek kadar işe yarar. Aynı hesabı geçen yılın müşterisiyle yapın, sapmayı görün, bu yılın sayısının yanına yazın. Bizim müşterilerde model on grubun hepsinde aynı tarafa, aşağıya sapıyor. Hep aynı tarafa sapan bir tahmin düzeltilebilir.
+Bunu da ölçtük. Tahminin sırası ile gerçekleşenin sırası arasındaki uyum geçen yılın harcamasında 0,42, klasik modelde 0,56. Yalnız en üstteki onda biri seçecekseniz fark küçük, tablonun son sütununda görünüyor.
 
 ## En iyi müşterinin düşüşü
 
-Bu tabloyu bir de müşterinin gözünden okuyalım. İlk yılın en değerli onda birini ayırdık. Kişi başı 10.639 TL bırakmışlar. İkinci yıl 5.407.
+Bir de grup grup bakalım. İlk yılın en değerli onda birini ayırdık. Kişi başı 10.639 TL bırakmışlar. İkinci yıl 5.407.
 
 En çok harcayan grup yarıya inmiş. Rapora yan yana konunca çok kötü duran iki sayı. Bunu gören bir CRM ekibi telaşlanır. "En iyi müşterilerimizi kaybediyoruz." Hemen bir kampanya, bir toplantı, bir danışman.
 
-Oysa bu grubu en iyi yılına bakarak seçtik. İçlerinde gerçekten iyi müşteriler var. O yıl evini, dolabını, bütün aileyi giydirenler de var. İkinciler ertesi yıl eski hâline dönüyor. Aralarında bizi gerçekten bırakanlar da var. Ama düşüşün bir kısmı için kimsenin gitmesi gerekmiyor, sıradan bir yıl yetiyor.
+Oysa herkes yarıya indi. Bütün müşterilerde de ikinci yıl, birincinin yarısı. İlk sepet herkesten düştü.
 
-En alttaki onda birde tersi oluyor. İlk yıl 120 TL bırakanlar ikinci yıl 236 bırakmış. Onları da en kötü yıllarına bakarak seçmiştik, içlerinde ilk sepetini iade etmiş olanlar var.
+İlk sepeti çıkarıp bakınca geriye ikinci bir etki kalıyor. En üst grup kalan paranın %59'unu korumuş, bütün müşteriler %70'ini. En iyiler biraz daha fazla düşmüş. Çünkü bu grubu en iyi yılına bakarak seçtik. İçlerinde gerçekten iyi müşteriler var. O yıl bir kez bolca alışveriş edip sonra her zamanki hâline dönenler de var.
+
+En alttaki onda birde tersi oluyor. İlk yıl neredeyse hiçbir şey bırakmayanlar ikinci yıl iki katını bırakmış. Onları da en kötü yıllarına bakarak seçmiştik, içlerinde ilk sepetini iade etmiş olanlar var.
 
 — Yani en iyi müşteriye kampanya yapıp ertesi yıl "düştü" dersem?
 
 — Kampanyan başarısız görünür. En kötüye yapıp "yükseldi" dersen de başarılı. İkisinde de kampanyanın payını bilmiyorsun.
 
-Klasik model bu dönüşü kendiliğinden hesaba katıyor. En üstteki gruba 4.642 yazmış, biraz fazla karamsar ama yönü doğru.
+Klasik model bu düşüşü kendiliğinden hesaba katıyor. En üstteki gruba geçen yılın yarısından azını yazmış, biraz fazla karamsar ama yönü doğru.
 
 ## Ders kitabındaki formül
 
-Yaşam boyu değeri internette ararsanız karşınıza bir bölme çıkar: müşterinin yıllık katkısını yıllık kayıp payına bölün. Lumoda'da bir müşteri yılda ortalama 2.399 TL bırakıyor. Bir yıl gelenlerin %46'sı sonraki yıl gelmiyor. Bölünce 5.239 TL.
+Yaşam boyu değeri internette ararsanız karşınıza bir bölme çıkar: müşterinin yıllık katkısını yıllık kayıp payına bölün. Lumoda'da bir müşteri yılda ortalama 2.399 TL bırakıyor. Takvim yılıyla bakınca bir yıl gelenlerin %46'sı sonraki yıl gelmiyor. Bölünce 5.239 TL.
 
-Bu sayı yanlış mı? Kontrol edebildiğimiz kadarıyla fena değil. Kaydın ilk ayında gelen müşterileri üç yıla yakın izleyebiliyoruz. Kişi başı 5.518 TL bırakmışlar.
+Formülün sayısı doğru mu? Kaydın ilk ayında gelen müşterileri üç yıla yakın izleyebiliyoruz. Kişi başı 5.518 TL bırakmışlar. Formülün "bütün ömür" dediği parayı üç yıl dolmadan geçmişler, hâlâ da geliyorlar. Üstelik bu grup ortalamadan biraz iyi. Yani formül burada düşük kalmış.
 
-Ama iki yıl boyunca yeni gelen müşterinin bıraktığı 4.114. Formülün söylediği paranın beşte biri ikinci yıldan sonra geliyor. Formül bunu söylemiyor. Yanında tarih yok, "bir gün" diyor.
+Yeni gelen müşteri ilk iki yılda formüldeki sayının beşte dördünü bırakıyor. Kalanın ne zaman geleceğini formül söylemiyor. Yanında tarih yok, "bir gün" diyor.
 
 — Pazarlama bana "müşterimizin değeri beş bin, iki binini reklama verebiliriz" diyor, diyor Ece. Doğru mu?
 
 — Doğru olabilir. O iki binin ne zaman geri geldiğini sor.
 
-Bir de kimin için olduğunu. Formülün payındaki yıllık katkı bütün müşterilerin ortalaması, eskiler dahil. Paydadaki kayıp da öyle. Yeni gelen daha çok kaybediliyor ama ilk yıl daha çok bırakıyor, ilk sepeti var. Burada iki hata birbirini götürmüş. Sizde götürmeyebilir.
+Bir de kimin için olduğunu. Formülün payındaki yıllık katkı bütün müşterilerin ortalaması, eskiler dahil. Yeni gelen ilk yıl daha çok bırakıyor, çünkü ilk sepeti var. Formül bunu ayırmıyor.
 
 ## Hangisini kullanalım?
 
 Geçen yılın aynısını yazmayın. Tek bir yöntem elenecekse bu.
 
-Hesap tablosunda kalacaksanız elde tutma payını yeni müşterilerden hesaplayın. Bir yıl önce ilk kez gelenlere bakın, ikinci yıl birincinin yüzde kaçını bırakmışlar? Lumoda'da %49. Bu yılın yeni müşterisini onunla çarpın. Biz bunu yarışa koymadık, çünkü o oranı bilmek için iki yıllık kayıt gerekiyor, sınav günü bizde yoktu.
+İki yıllık kaydınız varsa kişilerin değil, paranın payını ölçün. İki yıl önce ilk kez gelenler ikinci yıl, birincinin yüzde kaçını bırakmış? Lumoda'da %49. Bu yılın yeni müşterisini onunla çarpın. Bir hesap tablosu yeter. Biz bunu yarışa koymadık, çünkü o oranı bilmek için gereken ikinci yıl, sınav günü bizde yoktu.
 
-Kaydınız kısaysa klasik modeli deneyin. Bir yıllık geliş tarihiyle çalışıyor, geçmiş sonuç istemiyor.
+Kaydınız kısaysa ya da müşterileri tek tek dizecekseniz klasik modeli deneyin. Bir yıllık geliş tarihiyle çalışıyor.
 
-Formülü kullanacaksanız yanına "kaç yılda" diye yazın. Bir de içine hangi müşterileri koyduğunuzu. Yalnız yeni gelenlerle hesaplanmış bir kayıp payı, bütün zincirinkinden yüksek çıkacaktır, şaşırmayın.
+Formülü kullanacaksanız yanına "kaç yılda" diye yazın. Bir de içine hangi müşterileri koyduğunuzu.
 
 ## Sizin verinizde zor olan
 
