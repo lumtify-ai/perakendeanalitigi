@@ -8,6 +8,9 @@ ozet: >-
   sorar: araba mı, koli mi, yoksa ürünleri ayırmanın yolu mu?
 algoritmalar: [iade-kolileme]
 demo: true
+demoAciklama: >-
+  İade ürünler masada mı ayrılsın, rafta mı aransın? Ayırmanın ve aramanın ek
+  süresini, koli boyunu seçin; hangi yolun kaç saat tuttuğunu görün.
 ---
 
 Müşteriden dönen bir ürün hangi koliye girmeli, o koli rafa nasıl gitmeli?

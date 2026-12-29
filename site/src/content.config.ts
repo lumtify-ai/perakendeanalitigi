@@ -32,6 +32,11 @@ const dizi = defineCollection({
     // edilen algoritmalar hiçbir yerde listelenmez (spec §0.1 madde 7).
     algoritmalar: z.array(z.string()).min(1),
     demo: z.boolean().default(false),
+    // Demo sayfasının açıklaması (meta description ve başlığın altındaki
+    // cümle): dizinin sorusu ve demoda seçilenler. Demosu olan her dizi
+    // taşır (src/pages/[alan]/[dizi]/demo.astro); ortak bir kalıp yirmi
+    // demo sayfasını arama motoruna aynı sayfa gibi gösteriyordu.
+    demoAciklama: z.string().max(200).optional(),
     // Kavram dizisi: bir ölçüyü tanımlayan anlatım yazıları; hikâye ve sonuç
     // yazısı istemez (src/lib/dogrula.ts · diziIcerigiDogrula, Ruling R32).
     kavram: z.boolean().default(false),

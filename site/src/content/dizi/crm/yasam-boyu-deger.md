@@ -7,6 +7,9 @@ ozet: >-
   büyük sepetlere vermeye hazırlanıyor. İlk sepetin büyüklüğü ile içindekini
   ayırıp listeyi yeniden kuruyoruz.
 demo: true
+demoAciklama: >-
+  Yeni müşteri kaç lira eder? İlk sepetini, geldiği kanalı ve sonrasında ne
+  olduğunu seçin; kalan değerinin nasıl değiştiğini görün.
 ---
 
 Yeni müşteri kaç lira eder? Lumoda'nın kapısından her hafta yedi bin kişi ilk kez giriyor. Ece'nin hediye bütçesi bunların beşte

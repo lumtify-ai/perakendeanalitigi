@@ -7,6 +7,9 @@ ozet: >-
   nereye gitmeli? Lumoda'nın açtığı ve kapattığı mağazaların kararlarını yeniden
   veriyor, malı verenin kaybını da sayıyoruz.
 demo: true
+demoAciklama: >-
+  Açılan mağazanın malı nereden gelsin, kapananın malı nereye gitsin? Mağazayı
+  ve kararı seçin; taşınan malı, ciroyu ve taşıma bedelini görün.
 ---
 
 Yeni açılan mağazanın malını kim vermeli, kapanan mağazanın malı nereye gitmeli?

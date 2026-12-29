@@ -8,6 +8,9 @@ ozet: >-
   satıştan okunuyor, birkaç koli tipi kuruluyor ve aynı mal İlk
   Sevkiyat'ta yeniden dağıtılıyor.
 demo: true
+demoAciklama: >-
+  Kaç koli tipi yeter, koli kaç adetlik olsun? Koli tipi sayısını ve koli
+  büyüklüğünü seçin; bulunabilirliği, kırıklığı ve brüt kârı görün.
 ---
 
 Bu dizi, bir zincirin bedenleri mağazalara nasıl bölmesi gerektiğini baştan

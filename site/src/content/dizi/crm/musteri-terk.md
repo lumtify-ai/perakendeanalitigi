@@ -7,6 +7,9 @@ ozet: >-
   listesini sınıyor, gitme olasılığını hesaplıyor ve listeyi bir çarpma
   işlemiyle yeniden yazıyoruz.
 demo: true
+demoAciklama: >-
+  Geri kazanma listesine kimler girsin? Listenin nasıl seçileceğini ve kaç kişi
+  olacağını belirleyin; listedekilerin kaçının gerçekten gelmediğini görün.
 ---
 
 Altı aydır alışverişe gelmeyen müşteri gitmiş midir? Lumoda'nın CRM yöneticisi Ece

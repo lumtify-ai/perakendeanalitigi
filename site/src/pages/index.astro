@@ -13,13 +13,22 @@ import { TEMELLER } from '../data/harita'
 import { alanYazilari } from '../lib/agac'
 import { alanBasligi } from '../lib/alanBasligi'
 import { diziBaglari } from '../lib/haritaGirdisi'
+import { terimAdresi } from '../lib/sozlukSayfasi'
 import { zorunlu } from '../lib/zorunlu'
 
-const [diziler, yazilar, hamTemeller] = await Promise.all([
+const [diziler, yazilar, hamTemeller, sozluk] = await Promise.all([
   getCollection('dizi'),
   getCollection('yazi'),
   getEntry('alan', TEMELLER),
+  getCollection('sozluk'),
 ])
+// Kendi sayfası olan terimler. Ana sayfa dış bağlantıların çoğunu alır;
+// terim sayfaları da sitenin arama sorusuna en yakın sayfalarıdır ("X
+// nedir"). Buradan doğrudan bağlanmazlarsa onlara yalnız sözlükten ve yazı
+// içindeki terimlerden gidilir (docs/seo, 2026-12-29).
+const terimSayfalari = sozluk
+  .filter((madde) => madde.data.sayfa)
+  .sort((a, b) => a.data.terim.localeCompare(b.data.terim, 'tr'))
 const baglar = diziBaglari(diziler, yazilar)
 const temeller = zorunlu(hamTemeller, 'alan', TEMELLER)
 const temelYazilari = alanYazilari(yazilar, TEMELLER)
@@ -50,12 +59,12 @@ const isaretleme = {
     <h1>Perakende Analitiği</h1>
     <p class="tanim">{TANIM}</p>
     <p>
-      Hangi kararları kapsadığını ve iş zekâsından farkını
-      <a href="/temeller/perakende-analitigi-nedir/">Perakende analitiği nedir?</a>
+      Hangi kararları kapsadığını ve iş zekâsından farkını{' '}
+      <a href="/temeller/perakende-analitigi-nedir/">Perakende analitiği nedir?</a>{' '}
       yazısında anlattım.
     </p>
     <p>
-      Bütün çözümler tek bir açık veri setinin üzerinde çalışır:
+      Bütün çözümler tek bir açık veri setinin üzerinde çalışır:{' '}
       <a href="/veri-seti/">Lumoda</a>, 84 mağazası ve online kanalı olan
       kurgusal bir moda perakende zinciri. Veri, kod ve model açıktır; hiçbiri
       form arkasında değildir.
@@ -84,13 +93,27 @@ const isaretleme = {
         <li><a href="/veri-seti/">Veri seti</a> — bütün vakaların kullandığı veri</li>
       </ul>
     </section>
+
+    <section class="terim-rafi olcu">
+      <h2><a href="/sozluk/">Sözlük</a></h2>
+      <p>Tanımı, formülü ve bu sitedeki örneğiyle kendi sayfasında anlatılan terimler:</p>
+      <ul class="yazi-listesi">
+        {
+          terimSayfalari.map((madde) => (
+            <li>
+              <a href={terimAdresi(madde.id, true)}>{madde.data.aramaBasligi}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
   </section>
 
   <section class="kim-yaziyor olcu">
     <h2>Kim yazıyor</h2>
     <p>
       Bu site <a href="https://lumtify.com">Lumtify</a>'ın perakende analitiği
-      çalışmalarının açık kısmıdır. Hikâyelerdeki
+      çalışmalarının açık kısmıdır. Hikâyelerdeki{' '}
       <a href="/kadro/">Ali, Veli ve Pelin</a> kurgusaldır; problemler
       değildir.
     </p>

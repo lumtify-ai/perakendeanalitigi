@@ -28,7 +28,13 @@ const alanGirdi = zorunlu(hamAlan, 'alan', alanId)
 // noindex, site haritasında yok (src/lib/yayinDurumu.mjs · taslakDiziAdresleri).
 const dizinlenmesin = !diziYazilari(hepsi, alanId, diziId).some((yazi) => yazi.durum === 'yayinda')
 
-const aciklama = `${girdi.data.baslik} demosu: parametreleri değiştirin, önerinin nasıl değiştiğini görün.`
+// Açıklama diziye özgüdür: sorusu ve demoda seçilenler. Ortak bir kalıp
+// ("… demosu: parametreleri değiştirin …") her demo sayfasına aynı cümleyi
+// basıyordu.
+const aciklama = girdi.data.demoAciklama
+if (!aciklama) {
+  throw new Error(`"${girdi.id}" dizisinin demosu var ama "demoAciklama" yok: src/content/dizi/${girdi.id}.md`)
+}
 ---
 
 <Temel baslik={`${girdi.data.baslik} · Demo`} aciklama={aciklama} dizinlenmesin={dizinlenmesin}>

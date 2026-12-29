@@ -9,6 +9,9 @@ ozet: >-
   kazandırdığı saate değip değmediğini sorar.
 algoritmalar: [depo-yerlesim]
 demo: true
+demoAciklama: >-
+  Çok istenen ürün sevk alanının yanına alınırsa ne kazanılır? Toplama yöntemini
+  ve ürünlerin yerini seçin; toplama süresini ve geç kalan siparişleri görün.
 ---
 
 Hangi ürün depoda nerede durmalı? Lumoda'nın bugünkü cevabı kısa: ürünler her

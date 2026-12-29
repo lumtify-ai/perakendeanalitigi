@@ -9,6 +9,9 @@ ozet: >-
   kazancını geç kalan teslimatlarla birlikte ölçer.
 algoritmalar: [rota]
 demo: true
+demoAciklama: >-
+  Aynı teslimatlar daha ucuza taşınabilir mi? Planı kuran yöntemi seçin; sefer
+  sayısını, taşıma bedelini ve geç kalan teslimatları görün.
 ---
 
 Bu dizi, aynı pazartesi teslimatlarını daha ucuza taşımanın yolunu sorar.

@@ -190,9 +190,14 @@ describe('sözlük terim sayfaları', () => {
       .map((ad) => ({ id: ad.slice(0, -3), data: matter(readFileSync(SOZLUK_KOKU + ad, 'utf-8')).data }))
       .filter((m) => m.data.sayfa === true)
 
-  it('ilk dalganın on maddesi sayfalı', () => {
+  // İkinci dalga: sitede karşılığı olmayan, aranan iki terim (stok devir
+  // hızı, OTB). Yeni bir madde sayfalanırsa bu listeye bilerek eklenir.
+  it('ilk dalganın on, ikinci dalganın iki maddesi sayfalı', () => {
     expect(sayfaliMaddeler().map((m) => m.id).sort()).toEqual(
-      ['asorti', 'atil-stok', 'kanibalizasyon', 'kiriklik', 'moq', 'option', 'ros', 'safety-stock', 'sku', 'str'].sort(),
+      [
+        'asorti', 'atil-stok', 'kanibalizasyon', 'kiriklik', 'moq', 'option', 'ros', 'safety-stock', 'sku', 'str',
+        'otb', 'stok-devir-hizi',
+      ].sort(),
     )
   })
 
@@ -250,10 +255,79 @@ describe('sözlük terim sayfaları', () => {
 
   it('RPT, replenishment ve indirim alan sayfaları aranan soruyu başlıkta taşır, H1 haritadaki adda kalır', () => {
     const rpt = oku('rpt/index.html')
-    expect(rpt).toMatch(/<title>RPT nedir\?[^<]* · perakendeanalitigi\.com<\/title>/)
+    expect(rpt).toMatch(/<title>RPT ne demek\?[^<]* · perakendeanalitigi\.com<\/title>/)
     expect(rpt).toContain('<h1>RPT</h1>')
-    expect(oku('replenishment/index.html')).toMatch(/<title>Replenishment nedir\?[^<]*<\/title>/)
+    expect(oku('replenishment/index.html')).toMatch(/<title>Replenishment ne demek\?[^<]*<\/title>/)
+    const allocation = oku('allocation/index.html')
+    expect(allocation).toMatch(/<title>Allocation ne demek\?[^<]*<\/title>/)
+    expect(allocation).toContain('<h1>Allocation — ilk sevkiyat</h1>')
+    // Gösterim alan üç sorgu sayfada ara başlık olarak durur (Search Console, 2026-12-29).
+    for (const soru of ['RPT sipariş ne demek?', 'RPT ürün ne demek?']) expect(rpt).toContain(`>${soru}</h2>`)
     expect(oku('indirim/index.html')).toMatch(/<title>[^<]*[Mm]arkdown[^<]*<\/title>/)
+  })
+
+  it('hiçbir iki sayfa aynı <title>’ı taşımaz', () => {
+    // "Başarı Nasıl Ölçülür" on üç dizinin, "Bu Karar Nasıl Verilir" dokuzunun
+    // yazısıdır. Başlık yalnız yazının adı olunca on üç sayfa aynı <title>'ı
+    // basıyordu ve Search Console onların çoğunu "tarandı, dizine eklenmedi"
+    // diye bıraktı (2026-12-29). Dizili yazının <title>'ı dizi adını da taşır.
+    const sayfalar = new Map<string, string[]>()
+    for (const { yol, html } of tumSayfalar()) {
+      const baslik = html.match(/<title>([^<]*)<\/title>/)![1]
+      sayfalar.set(baslik, [...(sayfalar.get(baslik) ?? []), yol])
+    }
+    const yinelenen = [...sayfalar].filter(([, yollar]) => yollar.length > 1)
+    expect(yinelenen).toEqual([])
+  })
+
+  it('dizili yazının <title>’ı dizi adını taşır, H1 yazının adında kalır', () => {
+    const html = oku('indirim/indirim-takvimi/basari-nasil-olculur/index.html')
+    expect(html).toContain('<title>Başarı Nasıl Ölçülür: İndirim Takvimi · perakendeanalitigi.com</title>')
+    expect(html).toContain('<h1>Başarı Nasıl Ölçülür</h1>')
+    expect(html).toContain('"headline":"Başarı Nasıl Ölçülür"')
+  })
+
+  it('hiçbir sayfada kelime bağlantıya boşluksuz yapışmaz', () => {
+    // Astro, metin satırı ile alt satırdaki <a> arasındaki satır sonunu boşluk
+    // saymaz: ana sayfa "HikâyelerdekiAli, Veli ve Pelin" basıyordu. Kaynakta
+    // boşluk {' '} ile açıkça yazılır.
+    const HARF = '0-9A-Za-zçğıöşüÇĞİÖŞÜâ'
+    const yapisik = new RegExp(`[${HARF}:;,.]<a href=|</a>[${HARF}]`)
+    const suclular = tumSayfalar()
+      .filter(({ html }) => yapisik.test(html.replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/g, '')))
+      .map(({ yol }) => yol)
+    expect(suclular).toEqual([])
+  })
+
+  it('ana sayfa ve sözlük, kendi sayfası olan her terime doğrudan bağlanır', () => {
+    // Terim sayfaları sitenin arama sorusuna en yakın sayfalarıdır; ana sayfa
+    // dış bağlantıların çoğunu alır. Aradaki yol tek tık olmalı.
+    const ana = oku('index.html')
+    const sozluk = oku('sozluk/index.html')
+    const dizin = sozluk.slice(sozluk.indexOf('class="terim-sayfalari"'), sozluk.indexOf('</nav>', sozluk.indexOf('class="terim-sayfalari"')))
+    const sayfalilar = sayfaliMaddeler()
+    expect(sayfalilar.length).toBeGreaterThanOrEqual(12)
+    for (const { id, data } of sayfalilar) {
+      expect(ana, id).toContain(`<a href="/sozluk/${id}/">${data.aramaBasligi}</a>`)
+      expect(dizin, id).toContain(`href="/sozluk/${id}/"`)
+    }
+  })
+
+  it('her demo sayfası dizisinin kendi açıklamasını basar, ortak kalıbı değil', () => {
+    // Yirmi demo sayfası "… demosu: parametreleri değiştirin, önerinin nasıl
+    // değiştiğini görün." kalıbını basıyordu; fark yalnız dizinin adıydı.
+    const demolu = diziler().filter((dizi) => dizi.demo)
+    expect(demolu.length).toBeGreaterThanOrEqual(20)
+    const kok = fileURLToPath(new URL('../src/content/dizi/', import.meta.url))
+    for (const { alan, dizi } of demolu) {
+      const kimlik = `${alan}/${dizi}`
+      const { data } = matter(readFileSync(join(kok, alan, `${dizi}.md`), 'utf-8'))
+      const aciklama = String(data.demoAciklama ?? '').replace(/\s+/g, ' ').trim()
+      expect(aciklama.length, kimlik).toBeGreaterThan(80)
+      const html = oku(`${kimlik}/demo/index.html`)
+      expect(html, kimlik).toContain(`<meta name="description" content="${aciklama}">`)
+      expect(html, kimlik).not.toContain('parametreleri değiştirin')
+    }
   })
 })
 

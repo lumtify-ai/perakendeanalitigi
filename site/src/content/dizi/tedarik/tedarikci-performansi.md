@@ -7,6 +7,9 @@ ozet: >-
   hatalı malı, gecikmeyi ve yetişmeyen siparişi alış fiyatının yanına
   yazıyor, siparişi yeniden dağıtıyoruz.
 demo: true
+demoAciklama: >-
+  Ucuz tedarikçi gerçekten ucuz mu? Kategoriyi ve tedarikçi seçme kuralını
+  belirleyin; alımın ve cironun nasıl değiştiğini görün.
 ---
 
 Ucuz tedarikçi gerçekten ucuz mudur? Lumoda'nın satın almacısı Banu elbiseleri yerli

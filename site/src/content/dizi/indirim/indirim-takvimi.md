@@ -9,6 +9,9 @@ ozet: >-
   kurala, ölçüme ve optimizasyona dayandırıp sonuçları aynı malla
   karşılaştırıyor.
 demo: true
+demoAciklama: >-
+  Hangi ürün ne zaman, ne kadar indirilsin? Karar kuralını ve sezonu seçin;
+  katkının, ölü stoğun ve indirim bedelinin nasıl değiştiğini görün.
 ---
 
 Bu dizi, bir zincirin indirim takvimini baştan kurar. Önce bir indirim

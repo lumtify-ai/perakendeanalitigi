@@ -7,6 +7,10 @@ ozet: >-
   kalmış bedenlerle tamamlanabilir. Uzmanın kuralı ile optimizasyon
   aynı malla yarışır; hangisinin ne kazandırdığı yan yana görülür.
 demo: true
+demoAciklama: >-
+  Eksik bedenler başka mağazada kalmış bedenlerle tamamlanırsa ne kazanılır?
+  Karar kuralını, transfer maliyetini ve sezonu seçin; net farkı ve kırık
+  bedenleri görün.
 ---
 
 Bu dizi, sezon sonunda bedeni eksik kalan setleri başka mağazalarda kalmış

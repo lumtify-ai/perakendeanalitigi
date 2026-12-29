@@ -7,6 +7,9 @@ ozet: >-
   Transfer ailesinin en temel algoritması; karar ikilidir, girdi satış
   performansıdır.
 demo: true
+demoAciklama: >-
+  Hangi mağazanın stoğu alınsın, hangisine verilsin? Gönderen ve alıcı mağazanın
+  cover eşiklerini, çözüm yöntemini seçin; taşınan adedi ve net kazancı görün.
 ---
 
 Blok Transfer, karar birimi **option** (model × renk) olan ikili bir karar

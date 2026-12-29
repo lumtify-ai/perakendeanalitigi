@@ -7,6 +7,9 @@ ozet: >-
   listenin altında kalıyor. Tıklamanın ne kadarını ürünün, ne kadarını
   durduğu yerin aldığını ayırıp listeyi yeniden diziyoruz.
 demo: true
+demoAciklama: >-
+  İnternet mağazasında liste satışa göre mi, ilgiye göre mi dizilsin? Listeyi ve
+  sıralama kuralını seçin; tıklamanın nasıl değiştiğini görün.
 ---
 
 İnternet mağazasında en çok satanı en üste mi koyalım? Lumoda öyle yapıyor. Liste her sabah son yedi günün satışına göre
