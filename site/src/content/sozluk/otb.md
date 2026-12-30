@@ -62,7 +62,7 @@ mal alınabileceğini. Satış bütçesi OTB'nin girdisidir.
 **Alım planı.** Alım planı hangi üründen kaç adet alınacağının listesidir.
 OTB bir tutardır ve bu listeye ne kadar para kaldığını söyler.
 
-**Stok hedefi.** Formüldeki dönem sonu stoğu çoğu zaman bir cover hedefiyle
+**Stok hedefi.** Formüldeki dönem sonu stoğu çoğu zaman bir [cover](/sozluk/cover/) hedefiyle
 konur: "ay sonunda sekiz haftalık satış kadar stok kalsın." OTB bu hedefin
 sonucudur, kendisi değildir.
 

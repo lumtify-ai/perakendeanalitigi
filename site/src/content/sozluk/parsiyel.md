@@ -82,7 +82,7 @@ LTL; Avrupa'da groupage de denir.
 **Kargo.** Kargo koli ve paket taşır. Parsiyel çoğu zaman palet ya da
 hacimli yük taşır ve fiyatı çoğu zaman palete göre verilir.
 
-**[Aktarma](/sozluk/#aktarma).** Aktarma, malın bir tesiste rafa girmeden
+**[Aktarma](/sozluk/aktarma/).** Aktarma, malın bir tesiste rafa girmeden
 araçtan araca geçmesidir. Zincirin kendi ağında aldığı bir karardır.
 Parsiyelde bu işi nakliye firması kendi ağında yapar.
 

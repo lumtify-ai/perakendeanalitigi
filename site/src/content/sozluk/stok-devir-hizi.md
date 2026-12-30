@@ -62,7 +62,7 @@ satıldığına bakar. Yeniden gelmeyecek sezonluk üründe STR daha çok şey
 söyler. Devir hızı ise sürekli yenilenen stoğun ve şirketin bütününün
 ölçüsüdür.
 
-**Cover.** Cover eldeki stoğun kaç haftalık satışı karşılayacağını söyler ve
+**Cover.** [Cover](/sozluk/cover/) eldeki stoğun kaç haftalık satışı karşılayacağını söyler ve
 ileriye bakar. Devir hızı geçmiş dönemin özetidir. İkisi aynı bölmenin iki
 yüzüdür: yılda dört kez dönen stok, kabaca 13 haftalık cover demektir.
 
