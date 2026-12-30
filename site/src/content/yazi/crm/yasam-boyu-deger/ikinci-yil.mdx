@@ -10,6 +10,8 @@ yazar: Sabri Suyunu
 durum: yayinda
 ---
 
+import T from '../../../../components/T.astro'
+
 Bir müşterinin ilk yılını baştan sona biliyorsak ikinci yılını tahmin etmek kolay olmaz mı? Artık elimizde tek bir fiş değil, on iki aylık bir kayıt var. Bu yazıda bir yılını doldurmuş 144.119 müşteriyi alıyor, sonraki bir yılı birkaç ayrı yoldan tahmin edip gerçekleşenle karşılaştırıyoruz.
 
 ## Aynısını yazmak
@@ -100,7 +102,7 @@ Klasik model bu düşüşü kendiliğinden hesaba katıyor. En üstteki gruba ge
 
 ## Ders kitabındaki formül
 
-Yaşam boyu değeri internette ararsanız karşınıza bir bölme çıkar: müşterinin yıllık katkısını yıllık kayıp payına bölün. Lumoda'da bir müşteri yılda ortalama 2.399 TL bırakıyor. Takvim yılıyla bakınca bir yıl gelenlerin %46'sı sonraki yıl gelmiyor. Bölünce 5.239 TL.
+<T k="yasam-boyu-deger">Yaşam boyu değeri</T> internette ararsanız karşınıza bir bölme çıkar: müşterinin yıllık katkısını yıllık kayıp payına bölün. Lumoda'da bir müşteri yılda ortalama 2.399 TL bırakıyor. Takvim yılıyla bakınca bir yıl gelenlerin %46'sı sonraki yıl gelmiyor. Bölünce 5.239 TL.
 
 Formülün sayısı doğru mu? Kaydın ilk ayında gelen müşterileri üç yıla yakın izleyebiliyoruz. Kişi başı 5.518 TL bırakmışlar. Formülün "bütün ömür" dediği parayı üç yıl dolmadan geçmişler, hâlâ da geliyorlar. Üstelik bu grup ortalamadan biraz iyi. Yani formül burada düşük kalmış.
 
