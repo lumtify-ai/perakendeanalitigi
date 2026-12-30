@@ -1,0 +1,950 @@
+{
+ "lumoda": [],
+ "kategorisiz": [],
+ "ikincisiz": [],
+ "kampanyasiz": [],
+ "kural": [
+  {
+   "slot": "KAT2025_07",
+   "baslangic": "2025-01-12",
+   "bitis": "2025-01-24",
+   "kategoriler": [
+    "Elbise & Tulum"
+   ],
+   "line": "",
+   "oran": 0.4,
+   "magaza": 44,
+   "hucre": 44
+  },
+  {
+   "slot": "KAT2025_06",
+   "baslangic": "2025-03-31",
+   "bitis": "2025-04-11",
+   "kategoriler": [
+    "Dış Giyim"
+   ],
+   "line": "",
+   "oran": 0.4,
+   "magaza": 16,
+   "hucre": 16
+  },
+  {
+   "slot": "KAT2025_10",
+   "baslangic": "2025-04-23",
+   "bitis": "2025-04-29",
+   "kategoriler": [
+    "Dış Giyim"
+   ],
+   "line": "",
+   "oran": 0.4,
+   "magaza": 40,
+   "hucre": 40
+  },
+  {
+   "slot": "KAT2025_02",
+   "baslangic": "2025-05-18",
+   "bitis": "2025-05-30",
+   "kategoriler": [
+    "Dış Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.4,
+   "magaza": 21,
+   "hucre": 21
+  },
+  {
+   "slot": "KAT2025_01",
+   "baslangic": "2025-06-26",
+   "bitis": "2025-07-06",
+   "kategoriler": [
+    "Dış Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.4,
+   "magaza": 12,
+   "hucre": 12
+  },
+  {
+   "slot": "KAT2025_03",
+   "baslangic": "2025-06-27",
+   "bitis": "2025-07-05",
+   "kategoriler": [
+    "Dış Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.3,
+   "magaza": 49,
+   "hucre": 49
+  },
+  {
+   "slot": "KAT2025_05",
+   "baslangic": "2025-08-16",
+   "bitis": "2025-08-29",
+   "kategoriler": [
+    "Dış Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.3,
+   "magaza": 46,
+   "hucre": 46
+  },
+  {
+   "slot": "KAT2025_04",
+   "baslangic": "2025-09-02",
+   "bitis": "2025-09-08",
+   "kategoriler": [
+    "Dış Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.3,
+   "magaza": 15,
+   "hucre": 15
+  },
+  {
+   "slot": "KAT2025_09",
+   "baslangic": "2025-09-18",
+   "bitis": "2025-09-27",
+   "kategoriler": [
+    "Dış Giyim"
+   ],
+   "line": "",
+   "oran": 0.2,
+   "magaza": 22,
+   "hucre": 22
+  },
+  {
+   "slot": "KAT2025_08",
+   "baslangic": "2025-09-19",
+   "bitis": "2025-09-25",
+   "kategoriler": [
+    "Dış Giyim"
+   ],
+   "line": "",
+   "oran": 0.3,
+   "magaza": 43,
+   "hucre": 43
+  }
+ ],
+ "kagit": [
+  {
+   "slot": "KAT2025_07",
+   "baslangic": "2025-01-12",
+   "bitis": "2025-01-24",
+   "kategoriler": [
+    "Elbise & Tulum"
+   ],
+   "line": "",
+   "oran": 0.4,
+   "magaza": 44,
+   "hucre": 44
+  },
+  {
+   "slot": "KAT2025_06",
+   "baslangic": "2025-03-31",
+   "bitis": "2025-04-11",
+   "kategoriler": [
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.4,
+   "magaza": 16,
+   "hucre": 16
+  },
+  {
+   "slot": "KAT2025_10",
+   "baslangic": "2025-04-23",
+   "bitis": "2025-04-29",
+   "kategoriler": [
+    "Elbise & Tulum"
+   ],
+   "line": "",
+   "oran": 0.4,
+   "magaza": 40,
+   "hucre": 40
+  },
+  {
+   "slot": "KAT2025_02",
+   "baslangic": "2025-05-18",
+   "bitis": "2025-05-30",
+   "kategoriler": [
+    "Üst Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.4,
+   "magaza": 21,
+   "hucre": 21
+  },
+  {
+   "slot": "KAT2025_01",
+   "baslangic": "2025-06-26",
+   "bitis": "2025-07-06",
+   "kategoriler": [
+    "Üst Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.4,
+   "magaza": 12,
+   "hucre": 12
+  },
+  {
+   "slot": "KAT2025_03",
+   "baslangic": "2025-06-27",
+   "bitis": "2025-07-05",
+   "kategoriler": [
+    "Üst Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.3,
+   "magaza": 49,
+   "hucre": 49
+  },
+  {
+   "slot": "KAT2025_05",
+   "baslangic": "2025-08-16",
+   "bitis": "2025-08-29",
+   "kategoriler": [
+    "Üst Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.3,
+   "magaza": 46,
+   "hucre": 46
+  },
+  {
+   "slot": "KAT2025_04",
+   "baslangic": "2025-09-02",
+   "bitis": "2025-09-08",
+   "kategoriler": [
+    "Üst Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.3,
+   "magaza": 15,
+   "hucre": 15
+  },
+  {
+   "slot": "KAT2025_09",
+   "baslangic": "2025-09-18",
+   "bitis": "2025-09-27",
+   "kategoriler": [
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.2,
+   "magaza": 22,
+   "hucre": 22
+  },
+  {
+   "slot": "KAT2025_08",
+   "baslangic": "2025-09-19",
+   "bitis": "2025-09-25",
+   "kategoriler": [
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.3,
+   "magaza": 43,
+   "hucre": 43
+  }
+ ],
+ "kagit_kahin": [
+  {
+   "slot": "KAT2025_07",
+   "baslangic": "2025-01-12",
+   "bitis": "2025-01-24",
+   "kategoriler": [
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.4,
+   "magaza": 44,
+   "hucre": 44
+  },
+  {
+   "slot": "KAT2025_06",
+   "baslangic": "2025-03-31",
+   "bitis": "2025-04-11",
+   "kategoriler": [
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.4,
+   "magaza": 16,
+   "hucre": 16
+  },
+  {
+   "slot": "KAT2025_10",
+   "baslangic": "2025-04-23",
+   "bitis": "2025-04-29",
+   "kategoriler": [
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.4,
+   "magaza": 40,
+   "hucre": 40
+  },
+  {
+   "slot": "KAT2025_02",
+   "baslangic": "2025-05-18",
+   "bitis": "2025-05-30",
+   "kategoriler": [
+    "Üst Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.4,
+   "magaza": 21,
+   "hucre": 21
+  },
+  {
+   "slot": "KAT2025_01",
+   "baslangic": "2025-06-26",
+   "bitis": "2025-07-06",
+   "kategoriler": [
+    "Üst Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.4,
+   "magaza": 12,
+   "hucre": 12
+  },
+  {
+   "slot": "KAT2025_03",
+   "baslangic": "2025-06-27",
+   "bitis": "2025-07-05",
+   "kategoriler": [
+    "Üst Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.3,
+   "magaza": 49,
+   "hucre": 49
+  },
+  {
+   "slot": "KAT2025_05",
+   "baslangic": "2025-08-16",
+   "bitis": "2025-08-29",
+   "kategoriler": [
+    "Üst Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.3,
+   "magaza": 46,
+   "hucre": 46
+  },
+  {
+   "slot": "KAT2025_04",
+   "baslangic": "2025-09-02",
+   "bitis": "2025-09-08",
+   "kategoriler": [
+    "Üst Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.3,
+   "magaza": 15,
+   "hucre": 15
+  },
+  {
+   "slot": "KAT2025_09",
+   "baslangic": "2025-09-18",
+   "bitis": "2025-09-27",
+   "kategoriler": [
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.2,
+   "magaza": 22,
+   "hucre": 22
+  },
+  {
+   "slot": "KAT2025_08",
+   "baslangic": "2025-09-19",
+   "bitis": "2025-09-25",
+   "kategoriler": [
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.3,
+   "magaza": 43,
+   "hucre": 43
+  }
+ ],
+ "esik": [
+  {
+   "slot": "KAT2025_07",
+   "baslangic": "2025-01-12",
+   "bitis": "2025-01-24",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 12,
+   "hucre": 16
+  },
+  {
+   "slot": "KAT2025_06",
+   "baslangic": "2025-03-31",
+   "bitis": "2025-04-11",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 12,
+   "hucre": 16
+  },
+  {
+   "slot": "KAT2025_10",
+   "baslangic": "2025-04-23",
+   "bitis": "2025-04-29",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 12,
+   "hucre": 16
+  },
+  {
+   "slot": "KAT2025_02",
+   "baslangic": "2025-05-18",
+   "bitis": "2025-05-30",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 12,
+   "hucre": 16
+  },
+  {
+   "slot": "KAT2025_01",
+   "baslangic": "2025-06-26",
+   "bitis": "2025-07-06",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 12,
+   "hucre": 16
+  },
+  {
+   "slot": "KAT2025_03",
+   "baslangic": "2025-06-27",
+   "bitis": "2025-07-05",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 12,
+   "hucre": 16
+  },
+  {
+   "slot": "KAT2025_05",
+   "baslangic": "2025-08-16",
+   "bitis": "2025-08-29",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 12,
+   "hucre": 16
+  },
+  {
+   "slot": "KAT2025_04",
+   "baslangic": "2025-09-02",
+   "bitis": "2025-09-08",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 12,
+   "hucre": 16
+  },
+  {
+   "slot": "KAT2025_09",
+   "baslangic": "2025-09-18",
+   "bitis": "2025-09-27",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 12,
+   "hucre": 16
+  },
+  {
+   "slot": "KAT2025_08",
+   "baslangic": "2025-09-19",
+   "bitis": "2025-09-25",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 12,
+   "hucre": 16
+  }
+ ],
+ "esik_kahin": [
+  {
+   "slot": "KAT2025_07",
+   "baslangic": "2025-01-12",
+   "bitis": "2025-01-24",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 60,
+   "hucre": 108
+  },
+  {
+   "slot": "KAT2025_06",
+   "baslangic": "2025-03-31",
+   "bitis": "2025-04-11",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 60,
+   "hucre": 108
+  },
+  {
+   "slot": "KAT2025_10",
+   "baslangic": "2025-04-23",
+   "bitis": "2025-04-29",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 60,
+   "hucre": 108
+  },
+  {
+   "slot": "KAT2025_02",
+   "baslangic": "2025-05-18",
+   "bitis": "2025-05-30",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 60,
+   "hucre": 108
+  },
+  {
+   "slot": "KAT2025_01",
+   "baslangic": "2025-06-26",
+   "bitis": "2025-07-06",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 60,
+   "hucre": 108
+  },
+  {
+   "slot": "KAT2025_03",
+   "baslangic": "2025-06-27",
+   "bitis": "2025-07-05",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 60,
+   "hucre": 108
+  },
+  {
+   "slot": "KAT2025_05",
+   "baslangic": "2025-08-16",
+   "bitis": "2025-08-29",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 60,
+   "hucre": 108
+  },
+  {
+   "slot": "KAT2025_04",
+   "baslangic": "2025-09-02",
+   "bitis": "2025-09-08",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 60,
+   "hucre": 108
+  },
+  {
+   "slot": "KAT2025_09",
+   "baslangic": "2025-09-18",
+   "bitis": "2025-09-27",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 60,
+   "hucre": 108
+  },
+  {
+   "slot": "KAT2025_08",
+   "baslangic": "2025-09-19",
+   "bitis": "2025-09-25",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 60,
+   "hucre": 108
+  }
+ ],
+ "esik_genis": [
+  {
+   "slot": "KAT2025_07",
+   "baslangic": "2025-01-12",
+   "bitis": "2025-01-24",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 47,
+   "hucre": 84
+  },
+  {
+   "slot": "KAT2025_06",
+   "baslangic": "2025-03-31",
+   "bitis": "2025-04-11",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 47,
+   "hucre": 84
+  },
+  {
+   "slot": "KAT2025_10",
+   "baslangic": "2025-04-23",
+   "bitis": "2025-04-29",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 47,
+   "hucre": 84
+  },
+  {
+   "slot": "KAT2025_02",
+   "baslangic": "2025-05-18",
+   "bitis": "2025-05-30",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 47,
+   "hucre": 84
+  },
+  {
+   "slot": "KAT2025_01",
+   "baslangic": "2025-06-26",
+   "bitis": "2025-07-06",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 47,
+   "hucre": 84
+  },
+  {
+   "slot": "KAT2025_03",
+   "baslangic": "2025-06-27",
+   "bitis": "2025-07-05",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 47,
+   "hucre": 84
+  },
+  {
+   "slot": "KAT2025_05",
+   "baslangic": "2025-08-16",
+   "bitis": "2025-08-29",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 47,
+   "hucre": 84
+  },
+  {
+   "slot": "KAT2025_04",
+   "baslangic": "2025-09-02",
+   "bitis": "2025-09-08",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 47,
+   "hucre": 84
+  },
+  {
+   "slot": "KAT2025_09",
+   "baslangic": "2025-09-18",
+   "bitis": "2025-09-27",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 47,
+   "hucre": 84
+  },
+  {
+   "slot": "KAT2025_08",
+   "baslangic": "2025-09-19",
+   "bitis": "2025-09-25",
+   "kategoriler": [
+    "Aksesuar",
+    "Alt Giyim",
+    "Elbise & Tulum",
+    "Üst Giyim"
+   ],
+   "line": "",
+   "oran": 0.1,
+   "magaza": 47,
+   "hucre": 84
+  }
+ ],
+ "ters": [
+  {
+   "slot": "KAT2025_07",
+   "baslangic": "2025-01-12",
+   "bitis": "2025-01-24",
+   "kategoriler": [
+    "Alt Giyim"
+   ],
+   "line": "",
+   "oran": 0.4,
+   "magaza": 44,
+   "hucre": 44
+  },
+  {
+   "slot": "KAT2025_06",
+   "baslangic": "2025-03-31",
+   "bitis": "2025-04-11",
+   "kategoriler": [
+    "Alt Giyim"
+   ],
+   "line": "",
+   "oran": 0.4,
+   "magaza": 16,
+   "hucre": 16
+  },
+  {
+   "slot": "KAT2025_10",
+   "baslangic": "2025-04-23",
+   "bitis": "2025-04-29",
+   "kategoriler": [
+    "Alt Giyim"
+   ],
+   "line": "",
+   "oran": 0.4,
+   "magaza": 40,
+   "hucre": 40
+  },
+  {
+   "slot": "KAT2025_02",
+   "baslangic": "2025-05-18",
+   "bitis": "2025-05-30",
+   "kategoriler": [
+    "Alt Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.4,
+   "magaza": 21,
+   "hucre": 21
+  },
+  {
+   "slot": "KAT2025_01",
+   "baslangic": "2025-06-26",
+   "bitis": "2025-07-06",
+   "kategoriler": [
+    "Alt Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.4,
+   "magaza": 12,
+   "hucre": 12
+  },
+  {
+   "slot": "KAT2025_03",
+   "baslangic": "2025-06-27",
+   "bitis": "2025-07-05",
+   "kategoriler": [
+    "Alt Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.3,
+   "magaza": 49,
+   "hucre": 49
+  },
+  {
+   "slot": "KAT2025_05",
+   "baslangic": "2025-08-16",
+   "bitis": "2025-08-29",
+   "kategoriler": [
+    "Alt Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.3,
+   "magaza": 46,
+   "hucre": 46
+  },
+  {
+   "slot": "KAT2025_04",
+   "baslangic": "2025-09-02",
+   "bitis": "2025-09-08",
+   "kategoriler": [
+    "Alt Giyim"
+   ],
+   "line": "Basic,NOS",
+   "oran": 0.3,
+   "magaza": 15,
+   "hucre": 15
+  },
+  {
+   "slot": "KAT2025_09",
+   "baslangic": "2025-09-18",
+   "bitis": "2025-09-27",
+   "kategoriler": [
+    "Alt Giyim"
+   ],
+   "line": "",
+   "oran": 0.2,
+   "magaza": 22,
+   "hucre": 22
+  },
+  {
+   "slot": "KAT2025_08",
+   "baslangic": "2025-09-19",
+   "bitis": "2025-09-25",
+   "kategoriler": [
+    "Alt Giyim"
+   ],
+   "line": "",
+   "oran": 0.3,
+   "magaza": 43,
+   "hucre": 43
+  }
+ ]
+}

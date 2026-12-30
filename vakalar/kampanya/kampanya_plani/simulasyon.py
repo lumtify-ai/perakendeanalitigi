@@ -3,7 +3,7 @@
 Üreteç ve motor değişmez. `Dunya` dondurulmuş bir veri sınıfıdır; kol yalnız kampanya tablosunu ve günlük oran takvimini
 `dataclasses.replace` ile değiştirir. Karar döneminden önce her şey Lumoda'nınkidir.
 
-    python -m kampanya_plani.simulasyon --planlar            # cikti/planlar.json (koşulardan önce)
+    python -m kampanya_plani.simulasyon --planlar            # planlar.json (koşulardan önce)
     python -m kampanya_plani.simulasyon --kol esik --yol 0 1 # eksik koşuları yapar
 """
 
@@ -165,12 +165,13 @@ def kos(kol: str, yol: int, kok: Path = KOSULAR) -> dict:
     return json.loads(yer.read_text(encoding="utf-8"))
 
 
-def planlari_yaz(yer: Path = CIKTI / "planlar.json") -> Path:
-    yer.parent.mkdir(parents=True, exist_ok=True)
+def planlari_yaz(yer: Path = PAKET.parent / "planlar.json") -> Path:
+    """Planların özeti depoya girer (koşulardan önce commit'lenir); tabloların kendisi `cikti/` altına yazılır."""
     yer.write_text(json.dumps({kol: pl.ozet(p) for kol, p in planlar().items()}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    CIKTI.mkdir(parents=True, exist_ok=True)
     for kol, p in planlar().items():
         if p is not None:
-            p.to_parquet(yer.parent / f"plan_{kol}.parquet", index=False)
+            p.to_parquet(CIKTI / f"plan_{kol}.parquet", index=False)
     return yer
 
 
