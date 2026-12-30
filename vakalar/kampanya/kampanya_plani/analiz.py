@@ -172,11 +172,49 @@ def iz_ozeti() -> list[dict]:
         kh = "kampanya_hucreleri"
         d["duzey"] = {kol: {"donem": {o: float(q.loc[(kh, 0), o]) for o in ("adet", "ciro", "brut", "kacan")},
                             "once_hafta": {o: float(q.loc[(kh, -1), o]) for o in ("adet", "ciro", "brut", "kacan")},
-                            "stok": {str(h): float(q.loc[(kh, h), "stok"]) for h in (-1, 0, 4, 8)}} for kol, q in (("kampanyali", a), ("kampanyasiz", b))}
+                            "stok": {str(h): float(q.loc[(kh, h), "stok"]) for h in (-1, 0, 1, 4, 8)}} for kol, q in (("kampanyali", a), ("kampanyasiz", b))}
         d["hafta"] = [{"hafta": int(h), **{f"{bolum}_{o}": float(f.loc[(bolum, h), o]) for bolum in iz.BOLUMLER for o in ("adet", "brut", "kacan")},
                        "stok_kampanyali": float(a.loc[(kh, h), "stok"]), "stok_kampanyasiz": float(b.loc[(kh, h), "stok"])} for h in sorted(set(hafta))]
         cikti.append(d)
     return cikti
+
+
+def ekler(con, olcum, olculen: pd.DataFrame, marj: pd.Series, planlar: dict, cift: dict) -> dict:
+    """Yazıların sözel iddialarını taşıyan sayımlar: ölçüme girmeyenler, izlenen kampanyanın mağazaları, kolların seçtikleri."""
+    ad = pl.adaylar(con)
+    k, son = veri.kampanyalar(con), pd.Timestamp(sb.OGRENME_SON)
+    kk = k[(k["tip"] == "kategori") & (k["bitis"] <= son)]
+    ilk_gun = pd.Timestamp(con.execute("SELECT MIN(tarih) FROM satis").fetchone()[0])
+    uzunluk = (kk["bitis"] - kk["baslangic"]).dt.days + 1
+    kayitli = int((kk["baslangic"] - pd.to_timedelta(7 * np.ceil(uzunluk / 7), unit="D") >= ilk_gun).sum())   # ön dönemi satış kaydına sığan
+    disarida = ad[~ad["magaza_id"].isin(olcum.carpan.index)]
+    kid = cift["kampanya"]
+    r = k.set_index("kampanya_id").loc[kid]
+    slot = next(s for s in pl.slotlar(con) if s.kimlik == kid)
+    p = planlar["kagit"]
+    p = p[p["slot"] == kid]
+    kt = pl.kagit_tablosu(con, slot, olculen, marj).merge(p[["magaza_id", "ust_kategori"]]).merge(ad[["magaza_id", "tip"]])
+    m = veri.magazalar(con)
+    acik = m[(m["tip"] != "Online") & m["bolge"].isin(r["kapsam_bolge"].split(",")) & (pd.to_datetime(m["acilis_tarihi"]) <= r["baslangic"])
+             & ~(pd.to_datetime(m["kapanis_tarihi"]) < r["bitis"])]
+    def secim(kol, magaza_id):
+        q = planlar[kol]
+        return sorted(q.loc[q["magaza_id"] == magaza_id, "ust_kategori"].unique())
+    return {
+        "olcum": {"ogrenme_kampanyasi": int(len(kk)), "satis_kaydi_olan": kayitli, "kayit_oncesi": int(len(kk)) - kayitli,
+                  "cakisan": kayitli - int(len(olcum_kampanyalari(con))),
+                  "olculmeyen_outlet": int((disarida["tip"] == "Outlet").sum()), "olculmeyen_diger": int((disarida["tip"] != "Outlet").sum())},
+        "kural_kategori": {str(a): int(b) for a, b in planlar["kural"].drop_duplicates(["slot", "ust_kategori"])["ust_kategori"].value_counts().items()},
+        "esik_slot": {kol: sorted(int(x) for x in planlar[kol].groupby(["magaza_id", "ust_kategori"])["slot"].nunique().unique()) for kol in ("esik", "esik_genis")},
+        "cift_secim": {ad_: {kol: secim(kol, cift[ad_]["magaza_id"]) for kol in ("esik", "esik_genis")} for ad_ in ("yuksek", "dusuk")},
+        "iz_kagit": {"magaza": int(len(kt)), "esik_ustu": int((kt["fark"] > 0).sum()), "outlet": int((kt["tip"] == "Outlet").sum()),
+                     "fark_arti": float(kt.loc[kt["fark"] > 0, "fark"].sum()), "fark_eksi": float(kt.loc[kt["fark"] <= 0, "fark"].sum())},
+        "iz_lumoda": {"acik_magaza": int(len(acik)), "ortak_magaza": int(acik["magaza_id"].isin(kt["magaza_id"]).sum())},
+    }
+
+
+def olcum_kampanyalari(con) -> list[str]:
+    return sorted(esneklik.gozlemler(con)["kampanya_id"].unique())
 
 
 def yuvarla(x):
@@ -230,7 +268,8 @@ def coz() -> dict:
               for kol in sb.KOLLAR if kol != "lumoda"}
     return {"sabitler": {"esik_oran": sb.ESIK_ORAN, "esik_payi": sb.ESIK_PAYI, "esik_payi_genis": sb.ESIK_PAYI_GENIS, "cekme": sb.CEKME, "akis": len(sb.YOLLAR)},
             "veri": veri_ozeti(con), "esik": esik_tablosu(marj), "kampanyalar": kampanya_satirlari(con, olculen, gercek, marj),
-            "cift": hikaye_cifti(con, marj, gercek, gelir), "olcum": h, "planlar": p, "kollar": kollar, "baglam": baglam, "iz": iz_ozeti()}
+            "cift": (cift := hikaye_cifti(con, marj, gercek, gelir)), "olcum": h, "planlar": p, "kollar": kollar, "baglam": baglam, "iz": iz_ozeti(),
+            "ek": ekler(con, olcum, olculen, marj, planlar, cift)}
 
 
 def main() -> None:

@@ -120,9 +120,13 @@ def cift(a: dict) -> None:
 def olcum(a: dict) -> None:
     h = a["olcum"]
     m = h["magaza"]
+    e = a["ek"]["olcum"]
     bolum("5. Esnekliğin ölçümü (fark içinde fark; hakem gerçeği bilir)",
           f"Ölçüme giren kategori kampanyası: {h['kampanya']['toplam']} ({', '.join(k + ' ' + str(n) for k, n in sorted(h['kampanya']['kategori'].items()))}).",
-          f"Aday mağaza {m['aday']}, kampanya görmüş ve ölçülen {m['olculen']}; mağaza başına kampanya en az {m['kampanya_en_az']}, ortanca {sayi(m['kampanya_ortanca'])}, en çok {m['kampanya_en_cok']}.")
+          f"Öğrenme döneminin {e['ogrenme_kampanyasi']} kategori kampanyasından {e['kayit_oncesi']}'i satış kaydı başlamadan önce; satış kaydı olan {e['satis_kaydi_olan']} kampanyanın "
+          f"{e['cakisan']}'i başka kampanya ya da indirimle çakıştığı için ayıklandı, {h['kampanya']['toplam']}'si kaldı.",
+          f"Aday mağaza {m['aday']}, ölçülen {m['olculen']}; ölçülmeyen {m['aday'] - m['olculen']} mağazanın {e['olculmeyen_outlet']}'u outlet (ölçüm dışı tutuldu, çarpanı 1 sayıldı), "
+          f"{e['olculmeyen_diger']}'i temiz kampanya görmemiş yeni mağaza. Ölçülen mağaza başına kampanya en az {m['kampanya_en_az']}, ortanca {sayi(m['kampanya_ortanca'])}, en çok {m['kampanya_en_cok']}.")
     satirlar = [["havuz (tek sayı)", sayi(h["havuz"]["olculen"], 2), sayi(h["havuz"]["gercek"], 2), yuzde(h["havuz"]["hata"], 0, True)]]
     satirlar += [[k, sayi(d["olculen"], 2), sayi(d["gercek"], 2), yuzde(d["hata"], 0, True)] for k, d in sorted(h["kategori"].items())]
     satirlar += [[k + " (ölçülemedi, havuz)", sayi(d["olculen"], 2), sayi(d["gercek"], 2), yuzde(d["hata"], 0, True)] for k, d in sorted(h["olculmeyen_kategori"].items())]
@@ -165,6 +169,14 @@ def planlar(a: dict) -> None:
         d = p[kol]
         if d.get("satir"):
             print(f"  {KOL_ADI[kol]}: {d['hucre']} hücrenin {d['dogru_hucre']}'i gerçek esneklikle de seçilirdi; gerçek esneklik {d['tavan_hucre']} hücre seçer.")
+    ek = a["ek"]
+    print("  Stoğu bol kategoriye (ucuz çözüm), on kampanyada seçilen kategori: " + ", ".join(f"{k} {n}" for k, n in sorted(ek["kural_kategori"].items(), key=lambda x: -x[1])) + ".")
+    print("  Eşik kuralında seçilen her mağaza × kategori hücresi on kampanya döneminin " + " ve ".join(f"{'/'.join(map(str, v))}'unda ({KOL_ADI[k].split(',')[1].strip()})" for k, v in ek["esik_slot"].items())
+          + " indirimde; bütün line'lar.")
+    c = a["cift"]
+    for ad_, etiket in (("yuksek", "çok satan"), ("dusuk", "az satan")):
+        print(f"  Hikâyenin {etiket} mağazası ({c[ad_]['sehir']}): eşik kuralında " + (", ".join(ek["cift_secim"][ad_]["esik"]) or "yok")
+              + "; dar payda " + (", ".join(ek["cift_secim"][ad_]["esik_genis"]) or "yok") + ".")
 
 
 def kollar(a: dict) -> None:
@@ -207,7 +219,8 @@ def iz(a: dict) -> None:
     for d in a["iz"]:
         ad = "Lumoda'nın kampanyası" if d["cift"] == "lumoda" else "kâğıt hesabının aynı tarihteki kampanyası"
         bolum(f"11{'a' if d['cift'] == 'lumoda' else 'b'}. Tek kampanyanın izi: {ad}",
-              f"{d['kategori']}, {yuzde(d['oran'])}, {d['gun']} gün, {d['magaza']} mağaza{', Basic ve NOS' if d['line'] else ''}. Aynı dünya, tek fark bu kampanya; birinci talep akışı.",
+              f"{d['kategori']}, {yuzde(d['oran'])}, {d['gun']} gün, {a['ek']['iz_lumoda']['acik_magaza'] if d['cift'] == 'lumoda' else d['magaza']} açık mağaza{', Basic ve NOS' if d['line'] else ''}. "
+              "Aynı dünya, tek fark bu kampanya; birinci talep akışı.",
               "Fark = kampanyalı − kampanyasız. Hafta 0 kampanya dönemidir; sonrası yedişer gün.")
         kl, ks = d["duzey"]["kampanyali"], d["duzey"]["kampanyasiz"]
         print("  Kampanya hücrelerinde kampanya dönemi:")
@@ -216,10 +229,16 @@ def iz(a: dict) -> None:
                ["kampanyalı", sayi(kl["donem"]["adet"]), bin_(kl["donem"]["ciro"], 0, False), bin_(kl["donem"]["brut"], 0, False), sayi(kl["donem"]["kacan"])]])
         print(f"  Satış katı {sayi(kl['donem']['adet'] / ks['donem']['adet'], 2)}; kaçan satış {sayi(kl['donem']['kacan'] / max(ks['donem']['kacan'], 1), 1)} katı. "
               f"Kampanyalı kolda talebin {yuzde(kl['donem']['kacan'] / (kl['donem']['kacan'] + kl['donem']['adet']))}'i boş rafa çarptı (kampanyasızda {yuzde(ks['donem']['kacan'] / (ks['donem']['kacan'] + ks['donem']['adet']))}).")
-        print("  Kampanya hücrelerinin mağaza stoğu (adet): " + "; ".join(
-            f"{'kampanyadan önce' if h == '-1' else 'kampanya bitince' if h == '0' else h + ' hafta sonra'} {sayi(ks['stok'][h])} → {sayi(kl['stok'][h])}" for h in ("-1", "0", "4", "8")) + " (kampanyasız → kampanyalı)")
-        print("  Aynı stok bin adet olarak: " + "; ".join(f"{sayi(ks['stok'][h] / 1e3)} → {sayi(kl['stok'][h] / 1e3)}" for h in ("-1", "0", "4", "8"))
-              + f". Kampanya bitince fark {sayi((ks['stok']['0'] - kl['stok']['0']) / 1e3)} bin adet ({yuzde(1 - kl['stok']['0'] / ks['stok']['0'])}).")
+        fiyat_s, fiyat_l = ks["donem"]["ciro"] / ks["donem"]["adet"], kl["donem"]["ciro"] / kl["donem"]["adet"]
+        print(f"  Parça başına ciro {sayi(fiyat_s)} → {sayi(fiyat_l)} TL: {yuzde(1 - fiyat_l / fiyat_s)} düşüş (kampanyanın oranı {yuzde(d['oran'])}); "
+              f"parça başına brüt kâr {sayi(ks['donem']['brut'] / ks['donem']['adet'])} → {sayi(kl['donem']['brut'] / kl['donem']['adet'])} TL.")
+        STOK = {"-1": "kampanyadan önceki son sayım", "0": "kampanyanın içindeki sayım", "1": "bitişten sonraki ilk sayım", "4": "4 hafta sonra", "8": "8 hafta sonra"}
+        print("  Mağaza stoğu haftada bir, pazartesi sayılır. Kampanya hücrelerinin mağaza stoğu (adet): " + "; ".join(
+            f"{STOK[h]} {sayi(ks['stok'][h])} → {sayi(kl['stok'][h])}" for h in STOK) + " (kampanyasız → kampanyalı)")
+        print("  Aynı stok bin adet olarak: " + "; ".join(f"{sayi(ks['stok'][h] / 1e3)} → {sayi(kl['stok'][h] / 1e3)}" for h in STOK)
+              + f". Kampanyanın içindeki sayımda fark {sayi((ks['stok']['0'] - kl['stok']['0']) / 1e3)} bin adet ({yuzde(1 - kl['stok']['0'] / ks['stok']['0'])}); "
+              f"bitişten sonraki ilk sayımda {sayi((ks['stok']['1'] - kl['stok']['1']) / 1e3)} bin adet ({yuzde(1 - kl['stok']['1'] / ks['stok']['1'])}); "
+              f"4 hafta sonra {sayi((ks['stok']['4'] - kl['stok']['4']) / 1e3, 1)} bin, 8 hafta sonra {sayi((ks['stok']['8'] - kl['stok']['8']) / 1e3, 1)} bin adet.")
         sn = d["sonra"]
         print(f"  Sonraki sekiz haftada kampanya hücrelerinde satış {sayi(sn['kampanya_hucreleri']['adet'], 0, True)} adet, kaçan satış {sayi(sn['kampanya_hucreleri']['kacan'], 0, True)} adet; "
               f"aynı ürünlerin öbür mağazalarında satış {sayi(sn['ayni_urun_diger_magaza']['adet'], 0, True)} adet, kaçan satış {sayi(sn['ayni_urun_diger_magaza']['kacan'], 0, True)} adet.")
@@ -229,6 +248,14 @@ def iz(a: dict) -> None:
                 sayi(d["pencere"][b]["kacan"], 0, True)] for b in BOLUM] +
               [["zincir", bin_(sum(d["donem"][b]["brut"] for b in BOLUM)), bin_(sum(d["sonra"][b]["brut"] for b in BOLUM)), bin_(d["pencere_toplam"]["brut"]),
                 sayi(sum(d["donem"][b]["adet"] for b in BOLUM), 0, True), sayi(sum(d["sonra"][b]["adet"] for b in BOLUM), 0, True), sayi(d["pencere_toplam"]["kacan"], 0, True)]])
+        if d["cift"] == "lumoda":
+            print(f"  Kampanyanın bölgelerinde o günlerde açık {a['ek']['iz_lumoda']['acik_magaza']} mağaza var; {a['ek']['iz_lumoda']['ortak_magaza']}'si kâğıt hesabının aynı tarihteki kampanyasında da yer alıyor. "
+                  "Bu izin iki dünyasında yılın öbür kategori kampanyaları yerinde.")
+        else:
+            ik = a["ek"]["iz_kagit"]
+            print(f"  Kâğıt hesabının {ik['magaza']} mağazasının {ik['esik_ustu']}'unda ölçülen esneklik kâr eşiğinin üstünde (kâğıt farkı toplamı {bin_(ik['fark_arti'])} bin TL); "
+                  f"mağaza sayısı sabit olduğu için kalan {ik['magaza'] - ik['esik_ustu']} mağaza eşiğin altından dolduruldu ({bin_(ik['fark_eksi'])} bin TL), {ik['outlet']}'u outlet. "
+                  "Bu izin iki dünyasında yılın öbür kategori kampanyaları yok.")
         if "kagit_farki" in d:
             print(f"  Kâğıt hesabı bu kampanyadan {bin_(d['kagit_farki'])} bin TL bekliyordu (taban ciro {mn(d['taban_liste_ciro'], 1, False)} mn TL, ölçülen esneklik {sayi(d['ort_eps'], 2)}).")
         print("\n  Hafta hafta (kampanya hücreleri; brüt kâr bin TL):")

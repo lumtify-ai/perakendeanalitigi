@@ -12,7 +12,7 @@ durum: yayinda
 
 import T from '../../../../components/T.astro'
 
-Bir kampanyanın kâr bırakması için satışın ne kadar artması gerekir? Geçen yazıda Pars bu soruya tek bir sayıyla cevap vermişti. Bu yazıda o sayının nereden geldiğini, indirim büyüdükçe nasıl değiştiğini ve Lumoda'nın kampanyalarının onun neresinde durduğunu görüyoruz.
+Bir kampanyanın kâr bırakması için satışın ne kadar artması gerekir? Geçen yazıda Pars bu soruya tek bir sayıyla cevap vermişti. Bu yazıda o sayının nereden geldiğini, indirim büyüdükçe nasıl değiştiğini ve Lumoda'nın kampanyalarının bu sayının altında mı üstünde mi kaldığını görüyoruz.
 
 Cevap bir satırlık bir hesap. Yine de çoğu kampanya raporunda yer almaz, çünkü rapor satışa ve ciroya bakar. İkisi de kampanyada artar.
 
@@ -28,7 +28,7 @@ Pars tahtadaki tişörte dönüyor.
 
 Banu satın almacı. Tedarikçiyle fiyatı o konuşuyor, maliyeti en iyi o biliyor.
 
-Tam fiyata satılan tişörtten Lumoda'ya 63,6 lira kalıyor. Bu paya <T k="kar-marji">brüt kâr marjı</T> denir. Mağazanın kirası, kasiyerin maaşı, deponun elektriği bu paradan ödenir.
+Tam fiyata satılan tişörtten Lumoda'ya 63,6 lira kalıyor. Bu para tişörtün brüt kârı. Etikete oranına <T k="kar-marji">brüt kâr marjı</T> denir. Mağazanın kirası, kasiyerin maaşı, deponun elektriği bu paradan ödenir.
 
 Şimdi %30 indirim yapalım. Tişört 70 liraya satılıyor. Maliyet değişmedi. Kalan para 33,6 liraya iniyor.
 
@@ -59,7 +59,7 @@ Ciro sütunu ise sakin. Yüzde kırklık indirimde bile satışın üçte iki ar
 
 — Çünkü indirim hep aynı yerden yiyor, diyor Pars. Maliyet sabit. İndirimin her lirası kalan paradan gidiyor. Kalan para küçüldükçe her yeni lira daha çok acıtıyor.
 
-Marjı düşük kategoride tablo daha da sertleşir. Lumoda'da alış fiyatının liste fiyatına oranı kategoriye göre 0,36 ile 0,42 arasında. En düşük marjlı kategori elbise ve tulum. Orada yüzde kırklık indirim için gereken kat 3,17.
+Marjı düşük kategoride tablo daha da sertleşir. Lumoda'da alış fiyatının etiket fiyatına oranı kategoriye göre 0,36 ile 0,42 arasında. En düşük marjlı kategori elbise ve tulum. Orada yüzde kırklık indirim için gereken kat 3,17.
 
 — Yani derin indirim iki kere pahalı, diyor Banu. Hem çok veriyorsun, hem az kalandan veriyorsun.
 
@@ -69,22 +69,24 @@ Gereken satış katı her oran için ayrı bir sayı. Mağazaları birbiriyle ka
 
 Esneklik, fiyat indiğinde satışın ne kadar arttığını söyler. Sıfırsa indirim hiçbir şey sattırmaz. Bir ise satış, fiyatın düştüğü kadar artar ve ciro yerinde sayar. Büyüdükçe aynı indirim daha çok sattırır.
 
+Esnekliği bir olan mağazada yüzde otuzluk indirim ciroyu ancak yerinde tutar. Esnekliği iki olan mağazada satış iki katına çıkar. Kâr için gereken kat bu ikisinin arasındaydı. Kâr eşiği de bir ile iki arasında bir esneklik olacak.
+
 Gereken katı esnekliğe çevirmek iki satır sürüyor.
 
 ```python
 # kampanya_plani/esik.py (sadeleştirildi)
-def gereken_kat(oran, marj):      # marj: alış fiyatı ÷ liste fiyatı
-    return (1 - marj) / (1 - oran - marj)
+def gereken_kat(oran, maliyet):   # maliyet: alış fiyatı ÷ etiket fiyatı
+    return (1 - maliyet) / (1 - oran - maliyet)
 
-def kar_esigi(oran, marj):        # aynı eşik, esneklik olarak
-    return log(gereken_kat(oran, marj)) / -log(1 - oran)
+def kar_esigi(oran, maliyet):     # aynı eşik, esneklik olarak
+    return log(gereken_kat(oran, maliyet)) / -log(1 - oran)
 ```
 
-Ciro eşiği her oranda aynı: 1. Bunu [İndirim Takvimi](/indirim/indirim-takvimi/indirim-ne-kadar-sattirir/) dizisinde görmüştük. Kâr eşiği ise marja ve orana bağlı. Lumoda'da yüzde otuzluk indirimde kategoriye göre 1,79 ile 2,02 arasında.
+Ciro eşiği her oranda aynı: bir. Bunu [İndirim Takvimi](/indirim/indirim-takvimi/indirim-ne-kadar-sattirir/) dizisinde görmüştük. Kâr eşiği ise maliyete ve orana bağlı. Üst giyimde yüzde onluk indirimde 1,62, yüzde yirmide 1,69, yüzde otuzda 1,79, yüzde kırkta 1,94. Kategoriye göre de değişiyor: yüzde otuzluk indirimde en yüksek eşik elbise ve tulumda, 2,02.
 
-Hesabın iki girdisi var: indirim oranı ve marj. Oranı takvimden okursunuz. Marjı bulmak daha zordur, yazının sonunda ona döneceğiz.
+Hesabın iki girdisi var: indirim oranı ve maliyet. Oranı takvimden okursunuz. Maliyeti bulmak daha zordur, yazının sonunda ona döneceğiz.
 
-Yani iki eşiğin arasında geniş bir aralık var. Esnekliği bu aralıkta olan bir mağazada kampanya ciroyu büyütür, kârı küçültür. Bir zincirin mağazalarının çoğu bu aralıktaysa, kampanya raporları yıllarca iyi görünür ve kimse bir şeyden şüphelenmez.
+Bir ile kâr eşiğinin arası geniş. Esnekliği bu aralıkta olan bir mağazada kampanya ciroyu büyütür, kârı küçültür. Bir zincirin mağazalarının çoğu bu aralıktaysa, kampanya raporları yıllarca iyi görünür ve kimse bir şeyden şüphelenmez.
 
 — Benim kafamdaki eşik birdi, diyor Pelin. Satış fiyattan çok artıyorsa kazanıyoruz sanıyordum.
 
@@ -98,17 +100,17 @@ Lumoda bir yılda on kategori kampanyası yapıyor. Her biri bir kategoriyi kaps
 
 — Yarısı en pahalı satırda, diyor Banu.
 
-— Takvimi ben kurmadım, diyor Pelin. Geçen yıl ne yapıldıysa o.
+— Derin indirim satıyor, diyor Pelin. Yüzde yirmiye kimse dönüp bakmıyor.
 
-Çoğu zincirde durum budur. Oranlar afişte iyi durduğu için seçilir. Yüzde kırk, yüzde otuzdan daha iyi durur.
+Çoğu zincirde böyledir. Oran afişte iyi göründüğü için seçilir.
 
 Bir sonraki yazıda esnekliği geçmiş kampanyalardan ölçeceğiz. Sonucu şimdiden söyleyelim: zincirin geneli için bulduğumuz sayı 1,71. Yüzde yirmilik indirimin eşiğinin çevresinde duruyor, yüzde otuz ve kırkın eşiğinin altında kalıyor.
 
 On kampanyayı tek tek eşiğiyle karşılaştırınca, ölçtüğümüz esneklik yalnız birinde eşiğin üstünde çıkıyor. O da tek yüzde yirmilik kampanya.
 
-Eşiğin altındaki kampanya zarar yazar. Ne kadar? Bunu kâğıt üstünde hesaplamak kolay. Kampanya günlerinde indirimsiz ne satılacağını geçen yıldan kestirirsiniz, esneklikle çarparsınız, kalan parayla çarparsınız. Bu hesap on kampanyanın toplamına −3,2 milyon lira diyor.
+Eşiğin altındaki kampanya kârı düşürür. Ne kadar? Bunu kâğıt üstünde hesaplamak kolay. Kampanya günlerinde indirimsiz ne satılacağını geçen yıldan kestirirsiniz. Esneklik satışın kaç katına çıkacağını söyler, tablo her parçadan ne kalacağını. Buna dizinin geri kalanında kâğıt hesabı diyeceğiz. Kâğıt hesabı on kampanyanın toplamına −3,2 milyon lira diyor.
 
-— O kadar mı? diyor Pelin. Bir yılın on kampanyası, üç milyon.
+— Üç milyon mu? diyor Pelin. On kampanyada?
 
 — Kâğıt üstünde o kadar, diyor Pars. Kasada kaç çıktığını sonra göreceğiz. İkisi aynı sayı değil.
 
@@ -118,21 +120,21 @@ Eşik tek bir ürünün tek bir satışına bakıyor. Bu yüzden üç şeyi gör
 
 Birincisi, kampanyanın getirdiği müşteri. Lumoda'da kampanya yalnız fiyatı indiriyor. Mağazaya yeni müşteri çekmiyor, gelen müşterinin sepetine indirimsiz bir ürün daha koydurmuyor. Gerçek bir zincirde kampanyanın müşteri çekme etkisi vardır ve eşiği aşağı çeker. Ne kadar çektiğini ölçmeden "kampanya müşteri getirir" demek ise eşiği yok saymanın en kolay yoludur.
 
-Kampanyanın tek sebebi kâr da değildir. Yeni açılan mağazayı tanıtmak, rakibin kampanyasına cevap vermek, sezonu açmak için de yapılır. Eşik bunların hiçbirini yasaklamaz. Yalnız bedelini söyler: bu kampanya şu kadar kat satmazsa şu kadar kâr bırakıyorsunuz.
-
 İkincisi, mal. Hesap, kampanyada satılan her tişörtün yerine yenisinin geleceğini varsayıyor. Raf boşalırsa ya da kampanyada satılan mal başka bir gün tam fiyata satılacak mal idiyse, hesap iyimser kalır. Dördüncü yazı bunun peşinden gidiyor.
 
 Üçüncüsü, karışım. Bir kategorinin içinde marjı yüksek ürün de var, düşük ürün de. Kampanya en çok hangisini sattırırsa eşik oraya kayar. Biz kategori ortalamasını kullandık.
 
+Kampanyanın kâr dışında sebepleri de olur: yeni mağazayı tanıtmak, rakibe cevap vermek, sezonu açmak. Eşik bunları yasaklamaz, bedelini söyler. Karar yazısında oraya döneceğiz.
+
 — Peki eşiği geçen mağaza var mı? diyor Veli. Denizli geçmişti.
 
-— Var, diyor Pars. Hangileri olduğunu bilmek için her mağazanın esnekliğini ölçmemiz gerek. Sıradaki yazı o.
+— Var, diyor Pars. Hangileri olduğunu bilmek için her mağazanın esnekliğini ölçmemiz gerek.
 
 ## Sizin verinizde zor olan
 
 Marjı doğru bilmek ilk engel. Tabloda tek bir alış fiyatı kullandık. Gerçekte bir ürünün maliyeti navlunla, gümrükle, kur farkıyla, geri gelen malla değişir. Satın alma sistemindeki fiyat ile muhasebedeki maliyet çoğu zaman tutmaz. Eşiği hesaplamadan önce hangi maliyeti kullandığınızı yazın. Hangisini seçerseniz seçin, bütün kategorilerde aynısını kullanın. Yoksa eşik tablosu kategorileri değil, muhasebe farklarını karşılaştırır.
 
-İndirimin neye uygulandığı ikinci engel. Hesabımız kampanyanın etiket fiyatından düştüğünü varsayıyor. Çoğu zincirde ürün zaten indirimdedir ve kampanya onun üstüne gelir. O zaman kalan para tablodakinden daha küçüktür, eşik daha yüksektir. Sadakat puanı, kupon ve kasada verilen ek indirim de aynı paradan çıkar ama başka tabloda durur.
+İndirimin neye uygulandığı ikinci engel. Hesabımız kampanya indiriminin etiket fiyatından düşüldüğünü varsayıyor. Çoğu zincirde ürün zaten indirimdedir ve kampanya onun üstüne gelir. O zaman kalan para tablodakinden daha küçüktür, eşik daha yüksektir. Sadakat puanı, kupon ve kasada verilen ek indirim de aynı paradan çıkar ama başka tabloda durur.
 
 Üçüncüsü alışkanlık. Kampanya takvimi çoğu zincirde geçen yılın takviminin kopyasıdır. Oranları kimin, neye bakarak seçtiğini hatırlayan yoktur. Eşik tablosunu takvimin yanına koymak bir öğleden sonra sürer. Zor olan, tabloyu gören pazarlama ekibiyle aynı odada oturup yüzde kırklık kampanyanın kaç kat satması gerektiğini konuşmaktır.
 

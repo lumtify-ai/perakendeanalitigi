@@ -29,8 +29,8 @@ def karsilastir(olcum, gercek: pd.DataFrame, gelir: pd.Series | None = None) -> 
     h = olcum.hucre(list(g.index), list(g.columns)).merge(gercek.rename(columns={"eps": "gercek"}), on=["magaza_id", "ust_kategori"], validate="one_to_one")
     h["kategori"] = h["ust_kategori"].map(lambda k: float(olcum.kategori.get(k, olcum.havuz)))
     r = {
-        "magaza": {"aday": int(len(g)), "olculen": int(len(olculen)), "kampanya_en_az": int(olcum.kampanya_sayisi.min()),
-                   "kampanya_ortanca": float(olcum.kampanya_sayisi.median()), "kampanya_en_cok": int(olcum.kampanya_sayisi.max())},
+        "magaza": {"aday": int(len(g)), "olculen": int(len(olculen)), "kampanya_en_az": int(olcum.kampanya_sayisi[olculen].min()),   # yalnız aday mağazalar: kapanmış mağaza sayılmaz
+                   "kampanya_ortanca": float(olcum.kampanya_sayisi[olculen].median()), "kampanya_en_cok": int(olcum.kampanya_sayisi[olculen].max())},
         "havuz": {"olculen": float(olcum.havuz), "gercek": float(g.loc[olculen, kategoriler].to_numpy().mean())},
         "kategori": {k: {"olculen": float(olcum.kategori[k]), "gercek": float(kat_gercek[k])} for k in kategoriler},
         "olculmeyen_kategori": {k: {"olculen": float(olcum.havuz), "gercek": float(kat_gercek[k])} for k in g.columns if k not in kategoriler},
