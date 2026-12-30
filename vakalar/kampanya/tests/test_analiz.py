@@ -47,3 +47,20 @@ def test_hakem_elle():
 
 def test_yuvarla():
     assert analiz.yuvarla({"a": [1.23456789, np.float64(2.0), np.int64(3), float("nan")], "b": "x"}) == {"a": [1.2346, 2.0, 3, None], "b": "x"}
+
+
+def test_kagit_beklentisi_plan_tablosuyla_tutarli(duz):
+    """Analizin kâğıt hesabı, planı kuran tablonun seçilen satırlarıyla aynı sayıyı verir; eşik sütunu kâr eşiğidir."""
+    from kampanya_plani import esik, plan, sabitler as sb
+    from test_plan import MARJ, S1, eps_tablosu
+    e = eps_tablosu(duz, **{"B1|Dış Giyim": 3.0, "C1|Dış Giyim": 3.2, "A1|Dış Giyim": 2.9})
+    p = plan.kagit(duz, [S1], e, MARJ)
+    b = analiz.kagit_beklentisi(duz, p, e, MARJ)
+    t = plan.kagit_tablosu(duz, S1, e, MARJ).merge(p[["magaza_id", "ust_kategori"]])
+    assert len(b) == len(p) == 2
+    assert b["fark"].sum() == pytest.approx(t["fark"].sum()) and b["fark"].sum() > 0
+    assert np.allclose(b["esik"], esik.kar_esigi(S1.oran, 0.4))
+    o = analiz.plan_ozeti(duz, p, e, eps_tablosu(duz, 1.0), MARJ)
+    assert o["satir"] == 2 and o["magaza"] == 2 and o["hucre"] == 2 and o["kategoriler"] == ["Dış Giyim"] and o["oranlar"] == [0.2]
+    assert o["kagit_kendi"] == pytest.approx(t["fark"].sum()) and o["kagit_gercek"] < 0      # esneklik 1 iken indirim brüt kârı düşürür
+    assert o["esik_ustu_kendi"] == 1.0 and o["esik_ustu_gercek"] == 0.0
