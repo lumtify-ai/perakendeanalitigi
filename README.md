@@ -19,6 +19,43 @@ Bir [Lumtify](https://lumtify.com) projesidir.
 Sitedeki kod küratörlüdür: okunabilir tek bir SQL ve tek bir Python dosyası
 gösterilir. Ham katman — tam çözüm, testler, alternatifler — bu depodadır.
 
+## Diziler ve kodları
+
+Her dizinin yazıları sitede, tam çözüm kodu `vakalar/` altında durur.
+
+| Dizi | Kod |
+|---|---|
+| [İlk Sevkiyat](https://perakendeanalitigi.com/allocation/ilk-sevkiyat/) | `vakalar/allocation` |
+| [Depodan Mağazaya](https://perakendeanalitigi.com/replenishment/depodan-magazaya/) | `vakalar/replenishment` |
+| [Tekrar Sipariş (RPT)](https://perakendeanalitigi.com/rpt/tekrar-siparis/) | `vakalar/rpt` |
+| [Blok Transfer](https://perakendeanalitigi.com/transfer/blok-transfer/) | `vakalar/blok-transfer` |
+| [Kırıklık Transferi](https://perakendeanalitigi.com/transfer/kiriklik-transferi/) | `vakalar/kiriklik` |
+| [Açma-Kapama Transferi](https://perakendeanalitigi.com/transfer/acma-kapama-transferi/) | `vakalar/acma-kapama` |
+| [İndirim Takvimi](https://perakendeanalitigi.com/indirim/indirim-takvimi/) | `vakalar/markdown` |
+| [Yaşam Eğrisi](https://perakendeanalitigi.com/range-plan/yasam-egrisi/) | `vakalar/yasam-egrisi` |
+| [Koleksiyonu Daraltmak](https://perakendeanalitigi.com/koleksiyon/sku-rasyonalizasyonu/) | `vakalar/rasyonalizasyon` |
+| [Beden ve Koli](https://perakendeanalitigi.com/assortment/beden-koli/) | `vakalar/beden-paket` |
+| [Talep Tahmini](https://perakendeanalitigi.com/assortment/talep-tahmini/) | `vakalar/talep-tahmini` |
+| [Mağaza Gruplama](https://perakendeanalitigi.com/magaza-kumeleme/magaza-gruplama/) | `vakalar/kumeleme` |
+| [Tedarikçi Performansı](https://perakendeanalitigi.com/tedarik/tedarikci-performansi/) | `vakalar/tedarikci-performans` |
+| [Satış Kaybı](https://perakendeanalitigi.com/is-zekasi/satis-kaybi/) | `vakalar/yok-satma` |
+| [Kırıklık ve Atıl Stok](https://perakendeanalitigi.com/is-zekasi/kiriklik-atil-stok/) | `vakalar/kiriklik` |
+| [Rota Optimizasyonu](https://perakendeanalitigi.com/depo-lojistik/rota-optimizasyonu/) | `vakalar/rota-optimizasyonu` |
+| [Depo Toplama](https://perakendeanalitigi.com/depo-lojistik/depo-toplama/) | `vakalar/depo-toplama` |
+| [Depo Yerleşimi](https://perakendeanalitigi.com/depo-lojistik/depo-yerlesimi/) | `vakalar/depo-yerlesimi` |
+| [İade Kolileme](https://perakendeanalitigi.com/depo-lojistik/iade-kolileme/) | `vakalar/iade-kolileme` |
+| [Ağ Tasarımı](https://perakendeanalitigi.com/depo-lojistik/ag-tasarimi/) | `vakalar/ag-tasarimi` |
+| [Müşteri Terk Tahmini](https://perakendeanalitigi.com/crm/musteri-terk/) | `vakalar/musteri-terk` |
+| [Ürün Sıralama](https://perakendeanalitigi.com/crm/urun-siralama/) | `vakalar/urun-siralama` |
+| [Yaşam Boyu Değer](https://perakendeanalitigi.com/crm/yasam-boyu-deger/) | `vakalar/ltv` |
+
+Konuya yeni başlayanlar için: [Perakende nedir?](https://perakendeanalitigi.com/temeller/perakende-nedir/),
+[Perakende analitiği nedir?](https://perakendeanalitigi.com/temeller/perakende-analitigi-nedir/),
+[Merchandiser ne iş yapar?](https://perakendeanalitigi.com/temeller/merchandiser-ne-is-yapar/) ve
+[perakende metrikleri ve formülleri](https://perakendeanalitigi.com/temeller/perakende-metrikleri/).
+Terimler [sözlükte](https://perakendeanalitigi.com/sozluk/); veri setinin tabloları
+[veri seti sayfasında](https://perakendeanalitigi.com/veri-seti/).
+
 ## Dağıtım
 
 Site Cloudflare Pages üzerinde barındırılır.
