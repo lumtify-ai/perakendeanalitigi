@@ -109,4 +109,4 @@ olurdu. En uzun süredir gelmeyenler çoğunlukla zaten pek gelmeyenlerdi. Ayrı
 Aramalı](/crm/musteri-terk/kimi-aramali/) yazısında.
 
 **Geri gelenlerin hepsini kampanya getirmez.** Bir kısmı zaten gelecekti.
-[Kontrol grubu](/sozluk/#kontrol-grubu) olmadan kampanyanın payı bilinmez.
+[Kontrol grubu](/sozluk/kontrol-grubu/) olmadan kampanyanın payı bilinmez.

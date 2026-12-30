@@ -15,3 +15,6 @@ sıralamaya girmez, C alır.
 
 Sınıf kolay hesaplanır ve sezondan sezona pek değişmez. Ama yalnız ölçeği
 taşır: büyük bir mağaza ile küçük bir mağaza aynı şeyleri satıyor olabilir.
+
+Yöntemin genel adı [ABC analizi](/sozluk/abc-analizi/); orada ürünlere ve
+müşterilere nasıl uygulandığı da var.

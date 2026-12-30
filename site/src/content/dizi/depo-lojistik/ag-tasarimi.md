@@ -23,7 +23,7 @@ Dizi bu tartışmayla açılır, sonra bir ağın maliyetini kalemlerine ayırı
 mağazaya taşıma, Gebze'den yeni tesise uzanan [ana hat](/sozluk/#ana-hat), malın
 tesiste bir kez daha elden geçmesi, tesisin kendi gideri ve açılış bedeli. İkinci
 tesis stok tutan bir depo olabilir; stok tutmayan, gece gelen malı sabah dağıtan
-bir [aktarma](/sozluk/#aktarma) da olabilir.
+bir [aktarma](/sozluk/aktarma/) da olabilir.
 
 Tesis açmadan önce bugünkü ağa bakılır: hangi mal Lumoda'nın kendi kamyonuyla,
 hangisi [parsiyel](/sozluk/parsiyel/) firmayla, yani malı başka şirketlerin

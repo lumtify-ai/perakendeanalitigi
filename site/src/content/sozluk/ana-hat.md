@@ -8,7 +8,7 @@ esanlam:
 ---
 
 Ana hat, ana depo ile bölgedeki tesis arasındaki taşımadır. Tesis bir depo da
-olabilir, stok tutmayan bir [aktarma](/sozluk/#aktarma) da. Pek çok mağazanın
+olabilir, stok tutmayan bir [aktarma](/sozluk/aktarma/) da. Pek çok mağazanın
 malı aynı büyük araca yüklenir; mağazalara dağıtım tesisten sonra başlar.
 
 İkinci bir tesis, mağazaya giden son yolu kısaltır ama ana hattı ekler. Araç

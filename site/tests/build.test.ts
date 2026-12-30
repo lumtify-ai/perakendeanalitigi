@@ -192,14 +192,16 @@ describe('sözlük terim sayfaları', () => {
 
   // İkinci dalga: sitede karşılığı olmayan, aranan iki terim (stok devir
   // hızı, OTB). Üçüncü dalga: kısa maddesi olan, dizisi yayında, aranan beş
-  // terim (lead time, LFL, parsiyel, churn, LTV). Yeni bir madde sayfalanırsa
-  // bu listeye bilerek eklenir.
-  it('ilk dalganın on, ikinci dalganın iki, üçüncü dalganın beş maddesi sayfalı', () => {
+  // terim (lead time, LFL, parsiyel, churn, LTV), ardından beş terim daha
+  // (ABC analizi, cross-dock, fiyat esnekliği, cover, kontrol grubu). Yeni bir
+  // madde sayfalanırsa bu listeye bilerek eklenir.
+  it('ilk dalganın on, ikinci dalganın iki, üçüncü dalganın on maddesi sayfalı', () => {
     expect(sayfaliMaddeler().map((m) => m.id).sort()).toEqual(
       [
         'asorti', 'atil-stok', 'kanibalizasyon', 'kiriklik', 'moq', 'option', 'ros', 'safety-stock', 'sku', 'str',
         'otb', 'stok-devir-hizi',
         'ayni-magaza-buyumesi', 'musteri-terki', 'parsiyel', 'tedarik-suresi', 'yasam-boyu-deger',
+        'abc-analizi', 'aktarma', 'cover', 'fiyat-esnekligi', 'kontrol-grubu',
       ].sort(),
     )
   })
@@ -608,9 +610,11 @@ describe('İndirim Takvimi dizisi', () => {
 
   it('ilk iki yazı sözlüğün üç yeni maddesine bağlanır', () => {
     const iki = oku(KOK + 'iki-lacivert-tulum/index.html') + oku(KOK + 'karar-nasil-verilir/index.html')
-    for (const madde of ['markdown', 'fiyat-esnekligi', 'olu-stok']) {
+    for (const madde of ['markdown', 'olu-stok']) {
       expect(iki, madde).toContain(`href="/sozluk/#${madde}"`)
     }
+    // Fiyat esnekliği sonradan kendi sayfasına çıktı.
+    expect(iki).toContain('href="/sozluk/fiyat-esnekligi/"')
   })
 
   it('indirim aşaması Sezon İçi haritasında diziye bağlanır, aşama sayfası dizinlenir', () => {
@@ -1771,7 +1775,7 @@ describe('Ağ Tasarımı dizisi', () => {
     const kaynak = readFileSync(DIZI_MD, 'utf-8')
     const { content, data } = matter(kaynak)
     expect(bloklar(content)[0]).toMatch(/^[^.]+\?/)
-    for (const soz of ['Levent', 'Deniz', 'Pars', '](/depo-lojistik/rota-optimizasyonu/)', '](/sozluk/#aktarma)', '](/sozluk/#ana-hat)']) expect(content).toContain(soz)
+    for (const soz of ['Levent', 'Deniz', 'Pars', '](/depo-lojistik/rota-optimizasyonu/)', '](/sozluk/aktarma/)', '](/sozluk/#ana-hat)']) expect(content).toContain(soz)
     expect(content.replace(/\s+/g, ' ')).toContain('malı başka şirketlerin yüküyle aynı araçta taşıyan nakliyeci')
     // Bulgu: tek sayı, yanında iki koşulu; satış hükmü üç ölçümle birlikte.
     const metin = content.replace(/\s+/g, ' ')
@@ -1783,12 +1787,11 @@ describe('Ağ Tasarımı dizisi', () => {
     expect(tarihIzleri(kaynak)).toEqual([])
   })
 
-  it('sözlük: aktarma ve ana hat listede, kendi sayfaları yok', () => {
+  it('sözlük: aktarma ve ana hat listede; aktarmanın sayfası var, ana hattın yok', () => {
     const html = oku('sozluk/index.html')
-    for (const id of ['aktarma', 'ana-hat']) {
-      expect(html).toContain(`id="${id}"`)
-      expect(existsSync(DIST + `sozluk/${id}/index.html`), id).toBe(false)
-    }
+    for (const id of ['aktarma', 'ana-hat']) expect(html).toContain(`id="${id}"`)
+    expect(existsSync(DIST + 'sozluk/aktarma/index.html')).toBe(true)
+    expect(existsSync(DIST + 'sozluk/ana-hat/index.html')).toBe(false)
   })
 
   it('demo: 5 × 2 × 2 bileşim, bugünkü ağ seçili açılır; kartlar, notlar ve hüküm senaryo dosyasından', async () => {
