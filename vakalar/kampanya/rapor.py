@@ -75,6 +75,11 @@ def esik(a: dict) -> None:
     tablo(["oran", *KATEGORILER, "ciro eşiği"], [[yuzde(float(r)), *[sayi(d[k]["esik"], 2) for k in KATEGORILER], sayi(1, 2)] for r, d in e["oran"].items()])
     print("\n  Gereken satış katı (brüt kâr için) ve ciro için gereken kat:")
     tablo(["oran", *KATEGORILER, "ciro için"], [[yuzde(float(r)), *[sayi(d[k]["kat"], 2) for k in KATEGORILER], sayi(e["ciro_kati"][r], 2)] for r, d in e["oran"].items()])
+    m = e["marj"]["Üst Giyim"]
+    alis = round(100 * m, 1)      # örnek, bir ondalığa yuvarlanmış alışla kurulur ki satırlar birbirini tutsun
+    print("\n  Örnek: liste fiyatı 100 TL olan bir Üst Giyim ürünü (alışı %s TL, tam fiyatta kalan %s TL):" % (sayi(alis, 1), sayi(100 - alis, 1)))
+    tablo(["oran", "indirimli fiyat", "kalan para", "kalan paradaki düşüş", "gereken satış katı", "ciro için gereken kat"],
+          [[yuzde(float(r)), sayi(100 * (1 - float(r))), sayi(100 * (1 - float(r)) - alis, 1), yuzde(100 * float(r) / (100 - alis)), sayi(d["Üst Giyim"]["kat"], 2), sayi(e["ciro_kati"][r], 2)] for r, d in e["oran"].items()])
     print("\n  Aynı sayılar yüzde artış olarak (kat − 1):")
     tablo(["oran", *KATEGORILER, "ciro için"], [[yuzde(float(r)), *[yuzde(d[k]["kat"] - 1) for k in KATEGORILER], yuzde(e["ciro_kati"][r] - 1)] for r, d in e["oran"].items()])
 
@@ -104,7 +109,8 @@ def cift(a: dict) -> None:
           [satir("çok satan", c["yuksek"]), satir("az satan", c["dusuk"])])
     t = c["toplam"]
     print(f"  Brüt kârın aynı kalması için gereken satış katı {sayi(c['gereken_kat'], 2)} ({yuzde(c['gereken_kat'] - 1)} artış); cironun aynı kalması için {sayi(c['ciro_kati'], 2)} ({yuzde(c['ciro_kati'] - 1)} artış). Kâr eşiği {sayi(c['esik'], 2)}.")
-    print(f"  Kampanyanın {c['magaza_sayisi']} mağazası: satış katının ortancası {sayi(c['kat_ortanca'], 2)}; cirosu artan {c['ciro_katini_gecen']}, gereken katı geçen {c['gereken_kati_gecen']}, brüt kârı artan {c['brut_artan']} mağaza.")
+    print(f"  Kampanyanın {c['magaza_sayisi']} mağazası: satış katının ortancası {sayi(c['kat_ortanca'], 2)}; satış adedi artan {c['adet_artan']}, cirosu artan {c['ciro_artan']}, "
+          f"gereken katı geçen {c['gereken_kati_gecen']}, brüt kârı artan {c['brut_artan']}, brüt kârı düşen {c['magaza_sayisi'] - c['brut_artan']} mağaza.")
     print(f"  Toplam: adet {sayi(t['adet_once'])} → {sayi(t['adet_kamp'])} ({sayi(t['adet_kamp'] / t['adet_once'], 2)} kat); ciro {mn(t['ciro_once'], 1, False)} → {mn(t['ciro_kamp'], 1, False)} mn TL; "
           f"brüt kâr {mn(t['brut_once'], 2, False)} → {mn(t['brut_kamp'], 2, False)} mn TL ({mn(t['brut_kamp'] - t['brut_once'], 2)}).")
     print(f"  Hakem (yazıda gelir düzeyi olarak söylenir): çok satan mağaza {GELIR[c['yuksek']['gelir']]} gelirli, gerçek esnekliği {sayi(c['yuksek']['eps_gercek'], 2)}; "
@@ -212,6 +218,11 @@ def iz(a: dict) -> None:
               f"Kampanyalı kolda talebin {yuzde(kl['donem']['kacan'] / (kl['donem']['kacan'] + kl['donem']['adet']))}'i boş rafa çarptı (kampanyasızda {yuzde(ks['donem']['kacan'] / (ks['donem']['kacan'] + ks['donem']['adet']))}).")
         print("  Kampanya hücrelerinin mağaza stoğu (adet): " + "; ".join(
             f"{'kampanyadan önce' if h == '-1' else 'kampanya bitince' if h == '0' else h + ' hafta sonra'} {sayi(ks['stok'][h])} → {sayi(kl['stok'][h])}" for h in ("-1", "0", "4", "8")) + " (kampanyasız → kampanyalı)")
+        print("  Aynı stok bin adet olarak: " + "; ".join(f"{sayi(ks['stok'][h] / 1e3)} → {sayi(kl['stok'][h] / 1e3)}" for h in ("-1", "0", "4", "8"))
+              + f". Kampanya bitince fark {sayi((ks['stok']['0'] - kl['stok']['0']) / 1e3)} bin adet ({yuzde(1 - kl['stok']['0'] / ks['stok']['0'])}).")
+        sn = d["sonra"]
+        print(f"  Sonraki sekiz haftada kampanya hücrelerinde satış {sayi(sn['kampanya_hucreleri']['adet'], 0, True)} adet, kaçan satış {sayi(sn['kampanya_hucreleri']['kacan'], 0, True)} adet; "
+              f"aynı ürünlerin öbür mağazalarında satış {sayi(sn['ayni_urun_diger_magaza']['adet'], 0, True)} adet, kaçan satış {sayi(sn['ayni_urun_diger_magaza']['kacan'], 0, True)} adet.")
         print("\n  Brüt kâr farkı nerede (bin TL):")
         tablo(["bölüm", "kampanya dönemi", "sonraki 8 hafta", "toplam", "adet farkı (dönem)", "adet farkı (sonra)", "kaçan satış farkı (toplam)"],
               [[BOLUM[b], bin_(d["donem"][b]["brut"]), bin_(d["sonra"][b]["brut"]), bin_(d["pencere"][b]["brut"]), sayi(d["donem"][b]["adet"], 0, True), sayi(d["sonra"][b]["adet"], 0, True),

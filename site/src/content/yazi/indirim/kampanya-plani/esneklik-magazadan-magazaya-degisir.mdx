@@ -1,0 +1,142 @@
+---
+baslik: Esneklik Mağazadan Mağazaya Değişir
+tip: teknik
+sira: 3
+ozet: >-
+  Fiyat inince satış her mağazada aynı kadar artmıyor. Esnekliği geçmiş
+  kampanyalardan ölçüyoruz: önce zincir için tek sayı, sonra kategori, sonra
+  mağaza. Her adımda ölçümün gerçeğe ne kadar yaklaştığına bakıyoruz.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+import T from '../../../../components/T.astro'
+
+Fiyat inince satış ne kadar artar ve bu her mağazada aynı mıdır? Geçen yazıda her kampanyanın geçmesi gereken bir kâr eşiği bulduk. Bir mağazanın o eşiği geçip geçmeyeceğini bilmek için müşterisinin fiyata ne kadar baktığını bilmek gerekiyor. İlk yazıda Denizli ile Kocaeli'nin aynı kampanyaya ne kadar farklı cevap verdiğini görmüştük.
+
+Bunun adı <T k="fiyat-esnekligi">fiyat esnekliği</T>. Müşteriye sorulmaz, satıştan ölçülür. Bu yazıda onu üç adımda ölçüyoruz ve her adımda ne kadar yanıldığımıza bakıyoruz.
+
+## Kampanyaya girmeyen mağazalar
+
+İlk yazıdaki karşılaştırma kabaydı. Kampanya haftasını bir önceki haftanın yanına koymuştuk. Arada hava soğumuş olabilir, okullar açılmış, maaşlar yatmış olabilir. O zaman artışın bir kısmı kampanyanın değildir.
+
+Bunu ayıklamanın yolu kampanyaya girmeyen mağazalar. Lumoda'nın kategori kampanyaları birkaç bölgede yapılıyor. Öbür bölgelerin mağazaları aynı ürünü, aynı hafta, tam fiyata satıyor. Onlar kendiliğinden bir <T k="kontrol-grubu">kontrol grubu</T> oluyor.
+
+— Kontrol mağazalarında satış da değişir, diyor Pelin. Fiyat aynı kalsa bile.
+
+— Değişsin, diyor Pars. Biz de onu istiyoruz. Kampanyalı mağazalardaki artıştan kontrol mağazalarındaki değişimi çıkarıyoruz. Hava ikisine de aynı esti. Geriye fiyatın etkisi kalıyor.
+
+Bir örnek: kampanyalı mağazalarda satış iki katına çıkmış, kontrol mağazalarında aynı hafta onda bir artmış olsun. Kampanyanın payı iki kat değil, ondan biraz azıdır. Kontrol mağazaları olmasaydı mevsimin getirdiği o onda biri de kampanyaya yazardık.
+
+Bu hesabın istatistikteki adı fark içinde fark. Çıkan artışı indirimin büyüklüğüyle birlikte okuyunca esneklik elde ediliyor.
+
+## Temiz kampanya
+
+Her kampanya ölçüme girmiyor. Aynı günlerde aynı ürüne başka bir kampanya da dokunuyorsa hangi artışın hangisinden geldiği ayrılamaz. Ürün o hafta zaten sezon indirimindeyse yine ayrılamaz. Tadilattaki mağazanın satışı da bir şey söylemez.
+
+Karşılaştırılan günler de önemli. Kampanyadan önceki günler kampanya günleriyle aynı sayıda ve haftanın aynı günlerinden olmalı. Cumartesiyi salıyla karşılaştırırsanız kampanyayı değil hafta sonunu ölçersiniz.
+
+Bunları ayıklayınca, plan yapacağımız yıldan önceki 25 kategori kampanyasından 12'si kalıyor. Alt giyimde tek bir temiz kampanya kalmıyor.
+
+— Yarısından fazlasını attın, diyor Pelin.
+
+— Kirli kampanyadan ölçülen sayı, hiç ölçmemekten kötü, diyor Pars. Hiç ölçmediysen bilmediğini bilirsin.
+
+## Bir sayı, sonra beş sayı
+
+En kaba ölçüm bütün zincir için tek bir sayı: 1,71.
+
+Lumoda sentetik bir zincir olduğu için verinin kurgusunda gerçek esneklik de yazılı. Ölçüm yöntemi onu görmüyor. Yalnız sonunda, ölçümün ne kadar tuttuğuna bakmak için açıyoruz. Zincirin gerçek ortalaması 1,84. Ölçüm biraz altında.
+
+Tek sayının iyi yanı sağlam olması. Bütün kampanyalar ve bütün mağazalar aynı hesaba girer, şans birbirini götürür. Kötü yanı kimseye tam uymaması.
+
+İkinci adım kategori. Müşteri aksesuara ve dış giyime aynı gözle bakmaz.
+
+| Kategori | Ölçülen esneklik | Gerçek esneklik |
+|---|---:|---:|
+| Üst Giyim | 1,73 | 1,79 |
+| Alt Giyim | ölçülemedi | 1,59 |
+| Elbise & Tulum | 2,07 | 1,99 |
+| Dış Giyim | 1,42 | 1,39 |
+| Aksesuar | 1,76 | 2,18 |
+
+Üç kategoride ölçüm gerçeğin hemen yanında. Aksesuarda beşte bire yakın aşağıda kalıyor. Nedenini ayrıca aramadık, o yüzden bir açıklama da uydurmuyoruz.
+
+Alt giyim için elimizde yalnız zincirin tek sayısı var. Gerçek esneklik ondan düşük. Yani ölçemediğimiz kategoride iyimseriz ve bunu bilmiyoruz.
+
+— Dış giyim en düşük, diyor Banu. Montu indirimde diye almazsın, üşüdüğün için alırsın.
+
+## Mağaza çarpanı
+
+Kategori sayısı Denizli ile Kocaeli'nin farkını söylemiyor. Üçüncü adımda her mağazaya bir çarpan veriyoruz: bu mağazanın kampanyadaki artışı, kategorisinden beklenenin kaç katı?
+
+Çarpanı bir olan mağaza ortalama bir mağaza. Birin üstündeki mağazanın müşterisi fiyata daha çok bakıyor.
+
+Buradaki sorun veri azlığı. Bir mağaza en çok 8 temiz kampanya görmüş. Ortanca mağaza 5 görmüş, bazıları yalnız bir tane. Tek kampanyadan çıkan çarpan o haftanın şansını da taşır: yağmur yağmıştır, karşıya rakip açılmıştır.
+
+Ham çarpanlar 0,51 ile 1,36 arasında dağılıyor. Gerçek çarpanlar 0,76 ile 1,26 arasında. Ham ölçüm mağazalar arasındaki farkı olduğundan büyük gösteriyor.
+
+— Abartıyorsa kullanmayalım, diyor Pelin.
+
+— Atmayalım, frenleyelim, diyor Pars. Az kampanya görmüş mağazanın çarpanını bire doğru çekeriz. Çok kampanya görmüş mağazanın kendi sayısına daha çok güveniriz.
+
+Buna ortalamaya çekme deniyor. Kodda tek satır.
+
+```python
+# kampanya_plani/esneklik.py (sadeleştirildi)
+def cek(carpan, kampanya_sayisi, cekme=2):
+    # her mağazaya çarpanı 1 olan birkaç hayali kampanya eklenir
+    return (kampanya_sayisi * carpan + cekme) / (kampanya_sayisi + cekme)
+```
+
+Çekilmiş çarpanlar 0,65 ile 1,26 arasında. Mağaza başına ortalama hata %7,8'den %6,3'e iniyor.
+
+Daha önemlisi sıralama. Mağazaları esnekliğe göre dizdiğimizde, ölçülen sıra ile gerçek sıra büyük ölçüde örtüşüyor. Hangi mağazanın fiyata daha çok baktığını, tam ne kadar baktığından daha iyi biliyoruz. Karar için iyi haber bu. Kampanyayı hangi mağazada yapacağımızı seçerken önce sıraya bakacağız.
+
+Kampanya yapılabilecek 79 mağazanın 68'ini ölçebildik. Geri kalanı hiç temiz kampanya görmemiş. Onların çarpanını bir saydık.
+
+## Fark nereden geliyor
+
+Verinin kurgusunda farkın kaynağı gelir. Düşük gelirli semtlerdeki mağazaların müşterisi fiyata daha çok bakıyor.
+
+Ölçüm bunu bilmiyordu. Yayımlanan tablolarda gelir diye bir sütun yok. Yine de sonuç gelirle hizalanıyor: düşük gelirli semtlerdeki 14 mağazanın ortalama çarpanı 1,15 çıktı, yüksek gelirli semtlerdeki 16 mağazanınki 0,79. Gerçek ortalamalar 1,26 ve 0,76.
+
+Düşük gelirli mağazalarda çekilmiş çarpan gerçeğin altında kalıyor. Frenin bedeli bu: abartıyı keserken gerçek farkın da bir kısmını kesiyor.
+
+İlk yazının iki mağazası da buraya oturuyor. Denizli düşük gelirli bir semtte, Kocaeli yüksek gelirli bir semtte.
+
+— Benim müşterim ucuzcu mu yani? diyor Veli.
+
+— Fiyata bakıyor, diyor Pars. Aynı şey değil. Kocaeli'nin müşterisi tişörtü indirimsiz de alıyor. Seninki indirimi bekliyor, gelince de iki tane alıyor.
+
+Gerçek bir zincirde sebep gelir olmayabilir. Yakında bir rakip vardır, mağaza öğrenci semtindedir, turist çoktur. Ölçümün iyi yanı sebebi bilmeye ihtiyaç duymaması. Kötü yanı da bu: sebep değişirse fark etmez.
+
+## Ölçüm ne kadar tutuyor
+
+Kararı mağaza ve kategori düzeyinde vereceğiz. Hakem bu düzeyde 395 hücreye bakıyor ve üç ölçümü karşılaştırıyor.
+
+Herkese tek sayı verirsek hücre başına ortalama hata %20,3. Kategori sayısını kullanırsak %16,8. Kategori sayısını mağaza çarpanıyla çarparsak %11,8.
+
+Hata yarıya yakın iniyor ama kaybolmuyor. Hücrelerin %53'ünde ölçüm gerçeğin onda bir yakınında. En kötü hücrede hata %47.
+
+— Yüzde on iki hata çok mu, az mı? diyor Pelin.
+
+— Eşiğe ne kadar yakın durduğuna bağlı, diyor Pars. Eşiğin çok üstündeki mağazada fark etmez. Eşiğin hemen üstünde ölçtüğün mağaza gerçekte altında olabilir.
+
+Karar yazısında bu yüzden eşiğin üstüne bir pay koyacağız.
+
+Bir şeyi de açık söyleyelim. Bu hatayı ölçebilmemizin tek sebebi verinin sentetik olması. Gerçek bir zincirde hakem yoktur. Elinizdeki tek sınama, ölçtüğünüz esnekliğin bir sonraki kampanyanın satışını ne kadar tutturduğudur.
+
+## Sizin verinizde zor olan
+
+Lumoda'da kampanya bölgeye göre konuyor, satışa göre değil. Bu ölçümü kolaylaştırıyor. Gerçek zincirde kampanya çoğu zaman bir sebeple konur: mağaza kötü gidiyordur, stok birikmiştir, karşıya rakip açılmıştır. O zaman kampanyalı mağaza ile kampanyasız mağaza zaten farklıdır ve aradaki fark yalnız fiyatı ölçmez.
+
+Kontrol grubu da kolay bulunmaz. Kampanya bütün zincirde yapılıyorsa karşılaştıracak mağaza kalmaz. Online mağaza aynı indirimi gösteriyorsa kampanyasız bölgenin müşterisi de ondan haberdardır.
+
+Stok ayrı bir tuzak. Kampanyanın üçüncü günü raf boşaldıysa satış artmaz. Ölçüm bunu "müşteri fiyata bakmıyor" diye okur. Boş rafın sakladığı talebi [Talep Tahmini](/assortment/talep-tahmini/) dizisinde anlatmıştık. Aynı sorun burada esnekliği olduğundan küçük gösterir.
+
+Bir de bekleyen müşteri var. Kampanyayı önceden duyan müşteri alışverişini erteler. Kampanyadan önceki hafta düşer, kampanya haftası şişer, esneklik olduğundan büyük görünür. Lumoda'nın müşterisi beklemiyor. Sizinki bekliyor olabilir.
+
+Son olarak yeni mağaza. Geçen ay açılan mağazanın geçmiş kampanyası yoktur. Ona en çok benzeyen mağazaların çarpanını ödünç almak bir yoldur. Biz denemedik, o mağazaları ortalama saydık.
+
+Sıradaki yazıda bu esneklikleri kâr hesabına koyuyoruz. Kâğıt üstünde kazandıran bir kampanya seçip arkasından gidiyoruz: kampanya haftasında ne oluyor, sonraki haftalarda ne oluyor?

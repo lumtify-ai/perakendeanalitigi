@@ -148,7 +148,8 @@ def hikaye_cifti(con, marj: pd.Series, gercek: pd.DataFrame, gelir: pd.Series) -
     return {"kampanya": kid, "kategori": r["kapsam_ust_kategori"], "line": r["kapsam_line"], "oran": float(r["oran"]), "gun": int((r["bitis"] - r["baslangic"]).days + 1),
             "magaza_sayisi": int(len(d)), "gereken_kat": float(gereken), "ciro_kati": 1.0 / (1.0 - float(r["oran"])), "esik": float(es.kar_esigi(float(r["oran"]), m)),
             "kat_ortanca": float(d["kat"].median()), "gereken_kati_gecen": int((d["kat"] >= gereken).sum()), "ciro_katini_gecen": int((d["kat"] >= 1.0 / (1.0 - float(r["oran"]))).sum()),
-            "brut_artan": int((d["brut_kamp"] > d["brut_once"]).sum()),
+            "brut_artan": int((d["brut_kamp"] > d["brut_once"]).sum()), "ciro_artan": int((d["ciro_kamp"] > d["ciro_once"]).sum()),
+            "adet_artan": int((d["adet_kamp"] > d["adet_once"]).sum()),
             "toplam": {s: float(d[s].sum()) for s in ("adet_once", "adet_kamp", "ciro_once", "ciro_kamp", "brut_once", "brut_kamp")},
             "yuksek": magaza(d.iloc[-1]), "dusuk": magaza(d.iloc[0])}
 
