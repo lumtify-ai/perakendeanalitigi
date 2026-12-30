@@ -26,7 +26,7 @@ tesis stok tutan bir depo olabilir; stok tutmayan, gece gelen malı sabah dağı
 bir [aktarma](/sozluk/#aktarma) da olabilir.
 
 Tesis açmadan önce bugünkü ağa bakılır: hangi mal Lumoda'nın kendi kamyonuyla,
-hangisi [parsiyel](/sozluk/#parsiyel) firmayla, yani malı başka şirketlerin
+hangisi [parsiyel](/sozluk/parsiyel/) firmayla, yani malı başka şirketlerin
 yüküyle aynı araçta taşıyan nakliyeciyle gitmeli? Ardından İzmir, Ankara ve Adana
 birer birer denenir; mağazalar önce malı en erken ulaştıran, sonra en ucuza
 ulaştıran tesise bağlanır. Son yazı hızı paraya çevirir: malın bir gün erken

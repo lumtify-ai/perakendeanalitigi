@@ -191,12 +191,15 @@ describe('sözlük terim sayfaları', () => {
       .filter((m) => m.data.sayfa === true)
 
   // İkinci dalga: sitede karşılığı olmayan, aranan iki terim (stok devir
-  // hızı, OTB). Yeni bir madde sayfalanırsa bu listeye bilerek eklenir.
-  it('ilk dalganın on, ikinci dalganın iki maddesi sayfalı', () => {
+  // hızı, OTB). Üçüncü dalga: kısa maddesi olan, dizisi yayında, aranan beş
+  // terim (lead time, LFL, parsiyel, churn, LTV). Yeni bir madde sayfalanırsa
+  // bu listeye bilerek eklenir.
+  it('ilk dalganın on, ikinci dalganın iki, üçüncü dalganın beş maddesi sayfalı', () => {
     expect(sayfaliMaddeler().map((m) => m.id).sort()).toEqual(
       [
         'asorti', 'atil-stok', 'kanibalizasyon', 'kiriklik', 'moq', 'option', 'ros', 'safety-stock', 'sku', 'str',
         'otb', 'stok-devir-hizi',
+        'ayni-magaza-buyumesi', 'musteri-terki', 'parsiyel', 'tedarik-suresi', 'yasam-boyu-deger',
       ].sort(),
     )
   })
