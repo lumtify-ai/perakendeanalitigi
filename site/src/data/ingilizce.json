@@ -263,12 +263,24 @@
       "en": "/dataset/"
     },
     {
+      "tr": "/temeller/perakende-nedir/",
+      "en": "/foundations/what-is-retail/"
+    },
+    {
       "tr": "/temeller/perakende-analitigi-nedir/",
       "en": "/foundations/what-is-retail-analytics/"
     },
     {
       "tr": "/temeller/urun-hiyerarsisi/",
       "en": "/foundations/product-hierarchy/"
+    },
+    {
+      "tr": "/temeller/merchandiser-ne-is-yapar/",
+      "en": "/foundations/what-does-a-merchandiser-do/"
+    },
+    {
+      "tr": "/temeller/perakende-metrikleri/",
+      "en": "/foundations/retail-math/"
     },
     {
       "tr": "/rpt/tekrar-siparis/ucuncu-pazartesi/",
@@ -897,6 +909,10 @@
     {
       "tr": "/sozluk/abc-analizi/",
       "en": "/glossary/abc-analysis/"
+    },
+    {
+      "tr": "/sozluk/kar-marji/",
+      "en": "/glossary/gross-margin/"
     }
   ]
 }
