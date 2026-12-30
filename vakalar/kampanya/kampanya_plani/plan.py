@@ -90,11 +90,11 @@ def kagit(con, slotlar: list[Slot], eps: pd.DataFrame, marj: pd.Series, en_kotu:
     return _birlestir(parcalar)
 
 
-def esik(con, slotlar: list[Slot], eps: pd.DataFrame, marj: pd.Series) -> pd.DataFrame:
-    """Yalnız esnekliği kâr eşiğini `ESIK_PAYI` kadar aşan mağaza × kategori hücreleri; bütün line'lar, `ESIK_ORAN` oranı. Hücre yoksa plan boştur."""
+def esik(con, slotlar: list[Slot], eps: pd.DataFrame, marj: pd.Series, pay: float = sb.ESIK_PAYI) -> pd.DataFrame:
+    """Yalnız esnekliği kâr eşiğini `pay` kadar aşan mağaza × kategori hücreleri; bütün line'lar, `ESIK_ORAN` oranı. Hücre yoksa plan boştur."""
     ad = set(adaylar(con)["magaza_id"])
     e = eps[eps["magaza_id"].isin(ad)].copy()
-    e["sinir"] = es.kar_esigi(sb.ESIK_ORAN, e["ust_kategori"].map(marj).to_numpy()) + sb.ESIK_PAYI
+    e["sinir"] = es.kar_esigi(sb.ESIK_ORAN, e["ust_kategori"].map(marj).to_numpy()) + pay
     gecen = e[e["eps"] >= e["sinir"]]
     parcalar = [_satirlar(s, q["magaza_id"], k, "", sb.ESIK_ORAN) for s in slotlar for k, q in gecen.groupby("ust_kategori", sort=True)]
     return _birlestir(parcalar)
@@ -120,6 +120,8 @@ def kur(kol: str, con, eps: pd.DataFrame | None = None) -> pd.DataFrame | None:
     m = veri.marj(con, sb.OGRENME_SON)
     if kol in ("esik", "esik_kahin"):
         return esik(con, sl, eps, m)
+    if kol == "esik_genis":
+        return esik(con, sl, eps, m, pay=sb.ESIK_PAYI_GENIS)
     return kagit(con, sl, eps, m, en_kotu=(kol == "ters"))
 
 

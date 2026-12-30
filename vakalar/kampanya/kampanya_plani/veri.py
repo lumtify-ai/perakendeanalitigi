@@ -41,13 +41,23 @@ def _line_kosulu(line: str) -> str:
     return " AND u.line IN (" + ", ".join("'" + x.replace("'", "''") + "'" for x in line.split(",")) + ")"
 
 
-def taban_liste_cirosu(con, bas, bit, line: str = "") -> pd.DataFrame:
-    """Mağaza × üst kategori: `bas..bit` aralığının bir yıl önceki aynı takvim günlerinde kampanyasız ve indirimsiz satılan adet × liste fiyatı."""
-    b0, b1 = pd.Timestamp(bas) - YIL, pd.Timestamp(bit) - YIL
+def taban_liste_cirosu(con, bas, bit, line: str = "", pencere: int = 14) -> pd.DataFrame:
+    """Mağaza × üst kategori: kampanya süresince beklenen kampanyasız, indirimsiz satış, liste fiyatıyla.
+
+    Bir yıl önceki aynı takvim günlerine iki yandan `pencere` gün eklenir. O mağaza × kategoride kampanyalı satış olan günler atılır
+    (geçen yıl aynı günlerde kampanya yapılmış mağaza sıfır görünmesin); kalan günlerin indirimsiz satışının günlük ortalaması
+    kampanyanın gün sayısıyla çarpılır.
+    """
+    bas, bit = pd.Timestamp(bas), pd.Timestamp(bit)
+    b0, b1 = bas - YIL - pd.Timedelta(days=pencere), bit - YIL + pd.Timedelta(days=pencere)
+    gun, sure = (b1 - b0).days + 1, (bit - bas).days + 1
     return con.execute(
-        "SELECT s.magaza_id::VARCHAR magaza_id, u.ust_kategori, SUM(s.adet * u.liste_fiyati) liste_ciro FROM satis s JOIN urun u ON s.urun_id = u.urun_id "
-        "WHERE s.adet > 0 AND s.kampanya_id IS NULL AND s.indirim_tutari = 0 AND s.tarih >= ? AND s.tarih <= ?" + _line_kosulu(line)
-        + " GROUP BY 1, 2 ORDER BY 1, 2", [b0, b1]).df()
+        "WITH g AS (SELECT s.magaza_id::VARCHAR magaza_id, u.ust_kategori, s.tarih, "
+        "SUM(CASE WHEN s.kampanya_id IS NULL AND s.indirim_tutari = 0 THEN s.adet * u.liste_fiyati ELSE 0 END) temiz, "
+        "MAX(CASE WHEN s.kampanya_id IS NOT NULL THEN 1 ELSE 0 END) kampanyali "
+        "FROM satis s JOIN urun u ON s.urun_id = u.urun_id WHERE s.adet > 0 AND s.tarih >= ? AND s.tarih <= ?" + _line_kosulu(line) + " GROUP BY 1, 2, 3) "
+        "SELECT magaza_id, ust_kategori, SUM(CASE WHEN kampanyali = 0 THEN temiz ELSE 0 END) / (? - SUM(kampanyali)) * ? liste_ciro "
+        "FROM g GROUP BY 1, 2 HAVING SUM(kampanyali) < ? ORDER BY 1, 2", [b0, b1, gun, sure, gun]).df()
 
 
 def cover(con, tarih) -> pd.Series:

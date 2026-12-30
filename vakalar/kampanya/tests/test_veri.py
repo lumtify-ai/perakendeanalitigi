@@ -6,13 +6,16 @@ from kampanya_plani import esneklik, sabitler as sb, veri
 
 
 def test_taban_liste_cirosu_bir_yil_onceyi_okur(duz):
-    # 2024-03-06..12 sorulur, 2023-03-06..12 okunur: A bölgesinde Üst Giyim kampanyalı (K1), o satırlar tabana girmez
+    # 2024-03-06..12 sorulur; 2023'ün aynı günleri ± 14 gün okunur. A bölgesinde Üst Giyim o günlerde kampanyalı (K1):
+    # kampanyalı günler atılır, kalan günlerin ortalaması alınır; A1 kampanyasız B1 ile aynı tabana iner.
     t = veri.taban_liste_cirosu(duz, "2024-03-06", "2024-03-12").set_index(["magaza_id", "ust_kategori"])["liste_ciro"]
-    assert t["B1", "Üst Giyim"] == 2 * 7 * 2000 * 100.0
-    assert ("A1", "Üst Giyim") not in t.index
-    assert t["A1", "Dış Giyim"] == 7 * 2000 * 200.0
+    assert t["B1", "Üst Giyim"] == pytest.approx(2 * 7 * 2000 * 100.0)
+    assert t["A1", "Üst Giyim"] == pytest.approx(t["B1", "Üst Giyim"])
+    assert t["A1", "Dış Giyim"] == pytest.approx(7 * 2000 * 200.0)
     basic = veri.taban_liste_cirosu(duz, "2024-03-06", "2024-03-12", "Basic,NOS").set_index(["magaza_id", "ust_kategori"])["liste_ciro"]
-    assert basic["B1", "Üst Giyim"] == 7 * 2000 * 100.0 and ("B1", "Dış Giyim") not in basic.index
+    assert basic["B1", "Üst Giyim"] == pytest.approx(7 * 2000 * 100.0) and ("B1", "Dış Giyim") not in basic.index
+    dar = veri.taban_liste_cirosu(duz, "2024-03-06", "2024-03-12", pencere=0).set_index(["magaza_id", "ust_kategori"])["liste_ciro"]
+    assert ("A1", "Üst Giyim") not in dar.index      # pencere yokken bütün günler kampanyalı: taban kurulamaz
 
 
 def test_marj_ve_cover(duz):

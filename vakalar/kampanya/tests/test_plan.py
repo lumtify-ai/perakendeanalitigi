@@ -57,6 +57,8 @@ def test_esik_yalniz_gecen_hucreler(duz):
     p = plan.esik(duz, [S1], e, MARJ)
     assert sorted(zip(p["magaza_id"], p["ust_kategori"])) == [("A1", "Üst Giyim"), ("B2", "Dış Giyim")]
     assert (p["oran"] == sb.ESIK_ORAN).all() and (p["line"] == "").all()
+    genis = plan.esik(duz, [S1], eps_tablosu(duz, sinir - 0.01), MARJ, pay=sb.ESIK_PAYI_GENIS)
+    assert len(genis) == 6 * len(sb.KATEGORILER)      # pay daralınca bütün hücreler geçer
     bos = plan.esik(duz, [S1], eps_tablosu(duz, sinir - 0.01), MARJ)
     assert bos.empty and list(bos.columns) == plan.SUTUNLAR and plan.ozet(bos) == []
 
@@ -85,7 +87,7 @@ def test_yayimlanan_veride_slotlar_ve_planlar():
     con = veri.baglan()
     sl = plan.slotlar(con)
     assert len(sl) == 10 and all(s.magaza_sayisi > 0 for s in sl)
-    for kol in ("kural", "kagit", "esik"):
+    for kol in ("kural", "kagit", "esik", "esik_genis"):
         p = plan.kur(kol, con)
         assert p.equals(plan.kur(kol, con)), kol
         assert not p.duplicated(["slot", "magaza_id", "ust_kategori"]).any()
