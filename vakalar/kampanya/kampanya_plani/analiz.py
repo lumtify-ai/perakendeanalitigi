@@ -213,18 +213,20 @@ def coz() -> dict:
         p[kol].update(dogru_hucre=len(s & tavan), tavan_hucre=len(tavan))
 
     k = kosu_tablosu()
-    f, fl = farklar(k), farklar(k[k["kol"].isin(["lumoda", "kategorisiz", "ikincisiz", "kampanyasiz"])], kontrol="lumoda")
+    f, fl = farklar(k), farklar(k, kontrol="lumoda")
+    kontrol = k[k["kol"] == sb.KONTROL].set_index("yol")["brut"]
     kat = farklar(k, olculer=tuple(f"brut_{x}" for x in sb.KATEGORILER))
     kollar = {}
     for kol in sb.KOLLAR:
         q = k[k["kol"] == kol]
-        kollar[kol] = {"duzey": {o: float(q[o].median()) for o in OLCULER}, "akis": {str(r.yol): float(r.brut) for r in q.itertuples()}}
+        kollar[kol] = {"duzey": {o: float(q[o].mean()) for o in OLCULER}, "akis": {str(r.yol): float(r.brut) for r in q.itertuples()},
+                       "akis_fark": {str(r.yol): float(r.brut - kontrol[r.yol]) for r in q.itertuples()}}
         if kol != sb.KONTROL:
             kollar[kol]["fark"] = {r.olcu: {"ortanca": r.ortanca, "en_kucuk": r.en_kucuk, "en_buyuk": r.en_buyuk, "gecen_akis": r.gecen_akis} for r in f[f["kol"] == kol].itertuples()}
             kollar[kol]["hukum"] = hukum(kollar[kol]["fark"]["brut"]["gecen_akis"])
             kollar[kol]["kategori"] = {r.olcu[5:]: r.ortanca for r in kat[kat["kol"] == kol].itertuples()}
     baglam = {kol: {r.olcu: {"ortanca": r.ortanca, "en_kucuk": r.en_kucuk, "en_buyuk": r.en_buyuk, "gecen_akis": r.gecen_akis} for r in fl[fl["kol"] == kol].itertuples()}
-              for kol in ("kategorisiz", "ikincisiz", "kampanyasiz")}
+              for kol in sb.KOLLAR if kol != "lumoda"}
     return {"sabitler": {"esik_oran": sb.ESIK_ORAN, "esik_payi": sb.ESIK_PAYI, "esik_payi_genis": sb.ESIK_PAYI_GENIS, "cekme": sb.CEKME, "akis": len(sb.YOLLAR)},
             "veri": veri_ozeti(con), "esik": esik_tablosu(marj), "kampanyalar": kampanya_satirlari(con, olculen, gercek, marj),
             "cift": hikaye_cifti(con, marj, gercek, gelir), "olcum": h, "planlar": p, "kollar": kollar, "baglam": baglam, "iz": iz_ozeti()}

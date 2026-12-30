@@ -163,7 +163,7 @@ def planlar(a: dict) -> None:
 
 def kollar(a: dict) -> None:
     k, n = a["kollar"], a["sabitler"]["akis"]
-    bolum("7. Kollar: karar yılının sonucu", f"{n} talep akışı; düzeyler akışların ortancası (mn TL; adet ve kaçan satış bin).")
+    bolum("7. Kollar: karar yılının sonucu", f"{n} talep akışı; düzeyler akışların ORTALAMASI (mn TL; adet ve kaçan satış bin). Hüküm tablosundaki farklar ise eşli farkların ortancasıdır.")
     tablo(["kol", "brüt kâr", "ciro", "verilen indirim", "satılan adet", "kaçan satış", "alım", "yıl sonu stok (adet)", "yıl sonu stok (TL)"],
           [[KOL_ADI[kol], mn(d["brut"], 1, False), mn(d["ciro"], 1, False), mn(d["indirim"], 1, False), bin_(d["adet"], 0, False), bin_(d["kacan_adet"], 0, False), mn(d["alim"], 1, False),
             bin_(d["son_stok_adet"], 0, False), mn(d["son_stok_maliyet"], 1, False)] for kol in ("kategorisiz", *SIRA, "ikincisiz", "kampanyasiz") for d in [k[kol]["duzey"]]])
@@ -172,6 +172,13 @@ def kollar(a: dict) -> None:
     tablo(["kol", "ortanca", "en küçük", "en büyük", "geçen akış", "hüküm", "ciro", "verilen indirim", "adet (bin)", "kaçan (bin)", "yıl sonu stok (bin adet)"],
           [[KOL_ADI[kol], mn(f["brut"]["ortanca"]), mn(f["brut"]["en_kucuk"]), mn(f["brut"]["en_buyuk"]), f"{f['brut']['gecen_akis']} / {n}", k[kol]["hukum"], mn(f["ciro"]["ortanca"]),
             mn(f["indirim"]["ortanca"]), bin_(f["adet"]["ortanca"]), bin_(f["kacan_adet"]["ortanca"]), bin_(f["son_stok_adet"]["ortanca"])] for kol in SIRA for f in [k[kol]["fark"]]])
+    print("\n  Akış akış brüt kâr farkı (mn TL):")
+    tablo(["kol", *[f"akış {i + 1}" for i in range(n)]], [[KOL_ADI[kol], *[mn(k[kol]["akis_fark"][str(y)], 2) for y in sorted(int(x) for x in k[kol]["akis_fark"])]] for kol in SIRA])
+    kon, lum, es_ = k["kategorisiz"]["duzey"], k["lumoda"]["fark"], k["esik"]["fark"]
+    print(f"  Lumoda kategori kampanyalarında {mn(lum['indirim']['ortanca'], 1, False)} mn TL daha fazla indirim veriyor; ciro {mn(lum['ciro']['ortanca'])} mn TL, satılan adet {bin_(lum['adet']['ortanca'])} bin, "
+          f"kaçan satış {bin_(lum['kacan_adet']['ortanca'])} bin, brüt kâr {mn(lum['brut']['ortanca'])} mn TL.")
+    print(f"  Öneri adayı: indirim {mn(es_['indirim']['ortanca'])} mn TL, ciro {mn(es_['ciro']['ortanca'])} mn TL, adet {bin_(es_['adet']['ortanca'])} bin, brüt kâr {mn(es_['brut']['ortanca'])} mn TL; "
+          f"kontrol kolunun brüt kârının ({mn(kon['brut'], 0, False)} mn TL) {yuzde(es_['brut']['ortanca'] / kon['brut'], 2)}'i.")
     print("\n  Brüt kâr farkının kategoriye dağılımı (ortanca, mn TL):")
     tablo(["kol", *KATEGORILER], [[KOL_ADI[kol], *[mn(k[kol]["kategori"][x]) for x in KATEGORILER]] for kol in SIRA])
 
@@ -185,7 +192,7 @@ def kollar(a: dict) -> None:
     b = a["baglam"]
     tablo(["kol", "brüt kâr ortanca", "en küçük", "en büyük", "geçen akış", "ciro", "verilen indirim", "adet (bin)"],
           [[KOL_ADI[kol].replace(" (KONTROL)", ""), mn(f["brut"]["ortanca"]), mn(f["brut"]["en_kucuk"]), mn(f["brut"]["en_buyuk"]), f"{f['brut']['gecen_akis']} / {n}", mn(f["ciro"]["ortanca"]),
-            mn(f["indirim"]["ortanca"]), bin_(f["adet"]["ortanca"])] for kol, f in b.items()])
+            mn(f["indirim"]["ortanca"]), bin_(f["adet"]["ortanca"])] for kol in ("ikincisiz", "kampanyasiz", "kategorisiz", "kural", "kagit", "esik", "esik_genis", "esik_kahin") for f in [b[kol]]])
     lum = k["lumoda"]["duzey"]
     print(f"  Lumoda'nın brüt kârı {mn(lum['brut'], 0, False)} mn TL; kategori kampanyalarını kaldırmanın farkı bunun {yuzde(b['kategorisiz']['brut']['ortanca'] / lum['brut'], 1)}'i.")
 

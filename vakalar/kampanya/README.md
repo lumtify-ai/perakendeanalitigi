@@ -46,3 +46,6 @@ PYTHONIOENCODING=utf-8 .venv/Scripts/python sayi_denetimi.py # yazılardaki her 
 ```
 
 Veri başka yerdeyse `PERAKENDE_V4_DB` ortam değişkeniyle gösterilir.
+
+`rapor.txt` iki koşuda birebir aynıdır. `analiz.json`'da tek tük sayının dördüncü ondalığı oynayabilir (DuckDB'nin kayan noktalı toplamı iş parçacığı sırasına bağlı).
+Tek kampanya izi kampanyadan sonraki sekiz haftayı izler; sekizinci haftada fark hâlâ sürüyor, yani iz etkinin tamamını göstermez.
