@@ -819,6 +819,14 @@
       "en": "/glossary/slow-moving-stock/"
     },
     {
+      "tr": "/sozluk/cover/",
+      "en": "/glossary/cover/"
+    },
+    {
+      "tr": "/sozluk/fiyat-esnekligi/",
+      "en": "/glossary/price-elasticity/"
+    },
+    {
       "tr": "/sozluk/kanibalizasyon/",
       "en": "/glossary/cannibalisation/"
     },
@@ -835,6 +843,10 @@
       "en": "/glossary/option/"
     },
     {
+      "tr": "/sozluk/parsiyel/",
+      "en": "/glossary/part-load/"
+    },
+    {
       "tr": "/sozluk/ros/",
       "en": "/glossary/rate-of-sale/"
     },
@@ -849,6 +861,42 @@
     {
       "tr": "/sozluk/str/",
       "en": "/glossary/sell-through-rate/"
+    },
+    {
+      "tr": "/sozluk/tedarik-suresi/",
+      "en": "/glossary/lead-time/"
+    },
+    {
+      "tr": "/sozluk/aktarma/",
+      "en": "/glossary/cross-dock/"
+    },
+    {
+      "tr": "/sozluk/musteri-terki/",
+      "en": "/glossary/customer-churn/"
+    },
+    {
+      "tr": "/sozluk/kontrol-grubu/",
+      "en": "/glossary/control-group/"
+    },
+    {
+      "tr": "/sozluk/ayni-magaza-buyumesi/",
+      "en": "/glossary/like-for-like-growth/"
+    },
+    {
+      "tr": "/sozluk/yasam-boyu-deger/",
+      "en": "/glossary/lifetime-value/"
+    },
+    {
+      "tr": "/sozluk/stok-devir-hizi/",
+      "en": "/glossary/inventory-turnover/"
+    },
+    {
+      "tr": "/sozluk/otb/",
+      "en": "/glossary/open-to-buy/"
+    },
+    {
+      "tr": "/sozluk/abc-analizi/",
+      "en": "/glossary/abc-analysis/"
     }
   ]
 }
