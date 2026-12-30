@@ -195,13 +195,14 @@ describe('sözlük terim sayfaları', () => {
   // terim (lead time, LFL, parsiyel, churn, LTV), ardından beş terim daha
   // (ABC analizi, cross-dock, fiyat esnekliği, cover, kontrol grubu). Yeni bir
   // madde sayfalanırsa bu listeye bilerek eklenir.
-  it('ilk dalganın on, ikinci dalganın iki, üçüncü dalganın on maddesi sayfalı', () => {
+  it('ilk dalganın on, ikinci dalganın iki, üçüncü dalganın on maddesi ve kâr marjı sayfalı', () => {
     expect(sayfaliMaddeler().map((m) => m.id).sort()).toEqual(
       [
         'asorti', 'atil-stok', 'kanibalizasyon', 'kiriklik', 'moq', 'option', 'ros', 'safety-stock', 'sku', 'str',
         'otb', 'stok-devir-hizi',
         'ayni-magaza-buyumesi', 'musteri-terki', 'parsiyel', 'tedarik-suresi', 'yasam-boyu-deger',
         'abc-analizi', 'aktarma', 'cover', 'fiyat-esnekligi', 'kontrol-grubu',
+        'kar-marji',
       ].sort(),
     )
   })
@@ -2492,7 +2493,7 @@ describe('"Perakende analitiği nedir?" yazısı', () => {
     expect(oku('sitemap-0.xml')).toContain(`${SITE}/temeller/perakende-analitigi-nedir/`)
   })
 
-  it('Temeller rafının ilk yazısıdır', () => {
+  it('Temeller rafında ürün hiyerarşisinden önce gelir', () => {
     const html = oku('temeller/index.html')
     const nedir = html.indexOf('href="/temeller/perakende-analitigi-nedir/"')
     expect(nedir).toBeGreaterThan(-1)
@@ -2508,6 +2509,66 @@ describe('"Perakende analitiği nedir?" yazısı', () => {
       '/is-zekasi/satis-kaybi/',
     ]) {
       expect(html, dizi).toContain(`href="${dizi}"`)
+    }
+  })
+})
+
+// Temeller'in arama için yazılmış üç yazısı (SEO planı C): alan dışından
+// okur getirir, kadroyu ve terim sayfalarını tek yerden bağlar.
+describe('Temeller: perakende nedir, merchandiser, metrikler', () => {
+  const YAZILAR: [string, string][] = [
+    ['perakende-nedir', 'Perakende Nedir, Ne Demek?'],
+    ['merchandiser-ne-is-yapar', 'Merchandiser Ne Demek, Ne İş Yapar?'],
+    ['perakende-metrikleri', 'Perakende Matematiği: Metrikler ve Formülleri'],
+  ]
+
+  it('üçü de üretilir, başlıkta sorguyu taşır, site haritasında ilan edilir', () => {
+    const harita = oku('sitemap-0.xml')
+    for (const [slug, baslik] of YAZILAR) {
+      const html = oku(`temeller/${slug}/index.html`)
+      expect(html, slug).toContain(`<title>${baslik} · perakendeanalitigi.com</title>`)
+      expect(html, slug).toContain('"@type":"Article"')
+      expect(harita, slug).toContain(`${SITE}/temeller/${slug}/`)
+    }
+  })
+
+  it('özet tanımla açılır', () => {
+    expect(oku('temeller/perakende-nedir/index.html')).toMatch(/<p class="ozet">Perakende, /)
+    expect(oku('temeller/merchandiser-ne-is-yapar/index.html')).toMatch(/<p class="ozet">Merchandiser, /)
+    expect(oku('temeller/perakende-metrikleri/index.html')).toMatch(/<p class="ozet">Perakende matematiği, /)
+  })
+
+  it('raf sırası: perakende nedir, analitik nedir, hiyerarşi, merchandiser, metrikler', () => {
+    const html = oku('temeller/index.html')
+    const sira = ['perakende-nedir', 'perakende-analitigi-nedir', 'urun-hiyerarsisi', 'merchandiser-ne-is-yapar', 'perakende-metrikleri']
+    const yerler = sira.map((slug) => html.indexOf(`href="/temeller/${slug}/"`))
+    expect(yerler.every((y) => y > -1)).toBe(true)
+    expect([...yerler].sort((a, b) => a - b)).toEqual(yerler)
+  })
+
+  it('metrikler yazısı sayfası olan her ölçüyü kendi sayfasına bağlar', () => {
+    const html = oku('temeller/perakende-metrikleri/index.html')
+    for (const id of [
+      'str', 'ros', 'cover', 'stok-devir-hizi', 'kiriklik', 'atil-stok', 'safety-stock', 'kar-marji',
+      'fiyat-esnekligi', 'otb', 'tedarik-suresi', 'moq', 'ayni-magaza-buyumesi', 'musteri-terki', 'yasam-boyu-deger',
+    ]) {
+      expect(html, id).toContain(`href="/sozluk/${id}/"`)
+    }
+  })
+
+  it('üç yazı birbirine ve "Perakende analitiği nedir?"e bağlanır', () => {
+    const nedir = oku('temeller/perakende-nedir/index.html')
+    expect(nedir).toContain('href="/temeller/perakende-analitigi-nedir/"')
+    expect(nedir).toContain('href="/temeller/merchandiser-ne-is-yapar/"')
+    const mer = oku('temeller/merchandiser-ne-is-yapar/index.html')
+    expect(mer).toContain('href="/temeller/perakende-metrikleri/"')
+    expect(mer).toContain('href="/temeller/perakende-analitigi-nedir/"')
+    expect(oku('temeller/perakende-metrikleri/index.html')).toContain('href="/temeller/merchandiser-ne-is-yapar/"')
+  })
+
+  it('tarih, yıl ya da sezon kodu taşımaz', () => {
+    for (const [slug] of YAZILAR) {
+      expect(tarihIzleri(readFileSync(`src/content/yazi/temeller/${slug}.mdx`, 'utf8')), slug).toEqual([])
     }
   })
 })

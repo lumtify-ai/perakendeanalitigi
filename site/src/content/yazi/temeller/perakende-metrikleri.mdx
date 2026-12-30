@@ -1,0 +1,145 @@
+---
+baslik: "Perakende Matematiği: Metrikler ve Formülleri"
+tip: anlatici
+sira: 5
+ozet: >-
+  Perakende matematiği, bir mağaza zincirinin stoğunu, satışını, kârını ve
+  müşterisini izlediği ölçülerin toplamıdır: STR, cover, stok devir hızı, kâr
+  marjı, OTB, LFL ve ötekiler. Her birinin formülü ve hangi soruya cevap
+  verdiği bu sayfada.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+import T from '../../../components/T.astro'
+
+Perakendede işe yeni başlayan herkes ilk haftasında aynı şeyi yaşar.
+Toplantıda biri "STR kırkta kaldı, cover on dört hafta, OTB'miz de yok" der
+ve masadaki herkes başını sallar. Yeni gelen de sallar, sonra masasına dönüp
+üç kısaltmayı gizlice arar.
+
+Bu yazı o cümleyi çözmek için var. Sitede tek tek anlattığım ölçüleri bir
+araya topladım: her birinin formülü, tek cümleyle ne söylediği ve
+ayrıntısının nerede olduğu.
+
+Baştan bir uyarı. Bu ölçülerin hiçbiri tek başına karar verdirmez. Her biri
+tek bir soruya cevap verir; başka bir soru için kullanılırsa yanıltır. O yüzden
+ölçüleri alfabeye göre değil, cevap verdikleri soruya göre dizdim.
+
+## Mal satıyor mu?
+
+- **<T k="str">STR</T>** = satılan adet ÷ gelen adet. Mağazaya gelen malın
+  yüzde kaçı satıldı?
+- **<T k="ros">ROS</T>** = satış adedi ÷ ürünün rafta olduğu gün sayısı.
+  Ürün rafta dururken günde kaç adet satıyor? Haftalık söylenecekse yediyle
+  çarpılır.
+- **<T k="std">STD</T>**. Formül değil, bir toplam: sezonun başından bugüne
+  kadar biriken satış.
+
+Bir örnek: bir mağazaya bir kazaktan 100 adet gelmiş ve dört haftada 40'ı
+satılmış olsun. STR %40'tır. Kazak dört haftanın tamamında raftaysa ROS
+haftada 10 adettir.
+
+## Stok yeterli mi, fazla mı?
+
+- **<T k="cover">Cover</T>** = eldeki stok ÷ haftalık satış. Bu stok bu
+  hızla kaç hafta yeter? Örnekteki mağazada 60 kazak kalmıştır; cover 6
+  haftadır.
+- **<T k="stok-devir-hizi">Stok devir hızı</T>** = satılan malın maliyeti ÷
+  ortalama stok. Stok bir yılda kaç kez satılıp yenilendi?
+- **<T k="kiriklik">Kırıklık</T>** = stoğu bitmiş beden sayısı ÷ ürünün
+  beden sayısı. Ürün rafta görünüyor, ama kaç bedeni yok?
+- **<T k="atil-stok">Atıl stok</T>**. Bir oran değil, bir liste: haftalardır
+  rafta duran ve çok az satan mal.
+- **<T k="safety-stock">Safety stock</T>**. Satış hızlandığında ya da mal
+  geciktiğinde rafı boş bırakmamak için tutulan ek stok.
+
+STR geriye bakar, cover ileriye. İkisi aynı şeyi söylemez: malı geçen hafta
+almış bir mağazanın STR'si düşük görünür, ama cover'ı kısa olabilir.
+
+## Ne kadar para kalıyor?
+
+- **<T k="kar-marji">Kâr marjı</T>** = (satış − alış maliyeti) ÷ satış.
+  Satışın yüzde kaçı bana kalıyor? Aynı kârı maliyete bölerseniz markup
+  olur; ikisi aynı sayı değildir.
+- **<T k="markdown">Markdown</T>**. Ürünün fiyatının sezon içinde, geri
+  çıkmamak üzere indirilmesi. Tutarı, etiket fiyatı ile satış fiyatı
+  arasındaki farkın toplamıdır.
+- **<T k="fiyat-esnekligi">Fiyat esnekliği</T>** = talepteki yüzde değişim ÷
+  fiyattaki yüzde değişim. İndirim ne kadar sattırır?
+
+## Ne kadar mal alabilirim?
+
+- **<T k="otb">OTB</T>** = planlanan satış + planlanan indirim + planlanan
+  dönem sonu stoğu − dönem başı stoğu − yoldaki sipariş. Bu dönem için daha
+  ne kadarlık sipariş verebilirim?
+- **<T k="tedarik-suresi">Tedarik süresi (lead time)</T>** = malın depoya
+  girdiği gün − siparişin verildiği gün. Bugün sipariş verirsem mal ne zaman
+  gelir?
+- **<T k="moq">MOQ</T>**. Tedarikçinin bir sipariş için kabul ettiği en
+  küçük adet.
+
+## Büyüyor muyuz?
+
+- **<T k="ayni-magaza-buyumesi">LFL (aynı mağaza büyümesi)</T>** = (aynı
+  mağazaların bu dönemki satışı ÷ geçen dönemki satışı) − 1. Yeni açılan
+  ve kapanan mağazaları saymazsak satış ne kadar değişti?
+
+## Müşteri kalıyor mu?
+
+- **<T k="musteri-terki">Churn oranı</T>** = dönem içinde bırakan müşteri ÷
+  dönem başındaki müşteri. Müşterilerin ne kadarı gitti?
+- **<T k="yasam-boyu-deger">LTV</T>** = müşterinin yıllık katkısı ÷ yıllık
+  kayıp oranı. Bir müşteri bundan sonra ne kadar kazanç bırakır? Bu en kaba
+  hâlidir; ayrıntısı terim sayfasında.
+
+## Raporda görünmeyen ölçü
+
+Yukarıdakilerin çoğu doğrudan kayıttan okunur: satış fişi, stok sayımı,
+sipariş tarihi. Birkaçı kayıttan kestirilir. Biri ise kaydı hiç tutulmayan
+bir şeyi ölçer.
+
+- **<T k="satis-kaybi">Satış kaybı</T>**. Raf boş olduğu için yapılamayan
+  satış: müşteri geldi, bulamadı, bir şey almadan gitti.
+
+Kasada kayıt yoksa satış da yoktur, ama talep vardı. Buna
+<T k="sansurlu-talep">sansürlü talep</T> denir ve yukarıdaki ölçülerin
+çoğunu sessizce bozar. Raf üç gün boş kaldıysa o haftanın satış hızı
+olduğundan düşük, cover'ı olduğundan uzun çıkar. Satış kaybı ölçülemez,
+kestirilir; nasıl kestirildiği [Satış Kaybı](/is-zekasi/satis-kaybi/)
+dizisinin konusu.
+
+## Hangi ölçü, kimin ölçüsü?
+
+Aynı ürüne üç kişi üç ayrı ölçüyle bakar. Ürünü seçen ve tedarikçiyle
+konuşan buyer marja ve tedarik süresine bakar. Bütçeyi kuran planner OTB'ye,
+STR'ye ve stok devir hızına. Malı mağazalara dağıtan allocator cover'a ve
+kırıklığa. Bu mesleklerin ne yaptığını [Merchandiser Ne İş
+Yapar?](/temeller/merchandiser-ne-is-yapar/) yazısında anlattım.
+
+Sorun, üçünün de kendi ölçüsünde haklı olabilmesi. Marjı korumak için
+indirime direnen buyer STR'yi düşürür. STR'yi yükseltmek için az alan
+planner rafı boş bırakır. Bu yüzden ölçüler tek tek değil, birlikte okunur.
+
+## Sizin verinizde zor olan
+
+Formüller kolay. Zor olan, formüldeki kelimelerin sizin tablonuzda neye
+karşılık geldiği.
+
+- **"Gelen adet" neyi kapsıyor?** Başka mağazadan transferle gelen mal
+  dahil mi? Dahilse, veren mağazanın STR'si de değişir.
+- **"Rafta olduğu gün" kaydı var mı?** Çoğu sistemde stok haftada bir
+  sayılır. Aradaki günlerde rafın dolu mu boş mu olduğu bilinmez ve ROS
+  buna göre kayar.
+- **Maliyet mi, satış fiyatı mı?** Stok devir hızını finans maliyetle,
+  mağaza satış fiyatıyla hesaplar. İkisi aynı toplantıda yan yana gelir.
+- **İade hangi güne, hangi mağazaya yazılıyor?** Online siparişin mağazaya
+  iadesi, o mağazanın satışını düşürüyor olabilir.
+
+Aynı adı taşıyan ölçünün iki departmanda iki ayrı sayı çıkması, perakendede
+en sık gördüğüm tartışmadır. Çözümü daha iyi bir formül değil, tanımın bir
+kez yazılıp herkesin aynı tablodan okumasıdır.
+
+O toplantıdaki cümleye dönersek: gönderdiğimiz malın yüzde kırkı satılmış,
+elimizdeki stok on dört hafta yetecek ve yeni sipariş verecek bütçemiz
+kalmamış. Kulağa iyi gelmiyor, değil mi? 🙂
