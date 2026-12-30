@@ -86,7 +86,7 @@ gösterir.
 olduğundan yüksek çıkar. Payda yıl içindeki stokların ortalaması olmalıdır.
 
 **Pay ile payda aynı değerle yazılmalı.** Pay satış fiyatıyla, payda
-maliyetle yazılırsa oran kâr marjı kadar şişer. İki şirketin devir hızını
+maliyetle yazılırsa oran [kâr marjı](/sozluk/kar-marji/) kadar şişer. İki şirketin devir hızını
 karşılaştırmadan önce ikisinin de aynı yolu kullandığına bakın.
 
 **İndirim sayıyı düzeltir, kazancı düzeltmeyebilir.** Devir hızını
