@@ -1,0 +1,147 @@
+---
+baslik: Kâğıttaki Kazanç Nereye Gidiyor
+tip: teknik
+sira: 4
+ozet: >-
+  Hesabın en çok kâr gösterdiği mağazaları seçip kâğıt üstünde kazandıran bir
+  kampanya kurduk. Kampanya haftası beklentiyi aştı. Sonraki sekiz haftada kazancın
+  neredeyse tamamı geri gitti. Tek bir kampanyanın izini sürüyoruz.
+yazar: Sabri Suyunu
+durum: yayinda
+---
+
+import T from '../../../../components/T.astro'
+
+Kâğıt üstünde kazandıran bir kampanya kasada da kazandırır mı? Elimizde her kampanya için bir kâr eşiği ve her mağaza için ölçülmüş bir <T k="fiyat-esnekligi">esneklik</T> var. İkisini yan yana koyunca hangi mağazanın kampanyadan kâr edeceğini kampanyadan önce hesaplayabiliyoruz. Bu yazıda o hesabın tek bir kampanyada ne kadar tuttuğuna bakıyoruz.
+
+İlk toplantının sonunda Pars bir soru sormuştu: kampanya olmasaydı Denizli'nin sattığı tişörtler şimdi nerede olacaktı? Cevabı bu yazıda.
+
+## Kâğıt hesabı
+
+Hesap üç şey istiyor. Kampanya günlerinde indirimsiz ne satılacaktı? Fiyat inince satış kaç katına çıkar? İndirimli üründen kaç lira kalır?
+
+```python
+# kampanya_plani/esik.py (sadeleştirildi)
+def kagit_farki(taban_ciro, esneklik, oran, maliyet):   # maliyet: alış ÷ etiket fiyatı
+    kat = (1 - oran) ** -esneklik             # satış kaç katına çıkar
+    return taban_ciro * (kat * (1 - oran - maliyet) - (1 - maliyet))
+```
+
+İlk girdiye taban diyoruz: kampanya olmasaydı o günlerde satılacak malın etiket fiyatıyla tutarı. Gelecek yılın o haftasını kimse bilmediği için geçen yılın aynı günlerine bakıyoruz, kampanyalı günleri atarak. İkinci girdiyi geçen yazıdaki ölçümden alıyoruz. Üçüncüsü eşik tablosundaki kalan para.
+
+Bu hesapla Pelin'in takvimini yeniden kurduk. Tarihlere, sürelere, indirim oranlarına ve mağaza sayılarına dokunmadık. Yalnız her kampanya için hesabın en çok kâr gösterdiği kategoriyi ve mağazaları seçtik.
+
+— Yani benim kampanyalarım, senin mağazalarında, diyor Pelin.
+
+— Senin kampanyaların, hesabın en iyi dediği mağazalarda, diyor Pars.
+
+İzini süreceğimiz kampanya bunlardan biri. Üst giyimde, yüzde otuz indirimle, bir hafta, 43 mağazada. İlk yazıdaki kampanyayla aynı tarihte. Kâğıt hesabı bu kampanyadan 661 bin lira ek brüt kâr bekliyor.
+
+Bir ayrıntıyı saklamayalım. Mağaza sayısına dokunmadığımız için hesap listeyi doldurmak zorunda kaldı. 43 mağazanın 19'unda ölçülen esneklik kâr eşiğinin üstünde. Kalanında altında; hesap onları en az kaybettirecek mağazalar diye seçti.
+
+## Aynı yıl, iki kere
+
+Gerçek bir zincirde kampanyanın ne getirdiğini tam bilemezsiniz, çünkü kampanyasız haftayı göremezsiniz. Lumoda sentetik olduğu için görebiliyoruz.
+
+Aynı yılı iki kere oynattık. Müşteriler aynı, hava aynı. Yılın öbür kategori kampanyalarını iki yıldan da çıkardık ki izler birbirine karışmasın. Tek fark bu kampanya: birinde var, ötekinde yok. İki yılın farkı kampanyanın kendisidir.
+
+Buna kampanyanın izi diyoruz. İki yıl kampanyanın ilk gününe kadar birbirinin aynısı. Ayrıldıkları andan sonra gördüğümüz her farkın tek bir sebebi var.
+
+Kampanya haftasında 43 mağaza üst giyimden, kampanyasız yılda 51.140 parça satıyor. Kampanyalı yılda 98.120 parça. Satış 1,92 katına çıkıyor ve bu, yüzde otuzluk indirimin eşiğinin üstünde.
+
+Brüt kâr da artıyor. Kampanya haftası 1.645 bin lira fazla kazandırıyor.
+
+— Beklediğimizin iki katından fazla, diyor Pelin. Hesap tutmuş. Hatta eksik bile kalmış.
+
+Bir sebebi görünüyor: parça başına ciro yüzde otuz değil %25 düştü. Nedenini ayrıca aramadık.
+
+— Hafta bitti, diyor Pars. Hesap bitmedi.
+
+## Sonraki sekiz hafta
+
+Kampanya bittiğinde fiyat eski yerine dönüyor. İki yılı izlemeye devam ediyoruz.
+
+| Brüt kâr farkı (bin TL) | Kampanya haftası | Sonraki sekiz hafta | Toplam |
+|---|---:|---:|---:|
+| Kampanya mağazaları, üst giyim | +1.645 | −1.048 | +597 |
+| Öbür mağazalar, aynı ürünler | −31 | −555 | −586 |
+| Zincirin geri kalanı | 0 | +14 | +14 |
+| Zincir | +1.614 | −1.588 | +26 |
+
+İlk satır kampanyanın yapıldığı mağazalar ve ürünler. İkinci satır aynı ürünlerin, kampanyaya girmeyen mağazalardaki satışı. Üçüncü satır geri kalan her şey; orada kayda değer bir hareket yok.
+
+Kampanya mağazaları sonraki sekiz haftada, kampanya haftasında kazandıklarının üçte ikisine yakınını geri veriyor. Kampanyaya hiç girmemiş mağazalar da kaybediyor. İkisi toplanınca kampanyanın zincire bıraktığı 26 bin lira.
+
+— Altı yüz altmış bir bekliyorduk, diyor Pelin. Yirmi altı kaldı.
+
+— Üstelik hesap kapanmadı, diyor Pars. Sekizinci haftada kampanya mağazaları hâlâ haftada 110 bin lira geride.
+
+Sekiz hafta bizim seçtiğimiz pencere. Etkinin tamamını göstermiyor. Pencere uzasaydı yirmi altı bin liranın eksiye dönmesi şaşırtmazdı, ama orayı ölçmedik.
+
+## Mal nereye gitti
+
+Kampanya haftasında zincir 46.872 parça fazla sattı. Bu mal gökten inmedi. Mağazanın rafından ve deposundan çıktı.
+
+Lumoda mağaza stoğunu haftada bir, pazartesi günü sayıyor. Kampanyadan sonraki ilk sayımda 43 mağazanın üst giyim stoğu kampanyasız yılda 310 bin parça. Kampanyalı yılda 286 bin parça. Mağazalar kampanyadan 24 bin parça eksikle çıkıyor.
+
+Kampanya haftasının içinde raf daha sık boş kalmıyor. İki yılda da istenen her yüz parçanın 12'si rafta yok. Fark sonraki haftalarda açılıyor.
+
+Depo sonraki haftalarda rafları yeniden dolduruyor. Dört hafta sonra fark birkaç bin parçaya iniyor. Ama tam kapanmıyor ve aradaki haftalarda raf daha sık boş kalıyor.
+
+Sonraki sekiz haftada kampanya mağazaları 6.198 parça daha az satıyor. Aynı sürede <T k="satis-kaybi">kaçan satış</T>, yani müşterinin aradığını rafta bulamadığı için gerçekleşmeyen satış, 3.226 parça artıyor.
+
+— Kampanyada sattığımızın bir kısmı zaten satılacak maldı, diyor Ali. Biz onu daha erken, daha ucuza sattık.
+
+— Zincirin tamamında, kampanya haftasındaki her altı ek parçadan biri, diyor Pars. Sonraki haftaların satışından geldi.
+
+Altıda bir küçük görünüyor. Ama kampanyada satılan her parçadan bize daha az para kalıyor. Sonradan satılamayan parçanın kazancı ise bütünüyle gidiyor. Bu, kazancın çoğunu götürmeye yetiyor.
+
+## Ortak depo
+
+Tablonun ikinci satırı daha şaşırtıcı. Bu mağazalarda fiyat hiç değişmedi. Yine de sonraki sekiz haftada aynı ürünlerden 1.618 parça daha az sattılar. Kaçan satışları 2.043 parça arttı.
+
+— Benim mağazalarımın bir kısmı bu kampanyada yoktu, diyor Ali. Onlar neden kaybediyor?
+
+— Depo ortak, diyor Veli yavaşça. Ben kampanya haftasında Denizli'ye üç kez mal gönderdim.
+
+Mağazalar aynı depodan besleniyor. Kampanya mağazalarının rafı boşalınca depo onları doldurdu. Sonraki haftalarda öbür mağazaların payına daha az mal kalmış görünüyor. Kampanya raporunda bu mağazalar hiç yer almaz, çünkü kampanyada değillerdi.
+
+Kâğıt hesabının göremediği şey bu. Hesap her mağazaya tek başına bakıyor ve malın sınırsız olduğunu varsayıyor. Oysa kampanya haftasında depoya yeni mal gelmiyor. Kampanya eldeki malın satılacağı yeri, günü ve fiyatı değiştiriyor.
+
+## Pelin'in kendi kampanyası
+
+Aynı izi Pelin'in o tarihteki kendi kampanyası için de sürdük. O da 43 mağazada yapılmıştı; mağazaları hesap değil bölge belirlemişti. İki listenin yarısı ortak.
+
+Kampanya haftası orada da artıda: 544 bin lira. Sonraki sekiz hafta ve öbür mağazalar eklenince zincirin toplamı −814 bin lira.
+
+— İkisinde de aynı şekil, diyor Pelin. Hafta kazanıyor, sonrası geri alıyor.
+
+— Seçilmiş mağazalarda hafta daha çok kazanıyor, diyor Pars. Toplam sıfırın biraz üstünde kalıyor. Öbüründe hafta yetmiyor.
+
+İki izin büyüklüklerini yan yana koymayın. Pelin'in kampanyasının izinde yılın öbür kampanyaları yerinde duruyordu, ötekinde çıkarılmıştı. Ortak olan şekil. Kâğıt hesabı mağazaları sıralayabiliyor. Malın sonradan nereye gittiğini ikisinde de görmüyor.
+
+## Bu izin göremedikleri
+
+Lumoda'nın kurgusu üç şeyi içermiyor. İlk ikisi ters yöne çalışır.
+
+Birincisi, kampanyanın müşteri çekme etkisi. Lumoda'da kampanya mağazaya yeni müşteri getirmiyor, gelen müşteri indirimsiz bir ürünü de sepete atmıyor. Gerçekte bu etki varsa kampanya haftası bizim ölçtüğümüzden iyi geçer.
+
+İkincisi, alışverişi öne çekme. Lumoda'nın müşterisi kampanyada iki tişört aldıysa gelecek ay yine aynı istekle geliyor. Gerçek müşteri dolabını doldurduysa bir süre gelmez. Bu etki varsa sonraki haftalar bizim ölçtüğümüzden kötü geçer.
+
+Üçüncüsü, kampanyaya hazırlık. Lumoda'da replenishment kampanyayı bilmiyor; kampanyadan önce mağazaya fazladan mal gitmiyor. Kampanyaya stok ayıran bir zincirde raf daha az boşalır ve kaybın bir kısmı hiç ortaya çıkmaz.
+
+Bizim ölçtüğümüz kayıp yalnız maldan geliyor: raf boşalıyor, depo yetişemiyor. Müşterinin davranışı hesaba girse şekil değişebilir. Hangi yöne değişeceğini kendi verinizde ölçmeden bilemezsiniz.
+
+Kâğıt hesabı için de aynısı geçerli. O da müşteriyi bilmiyor, üstüne malı da bilmiyor.
+
+Tek bir kampanyaya ve yılın tek bir oynatılışına baktık. Son yazıda yılın bütün kampanyalarını, yılı beş kez oynatarak sayacağız.
+
+## Sizin verinizde zor olan
+
+Kampanyasız haftayı göremezsiniz. Bizim elimizdeki en güçlü araç aynı yılı iki kere oynatmaktı ve bu yalnız sentetik veride mümkün. Size kalan, kampanyaya girmeyen mağazalarla karşılaştırmak. Ama bu yazı o mağazaların da etkilendiğini gösterdi. Depoyu paylaşan mağaza temiz bir karşılaştırma grubu değildir.
+
+Kampanya raporunun penceresi çoğu zaman kampanyanın kendisi kadardır. Rapor pazartesi çıkar, kampanya haftasını anlatır, dosya kapanır. Kaybın büyük kısmı o pencerenin dışında. Raporu kampanyadan sekiz hafta sonra bir kez daha çıkarmak, bu dizideki en ucuz öneri. O gün kimse o kampanyayı hatırlamaz, arkasından iki kampanya daha yapılmıştır. İkinci raporun tarihini takvime kampanyayla birlikte yazın.
+
+Kaçan satışı ölçmek de zordur. Rafta bulunamayan ürün fiş bırakmaz. Onu stok kayıtlarından ve satışın düştüğü günlerden kestirmek gerekir. Kampanyadan sonraki haftalarda boş raf günlerinin artıp artmadığına bakmak iyi bir başlangıçtır.
+
+Sıradaki yazıda bunlardan bir karar kuralı çıkarıyoruz: hangi mağazada, yüzde kaç indirimle kampanya yapılır, hangisinde yapılmaz?

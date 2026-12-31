@@ -2281,6 +2281,88 @@ describe('Talep Tahmini dizisi', () => {
   })
 })
 
+describe('Kampanya Planı dizisi', () => {
+  const KOK = 'indirim/kampanya-plani/'
+  const YAZILAR = join(YAZI_KOKU, 'indirim', 'kampanya-plani')
+  const DIZI_MD = join(__dirname, '..', 'src', 'content', 'dizi', 'indirim', 'kampanya-plani.md')
+  /** Dizinin altı yazısı, sırayla. */
+  const SIRA = [
+    'ayni-kampanya-iki-magaza',
+    'kampanyanin-kar-esigi',
+    'esneklik-magazadan-magazaya-degisir',
+    'kagittaki-kazanc',
+    'karar-nasil-verilir',
+    'basari-nasil-olculur',
+  ]
+  const yazilar = () =>
+    readdirSync(YAZILAR)
+      .filter((ad) => ad.endsWith('.mdx'))
+      .map((ad) => {
+        const kaynak = readFileSync(join(YAZILAR, ad), 'utf-8')
+        const { data } = matter(kaynak)
+        return {
+          ad, slug: ad.replace(/\.mdx$/, ''), kaynak, tip: String(data.tip), sira: Number(data.sira), durum: String(data.durum),
+          baslik: String(data.baslik), ozet: String(data.ozet),
+        }
+      })
+      .sort((a, b) => a.sira - b.sira)
+
+  it('dizi harita kimliğine bağlı, demosu yok; alan kapağı iki diziyi de listeler', () => {
+    const kaynak = readFileSync(DIZI_MD, 'utf-8')
+    const { data, content } = matter(kaynak)
+    expect(data).toMatchObject({ baslik: 'Kampanya Planı', alan: 'indirim', algoritmalar: ['fiyat-elastikiyeti'] })
+    expect(data.demo ?? false).toBe(false)
+    expect(algoritmaBul('fiyat-elastikiyeti')?.asama.slug).toBe('indirim')
+    const alan = oku('indirim/index.html')
+    expect(alan).toContain(`href="/${KOK}"`)
+    expect(alan).toContain('href="/indirim/indirim-takvimi/"')
+    expect(existsSync(DIST + KOK + 'demo/index.html')).toBe(false)
+    expect(oku(KOK + 'index.html')).not.toContain(`href="/${KOK}demo/"`)
+    expect(bloklar(content)[0]).toContain('?')
+    expect(tarihIzleri(kaynak)).toEqual([])
+  })
+
+  it('yazılar: altısı da yayında, yazım kurallarına uyar, sırası ve yeri bellidir', () => {
+    const y = yazilar()
+    expect(y.map((x) => x.slug)).toEqual(SIRA)
+    expect(y.filter((x) => x.durum !== 'yayinda').map((x) => x.ad)).toEqual([])
+    expect(y.map((x) => x.sira)).toEqual([1, 2, 3, 4, 5, 6])
+    for (const x of y) {
+      expect(x.tip === 'hikaye', x.ad).toBe(x.sira === 1)
+      expect(x.tip === 'sonuc', x.ad).toBe(x.sira === SIRA.length)
+      expect((x.kaynak.match(/<Lumtify\b/g) ?? []).length, x.ad).toBe(x.sira === SIRA.length ? 1 : 0)
+      // Ürün ve kampanya kimliği, saha dışı terim, kol adları sayfaya çıkmaz
+      expect(x.kaynak, x.ad).not.toMatch(/\bMDL\d|\bKAT20|ikmal|esik_(?:genis|kahin)|kagit_kahin|kategorisiz|kampanyasiz|ikincisiz/i)
+      // Her yazı en az bir sözlük terimine bağlanır
+      expect(x.kaynak, x.ad).toMatch(/<T k="[a-z-]+">/)
+      // İkinci ürün kampanyası manşet değildir: başlıkta ve özette geçmez
+      expect(`${x.baslik} ${x.ozet}`, x.ad).not.toMatch(/ikinci ürün/i)
+    }
+    expect(y.flatMap((x) => yazimIhlalleri(x.kaynak, x))).toEqual([])
+    const kapak = oku(KOK + 'index.html')
+    const yerler = y.map((x) => kapak.indexOf(`href="/${KOK}${x.slug}/"`))
+    expect(yerler.every((yer) => yer > -1)).toBe(true)
+    expect([...yerler].sort((a, b) => a - b)).toEqual(yerler)
+    expect(oku(`${KOK}${SIRA[0]}/index.html`)).toContain('kadro-kutusu')
+    const harita = oku('sitemap-0.xml')
+    for (const slug of SIRA) expect(harita, slug).toContain(`/${KOK}${slug}/`)
+  })
+
+  it('sınırlar açık yazılır; dizi öbür dizilere ve sözlüğe bağlanır', () => {
+    const y = Object.fromEntries(yazilar().map((x) => [x.sira, x.kaynak]))
+    // Üreteçte kampanyanın müşteri çekme ve sepet etkisi yok: 2., 4. ve 6. yazıda söylenir
+    for (const sira of [2, 4, 6]) expect(y[sira], `yazı ${sira}`).toMatch(/müşteri çekm/i)
+    // Satışı öne çekme de yok: 4. ve 6. yazıda
+    for (const sira of [4, 6]) expect(y[sira], `yazı ${sira}`).toMatch(/öne çek/i)
+    expect(y[1]).toMatch(/seçilmiş|seçtik/i)
+    expect(y[2]).toContain('<T k="kar-marji">')
+    expect(y[3]).toContain('<T k="kontrol-grubu">')
+    expect(Object.values(y).join('\n')).toContain('<T k="fiyat-esnekligi">')
+    expect(Object.values(y).join('\n')).toContain('/indirim/indirim-takvimi/')
+    expect(Object.values(y).join('\n')).toContain('/assortment/talep-tahmini/')
+  })
+})
+
 describe('Ürün Sıralama dizisi', () => {
   const KOK = 'crm/urun-siralama/'
   const YAZILAR = join(YAZI_KOKU, 'crm', 'urun-siralama')
@@ -3033,6 +3115,7 @@ describe('site geneli vaatler', () => {
       'assortment/talep-tahmini/basari-nasil-olculur/index.html',
       'crm/urun-siralama/basari-nasil-olculur/index.html',
       'crm/yasam-boyu-deger/basari-nasil-olculur/index.html',
+      'indirim/kampanya-plani/basari-nasil-olculur/index.html',
     ]
 
     const gecenler = tumSayfalar().filter(({ html }) => html.includes('lumtify-koprusu'))

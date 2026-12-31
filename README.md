@@ -32,6 +32,7 @@ Her dizinin yazıları sitede, tam çözüm kodu `vakalar/` altında durur.
 | [Kırıklık Transferi](https://perakendeanalitigi.com/transfer/kiriklik-transferi/) | `vakalar/kiriklik` |
 | [Açma-Kapama Transferi](https://perakendeanalitigi.com/transfer/acma-kapama-transferi/) | `vakalar/acma-kapama` |
 | [İndirim Takvimi](https://perakendeanalitigi.com/indirim/indirim-takvimi/) | `vakalar/markdown` |
+| [Kampanya Planı](https://perakendeanalitigi.com/indirim/kampanya-plani/) | `vakalar/kampanya` |
 | [Yaşam Eğrisi](https://perakendeanalitigi.com/range-plan/yasam-egrisi/) | `vakalar/yasam-egrisi` |
 | [Koleksiyonu Daraltmak](https://perakendeanalitigi.com/koleksiyon/sku-rasyonalizasyonu/) | `vakalar/rasyonalizasyon` |
 | [Beden ve Koli](https://perakendeanalitigi.com/assortment/beden-koli/) | `vakalar/beden-paket` |

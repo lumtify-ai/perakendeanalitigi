@@ -58,3 +58,6 @@ vakalar/urun-siralama/cikti/
 
 # Yasam boyu deger vakasinin ara ciktilari (olcum, rapor)
 vakalar/ltv/cikti/
+
+# Kampanya plani vakasinin ara ciktilari (kosu onbellegi, rapor)
+vakalar/kampanya/cikti/

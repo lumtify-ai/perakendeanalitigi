@@ -1,0 +1,23 @@
+[project]
+name = "kampanya-plani-vaka"
+version = "0.1.0"
+description = "Kampanya plani vakasi (v4): kar esigi, magaza basina esneklik, kampanya kapsami, kollarin zincirde sinanmasi"
+requires-python = ">=3.11"
+# Kurulum README'de: ../ortak ve --no-deps ../../veri yol ile kurulur.
+dependencies = ["perakende-analitik", "duckdb>=1.0", "pandas>=2.0", "numpy>=1.26", "pyarrow>=14"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["kampanya_plani*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+addopts = ["-m", "not veri and not motor"]
+markers = ["veri: yayimlanan v4 tablolarini gerektirir", "motor: kucuk olcekte v4 motorunu kosar (dakikalar)"]
+filterwarnings = ["ignore:.*generic.*unit:DeprecationWarning"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
